@@ -68,6 +68,34 @@ _SCOPE_LIST_PATTERNS = [
     r"^what am i authorized (for|to test)$",
 ]
 
+_EXPLAIN_PATTERNS = [
+    r"^explain (?P<topic>.+)$",
+    r"^what('s| is) (a |an )?(?P<topic>.+)$",
+    r"^why does (?P<topic>.+) matter$",
+]
+
+# Plain-English topic words -> the explanations.py key they map to.
+_TOPIC_TO_TOOL = {
+    "subdomain": "subdomain_scan", "subdomains": "subdomain_scan", "subdomain scan": "subdomain_scan",
+    "port scan": "port_scan", "port": "port_scan", "ports": "port_scan", "open ports": "port_scan",
+    "directory scan": "directory_scan", "directories": "directory_scan", "hidden files": "directory_scan",
+    "vulnerability scan": "vuln_scan", "vuln scan": "vuln_scan", "vulnerabilities": "vuln_scan",
+    "sql injection": "sqli_scan", "sqli": "sqli_scan",
+    "tls": "tls_scan", "ssl": "tls_scan", "tls scan": "tls_scan",
+    "secret scan": "secret_scan", "secrets": "secret_scan", "leaked credentials": "secret_scan",
+}
+
+
+def _resolve_topic(topic: str) -> str | None:
+    topic = topic.strip().rstrip("?").lower()
+    if topic in _TOPIC_TO_TOOL:
+        return _TOPIC_TO_TOOL[topic]
+    # loose contains-match, e.g. "explain what a port scan does"
+    for key, tool in _TOPIC_TO_TOOL.items():
+        if key in topic:
+            return tool
+    return None
+
 
 def _matches_any(text: str, patterns: list[str]) -> re.Match | None:
     for p in patterns:
@@ -113,11 +141,24 @@ def handle_input(raw_input: str):
                 print(f"  • {t}")
         return
 
+    m = _matches_any(normalized, _EXPLAIN_PATTERNS)
+    if m:
+        tool = _resolve_topic(m.group("topic"))
+        if tool:
+            print(format_help(tool))
+        else:
+            print(
+                "\nI don't have a plain-English explanation for that one yet. "
+                "Try: \"explain port scan\", \"explain sql injection\", "
+                "\"explain tls\", \"explain secret scan\"."
+            )
+        return
+
     # Normal English command
     intent = parse(raw_input)
 
     if intent is None:
-        print(format_unrecognized_help(list_supported_phrases()))
+        print(format_unrecognized_help(list_supported_phrases(), raw_input))
         return
 
     if not registry.is_registered(intent.tool):

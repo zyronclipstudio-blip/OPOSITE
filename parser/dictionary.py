@@ -24,12 +24,27 @@ class Intent:
 # Each entry: (regex pattern, tool name, description template, risk level)
 # Patterns are intentionally simple and explicit — no fuzzy LLM guessing.
 _PATTERNS = [
+    # --- subdomain_scan ---
     (
-        r"^(find|enumerate|discover)\s+subdomains?\s+(for|on|of)\s+(?P<target>\S+)$",
+        r"^(find|enumerate|discover|list)\s+subdomains?\s+(for|on|of)\s+(?P<target>\S+)$",
         "subdomain_scan",
         "Enumerate subdomains for {target}",
         "passive",
     ),
+    (
+        r"^what\s+subdomains?\s+does\s+(?P<target>\S+)\s+have\??$",
+        "subdomain_scan",
+        "Enumerate subdomains for {target}",
+        "passive",
+    ),
+    (
+        r"^(show|get)\s+(me\s+)?(?P<target>\S+)(\'s)?\s+subdomains?$",
+        "subdomain_scan",
+        "Enumerate subdomains for {target}",
+        "passive",
+    ),
+
+    # --- port_scan ---
     (
         r"^(scan|check)\s+(?P<target>\S+)\s+for\s+open\s+ports$",
         "port_scan",
@@ -37,11 +52,45 @@ _PATTERNS = [
         "active",
     ),
     (
+        r"^(what|which)\s+ports?\s+(are|is)\s+open\s+on\s+(?P<target>\S+)\??$",
+        "port_scan",
+        "Scan {target} for open ports and services",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)(\'s)?\s+(open\s+)?ports$",
+        "port_scan",
+        "Scan {target} for open ports and services",
+        "active",
+    ),
+    (
+        r"^what(\'s| is)\s+running\s+on\s+(?P<target>\S+)\??$",
+        "port_scan",
+        "Scan {target} for open ports and services",
+        "active",
+    ),
+
+    # --- directory_scan ---
+    (
         r"^(find|check for|look for)\s+exposed\s+(services|directories)\s+on\s+(?P<target>\S+)$",
         "directory_scan",
         "Discover exposed directories/files on {target}",
         "active",
     ),
+    (
+        r"^(find|look for)\s+hidden\s+(pages|files|folders)\s+on\s+(?P<target>\S+)$",
+        "directory_scan",
+        "Discover exposed directories/files on {target}",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+hidden\s+(pages|files|folders)$",
+        "directory_scan",
+        "Discover exposed directories/files on {target}",
+        "active",
+    ),
+
+    # --- vuln_scan ---
     (
         r"^(check|scan|test)\s+(?P<target>\S+)\s+for\s+(common\s+)?(web\s+)?vulnerabilit(y|ies)$",
         "vuln_scan",
@@ -49,11 +98,33 @@ _PATTERNS = [
         "active",
     ),
     (
+        r"^is\s+(?P<target>\S+)\s+vulnerable\??$",
+        "vuln_scan",
+        "Run templated vulnerability checks against {target}",
+        "active",
+    ),
+    (
+        r"^(run|do)\s+a\s+vulnerability\s+(scan|check)\s+(on|against)\s+(?P<target>\S+)$",
+        "vuln_scan",
+        "Run templated vulnerability checks against {target}",
+        "active",
+    ),
+
+    # --- sqli_scan ---
+    (
         r"^(check|test|investigate)\s+(?P<target>\S+)\s+for\s+sql\s+injection$",
         "sqli_scan",
         "Test {target} for SQL injection vulnerabilities",
         "intrusive",
     ),
+    (
+        r"^(can|is)\s+(?P<target>\S+)\s+be\s+sql\s+injected\??$",
+        "sqli_scan",
+        "Test {target} for SQL injection vulnerabilities",
+        "intrusive",
+    ),
+
+    # --- tls_scan ---
     (
         r"^(check|test)\s+(?P<target>\S+)(\'s)?\s+tls\s+(config|configuration|security)$",
         "tls_scan",
@@ -61,19 +132,55 @@ _PATTERNS = [
         "passive",
     ),
     (
+        r"^(check|test)\s+(?P<target>\S+)(\'s)?\s+ssl$",
+        "tls_scan",
+        "Audit TLS/SSL configuration for {target}",
+        "passive",
+    ),
+    (
+        r"^how\s+secure\s+is\s+(?P<target>\S+)(\'s)?\s+https\??$",
+        "tls_scan",
+        "Audit TLS/SSL configuration for {target}",
+        "passive",
+    ),
+
+    # --- secret_scan ---
+    (
         r"^(scan|check)\s+(?P<target>\S+)\s+for\s+exposed\s+secrets$",
         "secret_scan",
         "Scan {target} repository for leaked secrets/credentials",
         "passive",
     ),
     (
-        r"^generate\s+(my\s+|a\s+)?report$",
+        r"^(scan|check)\s+(?P<target>\S+)\s+for\s+leaked\s+(secrets|credentials|keys)$",
+        "secret_scan",
+        "Scan {target} repository for leaked secrets/credentials",
+        "passive",
+    ),
+
+    # --- generate_report ---
+    (
+        r"^(generate|create|make)\s+(my\s+|a\s+)?report$",
         "generate_report",
         "Generate findings report for this session",
         "passive",
     ),
     (
+        r"^(give|send)\s+me\s+(a\s+|my\s+)?report$",
+        "generate_report",
+        "Generate findings report for this session",
+        "passive",
+    ),
+
+    # --- show_findings ---
+    (
         r"^show\s+(me\s+)?(the\s+)?(evidence|findings|results)$",
+        "show_findings",
+        "Display collected findings for this session",
+        "passive",
+    ),
+    (
+        r"^what\s+(did\s+you\s+find|have\s+you\s+found)\??$",
         "show_findings",
         "Display collected findings for this session",
         "passive",

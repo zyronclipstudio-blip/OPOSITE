@@ -9,6 +9,7 @@ not just WHAT ran.
 """
 
 from dataclasses import dataclass
+import difflib
 
 
 @dataclass
@@ -192,13 +193,34 @@ def format_help(tool: str) -> str:
     return "\n".join(lines)
 
 
-def format_unrecognized_help(supported_phrases: list[str]) -> str:
-    """Friendly fallback when input doesn't match anything."""
-    lines = [
-        "\nI didn't quite catch that one. Here's what I can help you do right now:",
-        "",
-    ]
+def format_unrecognized_help(supported_phrases: list[str], raw_input: str = "") -> str:
+    """
+    Friendly fallback when input doesn't match anything.
+
+    This stays deterministic, not AI-guessed: difflib just measures how
+    textually close the raw input is to phrases we already know, the
+    same way a spell-checker suggests a correction. It never invents a
+    new meaning or runs anything — it only ever points at phrases
+    already in the dictionary.
+    """
+    lines = ["\nI didn't quite catch that one."]
+
+    if raw_input:
+        close = difflib.get_close_matches(
+            raw_input.strip().lower(), [p.lower() for p in supported_phrases],
+            n=2, cutoff=0.5,
+        )
+        if close:
+            lines.append("")
+            lines.append("Did you mean:")
+            for phrase in close:
+                lines.append(f"  • \"{phrase}\"")
+
+    lines.append("")
+    lines.append("Here's what I can help you do right now:")
+    lines.append("")
     for phrase in supported_phrases:
         lines.append(f"  • \"{phrase}\"")
     lines.append("\nJust describe what you want to check, in plain English.")
+    lines.append("Want the why behind one of these? Try: \"explain port scan\"")
     return "\n".join(lines)
