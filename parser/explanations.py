@@ -1,0 +1,204 @@
+"""
+Plain-English explanations for every tool OPOSITE can run.
+
+This is the thing that makes OPOSITE different from a raw CLI wrapper:
+every tool gets explained like you're talking to a person who's
+learning, not a man-page dump of flags. Used by the help system and
+shown alongside results so people understand WHY something matters,
+not just WHAT ran.
+"""
+
+from dataclasses import dataclass
+
+
+@dataclass
+class ToolExplanation:
+    name: str
+    plain_summary: str      # one sentence: what it does, in plain English
+    why_it_matters: str     # why a hacker/learner would care
+    example_phrase: str     # a real phrase OPOSITE understands
+    good_to_know: str = ""  # optional: common mistake / caveat
+
+
+EXPLANATIONS: dict[str, ToolExplanation] = {
+
+    "subdomain_scan": ToolExplanation(
+        name="Subdomain Discovery (Amass / subfinder)",
+        plain_summary=(
+            "Finds other websites and servers that belong to the same "
+            "organization as your target, but that you might not know about."
+        ),
+        why_it_matters=(
+            "Companies often forget about old subdomains like "
+            "'test.example.com' or 'old-admin.example.com'. These are "
+            "frequently less secure than the main site, which is exactly "
+            "why attackers — and bug bounty hunters — check them first."
+        ),
+        example_phrase="find subdomains for example.com",
+        good_to_know=(
+            "This only finds subdomains — it doesn't tell you if any of "
+            "them are vulnerable yet. Think of it as drawing the map "
+            "before you explore it."
+        ),
+    ),
+
+    "port_scan": ToolExplanation(
+        name="Port & Service Scan (Nmap)",
+        plain_summary=(
+            "Checks which 'doors' (network ports) are open on a server, "
+            "and tries to figure out what software is listening behind "
+            "each one."
+        ),
+        why_it_matters=(
+            "An open port running an old, unpatched version of software "
+            "is one of the most common ways real break-ins happen. "
+            "Knowing what's actually running is the first real look "
+            "'under the hood' of a target."
+        ),
+        example_phrase="scan example.com for open ports",
+        good_to_know=(
+            "A port being open isn't automatically a problem — lots of "
+            "normal web servers have ports 80/443 open on purpose. It's "
+            "about what's running on the less expected ones."
+        ),
+    ),
+
+    "directory_scan": ToolExplanation(
+        name="Directory & File Discovery (feroxbuster)",
+        plain_summary=(
+            "Tries lots of common file and folder names against a "
+            "website to find pages that exist but aren't linked anywhere "
+            "visible."
+        ),
+        why_it_matters=(
+            "Developers sometimes leave things like '/admin', "
+            "'/backup.zip', or '/.env' sitting on a live server, "
+            "thinking nobody will stumble onto them since there's no "
+            "link to them. This is how you find those."
+        ),
+        example_phrase="find exposed directories on example.com",
+        good_to_know=(
+            "A 'found' page doesn't always mean something's wrong — "
+            "always check what's actually inside it before assuming "
+            "it's a real issue."
+        ),
+    ),
+
+    "vuln_scan": ToolExplanation(
+        name="Templated Vulnerability Scan (Nuclei)",
+        plain_summary=(
+            "Runs thousands of pre-written checks against a target, each "
+            "one testing for a specific, already-known type of weakness "
+            "or misconfiguration."
+        ),
+        why_it_matters=(
+            "A lot of real-world vulnerabilities aren't exotic — they're "
+            "known issues that just never got patched. This tool checks "
+            "for all of those known patterns quickly, so you don't have "
+            "to manually test each one yourself."
+        ),
+        example_phrase="check example.com for web vulnerabilities",
+        good_to_know=(
+            "A 'match' here means 'this pattern looks present' — it's a "
+            "strong lead, not automatically a confirmed, reportable bug. "
+            "Always verify manually before reporting it anywhere."
+        ),
+    ),
+
+    "sqli_scan": ToolExplanation(
+        name="SQL Injection Testing (sqlmap)",
+        plain_summary=(
+            "Tests whether a website's input fields (like search boxes "
+            "or login forms) can be tricked into talking directly to its "
+            "database in ways they shouldn't."
+        ),
+        why_it_matters=(
+            "SQL injection is one of the oldest and most damaging web "
+            "vulnerabilities — done right, it can let someone read or "
+            "even change a site's entire database. It's a classic for a "
+            "reason: it's still found constantly."
+        ),
+        example_phrase="test example.com for sql injection",
+        good_to_know=(
+            "This is an ACTIVE, intrusive test — it actually sends "
+            "probing input to the target. Guardian will always ask you "
+            "to confirm before this runs, and the target must already "
+            "be in your authorized scope."
+        ),
+    ),
+
+    "tls_scan": ToolExplanation(
+        name="TLS/SSL Configuration Check (testssl.sh)",
+        plain_summary=(
+            "Checks how well a site's HTTPS encryption is set up — "
+            "things like which versions of TLS it supports and whether "
+            "its certificate is configured correctly."
+        ),
+        why_it_matters=(
+            "Weak or outdated encryption settings can let an attacker "
+            "intercept or tamper with traffic between a user and the "
+            "site, even if everything else about the site looks fine."
+        ),
+        example_phrase="check example.com's tls configuration",
+        good_to_know=(
+            "This is passive — it only observes how the server responds, "
+            "it doesn't try to break anything."
+        ),
+    ),
+
+    "secret_scan": ToolExplanation(
+        name="Secret & Credential Scanning (gitleaks)",
+        plain_summary=(
+            "Searches through a project's code history for things that "
+            "look like passwords, API keys, or other credentials that "
+            "got accidentally committed."
+        ),
+        why_it_matters=(
+            "It happens constantly — someone commits a real API key by "
+            "mistake, and it sits in the git history forever, even after "
+            "it's 'removed' from the latest version. This finds those."
+        ),
+        example_phrase="scan example.com for exposed secrets",
+        good_to_know=(
+            "If you find a real credential this way, the responsible "
+            "move is to report it through proper disclosure — never use "
+            "it yourself, even 'just to check.'"
+        ),
+    ),
+}
+
+
+def get_explanation(tool: str) -> ToolExplanation | None:
+    return EXPLANATIONS.get(tool)
+
+
+def format_help(tool: str) -> str:
+    """Render a tool's explanation as friendly, readable help text."""
+    exp = get_explanation(tool)
+    if not exp:
+        return "I don't have an explanation for that one yet."
+
+    lines = [
+        f"\n{exp.name}",
+        "─" * len(exp.name),
+        exp.plain_summary,
+        "",
+        f"Why it matters: {exp.why_it_matters}",
+        "",
+        f"Try saying: \"{exp.example_phrase}\"",
+    ]
+    if exp.good_to_know:
+        lines += ["", f"Good to know: {exp.good_to_know}"]
+    return "\n".join(lines)
+
+
+def format_unrecognized_help(supported_phrases: list[str]) -> str:
+    """Friendly fallback when input doesn't match anything."""
+    lines = [
+        "\nI didn't quite catch that one. Here's what I can help you do right now:",
+        "",
+    ]
+    for phrase in supported_phrases:
+        lines.append(f"  • \"{phrase}\"")
+    lines.append("\nJust describe what you want to check, in plain English.")
+    return "\n".join(lines)
