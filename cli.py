@@ -18,7 +18,7 @@ import sys
 from parser.dictionary import parse, list_supported_phrases
 from parser.explanations import format_unrecognized_help, format_help, get_explanation
 from guardian import guardian
-from engine import registry
+from engine import registry, installer
 from reporting.formatter import format_result
 from reporting import history
 
@@ -26,6 +26,12 @@ from reporting import history
 def _confirm(intent) -> bool:
     """The actual human-in-the-loop prompt Guardian calls into."""
     answer = input("\nProceed with this operation? [y/N]: ").strip().lower()
+    return answer in ("y", "yes")
+
+
+def _confirm_install(prompt_text: str) -> bool:
+    """The human-in-the-loop prompt the installer calls into."""
+    answer = input(f"\n{prompt_text}").strip().lower()
     return answer in ("y", "yes")
 
 
@@ -76,6 +82,13 @@ def handle_input(raw_input: str):
     allowed = guardian.gate(intent, confirm_callback=_confirm)
     if not allowed:
         history.record(intent.tool, intent.target or "n/a", raw_input, "blocked")
+        return
+
+    # Auto-install the underlying tool if it's missing, asking first.
+    binary = registry.binary_for(intent.tool)
+    if binary and not installer.offer_install(binary, confirm_callback=_confirm_install):
+        history.record(intent.tool, intent.target or "n/a", raw_input, "error",
+                        f"{binary} not available")
         return
 
     print(f"\nRunning: {intent.description} ...")

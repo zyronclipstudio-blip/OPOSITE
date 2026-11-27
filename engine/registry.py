@@ -16,6 +16,19 @@ _REGISTRY = {
     "secret_scan": gitleaks_adapter.scan,
 }
 
+# tool name (intent key) -> actual binary name to check/install
+_BINARY_NAMES = {
+    "port_scan": "nmap",
+    "subdomain_scan": "subfinder",
+    "vuln_scan": "nuclei",
+    "secret_scan": "gitleaks",
+}
+
+
+def binary_for(tool: str) -> str | None:
+    """The actual executable name backing this intent, for the installer."""
+    return _BINARY_NAMES.get(tool)
+
 
 def run(tool: str, target: str) -> ToolResult:
     """

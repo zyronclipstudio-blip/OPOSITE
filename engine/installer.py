@@ -1,0 +1,118 @@
+"""
+Auto-installer: when a tool isn't present, figure out how to get it
+on THIS machine (OS-aware) and offer to install it right then —
+instead of making the person go find and run a command themselves.
+
+This never installs silently. It always asks first — the person
+still approves what runs on their machine, same principle as
+Guardian's confirm-before-run gate.
+"""
+
+import platform
+import shutil
+import subprocess
+
+
+# tool name -> { platform_key: install_command }
+# platform_key is one of: "apt" (Debian/Kali/Ubuntu), "brew" (macOS),
+# "go" (any platform with Go installed — used for ProjectDiscovery tools)
+_INSTALL_COMMANDS = {
+    "nmap": {
+        "apt": ["sudo", "apt", "install", "-y", "nmap"],
+        "brew": ["brew", "install", "nmap"],
+    },
+    "gitleaks": {
+        "apt": ["sudo", "apt", "install", "-y", "gitleaks"],
+        "brew": ["brew", "install", "gitleaks"],
+    },
+    "subfinder": {
+        "go": ["go", "install", "-v",
+               "github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest"],
+    },
+    "nuclei": {
+        "go": ["go", "install", "-v",
+               "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"],
+    },
+}
+
+
+def _detect_platform() -> str:
+    system = platform.system().lower()
+    if system == "darwin":
+        return "brew" if shutil.which("brew") else "unknown"
+    if system == "linux":
+        return "apt" if shutil.which("apt") else "unknown"
+    return "unknown"
+
+
+def get_install_plan(tool: str) -> tuple[str, list[str]] | None:
+    """
+    Returns (method_label, command) for the best available install
+    method on this machine, or None if we don't know how to install
+    this tool here.
+    """
+    options = _INSTALL_COMMANDS.get(tool)
+    if not options:
+        return None
+
+    native = _detect_platform()
+    if native in options:
+        return (native, options[native])
+
+    # Go-based tools work cross-platform if Go itself is installed
+    if "go" in options and shutil.which("go"):
+        return ("go", options["go"])
+
+    return None
+
+
+def offer_install(tool: str, confirm_callback) -> bool:
+    """
+    If the tool is missing, explain what's needed and ask the person
+    to approve installing it. Returns True if it's ready to use
+    afterward (already installed, or just installed successfully).
+    """
+    if shutil.which(tool) is not None:
+        return True
+
+    plan = get_install_plan(tool)
+    if plan is None:
+        print(
+            f"\n'{tool}' isn't installed, and I don't know how to install it "
+            f"automatically on this system. You'll need to install it manually."
+        )
+        return False
+
+    method, command = plan
+    command_str = " ".join(command)
+
+    print(f"\n'{tool}' isn't installed yet.")
+    print(f"I can install it now using {method}: {command_str}")
+    approved = confirm_callback(
+        f"Install {tool} now? [y/N]: "
+    )
+
+    if not approved:
+        print(f"Skipping install. You can install {tool} manually later with:\n  {command_str}")
+        return False
+
+    print(f"Installing {tool} ...")
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=300)
+    except Exception as e:
+        print(f"Install failed: {e}")
+        return False
+
+    if result.returncode != 0:
+        print(f"Install failed:\n{result.stderr.strip()}")
+        return False
+
+    if shutil.which(tool) is None:
+        print(
+            f"Install command finished, but '{tool}' still isn't on PATH. "
+            f"You may need to restart your terminal."
+        )
+        return False
+
+    print(f"{tool} installed successfully.")
+    return True
