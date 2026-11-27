@@ -1,0 +1,43 @@
+"""
+Registry: maps an Intent's `tool` name to the adapter function that
+actually runs it. This is the one place that connects "what the user
+asked for" to "the real code that does it" — adding a new tool later
+means adding one line here, not touching the parser or Guardian.
+"""
+
+from engine.adapters import nmap_adapter, subfinder_adapter, nuclei_adapter, gitleaks_adapter
+from engine.adapters.base import ToolResult
+
+# tool name (from parser/dictionary.py) -> callable(target) -> ToolResult
+_REGISTRY = {
+    "port_scan": nmap_adapter.scan,
+    "subdomain_scan": subfinder_adapter.scan,
+    "vuln_scan": nuclei_adapter.scan,
+    "secret_scan": gitleaks_adapter.scan,
+}
+
+
+def run(tool: str, target: str) -> ToolResult:
+    """
+    Execute the adapter registered for this tool name.
+    Returns a ToolResult even on failure (never raises) so the CLI can
+    always display something sensible.
+    """
+    handler = _REGISTRY.get(tool)
+    if handler is None:
+        return ToolResult(
+            tool=tool,
+            target=target,
+            ok=False,
+            raw_output="",
+            error=f"No adapter registered for '{tool}' yet.",
+        )
+
+    try:
+        return handler(target)
+    except Exception as e:
+        return ToolResult(tool=tool, target=target, ok=False, raw_output="", error=str(e))
+
+
+def is_registered(tool: str) -> bool:
+    return tool in _REGISTRY
