@@ -35,35 +35,80 @@ def _confirm_install(prompt_text: str) -> bool:
     return answer in ("y", "yes")
 
 
+import re
+
+# A few natural ways to ask for the same thing, each mapped to one action.
+# The goal: you shouldn't need to remember exact command syntax, just
+# describe what you want in whatever words come naturally.
+
+_HELP_PATTERNS = [
+    r"^help$", r"^\?$", r"^what can (you|i) do$", r"^what do you do$",
+]
+
+_HISTORY_ALL_PATTERNS = [
+    r"^history$", r"^show (my )?history$", r"^what have i (done|run)( so far)?$",
+]
+
+_HISTORY_TOOL_PATTERNS = [
+    r"^history (for )?(?P<tool>\S+)$",
+    r"^show (my )?history for (?P<tool>\S+)$",
+    r"^what have i run with (?P<tool>\S+)$",
+]
+
+_SCOPE_ADD_PATTERNS = [
+    r"^scope add (?P<target>\S+)$",
+    r"^add (?P<target>\S+) to (my )?scope$",
+    r"^authorize (?P<target>\S+)$",
+    r"^i(\'m| am)? authorized( to test)? (?P<target>\S+)$",
+]
+
+_SCOPE_LIST_PATTERNS = [
+    r"^scope$", r"^(show|what('s| is)) (my )?scope$",
+    r"^what('s| is) (in )?my authorized scope$",
+    r"^what am i authorized (for|to test)$",
+]
+
+
+def _matches_any(text: str, patterns: list[str]) -> re.Match | None:
+    for p in patterns:
+        m = re.match(p, text)
+        if m:
+            return m
+    return None
+
+
 def handle_input(raw_input: str):
     raw_input = raw_input.strip()
+    normalized = raw_input.lower().rstrip(".")
 
-    # Special commands
-    if raw_input in ("help", "oposite help", "?"):
+    # Special commands - accept several natural phrasings, not one rigid syntax
+    if _matches_any(normalized, _HELP_PATTERNS):
         print(format_unrecognized_help(list_supported_phrases()))
         return
 
-    if raw_input == "history":
+    if _matches_any(normalized, _HISTORY_ALL_PATTERNS):
         print(history.format_history(history.general_history(), "Recent activity"))
         return
 
-    if raw_input.startswith("history "):
-        tool = raw_input.split(" ", 1)[1].strip()
+    m = _matches_any(normalized, _HISTORY_TOOL_PATTERNS)
+    if m:
+        tool = m.group("tool")
         print(history.format_history(history.tool_history(tool), f"History for {tool}"))
         return
 
-    if raw_input.startswith("scope add "):
-        target = raw_input.split(" ", 2)[2].strip()
+    m = _matches_any(normalized, _SCOPE_ADD_PATTERNS)
+    if m:
+        target = m.group("target")
         guardian.add_to_scope(target)
         print(f"\nAdded '{target}' to your authorized scope.")
         return
 
-    if raw_input == "scope":
+    if _matches_any(normalized, _SCOPE_LIST_PATTERNS):
         targets = guardian.load_scope()
         if not targets:
-            print("\nNo authorized targets yet. Add one with: scope add <target>")
+            print("\nNo authorized targets yet. Try: \"authorize example.com\"")
         else:
-            print("\nAuthorized scope:")
+            print("\nYou're authorized to test:")
             for t in targets:
                 print(f"  • {t}")
         return
