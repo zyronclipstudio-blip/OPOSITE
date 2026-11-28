@@ -28,12 +28,16 @@ _INSTALL_COMMANDS = {
     "nmap": {
         "apt": ["sudo", "apt", "install", "-y", "nmap"],
         "brew": ["brew", "install", "nmap"],
-        "winget": ["winget", "install", "-e", "--id", "Insecure.Nmap"],
+        "winget": ["winget", "install", "-e", "--id", "Insecure.Nmap",
+                   "--scope", "user", "--silent",
+                   "--accept-package-agreements", "--accept-source-agreements"],
     },
     "gitleaks": {
         "apt": ["sudo", "apt", "install", "-y", "gitleaks"],
         "brew": ["brew", "install", "gitleaks"],
-        "winget": ["winget", "install", "-e", "--id", "Gitleaks.Gitleaks"],
+        "winget": ["winget", "install", "-e", "--id", "Gitleaks.Gitleaks",
+                   "--scope", "user", "--silent",
+                   "--accept-package-agreements", "--accept-source-agreements"],
     },
     "subfinder": {
         "go": ["go", "install", "-v",
@@ -112,8 +116,19 @@ def offer_install(tool: str, confirm_callback) -> bool:
         return False
 
     print(f"Installing {tool} ...")
+    if method == "winget":
+        print("(If Windows shows a permission prompt, approve it to continue.)")
+
     try:
-        result = subprocess.run(command, capture_output=True, text=True, timeout=300)
+        result = subprocess.run(command, capture_output=True, text=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        print(
+            f"\nThis is taking longer than expected. If Windows showed a "
+            f"permission (UAC) popup, check for it and approve it, then try "
+            f"the command again. Otherwise, you can install manually with:\n"
+            f"  {command_str}"
+        )
+        return False
     except Exception as e:
         print(f"Install failed: {e}")
         return False
