@@ -140,7 +140,7 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
             "intercept or tamper with traffic between a user and the "
             "site, even if everything else about the site looks fine."
         ),
-        example_phrase="check example.com's tls configuration",
+        example_phrase="check tls for example.com",
         good_to_know=(
             "This is passive - it only observes how the server responds, "
             "it doesn't try to break anything."

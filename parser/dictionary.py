@@ -125,6 +125,27 @@ _PATTERNS = [
     ),
 
     # --- tls_scan ---
+    # Simple forms first - plain "check tls for X" / "scan X for tls issues"
+    # rather than requiring possessive grammar ("X's tls configuration").
+    (
+        r"^(check|test|scan)\s+tls\s+(for|on)\s+(?P<target>\S+)$",
+        "tls_scan",
+        "Audit TLS/SSL configuration for {target}",
+        "passive",
+    ),
+    (
+        r"^(check|test|scan)\s+ssl\s+(for|on)\s+(?P<target>\S+)$",
+        "tls_scan",
+        "Audit TLS/SSL configuration for {target}",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+tls\s+issues$",
+        "tls_scan",
+        "Audit TLS/SSL configuration for {target}",
+        "passive",
+    ),
+    # Possessive/question forms still work, just not shown as the default way
     (
         r"^(check|test)\s+(?P<target>[^\s']+)(\'s)?\s+tls\s+(config|configuration|security)$",
         "tls_scan",
@@ -228,14 +249,20 @@ def parse(raw_input: str) -> Optional[Intent]:
 
 
 def list_supported_phrases() -> list[str]:
-    """Human-readable list of example phrases, for help text."""
+    """
+    Human-readable list of example phrases, for help text.
+    Kept deliberately simple - short, plain verb + target, no
+    contractions or possessive grammar - since this is what people
+    see as "how to talk to it." More flexible phrasings still work,
+    they're just not what's shown here.
+    """
     return [
         "find subdomains for example.com",
         "scan example.com for open ports",
         "find exposed directories on example.com",
         "check example.com for web vulnerabilities",
         "test example.com for sql injection",
-        "check example.com's tls configuration",
+        "check tls for example.com",
         "scan example.com for exposed secrets",
         "crawl example.com",
         "show me the findings",
