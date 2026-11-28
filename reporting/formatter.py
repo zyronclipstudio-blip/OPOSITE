@@ -17,11 +17,11 @@ def format_result(result) -> str:
         lines.append(exp.why_it_matters)
 
     lines.append("")
-    lines.append("─" * 50)
+    lines.append("-" * 50)
 
     if not result.ok and result.error:
         lines.append(f"  Could not complete: {result.error}")
-        lines.append("─" * 50)
+        lines.append("-" * 50)
         return "\n".join(lines)
 
     if not result.findings:
@@ -32,13 +32,13 @@ def format_result(result) -> str:
         lines.append("")
         for f in result.findings[:25]:  # cap noisy output
             if isinstance(f, dict):
-                lines.append(f"  • {_format_dict_finding(f)}")
+                lines.append(f"  - {_format_dict_finding(f)}")
             else:
-                lines.append(f"  • {f}")
+                lines.append(f"  - {f}")
         if len(result.findings) > 25:
             lines.append(f"  ... and {len(result.findings) - 25} more (see full report)")
 
-    lines.append("─" * 50)
+    lines.append("-" * 50)
     lines.append(
         "  Note: these are detected patterns, not confirmed vulnerabilities."
         "\n  Always verify manually before reporting anything."

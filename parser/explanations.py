@@ -181,7 +181,7 @@ def format_help(tool: str) -> str:
 
     lines = [
         f"\n{exp.name}",
-        "─" * len(exp.name),
+        "-" * len(exp.name),
         exp.plain_summary,
         "",
         f"Why it matters: {exp.why_it_matters}",
@@ -220,7 +220,7 @@ def format_unrecognized_help(supported_phrases: list[str], raw_input: str = "") 
     lines.append("Here's what I can help you do right now:")
     lines.append("")
     for phrase in supported_phrases:
-        lines.append(f"  • \"{phrase}\"")
+        lines.append(f"  - \"{phrase}\"")
     lines.append("\nJust describe what you want to check, in plain English.")
     lines.append("Want the why behind one of these? Try: \"explain port scan\"")
     return "\n".join(lines)

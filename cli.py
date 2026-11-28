@@ -138,7 +138,7 @@ def handle_input(raw_input: str):
         else:
             print("\nYou're authorized to test:")
             for t in targets:
-                print(f"  • {t}")
+                print(f"  - {t}")
         return
 
     m = _matches_any(normalized, _EXPLAIN_PATTERNS)
@@ -187,7 +187,7 @@ def handle_input(raw_input: str):
 
 
 def main():
-    print("OPOSITE — plain-English security testing")
+    print("OPOSITE - plain-English security testing")
     print("Type 'help' for what you can ask, or 'scope add <target>' to get started.\n")
 
     if len(sys.argv) > 1:

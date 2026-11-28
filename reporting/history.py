@@ -67,14 +67,14 @@ def format_history(entries: list[dict], heading: str) -> str:
     if not entries:
         return f"\n{heading}\n(nothing here yet)"
 
-    lines = [f"\n{heading}", "─" * len(heading)]
+    lines = [f"\n{heading}", "-" * len(heading)]
     for e in entries:
         ts = e["timestamp"].split("T")[0]  # just the date, keep it readable
         status_marker = {
-            "completed": "✓",
-            "blocked": "✗ (blocked by Guardian)",
-            "cancelled": "– (cancelled)",
-            "error": "! (error)",
+            "completed": "[done]",
+            "blocked": "[blocked by Guardian]",
+            "cancelled": "[cancelled]",
+            "error": "[error]",
         }.get(e["outcome"], e["outcome"])
 
         lines.append(f"  [{ts}] {e['tool']:<16} {e['target']:<25} {status_marker}")

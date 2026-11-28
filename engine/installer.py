@@ -15,15 +15,25 @@ import subprocess
 
 # tool name -> { platform_key: install_command }
 # platform_key is one of: "apt" (Debian/Kali/Ubuntu), "brew" (macOS),
+# "winget" (Windows 10/11, built in, no extra install needed),
 # "go" (any platform with Go installed — used for ProjectDiscovery tools)
+_MANUAL_DOWNLOAD_URLS = {
+    "nmap": "https://nmap.org/download.html",
+    "gitleaks": "https://github.com/gitleaks/gitleaks/releases",
+    "subfinder": "https://github.com/projectdiscovery/subfinder/releases",
+    "nuclei": "https://github.com/projectdiscovery/nuclei/releases",
+}
+
 _INSTALL_COMMANDS = {
     "nmap": {
         "apt": ["sudo", "apt", "install", "-y", "nmap"],
         "brew": ["brew", "install", "nmap"],
+        "winget": ["winget", "install", "-e", "--id", "Insecure.Nmap"],
     },
     "gitleaks": {
         "apt": ["sudo", "apt", "install", "-y", "gitleaks"],
         "brew": ["brew", "install", "gitleaks"],
+        "winget": ["winget", "install", "-e", "--id", "Gitleaks.Gitleaks"],
     },
     "subfinder": {
         "go": ["go", "install", "-v",
@@ -42,6 +52,8 @@ def _detect_platform() -> str:
         return "brew" if shutil.which("brew") else "unknown"
     if system == "linux":
         return "apt" if shutil.which("apt") else "unknown"
+    if system == "windows":
+        return "winget" if shutil.which("winget") else "unknown"
     return "unknown"
 
 
@@ -77,10 +89,13 @@ def offer_install(tool: str, confirm_callback) -> bool:
 
     plan = get_install_plan(tool)
     if plan is None:
-        print(
-            f"\n'{tool}' isn't installed, and I don't know how to install it "
-            f"automatically on this system. You'll need to install it manually."
-        )
+        url = _MANUAL_DOWNLOAD_URLS.get(tool)
+        print(f"\n'{tool}' isn't installed, and I don't know how to install it "
+              f"automatically on this system.")
+        if url:
+            print(f"You can download it manually from: {url}")
+        else:
+            print("You'll need to install it manually.")
         return False
 
     method, command = plan

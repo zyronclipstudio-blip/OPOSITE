@@ -84,14 +84,14 @@ def requires_confirmation(intent) -> bool:
 def preview(intent) -> str:
     """Return the human-readable preview shown before confirmation."""
     lines = [
-        "─" * 50,
+        "-" * 50,
         "OPERATION PREVIEW",
-        "─" * 50,
+        "-" * 50,
         f"  Action      : {intent.description}",
         f"  Target      : {intent.target or 'n/a'}",
         f"  Risk level  : {intent.risk.upper()}",
         f"  Tool        : {intent.tool}",
-        "─" * 50,
+        "-" * 50,
     ]
     return "\n".join(lines)
 
