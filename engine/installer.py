@@ -37,6 +37,10 @@ _MANUAL_DOWNLOAD_URLS = {
     "dnsrecon": "https://github.com/darkoperator/dnsrecon",
     "commix": "https://github.com/commixproject/commix",
     "nikto": "https://github.com/sullo/nikto",
+    "naabu": "https://github.com/projectdiscovery/naabu/releases",
+    "httpx": "https://github.com/projectdiscovery/httpx/releases",
+    "waybackurls": "https://github.com/tomnomnom/waybackurls/releases",
+    "subzy": "https://github.com/PentestPad/subzy/releases",
 }
 
 _INSTALL_COMMANDS = {
@@ -121,6 +125,20 @@ _INSTALL_COMMANDS = {
     "nikto": {
         "apt": ["sudo", "apt", "install", "-y", "nikto"],
         "brew": ["brew", "install", "nikto"],
+    },
+    "naabu": {
+        "go": ["go", "install", "-v",
+               "github.com/projectdiscovery/naabu/v2/cmd/naabu@latest"],
+    },
+    "httpx": {
+        "go": ["go", "install", "-v",
+               "github.com/projectdiscovery/httpx/cmd/httpx@latest"],
+    },
+    "waybackurls": {
+        "go": ["go", "install", "-v", "github.com/tomnomnom/waybackurls@latest"],
+    },
+    "subzy": {
+        "go": ["go", "install", "-v", "github.com/PentestPad/subzy@latest"],
     },
 }
 

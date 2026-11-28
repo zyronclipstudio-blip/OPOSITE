@@ -95,6 +95,10 @@ _TOPIC_TO_TOOL = {
     "dns": "dns_scan", "dns records": "dns_scan",
     "command injection": "cmdi_scan", "cmdi": "cmdi_scan",
     "web scan": "web_scan", "nikto": "web_scan",
+    "fast port scan": "fast_port_scan", "quick port scan": "fast_port_scan", "naabu": "fast_port_scan",
+    "probe": "probe_scan", "live host": "probe_scan", "httpx": "probe_scan",
+    "wayback": "history_scan", "historical urls": "history_scan", "old urls": "history_scan",
+    "takeover": "takeover_scan", "subdomain takeover": "takeover_scan",
 }
 
 

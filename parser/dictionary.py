@@ -325,6 +325,50 @@ _PATTERNS = [
         "active",
     ),
 
+    # --- fast_port_scan ---
+    (
+        r"^(do\s+)?(a\s+)?(quick|fast)\s+port\s+scan\s+(on|for)\s+(?P<target>\S+)$",
+        "fast_port_scan",
+        "Run a quick port scan on {target}",
+        "active",
+    ),
+
+    # --- probe_scan ---
+    (
+        r"^(check|is)\s+(?P<target>\S+)\s+(alive|up|live)\??$",
+        "probe_scan",
+        "Check if {target} is alive and responding",
+        "passive",
+    ),
+    (
+        r"^(check\s+if|is)\s+(?P<target>\S+)\s+is\s+(alive|up|live)\??$",
+        "probe_scan",
+        "Check if {target} is alive and responding",
+        "passive",
+    ),
+    (
+        r"^probe\s+(?P<target>\S+)$",
+        "probe_scan",
+        "Check if {target} is alive and responding",
+        "passive",
+    ),
+
+    # --- history_scan ---
+    (
+        r"^(find|show)\s+(old|historical|archived)\s+urls\s+(for|on)\s+(?P<target>\S+)$",
+        "history_scan",
+        "Find historical/archived URLs for {target}",
+        "passive",
+    ),
+
+    # --- takeover_scan ---
+    (
+        r"^(check|test)\s+(?P<target>\S+)\s+for\s+subdomain\s+takeover$",
+        "takeover_scan",
+        "Check {target} for subdomain takeover",
+        "active",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",
@@ -421,6 +465,10 @@ def list_supported_phrases() -> list[str]:
         "check dns records for example.com",
         "check example.com for command injection",
         "run a full web scan on example.com",
+        "do a quick port scan on example.com",
+        "check if example.com is alive",
+        "find old urls for example.com",
+        "check example.com for subdomain takeover",
         "show me the findings",
         "generate my report",
     ]

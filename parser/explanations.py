@@ -187,6 +187,79 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
             "before deciding which rooms to check."
         ),
     ),
+    "fast_port_scan": ToolExplanation(
+        name="Fast Port Scan (naabu)",
+        plain_summary=(
+            "A much faster scan of the top 100 common ports - trades "
+            "deep service detection for speed."
+        ),
+        why_it_matters=(
+            "Useful as a quick first look before running a full nmap "
+            "scan, especially across many hosts at once."
+        ),
+        example_phrase="do a quick port scan on example.com",
+        good_to_know=(
+            "For deep service/version detection, follow up with a full "
+            "port scan afterward."
+        ),
+    ),
+
+    "probe_scan": ToolExplanation(
+        name="Live Host Probing (httpx)",
+        plain_summary=(
+            "Checks whether a host actually answers over HTTP/HTTPS, "
+            "and grabs its status code, page title, and detected tech."
+        ),
+        why_it_matters=(
+            "After finding a pile of subdomains, this is how you "
+            "quickly tell which ones are actually alive and worth "
+            "looking at further."
+        ),
+        example_phrase="check if example.com is alive",
+        good_to_know=(
+            "This is passive - it just makes a normal HTTP request, "
+            "the same as visiting the page in a browser."
+        ),
+    ),
+
+    "history_scan": ToolExplanation(
+        name="Historical URL Discovery (waybackurls)",
+        plain_summary=(
+            "Pulls every URL the Wayback Machine has archived for a "
+            "domain - old pages, forgotten endpoints, parameters that "
+            "might still work."
+        ),
+        why_it_matters=(
+            "Old, unlinked endpoints are often less maintained and "
+            "less tested than current ones, which makes them a common "
+            "place to find real bugs."
+        ),
+        example_phrase="find old urls for example.com",
+        good_to_know=(
+            "This only lists URLs - it doesn't check if they still "
+            "work or are still vulnerable."
+        ),
+    ),
+
+    "takeover_scan": ToolExplanation(
+        name="Subdomain Takeover Check (subzy)",
+        plain_summary=(
+            "Checks whether any of a domain's subdomains point to a "
+            "service (like a deleted cloud app) that someone else "
+            "could now claim and serve content from."
+        ),
+        why_it_matters=(
+            "A taken-over subdomain lets an attacker serve their own "
+            "content under a trusted domain name - a classic, "
+            "high-impact bug bounty finding."
+        ),
+        example_phrase="check example.com for subdomain takeover",
+        good_to_know=(
+            "A match here is a strong lead, not a confirmed takeover - "
+            "always verify manually before reporting it."
+        ),
+    ),
+
     "waf_scan": ToolExplanation(
         name="WAF Detection (wafw00f)",
         plain_summary=(

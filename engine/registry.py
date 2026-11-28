@@ -11,6 +11,7 @@ from engine.adapters import (
     arjun_adapter, whatweb_adapter, theharvester_adapter, wpscan_adapter,
     sqlmap_adapter, amass_adapter, dalfox_adapter,
     wafw00f_adapter, dnsrecon_adapter, commix_adapter, nikto_adapter,
+    naabu_adapter, httpx_adapter, waybackurls_adapter, subzy_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -34,6 +35,10 @@ _REGISTRY = {
     "dns_scan": dnsrecon_adapter.scan,
     "cmdi_scan": commix_adapter.scan,
     "web_scan": nikto_adapter.scan,
+    "fast_port_scan": naabu_adapter.scan,
+    "probe_scan": httpx_adapter.scan,
+    "history_scan": waybackurls_adapter.scan,
+    "takeover_scan": subzy_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -56,6 +61,10 @@ _BINARY_NAMES = {
     "dns_scan": "dnsrecon",
     "cmdi_scan": "commix",
     "web_scan": "nikto",
+    "fast_port_scan": "naabu",
+    "probe_scan": "httpx",
+    "history_scan": "waybackurls",
+    "takeover_scan": "subzy",
 }
 
 
