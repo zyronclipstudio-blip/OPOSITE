@@ -33,6 +33,10 @@ _MANUAL_DOWNLOAD_URLS = {
     "sqlmap": "https://github.com/sqlmapproject/sqlmap",
     "amass": "https://github.com/owasp-amass/amass",
     "dalfox": "https://github.com/hahwul/dalfox",
+    "wafw00f": "https://github.com/EnableSecurity/wafw00f",
+    "dnsrecon": "https://github.com/darkoperator/dnsrecon",
+    "commix": "https://github.com/commixproject/commix",
+    "nikto": "https://github.com/sullo/nikto",
 }
 
 _INSTALL_COMMANDS = {
@@ -98,6 +102,25 @@ _INSTALL_COMMANDS = {
     },
     "dalfox": {
         "go": ["go", "install", "-v", "github.com/hahwul/dalfox/v2@latest"],
+    },
+    "wafw00f": {
+        "apt": ["pip", "install", "--break-system-packages", "wafw00f"],
+        "brew": ["pip3", "install", "wafw00f"],
+        "winget": ["pip", "install", "wafw00f"],
+    },
+    "dnsrecon": {
+        "apt": ["pip", "install", "--break-system-packages", "dnsrecon"],
+        "brew": ["pip3", "install", "dnsrecon"],
+        "winget": ["pip", "install", "dnsrecon"],
+    },
+    "commix": {
+        "apt": ["pip", "install", "--break-system-packages", "commix"],
+        "brew": ["pip3", "install", "commix"],
+        "winget": ["pip", "install", "commix"],
+    },
+    "nikto": {
+        "apt": ["sudo", "apt", "install", "-y", "nikto"],
+        "brew": ["brew", "install", "nikto"],
     },
 }
 

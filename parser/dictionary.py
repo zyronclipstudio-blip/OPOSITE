@@ -269,6 +269,62 @@ _PATTERNS = [
         "active",
     ),
 
+    # --- waf_scan ---
+    (
+        r"^(check|is)\s+(?P<target>\S+)\s+(behind\s+a\s+waf|for\s+a\s+waf)\??$",
+        "waf_scan",
+        "Check if {target} is behind a WAF",
+        "passive",
+    ),
+    (
+        r"^(check\s+if|is)\s+(?P<target>\S+)\s+(is\s+)?behind\s+a\s+waf\??$",
+        "waf_scan",
+        "Check if {target} is behind a WAF",
+        "passive",
+    ),
+    (
+        r"^(detect|find)\s+waf\s+(for|on)\s+(?P<target>\S+)$",
+        "waf_scan",
+        "Check if {target} is behind a WAF",
+        "passive",
+    ),
+
+    # --- dns_scan ---
+    (
+        r"^(check|get|find)\s+dns\s+records\s+(for|on)\s+(?P<target>\S+)$",
+        "dns_scan",
+        "Check DNS records for {target}",
+        "passive",
+    ),
+    (
+        r"^(scan|check)\s+(?P<target>\S+)\s+dns$",
+        "dns_scan",
+        "Check DNS records for {target}",
+        "passive",
+    ),
+
+    # --- cmdi_scan ---
+    (
+        r"^(check|test)\s+(?P<target>\S+)\s+for\s+command\s+injection$",
+        "cmdi_scan",
+        "Test {target} for command injection",
+        "intrusive",
+    ),
+
+    # --- web_scan ---
+    (
+        r"^(run|do)\s+a\s+full\s+web\s+scan\s+(on|against)\s+(?P<target>\S+)$",
+        "web_scan",
+        "Run a full web server scan against {target}",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+web\s+server$",
+        "web_scan",
+        "Run a full web server scan against {target}",
+        "active",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",
@@ -361,6 +417,10 @@ def list_supported_phrases() -> list[str]:
         "check example.com for wordpress issues",
         "do a deep subdomain scan on example.com",
         "check example.com for xss",
+        "check if example.com is behind a waf",
+        "check dns records for example.com",
+        "check example.com for command injection",
+        "run a full web scan on example.com",
         "show me the findings",
         "generate my report",
     ]

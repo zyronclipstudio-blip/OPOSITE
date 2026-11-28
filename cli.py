@@ -91,6 +91,10 @@ _TOPIC_TO_TOOL = {
     "wordpress": "wordpress_scan", "wordpress scan": "wordpress_scan",
     "deep subdomain scan": "deep_subdomain_scan", "amass": "deep_subdomain_scan",
     "xss": "xss_scan", "cross site scripting": "xss_scan", "cross-site scripting": "xss_scan",
+    "waf": "waf_scan", "firewall": "waf_scan",
+    "dns": "dns_scan", "dns records": "dns_scan",
+    "command injection": "cmdi_scan", "cmdi": "cmdi_scan",
+    "web scan": "web_scan", "nikto": "web_scan",
 }
 
 

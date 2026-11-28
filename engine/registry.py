@@ -10,6 +10,7 @@ from engine.adapters import (
     testssl_adapter, ffuf_adapter, katana_adapter, trufflehog_adapter,
     arjun_adapter, whatweb_adapter, theharvester_adapter, wpscan_adapter,
     sqlmap_adapter, amass_adapter, dalfox_adapter,
+    wafw00f_adapter, dnsrecon_adapter, commix_adapter, nikto_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -29,6 +30,10 @@ _REGISTRY = {
     "sqli_scan": sqlmap_adapter.scan,
     "deep_subdomain_scan": amass_adapter.scan,
     "xss_scan": dalfox_adapter.scan,
+    "waf_scan": wafw00f_adapter.scan,
+    "dns_scan": dnsrecon_adapter.scan,
+    "cmdi_scan": commix_adapter.scan,
+    "web_scan": nikto_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -47,6 +52,10 @@ _BINARY_NAMES = {
     "sqli_scan": "sqlmap",
     "deep_subdomain_scan": "amass",
     "xss_scan": "dalfox",
+    "waf_scan": "wafw00f",
+    "dns_scan": "dnsrecon",
+    "cmdi_scan": "commix",
+    "web_scan": "nikto",
 }
 
 

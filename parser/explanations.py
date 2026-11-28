@@ -187,6 +187,83 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
             "before deciding which rooms to check."
         ),
     ),
+    "waf_scan": ToolExplanation(
+        name="WAF Detection (wafw00f)",
+        plain_summary=(
+            "Checks whether a site is sitting behind a Web Application "
+            "Firewall (like Cloudflare or Akamai), and tries to "
+            "identify which one."
+        ),
+        why_it_matters=(
+            "A WAF changes what active tests will actually show you - "
+            "it can block or disguise real findings. Knowing it's "
+            "there before you test saves confusion later."
+        ),
+        example_phrase="check if example.com is behind a waf",
+        good_to_know=(
+            "This is passive - it only observes responses, it doesn't "
+            "try to bypass anything."
+        ),
+    ),
+
+    "dns_scan": ToolExplanation(
+        name="DNS Reconnaissance (dnsrecon)",
+        plain_summary=(
+            "Pulls a domain's DNS records (A, MX, TXT, NS, and more) "
+            "and checks for common DNS misconfigurations."
+        ),
+        why_it_matters=(
+            "DNS records often reveal infrastructure details - mail "
+            "servers, other internal hosts, cloud providers in use - "
+            "that aren't visible anywhere else."
+        ),
+        example_phrase="check dns records for example.com",
+        good_to_know=(
+            "This is fully passive - DNS records are public information "
+            "by design."
+        ),
+    ),
+
+    "cmdi_scan": ToolExplanation(
+        name="Command Injection Testing (commix)",
+        plain_summary=(
+            "Tests whether a target's input can be used to run "
+            "operating-system commands directly on the server behind "
+            "it."
+        ),
+        why_it_matters=(
+            "Command injection is one of the most severe web bugs "
+            "possible - a successful one can mean full control of the "
+            "server, not just the application."
+        ),
+        example_phrase="check example.com for command injection",
+        good_to_know=(
+            "This is an ACTIVE, intrusive test - it actually sends "
+            "probing input to the target. Guardian will always ask you "
+            "to confirm before this runs, and the target must already "
+            "be in your authorized scope."
+        ),
+    ),
+
+    "web_scan": ToolExplanation(
+        name="Web Server Vulnerability Scan (nikto)",
+        plain_summary=(
+            "Checks a web server for thousands of known issues: "
+            "dangerous leftover files, outdated server software, and "
+            "common misconfigurations."
+        ),
+        why_it_matters=(
+            "It's an older, well-tested scanner that still catches "
+            "basic, easy-to-miss server-level mistakes that newer "
+            "tools sometimes skip over."
+        ),
+        example_phrase="run a full web scan on example.com",
+        good_to_know=(
+            "A finding here is a lead, not a confirmed bug - always "
+            "verify manually before reporting anything."
+        ),
+    ),
+
     "deep_subdomain_scan": ToolExplanation(
         name="Deep Subdomain Discovery (amass)",
         plain_summary=(
