@@ -30,6 +30,9 @@ _MANUAL_DOWNLOAD_URLS = {
     "whatweb": "https://github.com/urbanadventurer/WhatWeb",
     "theHarvester": "https://github.com/laramies/theHarvester",
     "wpscan": "https://github.com/wpscanteam/wpscan",
+    "sqlmap": "https://github.com/sqlmapproject/sqlmap",
+    "amass": "https://github.com/owasp-amass/amass",
+    "dalfox": "https://github.com/hahwul/dalfox",
 }
 
 _INSTALL_COMMANDS = {
@@ -83,6 +86,18 @@ _INSTALL_COMMANDS = {
     "wpscan": {
         "apt": ["sudo", "gem", "install", "wpscan"],
         "brew": ["brew", "install", "wpscan"],
+    },
+    "sqlmap": {
+        "apt": ["pip", "install", "--break-system-packages", "sqlmap"],
+        "brew": ["pip3", "install", "sqlmap"],
+        "winget": ["pip", "install", "sqlmap"],
+    },
+    "amass": {
+        "go": ["go", "install", "-v",
+               "github.com/owasp-amass/amass/v4/...@master"],
+    },
+    "dalfox": {
+        "go": ["go", "install", "-v", "github.com/hahwul/dalfox/v2@latest"],
     },
 }
 

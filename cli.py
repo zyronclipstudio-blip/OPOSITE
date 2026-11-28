@@ -89,6 +89,8 @@ _TOPIC_TO_TOOL = {
     "technology": "tech_scan", "tech scan": "tech_scan", "fingerprint": "tech_scan",
     "osint": "osint_scan", "public info": "osint_scan", "emails": "osint_scan",
     "wordpress": "wordpress_scan", "wordpress scan": "wordpress_scan",
+    "deep subdomain scan": "deep_subdomain_scan", "amass": "deep_subdomain_scan",
+    "xss": "xss_scan", "cross site scripting": "xss_scan", "cross-site scripting": "xss_scan",
 }
 
 

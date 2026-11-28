@@ -9,6 +9,7 @@ from engine.adapters import (
     nmap_adapter, subfinder_adapter, nuclei_adapter, gitleaks_adapter,
     testssl_adapter, ffuf_adapter, katana_adapter, trufflehog_adapter,
     arjun_adapter, whatweb_adapter, theharvester_adapter, wpscan_adapter,
+    sqlmap_adapter, amass_adapter, dalfox_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -25,6 +26,9 @@ _REGISTRY = {
     "tech_scan": whatweb_adapter.scan,
     "osint_scan": theharvester_adapter.scan,
     "wordpress_scan": wpscan_adapter.scan,
+    "sqli_scan": sqlmap_adapter.scan,
+    "deep_subdomain_scan": amass_adapter.scan,
+    "xss_scan": dalfox_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -40,6 +44,9 @@ _BINARY_NAMES = {
     "tech_scan": "whatweb",
     "osint_scan": "theHarvester",
     "wordpress_scan": "wpscan",
+    "sqli_scan": "sqlmap",
+    "deep_subdomain_scan": "amass",
+    "xss_scan": "dalfox",
 }
 
 

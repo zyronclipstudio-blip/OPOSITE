@@ -241,6 +241,34 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- deep_subdomain_scan ---
+    (
+        r"^(do\s+)?(a\s+)?deep\s+subdomain\s+scan\s+(for|on)\s+(?P<target>\S+)$",
+        "deep_subdomain_scan",
+        "Run a deep subdomain scan for {target}",
+        "passive",
+    ),
+    (
+        r"^find\s+all\s+subdomains\s+for\s+(?P<target>\S+)$",
+        "deep_subdomain_scan",
+        "Run a deep subdomain scan for {target}",
+        "passive",
+    ),
+
+    # --- xss_scan ---
+    (
+        r"^(check|test)\s+(?P<target>\S+)\s+for\s+xss$",
+        "xss_scan",
+        "Test {target} for cross-site scripting (XSS)",
+        "active",
+    ),
+    (
+        r"^(check|test)\s+(?P<target>\S+)\s+for\s+cross.site\s+scripting$",
+        "xss_scan",
+        "Test {target} for cross-site scripting (XSS)",
+        "active",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",
@@ -331,6 +359,8 @@ def list_supported_phrases() -> list[str]:
         "check the technology on example.com",
         "find emails for example.com",
         "check example.com for wordpress issues",
+        "do a deep subdomain scan on example.com",
+        "check example.com for xss",
         "show me the findings",
         "generate my report",
     ]

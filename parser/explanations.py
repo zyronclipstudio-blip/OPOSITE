@@ -187,6 +187,47 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
             "before deciding which rooms to check."
         ),
     ),
+    "deep_subdomain_scan": ToolExplanation(
+        name="Deep Subdomain Discovery (amass)",
+        plain_summary=(
+            "A slower, more thorough version of subdomain discovery - "
+            "pulls from many more data sources to find a bigger slice "
+            "of an organization's footprint."
+        ),
+        why_it_matters=(
+            "A quick scan finds the obvious subdomains; this one digs "
+            "further and often turns up the forgotten ones that a "
+            "quick pass misses - usually the more interesting targets."
+        ),
+        example_phrase="do a deep subdomain scan on example.com",
+        good_to_know=(
+            "This takes noticeably longer than a normal subdomain scan "
+            "- use the quick one first, and this when you want to go "
+            "deeper."
+        ),
+    ),
+
+    "xss_scan": ToolExplanation(
+        name="Cross-Site Scripting Test (dalfox)",
+        plain_summary=(
+            "Tests a page's inputs to see if attacker-controlled script "
+            "can get reflected back and run in a visitor's browser."
+        ),
+        why_it_matters=(
+            "XSS is one of the most common web vulnerabilities still "
+            "found today, and it can let an attacker steal sessions or "
+            "act as another user without ever touching the server "
+            "itself."
+        ),
+        example_phrase="check example.com for xss",
+        good_to_know=(
+            "This is an ACTIVE test - it actually sends probing input "
+            "to the target. Guardian will ask you to confirm before "
+            "this runs, and the target must already be in your "
+            "authorized scope."
+        ),
+    ),
+
     "param_scan": ToolExplanation(
         name="Hidden Parameter Discovery (arjun)",
         plain_summary=(
