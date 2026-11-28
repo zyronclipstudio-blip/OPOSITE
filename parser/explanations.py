@@ -187,6 +187,82 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
             "before deciding which rooms to check."
         ),
     ),
+    "param_scan": ToolExplanation(
+        name="Hidden Parameter Discovery (arjun)",
+        plain_summary=(
+            "Finds parameters a web page quietly accepts - like "
+            "?debug=true or ?user_id=1 - that aren't visible anywhere "
+            "in the page's links or forms."
+        ),
+        why_it_matters=(
+            "Hidden parameters are a common place bugs like IDOR or "
+            "injection end up hiding, exactly because nobody else is "
+            "looking at them - they're not linked anywhere obvious."
+        ),
+        example_phrase="find hidden parameters on example.com",
+        good_to_know=(
+            "Finding a parameter isn't a bug by itself - it just tells "
+            "you where to look closer next."
+        ),
+    ),
+
+    "tech_scan": ToolExplanation(
+        name="Technology Fingerprinting (whatweb)",
+        plain_summary=(
+            "Looks at a website from the outside and figures out what "
+            "it's built with - CMS, server software, frameworks, "
+            "analytics tools, and more."
+        ),
+        why_it_matters=(
+            "Knowing exactly what software a target runs lets you look "
+            "up known issues for that specific version, instead of "
+            "guessing blind. It's usually one of the first things to "
+            "check."
+        ),
+        example_phrase="check the technology on example.com",
+        good_to_know=(
+            "This is fully passive - it just reads what the site "
+            "already shows publicly."
+        ),
+    ),
+
+    "osint_scan": ToolExplanation(
+        name="Public Info Gathering (theHarvester)",
+        plain_summary=(
+            "Collects emails, names, and related hosts tied to an "
+            "organization from public sources like search engines and "
+            "certificate logs."
+        ),
+        why_it_matters=(
+            "This is the recon step that usually happens before "
+            "anything else - understanding who and what you're dealing "
+            "with before testing a single thing."
+        ),
+        example_phrase="find emails for example.com",
+        good_to_know=(
+            "Everything this finds is already public - it doesn't "
+            "access anything private or hidden."
+        ),
+    ),
+
+    "wordpress_scan": ToolExplanation(
+        name="WordPress Security Scan (wpscan)",
+        plain_summary=(
+            "Checks a WordPress site for outdated plugins, themes, and "
+            "core versions with known vulnerabilities, plus exposed "
+            "usernames."
+        ),
+        why_it_matters=(
+            "WordPress powers a huge share of the web, and most real "
+            "WordPress break-ins come from one outdated plugin, not "
+            "some exotic exploit. This checks for exactly that."
+        ),
+        example_phrase="check example.com for wordpress issues",
+        good_to_know=(
+            "Only useful against sites actually running WordPress - "
+            "it'll come back mostly empty against anything else."
+        ),
+    ),
 }
 
 

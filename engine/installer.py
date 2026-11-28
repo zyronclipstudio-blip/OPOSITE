@@ -26,6 +26,10 @@ _MANUAL_DOWNLOAD_URLS = {
     "katana": "https://github.com/projectdiscovery/katana/releases",
     "testssl.sh": "https://testssl.sh",
     "trufflehog": "https://github.com/trufflesecurity/trufflehog/releases",
+    "arjun": "https://github.com/s0md3v/Arjun",
+    "whatweb": "https://github.com/urbanadventurer/WhatWeb",
+    "theHarvester": "https://github.com/laramies/theHarvester",
+    "wpscan": "https://github.com/wpscanteam/wpscan",
 }
 
 _INSTALL_COMMANDS = {
@@ -61,6 +65,24 @@ _INSTALL_COMMANDS = {
     "testssl.sh": {
         "apt": ["sudo", "apt", "install", "-y", "testssl.sh"],
         "brew": ["brew", "install", "testssl"],
+    },
+    "arjun": {
+        "apt": ["pip", "install", "--break-system-packages", "arjun"],
+        "brew": ["pip3", "install", "arjun"],
+        "winget": ["pip", "install", "arjun"],
+    },
+    "whatweb": {
+        "apt": ["sudo", "apt", "install", "-y", "whatweb"],
+        "brew": ["brew", "install", "whatweb"],
+    },
+    "theHarvester": {
+        "apt": ["pip", "install", "--break-system-packages", "theHarvester"],
+        "brew": ["pip3", "install", "theHarvester"],
+        "winget": ["pip", "install", "theHarvester"],
+    },
+    "wpscan": {
+        "apt": ["sudo", "gem", "install", "wpscan"],
+        "brew": ["brew", "install", "wpscan"],
     },
 }
 

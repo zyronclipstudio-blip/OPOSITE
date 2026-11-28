@@ -8,6 +8,7 @@ means adding one line here, not touching the parser or Guardian.
 from engine.adapters import (
     nmap_adapter, subfinder_adapter, nuclei_adapter, gitleaks_adapter,
     testssl_adapter, ffuf_adapter, katana_adapter, trufflehog_adapter,
+    arjun_adapter, whatweb_adapter, theharvester_adapter, wpscan_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -20,6 +21,10 @@ _REGISTRY = {
     "tls_scan": testssl_adapter.scan,
     "directory_scan": ffuf_adapter.scan,
     "crawl_scan": katana_adapter.scan,
+    "param_scan": arjun_adapter.scan,
+    "tech_scan": whatweb_adapter.scan,
+    "osint_scan": theharvester_adapter.scan,
+    "wordpress_scan": wpscan_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -31,6 +36,10 @@ _BINARY_NAMES = {
     "tls_scan": "testssl.sh",
     "directory_scan": "ffuf",
     "crawl_scan": "katana",
+    "param_scan": "arjun",
+    "tech_scan": "whatweb",
+    "osint_scan": "theHarvester",
+    "wordpress_scan": "wpscan",
 }
 
 

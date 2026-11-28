@@ -1,0 +1,44 @@
+"""Adapter for whatweb - website technology fingerprinting.
+
+Identifies what a website is built with: CMS, server software,
+JavaScript libraries, analytics tools, frameworks, and more - all
+from the outside, without touching anything.
+"""
+
+import subprocess
+from .base import ToolResult, check_binary, run
+
+
+def scan(target: str) -> ToolResult:
+    if not check_binary("whatweb"):
+        return ToolResult(
+            tool="whatweb", target=target, ok=False, raw_output="",
+            error="whatweb is not installed. Install with: sudo apt install whatweb",
+        )
+
+    base_url = target if target.startswith(("http://", "https://")) else f"https://{target}"
+
+    try:
+        proc = run(["whatweb", "--color=never", "-a", "3", base_url], timeout=60)
+    except subprocess.TimeoutExpired:
+        return ToolResult(
+            tool="whatweb", target=target, ok=False, raw_output="",
+            error="The fingerprint scan took longer than 60 seconds and was stopped.",
+        )
+    except Exception as e:
+        return ToolResult(tool="whatweb", target=target, ok=False, raw_output="", error=str(e))
+
+    findings = []
+    for line in proc.stdout.splitlines():
+        line = line.strip()
+        if line:
+            findings.append(line)
+
+    return ToolResult(
+        tool="whatweb",
+        target=target,
+        ok=proc.returncode == 0,
+        raw_output=proc.stdout,
+        findings=findings,
+        error=proc.stderr if proc.returncode != 0 else "",
+    )

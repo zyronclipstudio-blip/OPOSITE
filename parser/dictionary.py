@@ -193,6 +193,68 @@ _PATTERNS = [
         "active",
     ),
 
+    # --- param_scan ---
+    (
+        r"^(find|check)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)$",
+        "param_scan",
+        "Discover hidden parameters on {target}",
+        "active",
+    ),
+    (
+        r"^(scan|check)\s+(?P<target>\S+)\s+for\s+hidden\s+parameters$",
+        "param_scan",
+        "Discover hidden parameters on {target}",
+        "active",
+    ),
+
+    # --- tech_scan ---
+    (
+        r"^(find|check|show)\s+(the\s+)?technology\s+(on|for|behind)\s+(?P<target>\S+)$",
+        "tech_scan",
+        "Identify technology used by {target}",
+        "passive",
+    ),
+    (
+        r"^what\s+is\s+(?P<target>\S+)\s+built\s+with\??$",
+        "tech_scan",
+        "Identify technology used by {target}",
+        "passive",
+    ),
+    (
+        r"^(scan|check)\s+(?P<target>\S+)\s+for\s+technology$",
+        "tech_scan",
+        "Identify technology used by {target}",
+        "passive",
+    ),
+
+    # --- osint_scan ---
+    (
+        r"^(find|gather)\s+emails\s+(for|on)\s+(?P<target>\S+)$",
+        "osint_scan",
+        "Gather public emails and hosts for {target}",
+        "passive",
+    ),
+    (
+        r"^(scan|check)\s+(?P<target>\S+)\s+for\s+public\s+info(rmation)?$",
+        "osint_scan",
+        "Gather public emails and hosts for {target}",
+        "passive",
+    ),
+
+    # --- wordpress_scan ---
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",
+        "wordpress_scan",
+        "Scan {target} for WordPress-specific issues",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+wordpress$",
+        "wordpress_scan",
+        "Scan {target} for WordPress-specific issues",
+        "active",
+    ),
+
     # --- generate_report ---
     (
         r"^(generate|create|make)\s+(my\s+|a\s+)?report$",
@@ -265,6 +327,10 @@ def list_supported_phrases() -> list[str]:
         "check tls for example.com",
         "scan example.com for exposed secrets",
         "crawl example.com",
+        "find hidden parameters on example.com",
+        "check the technology on example.com",
+        "find emails for example.com",
+        "check example.com for wordpress issues",
         "show me the findings",
         "generate my report",
     ]

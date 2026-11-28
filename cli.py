@@ -85,6 +85,10 @@ _TOPIC_TO_TOOL = {
     "secret scan": "secret_scan", "secrets": "secret_scan", "leaked credentials": "secret_scan",
     "crawl": "crawl_scan", "crawling": "crawl_scan", "crawl scan": "crawl_scan",
     "endpoints": "crawl_scan", "site map": "crawl_scan",
+    "hidden parameters": "param_scan", "parameters": "param_scan", "param scan": "param_scan",
+    "technology": "tech_scan", "tech scan": "tech_scan", "fingerprint": "tech_scan",
+    "osint": "osint_scan", "public info": "osint_scan", "emails": "osint_scan",
+    "wordpress": "wordpress_scan", "wordpress scan": "wordpress_scan",
 }
 
 
