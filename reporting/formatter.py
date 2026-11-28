@@ -26,7 +26,7 @@ def format_result(result) -> str:
 
     if not result.findings:
         lines.append(f"  No findings for {result.target}.")
-        lines.append("  (A clean result is a real result — nothing suspicious found.)")
+        lines.append("  (A clean result is a real result - nothing suspicious found.)")
     else:
         lines.append(f"  Findings for {result.target}:  (needs manual verification)")
         lines.append("")
@@ -50,7 +50,7 @@ def format_result(result) -> str:
 def _format_dict_finding(f: dict) -> str:
     # nuclei-style findings
     if "severity" in f:
-        return f"[{f['severity'].upper()}] {f.get('name', f.get('template', ''))} — {f.get('matched_at', '')}"
+        return f"[{f['severity'].upper()}] {f.get('name', f.get('template', ''))} - {f.get('matched_at', '')}"
     # gitleaks-style findings
     if "rule" in f:
         return f"{f['rule']} in {f.get('file', 'unknown file')} (line {f.get('line', '?')})"

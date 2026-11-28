@@ -33,11 +33,11 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
             "Companies often forget about old subdomains like "
             "'test.example.com' or 'old-admin.example.com'. These are "
             "frequently less secure than the main site, which is exactly "
-            "why attackers — and bug bounty hunters — check them first."
+            "why attackers - and bug bounty hunters - check them first."
         ),
         example_phrase="find subdomains for example.com",
         good_to_know=(
-            "This only finds subdomains — it doesn't tell you if any of "
+            "This only finds subdomains - it doesn't tell you if any of "
             "them are vulnerable yet. Think of it as drawing the map "
             "before you explore it."
         ),
@@ -58,7 +58,7 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
         ),
         example_phrase="scan example.com for open ports",
         good_to_know=(
-            "A port being open isn't automatically a problem — lots of "
+            "A port being open isn't automatically a problem - lots of "
             "normal web servers have ports 80/443 open on purpose. It's "
             "about what's running on the less expected ones."
         ),
@@ -79,7 +79,7 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
         ),
         example_phrase="find exposed directories on example.com",
         good_to_know=(
-            "A 'found' page doesn't always mean something's wrong — "
+            "A 'found' page doesn't always mean something's wrong - "
             "always check what's actually inside it before assuming "
             "it's a real issue."
         ),
@@ -93,14 +93,14 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
             "or misconfiguration."
         ),
         why_it_matters=(
-            "A lot of real-world vulnerabilities aren't exotic — they're "
+            "A lot of real-world vulnerabilities aren't exotic - they're "
             "known issues that just never got patched. This tool checks "
             "for all of those known patterns quickly, so you don't have "
             "to manually test each one yourself."
         ),
         example_phrase="check example.com for web vulnerabilities",
         good_to_know=(
-            "A 'match' here means 'this pattern looks present' — it's a "
+            "A 'match' here means 'this pattern looks present' - it's a "
             "strong lead, not automatically a confirmed, reportable bug. "
             "Always verify manually before reporting it anywhere."
         ),
@@ -115,13 +115,13 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
         ),
         why_it_matters=(
             "SQL injection is one of the oldest and most damaging web "
-            "vulnerabilities — done right, it can let someone read or "
+            "vulnerabilities - done right, it can let someone read or "
             "even change a site's entire database. It's a classic for a "
             "reason: it's still found constantly."
         ),
         example_phrase="test example.com for sql injection",
         good_to_know=(
-            "This is an ACTIVE, intrusive test — it actually sends "
+            "This is an ACTIVE, intrusive test - it actually sends "
             "probing input to the target. Guardian will always ask you "
             "to confirm before this runs, and the target must already "
             "be in your authorized scope."
@@ -131,7 +131,7 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
     "tls_scan": ToolExplanation(
         name="TLS/SSL Configuration Check (testssl.sh)",
         plain_summary=(
-            "Checks how well a site's HTTPS encryption is set up — "
+            "Checks how well a site's HTTPS encryption is set up - "
             "things like which versions of TLS it supports and whether "
             "its certificate is configured correctly."
         ),
@@ -142,7 +142,7 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
         ),
         example_phrase="check example.com's tls configuration",
         good_to_know=(
-            "This is passive — it only observes how the server responds, "
+            "This is passive - it only observes how the server responds, "
             "it doesn't try to break anything."
         ),
     ),
@@ -155,14 +155,14 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
             "got accidentally committed."
         ),
         why_it_matters=(
-            "It happens constantly — someone commits a real API key by "
+            "It happens constantly - someone commits a real API key by "
             "mistake, and it sits in the git history forever, even after "
             "it's 'removed' from the latest version. This finds those."
         ),
         example_phrase="scan example.com for exposed secrets",
         good_to_know=(
             "If you find a real credential this way, the responsible "
-            "move is to report it through proper disclosure — never use "
+            "move is to report it through proper disclosure - never use "
             "it yourself, even 'just to check.'"
         ),
     ),
@@ -200,7 +200,7 @@ def format_unrecognized_help(supported_phrases: list[str], raw_input: str = "") 
     This stays deterministic, not AI-guessed: difflib just measures how
     textually close the raw input is to phrases we already know, the
     same way a spell-checker suggests a correction. It never invents a
-    new meaning or runs anything — it only ever points at phrases
+    new meaning or runs anything - it only ever points at phrases
     already in the dictionary.
     """
     lines = ["\nI didn't quite catch that one."]
@@ -214,7 +214,7 @@ def format_unrecognized_help(supported_phrases: list[str], raw_input: str = "") 
             lines.append("")
             lines.append("Did you mean:")
             for phrase in close:
-                lines.append(f"  • \"{phrase}\"")
+                lines.append(f"  - \"{phrase}\"")
 
     lines.append("")
     lines.append("Here's what I can help you do right now:")
