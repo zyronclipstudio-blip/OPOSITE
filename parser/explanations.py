@@ -166,6 +166,27 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
             "it yourself, even 'just to check.'"
         ),
     ),
+
+    "crawl_scan": ToolExplanation(
+        name="Site Crawling (katana)",
+        plain_summary=(
+            "Follows every link it can find on a site to build a map of "
+            "its pages and endpoints - like exploring a building room by "
+            "room instead of just looking at the front door."
+        ),
+        why_it_matters=(
+            "Before testing anything specific, it helps to know what's "
+            "actually there - pages, forms, API endpoints - that aren't "
+            "obvious from the homepage alone. This is usually the step "
+            "that comes right before a directory scan or injection test."
+        ),
+        example_phrase="crawl example.com",
+        good_to_know=(
+            "This only maps what exists - it doesn't test anything for "
+            "vulnerabilities yet. Think of it as drawing the floor plan "
+            "before deciding which rooms to check."
+        ),
+    ),
 }
 
 

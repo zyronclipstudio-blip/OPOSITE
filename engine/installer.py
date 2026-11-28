@@ -22,6 +22,10 @@ _MANUAL_DOWNLOAD_URLS = {
     "gitleaks": "https://github.com/gitleaks/gitleaks/releases",
     "subfinder": "https://github.com/projectdiscovery/subfinder/releases",
     "nuclei": "https://github.com/projectdiscovery/nuclei/releases",
+    "ffuf": "https://github.com/ffuf/ffuf/releases",
+    "katana": "https://github.com/projectdiscovery/katana/releases",
+    "testssl.sh": "https://testssl.sh",
+    "trufflehog": "https://github.com/trufflesecurity/trufflehog/releases",
 }
 
 _INSTALL_COMMANDS = {
@@ -46,6 +50,17 @@ _INSTALL_COMMANDS = {
     "nuclei": {
         "go": ["go", "install", "-v",
                "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"],
+    },
+    "ffuf": {
+        "go": ["go", "install", "-v", "github.com/ffuf/ffuf/v2@latest"],
+    },
+    "katana": {
+        "go": ["go", "install", "-v",
+               "github.com/projectdiscovery/katana/cmd/katana@latest"],
+    },
+    "testssl.sh": {
+        "apt": ["sudo", "apt", "install", "-y", "testssl.sh"],
+        "brew": ["brew", "install", "testssl"],
     },
 }
 

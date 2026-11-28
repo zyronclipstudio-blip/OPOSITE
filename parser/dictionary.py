@@ -38,7 +38,7 @@ _PATTERNS = [
         "passive",
     ),
     (
-        r"^(show|get)\s+(me\s+)?(?P<target>\S+)(\'s)?\s+subdomains?$",
+        r"^(show|get)\s+(me\s+)?(?P<target>[^\s']+)(\'s)?\s+subdomains?$",
         "subdomain_scan",
         "Enumerate subdomains for {target}",
         "passive",
@@ -58,7 +58,7 @@ _PATTERNS = [
         "active",
     ),
     (
-        r"^(check|scan)\s+(?P<target>\S+)(\'s)?\s+(open\s+)?ports$",
+        r"^(check|scan)\s+(?P<target>[^\s']+)(\'s)?\s+(open\s+)?ports$",
         "port_scan",
         "Scan {target} for open ports and services",
         "active",
@@ -126,19 +126,19 @@ _PATTERNS = [
 
     # --- tls_scan ---
     (
-        r"^(check|test)\s+(?P<target>\S+)(\'s)?\s+tls\s+(config|configuration|security)$",
+        r"^(check|test)\s+(?P<target>[^\s']+)(\'s)?\s+tls\s+(config|configuration|security)$",
         "tls_scan",
         "Audit TLS/SSL configuration for {target}",
         "passive",
     ),
     (
-        r"^(check|test)\s+(?P<target>\S+)(\'s)?\s+ssl$",
+        r"^(check|test)\s+(?P<target>[^\s']+)(\'s)?\s+ssl$",
         "tls_scan",
         "Audit TLS/SSL configuration for {target}",
         "passive",
     ),
     (
-        r"^how\s+secure\s+is\s+(?P<target>\S+)(\'s)?\s+https\??$",
+        r"^how\s+secure\s+is\s+(?P<target>[^\s']+)(\'s)?\s+https\??$",
         "tls_scan",
         "Audit TLS/SSL configuration for {target}",
         "passive",
@@ -156,6 +156,20 @@ _PATTERNS = [
         "secret_scan",
         "Scan {target} repository for leaked secrets/credentials",
         "passive",
+    ),
+
+    # --- crawl_scan ---
+    (
+        r"^(crawl|map)\s+(?P<target>\S+)$",
+        "crawl_scan",
+        "Crawl {target} to map its pages and endpoints",
+        "active",
+    ),
+    (
+        r"^(find|list|show)\s+(all\s+)?(pages|endpoints|urls)\s+(on|for)\s+(?P<target>\S+)$",
+        "crawl_scan",
+        "Crawl {target} to map its pages and endpoints",
+        "active",
     ),
 
     # --- generate_report ---
@@ -223,6 +237,7 @@ def list_supported_phrases() -> list[str]:
         "test example.com for sql injection",
         "check example.com's tls configuration",
         "scan example.com for exposed secrets",
+        "crawl example.com",
         "show me the findings",
         "generate my report",
     ]

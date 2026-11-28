@@ -5,7 +5,10 @@ asked for" to "the real code that does it" — adding a new tool later
 means adding one line here, not touching the parser or Guardian.
 """
 
-from engine.adapters import nmap_adapter, subfinder_adapter, nuclei_adapter, gitleaks_adapter
+from engine.adapters import (
+    nmap_adapter, subfinder_adapter, nuclei_adapter, gitleaks_adapter,
+    testssl_adapter, ffuf_adapter, katana_adapter, trufflehog_adapter,
+)
 from engine.adapters.base import ToolResult
 
 # tool name (from parser/dictionary.py) -> callable(target) -> ToolResult
@@ -14,6 +17,9 @@ _REGISTRY = {
     "subdomain_scan": subfinder_adapter.scan,
     "vuln_scan": nuclei_adapter.scan,
     "secret_scan": gitleaks_adapter.scan,
+    "tls_scan": testssl_adapter.scan,
+    "directory_scan": ffuf_adapter.scan,
+    "crawl_scan": katana_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -22,6 +28,9 @@ _BINARY_NAMES = {
     "subdomain_scan": "subfinder",
     "vuln_scan": "nuclei",
     "secret_scan": "gitleaks",
+    "tls_scan": "testssl.sh",
+    "directory_scan": "ffuf",
+    "crawl_scan": "katana",
 }
 
 

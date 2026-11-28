@@ -83,6 +83,8 @@ _TOPIC_TO_TOOL = {
     "sql injection": "sqli_scan", "sqli": "sqli_scan",
     "tls": "tls_scan", "ssl": "tls_scan", "tls scan": "tls_scan",
     "secret scan": "secret_scan", "secrets": "secret_scan", "leaked credentials": "secret_scan",
+    "crawl": "crawl_scan", "crawling": "crawl_scan", "crawl scan": "crawl_scan",
+    "endpoints": "crawl_scan", "site map": "crawl_scan",
 }
 
 
