@@ -123,10 +123,16 @@ def offer_install(tool: str, confirm_callback) -> bool:
         result = subprocess.run(command, capture_output=True, text=True, timeout=120)
     except subprocess.TimeoutExpired:
         print(
-            f"\nThis is taking longer than expected. If Windows showed a "
-            f"permission (UAC) popup, check for it and approve it, then try "
-            f"the command again. Otherwise, you can install manually with:\n"
-            f"  {command_str}"
+            f"\nThis is taking longer than expected. Some installers (nmap's "
+            f"in particular) need administrator approval no matter what, and "
+            f"that can't be answered automatically from here."
+        )
+        print(f"Easiest fix: open PowerShell as Administrator and run:")
+        print(f"  {command_str}")
+        fallback_label = "the tool's official site"
+        print(
+            f"Or download and run the installer yourself from: "
+            f"{_MANUAL_DOWNLOAD_URLS.get(tool, fallback_label)}"
         )
         return False
     except Exception as e:
