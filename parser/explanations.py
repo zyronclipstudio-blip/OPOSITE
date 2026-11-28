@@ -187,6 +187,86 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
             "before deciding which rooms to check."
         ),
     ),
+    "cors_scan": ToolExplanation(
+        name="CORS Misconfiguration Check (Corsy)",
+        plain_summary=(
+            "Checks whether a site's Cross-Origin Resource Sharing "
+            "settings are too permissive about which other websites "
+            "can read its data."
+        ),
+        why_it_matters=(
+            "A loose CORS setup can let an attacker's website quietly "
+            "read data from a logged-in victim's session on the real "
+            "site - a surprisingly common and impactful mistake."
+        ),
+        example_phrase="check example.com for cors issues",
+        good_to_know=(
+            "This is passive - it just sends normal requests with "
+            "different Origin headers and watches how the server "
+            "responds."
+        ),
+    ),
+
+    "screenshot_scan": ToolExplanation(
+        name="Website Screenshotting (gowitness)",
+        plain_summary=(
+            "Takes a screenshot of a target so you can see what's "
+            "actually there at a glance, instead of reading raw HTML."
+        ),
+        why_it_matters=(
+            "When you're going through a long list of hosts, a quick "
+            "visual scan is often the fastest way to spot something "
+            "unusual - an admin panel, an error page, a login form "
+            "that shouldn't be public."
+        ),
+        example_phrase="take a screenshot of example.com",
+        good_to_know=(
+            "This just visits the page like a browser would - it "
+            "doesn't test anything."
+        ),
+    ),
+
+    "jwt_scan": ToolExplanation(
+        name="JWT Security Testing (jwt_tool)",
+        plain_summary=(
+            "Checks a JSON Web Token for common weaknesses - weak "
+            "signing secrets, algorithm confusion, and other classic "
+            "implementation mistakes."
+        ),
+        why_it_matters=(
+            "JWTs are used everywhere for login sessions, and a weak "
+            "implementation can let an attacker forge a token and act "
+            "as any user."
+        ),
+        example_phrase="check this jwt <token>",
+        good_to_know=(
+            "This is an ACTIVE test - Guardian will ask you to confirm "
+            "before it runs, and the target must already be in your "
+            "authorized scope."
+        ),
+    ),
+
+    "ssti_scan": ToolExplanation(
+        name="Server-Side Template Injection Testing (tplmap)",
+        plain_summary=(
+            "Tests whether a target's input gets passed into a "
+            "template engine unsafely, which can let an attacker run "
+            "code on the server."
+        ),
+        why_it_matters=(
+            "SSTI can escalate all the way to full remote code "
+            "execution - it's one of the more severe bugs this kind of "
+            "testing can uncover."
+        ),
+        example_phrase="check example.com for ssti",
+        good_to_know=(
+            "This is an ACTIVE, intrusive test - it actually sends "
+            "probing input to the target. Guardian will always ask you "
+            "to confirm before this runs, and the target must already "
+            "be in your authorized scope."
+        ),
+    ),
+
     "fast_port_scan": ToolExplanation(
         name="Fast Port Scan (naabu)",
         plain_summary=(

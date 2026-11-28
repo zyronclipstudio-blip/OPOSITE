@@ -369,6 +369,50 @@ _PATTERNS = [
         "active",
     ),
 
+    # --- cors_scan ---
+    (
+        r"^(check|test)\s+(?P<target>\S+)\s+for\s+cors\s+(issues|misconfigurations?)$",
+        "cors_scan",
+        "Check {target} for CORS misconfigurations",
+        "passive",
+    ),
+
+    # --- screenshot_scan ---
+    (
+        r"^(take\s+a\s+)?screenshot\s+(of\s+)?(?P<target>\S+)$",
+        "screenshot_scan",
+        "Take a screenshot of {target}",
+        "passive",
+    ),
+
+    # --- jwt_scan ---
+    (
+        r"^(check|test)\s+(this\s+)?jwt\s+(?P<target>\S+)$",
+        "jwt_scan",
+        "Check JWT token for common weaknesses",
+        "active",
+    ),
+    (
+        r"^(check|test)\s+(?P<target>\S+)\s+jwt\s+token$",
+        "jwt_scan",
+        "Check JWT token for common weaknesses",
+        "active",
+    ),
+
+    # --- ssti_scan ---
+    (
+        r"^(check|test)\s+(?P<target>\S+)\s+for\s+ssti$",
+        "ssti_scan",
+        "Test {target} for server-side template injection",
+        "intrusive",
+    ),
+    (
+        r"^(check|test)\s+(?P<target>\S+)\s+for\s+template\s+injection$",
+        "ssti_scan",
+        "Test {target} for server-side template injection",
+        "intrusive",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",
@@ -469,6 +513,9 @@ def list_supported_phrases() -> list[str]:
         "check if example.com is alive",
         "find old urls for example.com",
         "check example.com for subdomain takeover",
+        "check example.com for cors issues",
+        "take a screenshot of example.com",
+        "check example.com for ssti",
         "show me the findings",
         "generate my report",
     ]

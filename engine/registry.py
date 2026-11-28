@@ -12,6 +12,7 @@ from engine.adapters import (
     sqlmap_adapter, amass_adapter, dalfox_adapter,
     wafw00f_adapter, dnsrecon_adapter, commix_adapter, nikto_adapter,
     naabu_adapter, httpx_adapter, waybackurls_adapter, subzy_adapter,
+    corsy_adapter, gowitness_adapter, jwt_tool_adapter, tplmap_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -39,6 +40,10 @@ _REGISTRY = {
     "probe_scan": httpx_adapter.scan,
     "history_scan": waybackurls_adapter.scan,
     "takeover_scan": subzy_adapter.scan,
+    "cors_scan": corsy_adapter.scan,
+    "screenshot_scan": gowitness_adapter.scan,
+    "jwt_scan": jwt_tool_adapter.scan,
+    "ssti_scan": tplmap_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -65,6 +70,10 @@ _BINARY_NAMES = {
     "probe_scan": "httpx",
     "history_scan": "waybackurls",
     "takeover_scan": "subzy",
+    "cors_scan": "corsy",
+    "screenshot_scan": "gowitness",
+    "jwt_scan": "jwt_tool",
+    "ssti_scan": "tplmap",
 }
 
 

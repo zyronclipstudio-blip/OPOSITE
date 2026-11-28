@@ -41,6 +41,10 @@ _MANUAL_DOWNLOAD_URLS = {
     "httpx": "https://github.com/projectdiscovery/httpx/releases",
     "waybackurls": "https://github.com/tomnomnom/waybackurls/releases",
     "subzy": "https://github.com/PentestPad/subzy/releases",
+    "corsy": "https://github.com/s0md3v/Corsy",
+    "gowitness": "https://github.com/sensepost/gowitness/releases",
+    "jwt_tool": "https://github.com/ticarpi/jwt_tool",
+    "tplmap": "https://github.com/epinna/tplmap",
 }
 
 _INSTALL_COMMANDS = {
@@ -139,6 +143,24 @@ _INSTALL_COMMANDS = {
     },
     "subzy": {
         "go": ["go", "install", "-v", "github.com/PentestPad/subzy@latest"],
+    },
+    "corsy": {
+        "apt": ["pip", "install", "--break-system-packages", "corsy-scanner"],
+        "brew": ["pip3", "install", "corsy-scanner"],
+        "winget": ["pip", "install", "corsy-scanner"],
+    },
+    "gowitness": {
+        "go": ["go", "install", "-v", "github.com/sensepost/gowitness@latest"],
+    },
+    "jwt_tool": {
+        "apt": ["pip", "install", "--break-system-packages", "jwt_tool"],
+        "brew": ["pip3", "install", "jwt_tool"],
+        "winget": ["pip", "install", "jwt_tool"],
+    },
+    "tplmap": {
+        "apt": ["pip", "install", "--break-system-packages", "tplmap"],
+        "brew": ["pip3", "install", "tplmap"],
+        "winget": ["pip", "install", "tplmap"],
     },
 }
 

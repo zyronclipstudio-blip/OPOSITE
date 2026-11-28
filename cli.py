@@ -99,6 +99,10 @@ _TOPIC_TO_TOOL = {
     "probe": "probe_scan", "live host": "probe_scan", "httpx": "probe_scan",
     "wayback": "history_scan", "historical urls": "history_scan", "old urls": "history_scan",
     "takeover": "takeover_scan", "subdomain takeover": "takeover_scan",
+    "cors": "cors_scan", "cors scan": "cors_scan",
+    "screenshot": "screenshot_scan", "gowitness": "screenshot_scan",
+    "jwt": "jwt_scan", "json web token": "jwt_scan",
+    "ssti": "ssti_scan", "template injection": "ssti_scan",
 }
 
 
