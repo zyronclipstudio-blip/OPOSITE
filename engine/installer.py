@@ -285,6 +285,31 @@ def get_install_plan(tool: str) -> tuple[str, list[str]] | None:
     return None
 
 
+def _needs_go_bootstrap(tool: str) -> bool:
+    """
+    True when this tool can only be installed via 'go install', Go isn't
+    on this machine yet, but we could still install Go itself first
+    (currently: Windows via winget). Lets offer_install chain "install
+    Go, then install the tool" instead of just giving up with a manual
+    download link - this is the gap that left subfinder (and every
+    other Go-based tool) stuck on a fresh Windows machine with no Go.
+    """
+    options = _INSTALL_COMMANDS.get(tool, {})
+    return (
+        "go" in options
+        and not shutil.which("go")
+        and platform.system().lower() == "windows"
+        and shutil.which("winget") is not None
+    )
+
+
+_INSTALL_GO = [
+    "winget", "install", "-e", "--id", "GoLang.Go",
+    "--scope", "user", "--silent",
+    "--accept-package-agreements", "--accept-source-agreements",
+]
+
+
 def offer_install(tool: str, confirm_callback) -> bool:
     """
     If the tool is missing, explain what's needed and ask the person
@@ -294,25 +319,66 @@ def offer_install(tool: str, confirm_callback) -> bool:
     if shutil.which(tool) is not None:
         return True
 
+    already_confirmed = False
+
     plan = get_install_plan(tool)
     if plan is None:
-        url = _MANUAL_DOWNLOAD_URLS.get(tool)
-        print(f"\n'{tool}' isn't installed, and I don't know how to install it "
-              f"automatically on this system.")
-        if url:
-            print(f"You can download it manually from: {url}")
+        if _needs_go_bootstrap(tool):
+            print(f"\n'{tool}' needs Go to install, and Go isn't on this machine yet.")
+            approved = confirm_callback("Install Go first, then install {0}? [y/N]: ".format(tool))
+            if not approved:
+                print(f"Skipping install. You'll need Go installed first - get it from "
+                      f"https://go.dev/dl/ - then try this again.")
+                return False
+
+            print("Installing Go ...")
+            print("(If Windows shows a permission prompt, approve it to continue.)")
+            try:
+                go_result = subprocess.run(_INSTALL_GO, capture_output=True, text=True, timeout=120)
+            except subprocess.TimeoutExpired:
+                print("\nThe Go install is taking longer than expected. Open PowerShell as "
+                      "Administrator and run:\n  " + " ".join(_INSTALL_GO))
+                return False
+            except Exception as e:
+                print(f"Go install failed: {e}")
+                return False
+
+            if go_result.returncode != 0 or shutil.which("go") is None:
+                print(
+                    "Go installed, but isn't on PATH yet in this session. Close and reopen "
+                    "your terminal, then run this command again - it'll pick up from here."
+                )
+                return False
+
+            print("Go installed. Now installing {0} ...".format(tool))
+            plan = get_install_plan(tool)
+            if plan is None:
+                print(f"Still couldn't find an install path for '{tool}' even with Go present.")
+                return False
+            # They already said yes to "install Go, then install {tool}" above -
+            # don't ask again for the same thing.
+            already_confirmed = True
         else:
-            print("You'll need to install it manually.")
-        return False
+            url = _MANUAL_DOWNLOAD_URLS.get(tool)
+            print(f"\n'{tool}' isn't installed, and I don't know how to install it "
+                  f"automatically on this system.")
+            if url:
+                print(f"You can download it manually from: {url}")
+            else:
+                print("You'll need to install it manually.")
+            return False
 
     method, command = plan
     command_str = " ".join(command)
 
-    print(f"\n'{tool}' isn't installed yet.")
-    print(f"I can install it now using {method}: {command_str}")
-    approved = confirm_callback(
-        f"Install {tool} now? [y/N]: "
-    )
+    if already_confirmed:
+        approved = True
+    else:
+        print(f"\n'{tool}' isn't installed yet.")
+        print(f"I can install it now using {method}: {command_str}")
+        approved = confirm_callback(
+            f"Install {tool} now? [y/N]: "
+        )
 
     if not approved:
         print(f"Skipping install. You can install {tool} manually later with:\n  {command_str}")

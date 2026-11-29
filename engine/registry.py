@@ -19,6 +19,7 @@ from engine.adapters import (
     parsero_adapter, xxexploiter_adapter, holehe_adapter, zap_adapter,
     changeme_adapter, dnstwist_adapter, photon_adapter,
     cloudfail_adapter, gobuster_vhost_adapter, enum4linux_adapter, sslyze_adapter,
+    hydra_adapter, graphql_cop_adapter, interactsh_adapter, ssrfmap_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -129,6 +130,19 @@ _BINARY_NAMES = {
     "smb_scan": "enum4linux-ng",
     "cert_scan": "sslyze",
 }
+
+
+# tool name (intent key) -> pricing tier ("standard" | "pro" | "pro_max").
+# This is just a label for now - no paywall logic reads it yet. It's here
+# so that when billing gets built later, every tool already knows which
+# tier it belongs to instead of someone having to sort 50+ tools by hand.
+_TIERS = {tool: "standard" for tool in _REGISTRY}
+
+
+def tier_for(tool: str) -> str:
+    """Which pricing tier a tool belongs to. Defaults to 'standard' for
+    anything not explicitly marked otherwise."""
+    return _TIERS.get(tool, "standard")
 
 
 def binary_for(tool: str) -> str | None:

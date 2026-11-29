@@ -43,6 +43,12 @@ _PATTERNS = [
         "Enumerate subdomains for {target}",
         "passive",
     ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+subdomains?$",
+        "subdomain_scan",
+        "Enumerate subdomains for {target}",
+        "passive",
+    ),
 
     # --- port_scan ---
     (
