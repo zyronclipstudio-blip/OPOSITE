@@ -57,6 +57,10 @@ _MANUAL_DOWNLOAD_URLS = {
     "retire": "https://github.com/RetireJS/retire.js",
     "sslscan": "https://github.com/rbsec/sslscan/releases",
     "nosqlmap": "https://github.com/codingo/NoSQLMap",
+    "parsero": "https://github.com/behindthefirewalls/Parsero",
+    "xxexploiter": "https://github.com/luevano/xxexploiter",
+    "holehe": "https://github.com/megadose/holehe",
+    "zap-baseline.py": "https://www.zaproxy.org/download/",
 }
 
 _INSTALL_COMMANDS = {
@@ -212,6 +216,16 @@ _INSTALL_COMMANDS = {
     "sslscan": {
         "apt": ["sudo", "apt", "install", "-y", "sslscan"],
         "brew": ["brew", "install", "sslscan"],
+    },
+    "parsero": {
+        "apt": ["pip", "install", "--break-system-packages", "parsero"],
+        "brew": ["pip3", "install", "parsero"],
+        "winget": ["pip", "install", "parsero"],
+    },
+    "holehe": {
+        "apt": ["pip", "install", "--break-system-packages", "holehe"],
+        "brew": ["pip3", "install", "holehe"],
+        "winget": ["pip", "install", "holehe"],
     },
 }
 

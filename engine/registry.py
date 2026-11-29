@@ -16,6 +16,7 @@ from engine.adapters import (
     kiterunner_adapter, git_dumper_adapter, cmseek_adapter, oralyzer_adapter,
     s3scanner_adapter, metagoofil_adapter, joomscan_adapter, shcheck_adapter,
     droopescan_adapter, retire_adapter, sslscan_adapter, nosqlmap_adapter,
+    parsero_adapter, xxexploiter_adapter, holehe_adapter, zap_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -59,6 +60,10 @@ _REGISTRY = {
     "jslib_scan": retire_adapter.scan,
     "quick_tls_scan": sslscan_adapter.scan,
     "nosqli_scan": nosqlmap_adapter.scan,
+    "robots_scan": parsero_adapter.scan,
+    "xxe_scan": xxexploiter_adapter.scan,
+    "email_scan": holehe_adapter.scan,
+    "zap_scan": zap_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -101,6 +106,10 @@ _BINARY_NAMES = {
     "jslib_scan": "retire",
     "quick_tls_scan": "sslscan",
     "nosqli_scan": "nosqlmap",
+    "robots_scan": "parsero",
+    "xxe_scan": "xxexploiter",
+    "email_scan": "holehe",
+    "zap_scan": "zap-baseline.py",
 }
 
 

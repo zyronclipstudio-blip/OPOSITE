@@ -533,6 +533,44 @@ _PATTERNS = [
         "intrusive",
     ),
 
+    # --- robots_scan ---
+    (
+        r"^(check|read)\s+robots\.?\s*txt\s+(for|on)\s+(?P<target>\S+)$",
+        "robots_scan",
+        "Check robots.txt for {target}",
+        "passive",
+    ),
+
+    # --- xxe_scan ---
+    (
+        r"^(check|test)\s+(?P<target>\S+)\s+for\s+xxe$",
+        "xxe_scan",
+        "Test {target} for XXE (XML External Entity) vulnerabilities",
+        "intrusive",
+    ),
+
+    # --- email_scan ---
+    (
+        r"^(check|find)\s+(which\s+)?(sites|services)\s+(?P<target>\S+)\s+is\s+(registered|used)\s+on$",
+        "email_scan",
+        "Check which services the email {target} is registered on",
+        "passive",
+    ),
+    (
+        r"^check\s+email\s+(?P<target>\S+)$",
+        "email_scan",
+        "Check which services the email {target} is registered on",
+        "passive",
+    ),
+
+    # --- zap_scan ---
+    (
+        r"^(run|do)\s+a\s+zap\s+(baseline\s+)?scan\s+(on|against)\s+(?P<target>\S+)$",
+        "zap_scan",
+        "Run a ZAP baseline scan against {target}",
+        "active",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",
@@ -648,6 +686,10 @@ def list_supported_phrases() -> list[str]:
         "check example.com for vulnerable js libraries",
         "do a quick tls check on example.com",
         "check example.com for nosql injection",
+        "check robots.txt for example.com",
+        "check example.com for xxe",
+        "check email someone@example.com",
+        "run a zap scan on example.com",
         "show me the findings",
         "generate my report",
     ]

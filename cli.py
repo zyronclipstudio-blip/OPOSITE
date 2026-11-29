@@ -115,6 +115,10 @@ _TOPIC_TO_TOOL = {
     "vulnerable js": "jslib_scan", "javascript libraries": "jslib_scan", "retire.js": "jslib_scan",
     "quick tls": "quick_tls_scan", "sslscan": "quick_tls_scan",
     "nosql injection": "nosqli_scan", "nosqli": "nosqli_scan",
+    "robots.txt": "robots_scan", "robots": "robots_scan",
+    "xxe": "xxe_scan", "xml external entity": "xxe_scan",
+    "email discovery": "email_scan", "holehe": "email_scan",
+    "zap": "zap_scan", "zap scan": "zap_scan", "owasp zap": "zap_scan",
 }
 
 

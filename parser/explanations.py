@@ -187,6 +187,82 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
             "before deciding which rooms to check."
         ),
     ),
+    "robots_scan": ToolExplanation(
+        name="robots.txt Analysis (Parsero)",
+        plain_summary=(
+            "Reads a site's robots.txt and checks each disallowed path "
+            "to see which ones are still actually reachable."
+        ),
+        why_it_matters=(
+            "A robots.txt file telling search engines not to index "
+            "'/admin' is also, unintentionally, a map showing exactly "
+            "where to look - this checks those paths for you."
+        ),
+        example_phrase="check robots.txt for example.com",
+        good_to_know=(
+            "This is passive - robots.txt is a public file by design."
+        ),
+    ),
+
+    "xxe_scan": ToolExplanation(
+        name="XXE Testing (XXExploiter)",
+        plain_summary=(
+            "Tests whether a target's XML input processing can be "
+            "tricked into reading local files or making outbound "
+            "requests it shouldn't."
+        ),
+        why_it_matters=(
+            "XXE can expose server files or internal network access "
+            "through something as simple as a misconfigured XML "
+            "parser - a serious, high-impact bug class."
+        ),
+        example_phrase="check example.com for xxe",
+        good_to_know=(
+            "This is an ACTIVE, intrusive test - it actually sends "
+            "probing input to the target. Guardian will always ask you "
+            "to confirm before this runs, and the target must already "
+            "be in your authorized scope."
+        ),
+    ),
+
+    "email_scan": ToolExplanation(
+        name="Email Account Discovery (holehe)",
+        plain_summary=(
+            "Checks whether an email address is registered on dozens "
+            "of popular websites and services, without needing a "
+            "password."
+        ),
+        why_it_matters=(
+            "Useful for building a picture of someone's online "
+            "footprint during recon, or confirming whether a leaked "
+            "email is actually tied to real, active accounts."
+        ),
+        example_phrase="check email someone@example.com",
+        good_to_know=(
+            "This only checks account existence - it never attempts to "
+            "log in or access any account."
+        ),
+    ),
+
+    "zap_scan": ToolExplanation(
+        name="ZAP Baseline Scan (OWASP ZAP)",
+        plain_summary=(
+            "Spiders a site and passively checks everything it finds "
+            "against OWASP ZAP's full vulnerability rule set - a "
+            "broader pass than a single templated scanner."
+        ),
+        why_it_matters=(
+            "ZAP is one of the most widely used, battle-tested web "
+            "scanners out there, and the baseline mode runs safely "
+            "without actively attacking anything."
+        ),
+        example_phrase="run a zap scan on example.com",
+        good_to_know=(
+            "A finding here is a lead, not a confirmed bug - always "
+            "verify manually before reporting anything."
+        ),
+    ),
+
     "drupal_scan": ToolExplanation(
         name="Drupal Security Scan (droopescan)",
         plain_summary=(
