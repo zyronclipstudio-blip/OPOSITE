@@ -20,6 +20,7 @@ from engine.adapters import (
     changeme_adapter, dnstwist_adapter, photon_adapter,
     cloudfail_adapter, gobuster_vhost_adapter, enum4linux_adapter, sslyze_adapter,
     hydra_adapter, graphql_cop_adapter, interactsh_adapter, ssrfmap_adapter,
+    trivy_adapter, semgrep_adapter, kubehunter_adapter, prowler_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -79,6 +80,10 @@ _REGISTRY = {
     "graphql_scan": graphql_cop_adapter.scan,
     "oob_scan": interactsh_adapter.scan,
     "ssrf_scan": ssrfmap_adapter.scan,
+    "container_scan": trivy_adapter.scan,
+    "code_scan": semgrep_adapter.scan,
+    "k8s_scan": kubehunter_adapter.scan,
+    "cloud_scan": prowler_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -137,6 +142,10 @@ _BINARY_NAMES = {
     "graphql_scan": "graphql-cop",
     "oob_scan": "interactsh-client",
     "ssrf_scan": "ssrfmap",
+    "container_scan": "trivy",
+    "code_scan": "semgrep",
+    "k8s_scan": "kube-hunter",
+    "cloud_scan": "prowler",
 }
 
 
@@ -150,6 +159,10 @@ _TIERS.update({
     "graphql_scan": "pro",
     "oob_scan": "pro",
     "ssrf_scan": "pro",
+    "container_scan": "pro",
+    "code_scan": "pro",
+    "k8s_scan": "pro",
+    "cloud_scan": "pro",
 })
 
 

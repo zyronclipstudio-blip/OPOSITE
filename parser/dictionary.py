@@ -691,6 +691,50 @@ _PATTERNS = [
         "intrusive",
     ),
 
+    # --- container_scan ---
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+(image\s+)?for\s+vulnerabilities\s+\(container\)$",
+        "container_scan",
+        "Scan the container image {target} for vulnerabilities",
+        "passive",
+    ),
+    (
+        r"^scan\s+(the\s+)?container\s+image\s+(?P<target>\S+)$",
+        "container_scan",
+        "Scan the container image {target} for vulnerabilities",
+        "passive",
+    ),
+
+    # --- code_scan ---
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+code\s+issues$",
+        "code_scan",
+        "Scan the code at {target} for security issues",
+        "passive",
+    ),
+    (
+        r"^scan\s+(my\s+)?code\s+(at|in)\s+(?P<target>\S+)$",
+        "code_scan",
+        "Scan the code at {target} for security issues",
+        "passive",
+    ),
+
+    # --- k8s_scan ---
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+kubernetes\s+issues$",
+        "k8s_scan",
+        "Scan the Kubernetes cluster at {target} for issues",
+        "active",
+    ),
+
+    # --- cloud_scan ---
+    (
+        r"^(audit|check)\s+(my\s+)?(aws|cloud)\s+(account|setup)$",
+        "cloud_scan",
+        "Audit the connected cloud account for misconfigurations",
+        "passive",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",

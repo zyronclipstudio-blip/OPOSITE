@@ -69,6 +69,10 @@ _MANUAL_DOWNLOAD_URLS = {
     "graphql-cop": "https://github.com/dolevf/graphql-cop",
     "interactsh-client": "https://github.com/projectdiscovery/interactsh/releases",
     "ssrfmap": "https://github.com/swisskyrepo/SSRFmap",
+    "trivy": "https://github.com/aquasecurity/trivy/releases",
+    "semgrep": "https://github.com/semgrep/semgrep/releases",
+    "kube-hunter": "https://github.com/aquasecurity/kube-hunter",
+    "prowler": "https://github.com/prowler-cloud/prowler",
 }
 
 _INSTALL_COMMANDS = {
@@ -271,6 +275,21 @@ _INSTALL_COMMANDS = {
         "apt": ["pip", "install", "--break-system-packages", "ssrfmap"],
         "brew": ["pip3", "install", "ssrfmap"],
         "winget": ["pip", "install", "ssrfmap"],
+    },
+    "semgrep": {
+        "apt": ["pip", "install", "--break-system-packages", "semgrep"],
+        "brew": ["brew", "install", "semgrep"],
+        "winget": ["pip", "install", "semgrep"],
+    },
+    "kube-hunter": {
+        "apt": ["pip", "install", "--break-system-packages", "kube-hunter"],
+        "brew": ["pip3", "install", "kube-hunter"],
+        "winget": ["pip", "install", "kube-hunter"],
+    },
+    "prowler": {
+        "apt": ["pip", "install", "--break-system-packages", "prowler"],
+        "brew": ["pip3", "install", "prowler"],
+        "winget": ["pip", "install", "prowler"],
     },
 }
 

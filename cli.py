@@ -131,6 +131,10 @@ _TOPIC_TO_TOOL = {
     "graphql": "graphql_scan", "graphql scan": "graphql_scan",
     "oob": "oob_scan", "callback url": "oob_scan", "out of band": "oob_scan", "interactsh": "oob_scan",
     "ssrf": "ssrf_scan", "server side request forgery": "ssrf_scan",
+    "container": "container_scan", "docker": "container_scan", "trivy": "container_scan",
+    "static code scan": "code_scan", "sast": "code_scan", "semgrep": "code_scan",
+    "kubernetes": "k8s_scan", "k8s": "k8s_scan", "kube-hunter": "k8s_scan",
+    "cloud audit": "cloud_scan", "aws": "cloud_scan", "prowler": "cloud_scan",
 }
 
 

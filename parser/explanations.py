@@ -675,6 +675,87 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
         ),
     ),
 
+    "container_scan": ToolExplanation(
+        name="Container Image Scanning (Trivy) - Pro",
+        plain_summary=(
+            "Scans a Docker/container image for known vulnerabilities "
+            "in its OS packages and application dependencies."
+        ),
+        why_it_matters=(
+            "A container built from an outdated base image can ship "
+            "known, patchable vulnerabilities straight into production "
+            "without anyone noticing - this catches that before it "
+            "goes anywhere."
+        ),
+        example_phrase="scan the container image nginx:latest",
+        good_to_know=(
+            "This needs the image already pulled or reachable locally - "
+            "it reads the image's contents, it doesn't scan a website."
+        ),
+    ),
+
+    "code_scan": ToolExplanation(
+        name="Static Code Security Scan (Semgrep) - Pro",
+        plain_summary=(
+            "Reads a codebase and flags dangerous patterns directly in "
+            "the source - things like unsanitized input reaching a "
+            "database query, hardcoded secrets, or unsafe "
+            "deserialization."
+        ),
+        why_it_matters=(
+            "This catches bugs before the code ever runs anywhere - no "
+            "need to have a live target at all, since it's reading the "
+            "source itself."
+        ),
+        example_phrase="scan my code at ./my-project",
+        good_to_know=(
+            "This points at a local folder of source code, not a "
+            "website - it's reading files, not attacking a target."
+        ),
+    ),
+
+    "k8s_scan": ToolExplanation(
+        name="Kubernetes Security Scan (kube-hunter) - Pro",
+        plain_summary=(
+            "Hunts for security weaknesses in a Kubernetes cluster: "
+            "exposed dashboards, open API servers, weak access "
+            "controls, and other cluster-specific misconfigurations."
+        ),
+        why_it_matters=(
+            "Kubernetes clusters have their own entirely different "
+            "attack surface from a regular website, and a "
+            "misconfigured one can expose an organization's whole "
+            "infrastructure."
+        ),
+        example_phrase="check example.com for kubernetes issues",
+        good_to_know=(
+            "Only relevant against targets actually running a "
+            "Kubernetes cluster - most ordinary websites won't have "
+            "anything to find here."
+        ),
+    ),
+
+    "cloud_scan": ToolExplanation(
+        name="Cloud Security Audit (Prowler) - Pro",
+        plain_summary=(
+            "Audits a connected cloud account (AWS, with others "
+            "supported) against security best practices: public "
+            "storage buckets, overly broad permissions, unencrypted "
+            "data, and more."
+        ),
+        why_it_matters=(
+            "Most real-world cloud breaches come from misconfiguration, "
+            "not some advanced exploit - a single public S3 bucket can "
+            "expose an entire company's data."
+        ),
+        example_phrase="audit my aws account",
+        good_to_know=(
+            "This reads whatever cloud credentials are already set up "
+            "on this machine - it doesn't scan a website, it audits an "
+            "account's actual configuration."
+        ),
+    ),
+
     "bruteforce_scan": ToolExplanation(
         name="Login Brute-Forcing (Hydra) - Pro",
         plain_summary=(
