@@ -187,6 +187,84 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
             "before deciding which rooms to check."
         ),
     ),
+    "api_scan": ToolExplanation(
+        name="API Endpoint Discovery (kiterunner)",
+        plain_summary=(
+            "Brute-forces likely API routes using real-world API "
+            "wordlists - things like /api/v1/users or /internal/debug "
+            "- instead of generic web wordlists."
+        ),
+        why_it_matters=(
+            "Modern apps hide a lot of their real attack surface behind "
+            "an API that isn't linked from any page. This finds routes "
+            "a normal directory scan would miss entirely."
+        ),
+        example_phrase="find api routes on example.com",
+        good_to_know=(
+            "A route being found doesn't mean it's exploitable - it "
+            "just means it exists and responds."
+        ),
+    ),
+
+    "git_scan": ToolExplanation(
+        name="Exposed .git Folder Check (git-dumper)",
+        plain_summary=(
+            "Checks whether a site has accidentally left its .git "
+            "folder publicly accessible, and if so, reconstructs the "
+            "source code and history from it."
+        ),
+        why_it_matters=(
+            "A leaked .git folder can hand over a site's entire source "
+            "code, including old commits that might still contain "
+            "secrets or sensitive logic that was 'removed' later."
+        ),
+        example_phrase="check example.com for exposed git",
+        good_to_know=(
+            "This is passive - it only reads what's already publicly "
+            "served, it doesn't attempt to access anything private."
+        ),
+    ),
+
+    "cms_scan": ToolExplanation(
+        name="CMS Detection (CMSeeK)",
+        plain_summary=(
+            "Identifies which content management system a site runs "
+            "(WordPress, Joomla, Drupal, and 170+ others), plus its "
+            "version."
+        ),
+        why_it_matters=(
+            "Knowing the exact CMS and version lets you look up known "
+            "issues for it specifically, and decide whether a more "
+            "targeted scan (like the WordPress-specific one) is worth "
+            "running next."
+        ),
+        example_phrase="check the cms on example.com",
+        good_to_know=(
+            "This is fully passive - it just reads publicly visible "
+            "page signatures."
+        ),
+    ),
+
+    "redirect_scan": ToolExplanation(
+        name="Open Redirect Testing (Oralyzer)",
+        plain_summary=(
+            "Checks whether a target's redirect parameters (like "
+            "?next=... or ?return_url=...) can be hijacked to send "
+            "users somewhere the site never intended."
+        ),
+        why_it_matters=(
+            "Open redirects are commonly used to make phishing links "
+            "look trustworthy, since the link starts with the real, "
+            "legitimate domain."
+        ),
+        example_phrase="check example.com for open redirects",
+        good_to_know=(
+            "This is an ACTIVE test - Guardian will ask you to confirm "
+            "before it runs, and the target must already be in your "
+            "authorized scope."
+        ),
+    ),
+
     "cors_scan": ToolExplanation(
         name="CORS Misconfiguration Check (Corsy)",
         plain_summary=(

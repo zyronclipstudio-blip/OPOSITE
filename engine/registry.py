@@ -13,6 +13,7 @@ from engine.adapters import (
     wafw00f_adapter, dnsrecon_adapter, commix_adapter, nikto_adapter,
     naabu_adapter, httpx_adapter, waybackurls_adapter, subzy_adapter,
     corsy_adapter, gowitness_adapter, jwt_tool_adapter, tplmap_adapter,
+    kiterunner_adapter, git_dumper_adapter, cmseek_adapter, oralyzer_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -44,6 +45,10 @@ _REGISTRY = {
     "screenshot_scan": gowitness_adapter.scan,
     "jwt_scan": jwt_tool_adapter.scan,
     "ssti_scan": tplmap_adapter.scan,
+    "api_scan": kiterunner_adapter.scan,
+    "git_scan": git_dumper_adapter.scan,
+    "cms_scan": cmseek_adapter.scan,
+    "redirect_scan": oralyzer_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -74,6 +79,10 @@ _BINARY_NAMES = {
     "screenshot_scan": "gowitness",
     "jwt_scan": "jwt_tool",
     "ssti_scan": "tplmap",
+    "api_scan": "kr",
+    "git_scan": "git-dumper",
+    "cms_scan": "cmseek",
+    "redirect_scan": "oralyzer",
 }
 
 

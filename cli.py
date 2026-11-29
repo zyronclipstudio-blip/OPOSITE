@@ -103,6 +103,10 @@ _TOPIC_TO_TOOL = {
     "screenshot": "screenshot_scan", "gowitness": "screenshot_scan",
     "jwt": "jwt_scan", "json web token": "jwt_scan",
     "ssti": "ssti_scan", "template injection": "ssti_scan",
+    "api scan": "api_scan", "api routes": "api_scan", "kiterunner": "api_scan",
+    "exposed git": "git_scan", "git folder": "git_scan", "git dumper": "git_scan",
+    "cms": "cms_scan", "cms scan": "cms_scan",
+    "open redirect": "redirect_scan", "redirect": "redirect_scan",
 }
 
 

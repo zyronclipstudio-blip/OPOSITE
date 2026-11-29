@@ -45,6 +45,10 @@ _MANUAL_DOWNLOAD_URLS = {
     "gowitness": "https://github.com/sensepost/gowitness/releases",
     "jwt_tool": "https://github.com/ticarpi/jwt_tool",
     "tplmap": "https://github.com/epinna/tplmap",
+    "kr": "https://github.com/assetnote/kiterunner/releases",
+    "git-dumper": "https://github.com/arthaud/git-dumper",
+    "cmseek": "https://github.com/Tuhinshubhra/CMSeeK",
+    "oralyzer": "https://github.com/r0075h3ll/Oralyzer",
 }
 
 _INSTALL_COMMANDS = {
@@ -161,6 +165,16 @@ _INSTALL_COMMANDS = {
         "apt": ["pip", "install", "--break-system-packages", "tplmap"],
         "brew": ["pip3", "install", "tplmap"],
         "winget": ["pip", "install", "tplmap"],
+    },
+    "git-dumper": {
+        "apt": ["pip", "install", "--break-system-packages", "git-dumper"],
+        "brew": ["pip3", "install", "git-dumper"],
+        "winget": ["pip", "install", "git-dumper"],
+    },
+    "oralyzer": {
+        "apt": ["pip", "install", "--break-system-packages", "oralyzer"],
+        "brew": ["pip3", "install", "oralyzer"],
+        "winget": ["pip", "install", "oralyzer"],
     },
 }
 

@@ -413,6 +413,44 @@ _PATTERNS = [
         "intrusive",
     ),
 
+    # --- api_scan ---
+    (
+        r"^(find|discover)\s+api\s+(routes|endpoints)\s+(on|for)\s+(?P<target>\S+)$",
+        "api_scan",
+        "Discover API routes on {target}",
+        "active",
+    ),
+
+    # --- git_scan ---
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+(an?\s+)?exposed\s+git(\s+folder)?$",
+        "git_scan",
+        "Check {target} for an exposed .git folder",
+        "passive",
+    ),
+
+    # --- cms_scan ---
+    (
+        r"^(what|which)\s+cms\s+does\s+(?P<target>\S+)\s+use\??$",
+        "cms_scan",
+        "Identify the CMS used by {target}",
+        "passive",
+    ),
+    (
+        r"^(check|find)\s+(the\s+)?cms\s+(on|for)\s+(?P<target>\S+)$",
+        "cms_scan",
+        "Identify the CMS used by {target}",
+        "passive",
+    ),
+
+    # --- redirect_scan ---
+    (
+        r"^(check|test)\s+(?P<target>\S+)\s+for\s+open\s+redirects?$",
+        "redirect_scan",
+        "Test {target} for open redirect vulnerabilities",
+        "active",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",
@@ -516,6 +554,10 @@ def list_supported_phrases() -> list[str]:
         "check example.com for cors issues",
         "take a screenshot of example.com",
         "check example.com for ssti",
+        "find api routes on example.com",
+        "check example.com for exposed git",
+        "check the cms on example.com",
+        "check example.com for open redirects",
         "show me the findings",
         "generate my report",
     ]
