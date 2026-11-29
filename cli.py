@@ -107,6 +107,10 @@ _TOPIC_TO_TOOL = {
     "exposed git": "git_scan", "git folder": "git_scan", "git dumper": "git_scan",
     "cms": "cms_scan", "cms scan": "cms_scan",
     "open redirect": "redirect_scan", "redirect": "redirect_scan",
+    "bucket": "bucket_scan", "s3 bucket": "bucket_scan", "cloud storage": "bucket_scan",
+    "metadata": "metadata_scan", "document metadata": "metadata_scan",
+    "joomla": "joomla_scan", "joomscan": "joomla_scan",
+    "security headers": "headers_scan", "headers": "headers_scan",
 }
 
 

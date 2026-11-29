@@ -49,6 +49,10 @@ _MANUAL_DOWNLOAD_URLS = {
     "git-dumper": "https://github.com/arthaud/git-dumper",
     "cmseek": "https://github.com/Tuhinshubhra/CMSeeK",
     "oralyzer": "https://github.com/r0075h3ll/Oralyzer",
+    "s3scanner": "https://github.com/sa7mon/S3Scanner/releases",
+    "metagoofil": "https://github.com/laramies/metagoofil",
+    "joomscan": "https://github.com/OWASP/joomscan",
+    "shcheck": "https://github.com/santoru/shcheck",
 }
 
 _INSTALL_COMMANDS = {
@@ -175,6 +179,21 @@ _INSTALL_COMMANDS = {
         "apt": ["pip", "install", "--break-system-packages", "oralyzer"],
         "brew": ["pip3", "install", "oralyzer"],
         "winget": ["pip", "install", "oralyzer"],
+    },
+    "s3scanner": {
+        "apt": ["pip", "install", "--break-system-packages", "s3scanner"],
+        "brew": ["brew", "install", "s3scanner"],
+        "winget": ["pip", "install", "s3scanner"],
+    },
+    "metagoofil": {
+        "apt": ["pip", "install", "--break-system-packages", "metagoofil"],
+        "brew": ["pip3", "install", "metagoofil"],
+        "winget": ["pip", "install", "metagoofil"],
+    },
+    "shcheck": {
+        "apt": ["pip", "install", "--break-system-packages", "shcheck"],
+        "brew": ["pip3", "install", "shcheck"],
+        "winget": ["pip", "install", "shcheck"],
     },
 }
 

@@ -187,6 +187,82 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
             "before deciding which rooms to check."
         ),
     ),
+    "bucket_scan": ToolExplanation(
+        name="Cloud Storage Bucket Check (S3Scanner)",
+        plain_summary=(
+            "Checks whether a cloud storage bucket tied to a name "
+            "exists, and whether it's publicly readable or writable "
+            "when it shouldn't be."
+        ),
+        why_it_matters=(
+            "Misconfigured storage buckets are one of the most common "
+            "real-world data leaks - company files, backups, and user "
+            "data left wide open by a wrong permission setting."
+        ),
+        example_phrase="check example.com for open buckets",
+        good_to_know=(
+            "This only checks access permissions - it doesn't download "
+            "or read the bucket's actual contents."
+        ),
+    ),
+
+    "metadata_scan": ToolExplanation(
+        name="Document Metadata Harvesting (metagoofil)",
+        plain_summary=(
+            "Finds public documents (PDFs, Word files, spreadsheets) "
+            "tied to a domain and pulls their hidden metadata - "
+            "usernames, software versions, internal paths."
+        ),
+        why_it_matters=(
+            "Metadata in public documents often reveals internal "
+            "usernames, software versions, and folder structures that "
+            "were never meant to be shared."
+        ),
+        example_phrase="find document metadata for example.com",
+        good_to_know=(
+            "Everything this reads is from already-public documents - "
+            "it just looks at the hidden fields inside them."
+        ),
+    ),
+
+    "joomla_scan": ToolExplanation(
+        name="Joomla Security Scan (JoomScan)",
+        plain_summary=(
+            "Like the WordPress scan, but for Joomla: checks for "
+            "outdated core or component versions with known "
+            "vulnerabilities."
+        ),
+        why_it_matters=(
+            "Joomla still powers a meaningful share of the web, and "
+            "the same pattern applies as with WordPress - most real "
+            "breaks come from one outdated component."
+        ),
+        example_phrase="check example.com joomla",
+        good_to_know=(
+            "Only useful against sites actually running Joomla - it'll "
+            "come back mostly empty against anything else."
+        ),
+    ),
+
+    "headers_scan": ToolExplanation(
+        name="Security Headers Check (shcheck)",
+        plain_summary=(
+            "Checks whether a site sends the security headers it "
+            "should - things like Content-Security-Policy, HSTS, and "
+            "X-Frame-Options - and flags the ones that are missing."
+        ),
+        why_it_matters=(
+            "Missing security headers are small misconfigurations that "
+            "can make other attacks (like clickjacking or XSS) much "
+            "easier to pull off, and they're free to check."
+        ),
+        example_phrase="check example.com security headers",
+        good_to_know=(
+            "This is passive and very fast - it just reads the "
+            "response headers from one request."
+        ),
+    ),
+
     "api_scan": ToolExplanation(
         name="API Endpoint Discovery (kiterunner)",
         plain_summary=(

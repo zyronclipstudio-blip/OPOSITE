@@ -14,6 +14,7 @@ from engine.adapters import (
     naabu_adapter, httpx_adapter, waybackurls_adapter, subzy_adapter,
     corsy_adapter, gowitness_adapter, jwt_tool_adapter, tplmap_adapter,
     kiterunner_adapter, git_dumper_adapter, cmseek_adapter, oralyzer_adapter,
+    s3scanner_adapter, metagoofil_adapter, joomscan_adapter, shcheck_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -49,6 +50,10 @@ _REGISTRY = {
     "git_scan": git_dumper_adapter.scan,
     "cms_scan": cmseek_adapter.scan,
     "redirect_scan": oralyzer_adapter.scan,
+    "bucket_scan": s3scanner_adapter.scan,
+    "metadata_scan": metagoofil_adapter.scan,
+    "joomla_scan": joomscan_adapter.scan,
+    "headers_scan": shcheck_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -83,6 +88,10 @@ _BINARY_NAMES = {
     "git_scan": "git-dumper",
     "cms_scan": "cmseek",
     "redirect_scan": "oralyzer",
+    "bucket_scan": "s3scanner",
+    "metadata_scan": "metagoofil",
+    "joomla_scan": "joomscan",
+    "headers_scan": "shcheck",
 }
 
 

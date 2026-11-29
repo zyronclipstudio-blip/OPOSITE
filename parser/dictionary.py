@@ -451,6 +451,50 @@ _PATTERNS = [
         "active",
     ),
 
+    # --- bucket_scan ---
+    (
+        r"^(check|find)\s+(a\s+)?(cloud\s+)?storage\s+bucket\s+(for|named)\s+(?P<target>\S+)$",
+        "bucket_scan",
+        "Check for a cloud storage bucket named {target}",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+open\s+buckets?$",
+        "bucket_scan",
+        "Check for a cloud storage bucket named {target}",
+        "passive",
+    ),
+
+    # --- metadata_scan ---
+    (
+        r"^(find|check)\s+document\s+metadata\s+(for|on)\s+(?P<target>\S+)$",
+        "metadata_scan",
+        "Harvest public document metadata for {target}",
+        "passive",
+    ),
+
+    # --- joomla_scan ---
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+joomla\s+(issues|vulnerabilit(y|ies))$",
+        "joomla_scan",
+        "Scan {target} for Joomla-specific issues",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+joomla$",
+        "joomla_scan",
+        "Scan {target} for Joomla-specific issues",
+        "active",
+    ),
+
+    # --- headers_scan ---
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+(for\s+)?security\s+headers$",
+        "headers_scan",
+        "Check security headers for {target}",
+        "passive",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",
@@ -558,6 +602,10 @@ def list_supported_phrases() -> list[str]:
         "check example.com for exposed git",
         "check the cms on example.com",
         "check example.com for open redirects",
+        "check example.com for open buckets",
+        "find document metadata for example.com",
+        "check example.com joomla",
+        "check example.com security headers",
         "show me the findings",
         "generate my report",
     ]
