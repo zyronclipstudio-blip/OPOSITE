@@ -187,6 +187,82 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
             "before deciding which rooms to check."
         ),
     ),
+    "drupal_scan": ToolExplanation(
+        name="Drupal Security Scan (droopescan)",
+        plain_summary=(
+            "Like the WordPress and Joomla scans, but for Drupal: "
+            "checks for outdated core and module versions with known "
+            "vulnerabilities."
+        ),
+        why_it_matters=(
+            "Drupal powers a lot of government and enterprise sites, "
+            "and the same pattern holds - most real breaks come from "
+            "one outdated module, not something exotic."
+        ),
+        example_phrase="check example.com drupal",
+        good_to_know=(
+            "Only useful against sites actually running Drupal - it'll "
+            "come back mostly empty against anything else."
+        ),
+    ),
+
+    "jslib_scan": ToolExplanation(
+        name="Vulnerable JS Library Detection (retire.js)",
+        plain_summary=(
+            "Scans a website's loaded JavaScript libraries for known "
+            "versions with public vulnerabilities."
+        ),
+        why_it_matters=(
+            "Sites often load an old copy of jQuery or another library "
+            "and never update it - a very common, often-overlooked "
+            "source of real client-side bugs."
+        ),
+        example_phrase="check example.com for vulnerable js libraries",
+        good_to_know=(
+            "This is passive - it just reads which library versions "
+            "the page already loads."
+        ),
+    ),
+
+    "quick_tls_scan": ToolExplanation(
+        name="Quick TLS Check (sslscan)",
+        plain_summary=(
+            "A faster, lighter look at a site's supported ciphers and "
+            "certificate details, compared to the full TLS audit."
+        ),
+        why_it_matters=(
+            "Useful when you just want a quick sanity check instead of "
+            "the full testssl.sh run - good for scanning a lot of "
+            "hosts quickly."
+        ),
+        example_phrase="do a quick tls check on example.com",
+        good_to_know=(
+            "For a deeper, more thorough audit, use the full TLS scan "
+            "instead."
+        ),
+    ),
+
+    "nosqli_scan": ToolExplanation(
+        name="NoSQL Injection Testing (NoSQLMap)",
+        plain_summary=(
+            "Like the SQL injection test, but for NoSQL databases "
+            "(MongoDB and similar) - tests whether input can "
+            "manipulate NoSQL queries in ways it shouldn't."
+        ),
+        why_it_matters=(
+            "A lot of modern apps use NoSQL databases, and they have "
+            "their own distinct injection patterns that a SQL-focused "
+            "test won't catch."
+        ),
+        example_phrase="check example.com for nosql injection",
+        good_to_know=(
+            "This is an ACTIVE, intrusive test - it actually sends "
+            "probing input to the target. Guardian will always ask you "
+            "to confirm before this runs, and the target must already "
+            "be in your authorized scope."
+        ),
+    ),
+
     "bucket_scan": ToolExplanation(
         name="Cloud Storage Bucket Check (S3Scanner)",
         plain_summary=(

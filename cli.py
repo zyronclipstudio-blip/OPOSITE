@@ -111,6 +111,10 @@ _TOPIC_TO_TOOL = {
     "metadata": "metadata_scan", "document metadata": "metadata_scan",
     "joomla": "joomla_scan", "joomscan": "joomla_scan",
     "security headers": "headers_scan", "headers": "headers_scan",
+    "drupal": "drupal_scan", "droopescan": "drupal_scan",
+    "vulnerable js": "jslib_scan", "javascript libraries": "jslib_scan", "retire.js": "jslib_scan",
+    "quick tls": "quick_tls_scan", "sslscan": "quick_tls_scan",
+    "nosql injection": "nosqli_scan", "nosqli": "nosqli_scan",
 }
 
 

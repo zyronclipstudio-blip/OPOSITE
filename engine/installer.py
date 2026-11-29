@@ -53,6 +53,10 @@ _MANUAL_DOWNLOAD_URLS = {
     "metagoofil": "https://github.com/laramies/metagoofil",
     "joomscan": "https://github.com/OWASP/joomscan",
     "shcheck": "https://github.com/santoru/shcheck",
+    "droopescan": "https://github.com/droope/droopescan",
+    "retire": "https://github.com/RetireJS/retire.js",
+    "sslscan": "https://github.com/rbsec/sslscan/releases",
+    "nosqlmap": "https://github.com/codingo/NoSQLMap",
 }
 
 _INSTALL_COMMANDS = {
@@ -194,6 +198,20 @@ _INSTALL_COMMANDS = {
         "apt": ["pip", "install", "--break-system-packages", "shcheck"],
         "brew": ["pip3", "install", "shcheck"],
         "winget": ["pip", "install", "shcheck"],
+    },
+    "droopescan": {
+        "apt": ["pip", "install", "--break-system-packages", "droopescan"],
+        "brew": ["pip3", "install", "droopescan"],
+        "winget": ["pip", "install", "droopescan"],
+    },
+    "retire": {
+        "apt": ["npm", "install", "-g", "retire"],
+        "brew": ["npm", "install", "-g", "retire"],
+        "winget": ["npm", "install", "-g", "retire"],
+    },
+    "sslscan": {
+        "apt": ["sudo", "apt", "install", "-y", "sslscan"],
+        "brew": ["brew", "install", "sslscan"],
     },
 }
 

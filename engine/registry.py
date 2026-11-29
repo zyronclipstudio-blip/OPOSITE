@@ -15,6 +15,7 @@ from engine.adapters import (
     corsy_adapter, gowitness_adapter, jwt_tool_adapter, tplmap_adapter,
     kiterunner_adapter, git_dumper_adapter, cmseek_adapter, oralyzer_adapter,
     s3scanner_adapter, metagoofil_adapter, joomscan_adapter, shcheck_adapter,
+    droopescan_adapter, retire_adapter, sslscan_adapter, nosqlmap_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -54,6 +55,10 @@ _REGISTRY = {
     "metadata_scan": metagoofil_adapter.scan,
     "joomla_scan": joomscan_adapter.scan,
     "headers_scan": shcheck_adapter.scan,
+    "drupal_scan": droopescan_adapter.scan,
+    "jslib_scan": retire_adapter.scan,
+    "quick_tls_scan": sslscan_adapter.scan,
+    "nosqli_scan": nosqlmap_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -92,6 +97,10 @@ _BINARY_NAMES = {
     "metadata_scan": "metagoofil",
     "joomla_scan": "joomscan",
     "headers_scan": "shcheck",
+    "drupal_scan": "droopescan",
+    "jslib_scan": "retire",
+    "quick_tls_scan": "sslscan",
+    "nosqli_scan": "nosqlmap",
 }
 
 

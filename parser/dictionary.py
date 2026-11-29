@@ -495,6 +495,44 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- drupal_scan ---
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+drupal$",
+        "drupal_scan",
+        "Scan {target} for Drupal-specific issues",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+drupal\s+(issues|vulnerabilit(y|ies))$",
+        "drupal_scan",
+        "Scan {target} for Drupal-specific issues",
+        "active",
+    ),
+
+    # --- jslib_scan ---
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+vulnerable\s+(js|javascript)\s+librar(y|ies)$",
+        "jslib_scan",
+        "Check {target} for vulnerable JavaScript libraries",
+        "passive",
+    ),
+
+    # --- quick_tls_scan ---
+    (
+        r"^(do\s+)?(a\s+)?quick\s+tls\s+(check|scan)\s+(for|on)\s+(?P<target>\S+)$",
+        "quick_tls_scan",
+        "Run a quick TLS check on {target}",
+        "passive",
+    ),
+
+    # --- nosqli_scan ---
+    (
+        r"^(check|test)\s+(?P<target>\S+)\s+for\s+nosql\s+injection$",
+        "nosqli_scan",
+        "Test {target} for NoSQL injection vulnerabilities",
+        "intrusive",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",
@@ -606,6 +644,10 @@ def list_supported_phrases() -> list[str]:
         "find document metadata for example.com",
         "check example.com joomla",
         "check example.com security headers",
+        "check example.com drupal",
+        "check example.com for vulnerable js libraries",
+        "do a quick tls check on example.com",
+        "check example.com for nosql injection",
         "show me the findings",
         "generate my report",
     ]
