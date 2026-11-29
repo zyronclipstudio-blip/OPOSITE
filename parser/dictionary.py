@@ -647,6 +647,50 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- bruteforce_scan ---
+    (
+        r"^(check|test)\s+(?P<target>\S+)\s+for\s+weak\s+(login|passwords?)$",
+        "bruteforce_scan",
+        "Test {target}'s login for weak passwords",
+        "intrusive",
+    ),
+
+    # --- graphql_scan ---
+    (
+        r"^(check|test)\s+(?P<target>\S+)\s+graphql$",
+        "graphql_scan",
+        "Check {target}'s GraphQL endpoint for issues",
+        "passive",
+    ),
+    (
+        r"^(check|test)\s+(?P<target>\S+)\s+for\s+graphql\s+issues$",
+        "graphql_scan",
+        "Check {target}'s GraphQL endpoint for issues",
+        "passive",
+    ),
+
+    # --- oob_scan ---
+    (
+        r"^(get|generate)\s+(an?\s+)?(oob|callback)\s+url$",
+        "oob_scan",
+        "Generate a one-time callback URL and listen for interactions",
+        "passive",
+    ),
+    (
+        r"^listen\s+for\s+(a\s+)?callback$",
+        "oob_scan",
+        "Generate a one-time callback URL and listen for interactions",
+        "passive",
+    ),
+
+    # --- ssrf_scan ---
+    (
+        r"^(check|test)\s+(?P<target>\S+)\s+for\s+ssrf$",
+        "ssrf_scan",
+        "Test {target} for server-side request forgery (SSRF)",
+        "intrusive",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",

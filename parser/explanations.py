@@ -675,6 +675,94 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
         ),
     ),
 
+    "bruteforce_scan": ToolExplanation(
+        name="Login Brute-Forcing (Hydra) - Pro",
+        plain_summary=(
+            "Tests a login form or service against common weak "
+            "username/password combinations to see if it accepts any "
+            "of them."
+        ),
+        why_it_matters=(
+            "Weak or default logins are still one of the most common "
+            "ways accounts get taken over - this checks for exactly "
+            "that, instead of assuming nobody would still be using "
+            "'admin/admin'."
+        ),
+        example_phrase="check example.com for weak login",
+        good_to_know=(
+            "This is an ACTIVE, higher-risk test - it actually attempts "
+            "logins. Guardian will always ask you to confirm before "
+            "this runs, and the target must already be in your "
+            "authorized scope."
+        ),
+    ),
+
+    "graphql_scan": ToolExplanation(
+        name="GraphQL Security Check (graphql-cop) - Pro",
+        plain_summary=(
+            "Checks a GraphQL API for common misconfigurations, like "
+            "introspection being left on, which exposes the entire API "
+            "schema to anyone who asks."
+        ),
+        why_it_matters=(
+            "GraphQL APIs are increasingly common and have their own "
+            "distinct ways of leaking information that a normal REST "
+            "API scan wouldn't catch."
+        ),
+        example_phrase="check example.com graphql",
+        good_to_know=(
+            "Only useful against targets actually running a GraphQL "
+            "endpoint - it'll come back empty against anything else."
+        ),
+    ),
+
+    "oob_scan": ToolExplanation(
+        name="Out-of-Band Interaction Testing (interactsh) - Pro",
+        plain_summary=(
+            "Generates a one-time, disposable URL and listens for "
+            "anything that calls it - used to catch 'blind' bugs that "
+            "don't show any visible response but still quietly reach "
+            "out to a URL you control."
+        ),
+        why_it_matters=(
+            "Some SSRF and XXE bugs never show up in the page you're "
+            "looking at - the only proof they exist is that something, "
+            "somewhere, secretly made a request. This is how you catch "
+            "that."
+        ),
+        example_phrase="get a callback url",
+        good_to_know=(
+            "This generates the URL and listens for a short window - "
+            "paste the URL into whatever you're testing during that "
+            "window, then check back here for a hit."
+        ),
+    ),
+
+    "ssrf_scan": ToolExplanation(
+        name="SSRF Testing (SSRFmap) - Pro",
+        plain_summary=(
+            "Tests whether a target's input can make the server send "
+            "requests to places it shouldn't - internal services, "
+            "cloud metadata endpoints, anywhere not meant to be "
+            "reachable from outside."
+        ),
+        why_it_matters=(
+            "SSRF can be used to reach internal systems that are "
+            "otherwise completely walled off from the public internet "
+            "- a single vulnerable parameter can expose an entire "
+            "internal network."
+        ),
+        example_phrase="check example.com for ssrf",
+        good_to_know=(
+            "This is an ACTIVE, intrusive test - it actually sends "
+            "probing input to the target. Guardian will always ask you "
+            "to confirm before this runs, and the target must already "
+            "be in your authorized scope. This quick pass only checks "
+            "the single most common SSRF entry point (a 'url' "
+            "parameter), not every possible one."
+        ),
+    ),
+
     "cors_scan": ToolExplanation(
         name="CORS Misconfiguration Check (Corsy)",
         plain_summary=(

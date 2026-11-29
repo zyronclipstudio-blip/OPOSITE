@@ -75,6 +75,10 @@ _REGISTRY = {
     "vhost_scan": gobuster_vhost_adapter.scan,
     "smb_scan": enum4linux_adapter.scan,
     "cert_scan": sslyze_adapter.scan,
+    "bruteforce_scan": hydra_adapter.scan,
+    "graphql_scan": graphql_cop_adapter.scan,
+    "oob_scan": interactsh_adapter.scan,
+    "ssrf_scan": ssrfmap_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -129,6 +133,10 @@ _BINARY_NAMES = {
     "vhost_scan": "gobuster",
     "smb_scan": "enum4linux-ng",
     "cert_scan": "sslyze",
+    "bruteforce_scan": "hydra",
+    "graphql_scan": "graphql-cop",
+    "oob_scan": "interactsh-client",
+    "ssrf_scan": "ssrfmap",
 }
 
 
@@ -137,6 +145,12 @@ _BINARY_NAMES = {
 # so that when billing gets built later, every tool already knows which
 # tier it belongs to instead of someone having to sort 50+ tools by hand.
 _TIERS = {tool: "standard" for tool in _REGISTRY}
+_TIERS.update({
+    "bruteforce_scan": "pro",
+    "graphql_scan": "pro",
+    "oob_scan": "pro",
+    "ssrf_scan": "pro",
+})
 
 
 def tier_for(tool: str) -> str:

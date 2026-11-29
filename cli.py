@@ -127,6 +127,10 @@ _TOPIC_TO_TOOL = {
     "virtual hosts": "vhost_scan", "vhosts": "vhost_scan", "vhost scan": "vhost_scan",
     "smb": "smb_scan", "smb shares": "smb_scan", "enum4linux": "smb_scan",
     "certificate": "cert_scan", "certificate chain": "cert_scan", "sslyze": "cert_scan",
+    "weak login": "bruteforce_scan", "brute force": "bruteforce_scan", "hydra": "bruteforce_scan",
+    "graphql": "graphql_scan", "graphql scan": "graphql_scan",
+    "oob": "oob_scan", "callback url": "oob_scan", "out of band": "oob_scan", "interactsh": "oob_scan",
+    "ssrf": "ssrf_scan", "server side request forgery": "ssrf_scan",
 }
 
 

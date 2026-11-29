@@ -65,6 +65,10 @@ _MANUAL_DOWNLOAD_URLS = {
     "gobuster": "https://github.com/OJ/gobuster/releases",
     "enum4linux-ng": "https://github.com/cddmp/enum4linux-ng",
     "sslyze": "https://github.com/nabla-c0d3/sslyze/releases",
+    "hydra": "https://github.com/vanhauser-thc/thc-hydra",
+    "graphql-cop": "https://github.com/dolevf/graphql-cop",
+    "interactsh-client": "https://github.com/projectdiscovery/interactsh/releases",
+    "ssrfmap": "https://github.com/swisskyrepo/SSRFmap",
 }
 
 _INSTALL_COMMANDS = {
@@ -249,6 +253,24 @@ _INSTALL_COMMANDS = {
         "apt": ["pip", "install", "--break-system-packages", "holehe"],
         "brew": ["pip3", "install", "holehe"],
         "winget": ["pip", "install", "holehe"],
+    },
+    "hydra": {
+        "apt": ["sudo", "apt", "install", "-y", "hydra"],
+        "brew": ["brew", "install", "hydra"],
+    },
+    "graphql-cop": {
+        "apt": ["pip", "install", "--break-system-packages", "graphql-cop"],
+        "brew": ["pip3", "install", "graphql-cop"],
+        "winget": ["pip", "install", "graphql-cop"],
+    },
+    "interactsh-client": {
+        "go": ["go", "install", "-v",
+               "github.com/projectdiscovery/interactsh/cmd/interactsh-client@latest"],
+    },
+    "ssrfmap": {
+        "apt": ["pip", "install", "--break-system-packages", "ssrfmap"],
+        "brew": ["pip3", "install", "ssrfmap"],
+        "winget": ["pip", "install", "ssrfmap"],
     },
 }
 
