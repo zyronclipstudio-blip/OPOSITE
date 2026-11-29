@@ -21,6 +21,31 @@ class ToolExplanation:
     good_to_know: str = ""  # optional: common mistake / caveat
 
 
+# Jargon words in the example phrases that a reader won't already know.
+# This only labels them "a bug" at display time - it never changes the
+# phrase itself, so "did you mean" matching (which compares against the
+# real phrases) stays accurate.
+_JARGON_HINTS: dict[str, str] = {
+    "sql injection": "a bug",
+    "nosql injection": "a bug",
+    "xss": "a bug",
+    "ssti": "a bug",
+    "xxe": "a bug",
+    "cors": "a bug",
+    "waf": "a type of filter",
+    "cms": "the software a site is built with",
+}
+
+
+def _with_jargon_hint(phrase: str) -> str:
+    """Append a short, plain tag next to any jargon word in the phrase."""
+    lowered = phrase.lower()
+    for term, hint in _JARGON_HINTS.items():
+        if term in lowered:
+            return f"{phrase} ({hint})"
+    return phrase
+
+
 EXPLANATIONS: dict[str, ToolExplanation] = {
 
     "subdomain_scan": ToolExplanation(
@@ -1051,7 +1076,7 @@ def format_unrecognized_help(supported_phrases: list[str], raw_input: str = "") 
     lines.append("Here's what I can help you do right now:")
     lines.append("")
     for phrase in supported_phrases:
-        lines.append(f"  - \"{phrase}\"")
+        lines.append(f"  - \"{_with_jargon_hint(phrase)}\"")
     lines.append("\nJust describe what you want to check, in plain English.")
     lines.append("Want the why behind one of these? Try: \"explain port scan\"")
     return "\n".join(lines)
