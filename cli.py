@@ -123,6 +123,10 @@ _TOPIC_TO_TOOL = {
     "default credentials": "default_creds_scan", "default passwords": "default_creds_scan",
     "typosquatting": "typosquat_scan", "lookalike domains": "typosquat_scan", "dnstwist": "typosquat_scan",
     "deep crawl": "deep_crawl_scan", "photon": "deep_crawl_scan",
+    "origin ip": "origin_ip_scan", "real ip": "origin_ip_scan", "cloudfail": "origin_ip_scan",
+    "virtual hosts": "vhost_scan", "vhosts": "vhost_scan", "vhost scan": "vhost_scan",
+    "smb": "smb_scan", "smb shares": "smb_scan", "enum4linux": "smb_scan",
+    "certificate": "cert_scan", "certificate chain": "cert_scan", "sslyze": "cert_scan",
 }
 
 

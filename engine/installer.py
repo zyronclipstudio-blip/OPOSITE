@@ -61,6 +61,10 @@ _MANUAL_DOWNLOAD_URLS = {
     "xxexploiter": "https://github.com/luevano/xxexploiter",
     "holehe": "https://github.com/megadose/holehe",
     "zap-baseline.py": "https://www.zaproxy.org/download/",
+    "cloudfail": "https://github.com/m0rtem/CloudFail",
+    "gobuster": "https://github.com/OJ/gobuster/releases",
+    "enum4linux-ng": "https://github.com/cddmp/enum4linux-ng",
+    "sslyze": "https://github.com/nabla-c0d3/sslyze/releases",
 }
 
 _INSTALL_COMMANDS = {
@@ -231,6 +235,15 @@ _INSTALL_COMMANDS = {
         "apt": ["pip", "install", "--break-system-packages", "dnstwist"],
         "brew": ["pip3", "install", "dnstwist"],
         "winget": ["pip", "install", "dnstwist"],
+    },
+    "gobuster": {
+        "apt": ["sudo", "apt", "install", "-y", "gobuster"],
+        "brew": ["brew", "install", "gobuster"],
+    },
+    "sslyze": {
+        "apt": ["pip", "install", "--break-system-packages", "sslyze"],
+        "brew": ["pip3", "install", "sslyze"],
+        "winget": ["pip", "install", "sslyze"],
     },
     "holehe": {
         "apt": ["pip", "install", "--break-system-packages", "holehe"],

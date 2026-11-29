@@ -603,6 +603,44 @@ _PATTERNS = [
         "active",
     ),
 
+    # --- origin_ip_scan ---
+    (
+        r"^(find|check)\s+(the\s+)?(real|origin)\s+ip\s+(for|of|behind)\s+(?P<target>\S+)$",
+        "origin_ip_scan",
+        "Find the origin IP behind {target}",
+        "passive",
+    ),
+
+    # --- vhost_scan ---
+    (
+        r"^(find|check)\s+(virtual\s+hosts|vhosts)\s+(on|for)\s+(?P<target>\S+)$",
+        "vhost_scan",
+        "Discover virtual hosts on {target}",
+        "active",
+    ),
+
+    # --- smb_scan ---
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+smb\s+(info(rmation)?|shares?)$",
+        "smb_scan",
+        "Check {target} for SMB shares and info",
+        "active",
+    ),
+
+    # --- cert_scan ---
+    (
+        r"^(check|analyze)\s+(?P<target>[^\s']+)(\'s)?\s+certificate$",
+        "cert_scan",
+        "Analyze the certificate chain for {target}",
+        "passive",
+    ),
+    (
+        r"^(check|analyze)\s+certificate\s+(for|on)\s+(?P<target>\S+)$",
+        "cert_scan",
+        "Analyze the certificate chain for {target}",
+        "passive",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",
@@ -726,6 +764,10 @@ def list_supported_phrases() -> list[str]:
         "check example.com for default credentials",
         "find lookalike domains for example.com",
         "do a deep crawl of example.com",
+        "find the origin ip for example.com",
+        "find virtual hosts on example.com",
+        "check example.com for smb shares",
+        "check certificate for example.com",
         "show me the findings",
         "generate my report",
     ]

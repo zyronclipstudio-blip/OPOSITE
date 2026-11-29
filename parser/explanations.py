@@ -187,6 +187,84 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
             "before deciding which rooms to check."
         ),
     ),
+    "origin_ip_scan": ToolExplanation(
+        name="Origin IP Discovery (CloudFail)",
+        plain_summary=(
+            "Tries to find a site's real server IP even when it's "
+            "hidden behind Cloudflare or a similar CDN - often through "
+            "old DNS records or misconfigured subdomains."
+        ),
+        why_it_matters=(
+            "A CDN is supposed to hide and protect the real server. If "
+            "the real IP leaks, an attacker can bypass the CDN "
+            "entirely and hit the origin server directly."
+        ),
+        example_phrase="find the origin ip for example.com",
+        good_to_know=(
+            "A candidate IP here needs manual confirmation - it's a "
+            "lead, not a guaranteed match."
+        ),
+    ),
+
+    "vhost_scan": ToolExplanation(
+        name="Virtual Host Discovery (gobuster)",
+        plain_summary=(
+            "Checks for other websites hiding on the same server "
+            "under different hostnames - virtual hosts that aren't "
+            "meant to be found."
+        ),
+        why_it_matters=(
+            "Staging sites, internal admin panels, and old versions of "
+            "an app often live as a vhost on the same server as the "
+            "main site, completely invisible unless you know to look."
+        ),
+        example_phrase="find virtual hosts on example.com",
+        good_to_know=(
+            "A match here is a lead worth visiting directly, not an "
+            "automatic finding."
+        ),
+    ),
+
+    "smb_scan": ToolExplanation(
+        name="SMB Network Enumeration (enum4linux-ng)",
+        plain_summary=(
+            "Pulls information from a Windows/Samba (SMB) service - "
+            "user lists, shared folders, password policy, and other "
+            "details a misconfigured service can leak."
+        ),
+        why_it_matters=(
+            "SMB misconfigurations are a classic way to learn "
+            "usernames and internal structure before anything else is "
+            "even tested."
+        ),
+        example_phrase="check example.com for smb shares",
+        good_to_know=(
+            "Only relevant against targets actually running SMB "
+            "services - most ordinary websites won't have anything to "
+            "find here."
+        ),
+    ),
+
+    "cert_scan": ToolExplanation(
+        name="Certificate Chain Analysis (SSLyze)",
+        plain_summary=(
+            "Goes deep on one specific angle of TLS: validating the "
+            "full certificate chain, trust store compatibility, and "
+            "certificate transparency."
+        ),
+        why_it_matters=(
+            "A broken or untrusted certificate chain can cause "
+            "warnings or failures for some users even if the rest of "
+            "the TLS setup looks fine - this is the sharper, "
+            "certificate-focused check."
+        ),
+        example_phrase="check certificate for example.com",
+        good_to_know=(
+            "This complements the broader TLS config check rather than "
+            "replacing it - each looks at a different angle."
+        ),
+    ),
+
     "verified_secret_scan": ToolExplanation(
         name="Verified Secret Scanning (TruffleHog)",
         plain_summary=(

@@ -18,6 +18,7 @@ from engine.adapters import (
     droopescan_adapter, retire_adapter, sslscan_adapter, nosqlmap_adapter,
     parsero_adapter, xxexploiter_adapter, holehe_adapter, zap_adapter,
     changeme_adapter, dnstwist_adapter, photon_adapter,
+    cloudfail_adapter, gobuster_vhost_adapter, enum4linux_adapter, sslyze_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -69,6 +70,10 @@ _REGISTRY = {
     "default_creds_scan": changeme_adapter.scan,
     "typosquat_scan": dnstwist_adapter.scan,
     "deep_crawl_scan": photon_adapter.scan,
+    "origin_ip_scan": cloudfail_adapter.scan,
+    "vhost_scan": gobuster_vhost_adapter.scan,
+    "smb_scan": enum4linux_adapter.scan,
+    "cert_scan": sslyze_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -119,6 +124,10 @@ _BINARY_NAMES = {
     "default_creds_scan": "changeme",
     "typosquat_scan": "dnstwist",
     "deep_crawl_scan": "photon",
+    "origin_ip_scan": "cloudfail",
+    "vhost_scan": "gobuster",
+    "smb_scan": "enum4linux-ng",
+    "cert_scan": "sslyze",
 }
 
 
