@@ -571,6 +571,38 @@ _PATTERNS = [
         "active",
     ),
 
+    # --- verified_secret_scan ---
+    (
+        r"^(deep|verify)\s+scan\s+(?P<target>\S+)\s+for\s+secrets$",
+        "verified_secret_scan",
+        "Deep scan {target} for verified secrets/credentials",
+        "passive",
+    ),
+
+    # --- default_creds_scan ---
+    (
+        r"^(check|test)\s+(?P<target>\S+)\s+for\s+default\s+(credentials|passwords|logins?)$",
+        "default_creds_scan",
+        "Check {target} for default credentials",
+        "active",
+    ),
+
+    # --- typosquat_scan ---
+    (
+        r"^(find|check)\s+(for\s+)?(lookalike|typosquat(ting)?)\s+domains\s+(for|of)\s+(?P<target>\S+)$",
+        "typosquat_scan",
+        "Find lookalike/typosquatting domains for {target}",
+        "passive",
+    ),
+
+    # --- deep_crawl_scan ---
+    (
+        r"^(do\s+)?(a\s+)?deep\s+crawl\s+(of|on)\s+(?P<target>\S+)$",
+        "deep_crawl_scan",
+        "Deep crawl {target} for emails, JS files, and forms",
+        "active",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",
@@ -690,6 +722,10 @@ def list_supported_phrases() -> list[str]:
         "check example.com for xxe",
         "check email someone@example.com",
         "run a zap scan on example.com",
+        "deep scan example.com for secrets",
+        "check example.com for default credentials",
+        "find lookalike domains for example.com",
+        "do a deep crawl of example.com",
         "show me the findings",
         "generate my report",
     ]

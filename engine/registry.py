@@ -17,6 +17,7 @@ from engine.adapters import (
     s3scanner_adapter, metagoofil_adapter, joomscan_adapter, shcheck_adapter,
     droopescan_adapter, retire_adapter, sslscan_adapter, nosqlmap_adapter,
     parsero_adapter, xxexploiter_adapter, holehe_adapter, zap_adapter,
+    changeme_adapter, dnstwist_adapter, photon_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -64,6 +65,10 @@ _REGISTRY = {
     "xxe_scan": xxexploiter_adapter.scan,
     "email_scan": holehe_adapter.scan,
     "zap_scan": zap_adapter.scan,
+    "verified_secret_scan": trufflehog_adapter.scan,
+    "default_creds_scan": changeme_adapter.scan,
+    "typosquat_scan": dnstwist_adapter.scan,
+    "deep_crawl_scan": photon_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -110,6 +115,10 @@ _BINARY_NAMES = {
     "xxe_scan": "xxexploiter",
     "email_scan": "holehe",
     "zap_scan": "zap-baseline.py",
+    "verified_secret_scan": "trufflehog",
+    "default_creds_scan": "changeme",
+    "typosquat_scan": "dnstwist",
+    "deep_crawl_scan": "photon",
 }
 
 

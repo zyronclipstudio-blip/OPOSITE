@@ -119,6 +119,10 @@ _TOPIC_TO_TOOL = {
     "xxe": "xxe_scan", "xml external entity": "xxe_scan",
     "email discovery": "email_scan", "holehe": "email_scan",
     "zap": "zap_scan", "zap scan": "zap_scan", "owasp zap": "zap_scan",
+    "verified secrets": "verified_secret_scan", "trufflehog": "verified_secret_scan",
+    "default credentials": "default_creds_scan", "default passwords": "default_creds_scan",
+    "typosquatting": "typosquat_scan", "lookalike domains": "typosquat_scan", "dnstwist": "typosquat_scan",
+    "deep crawl": "deep_crawl_scan", "photon": "deep_crawl_scan",
 }
 
 

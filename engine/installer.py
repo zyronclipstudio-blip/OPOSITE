@@ -222,6 +222,16 @@ _INSTALL_COMMANDS = {
         "brew": ["pip3", "install", "parsero"],
         "winget": ["pip", "install", "parsero"],
     },
+    "changeme": {
+        "apt": ["pip", "install", "--break-system-packages", "changeme"],
+        "brew": ["pip3", "install", "changeme"],
+        "winget": ["pip", "install", "changeme"],
+    },
+    "dnstwist": {
+        "apt": ["pip", "install", "--break-system-packages", "dnstwist"],
+        "brew": ["pip3", "install", "dnstwist"],
+        "winget": ["pip", "install", "dnstwist"],
+    },
     "holehe": {
         "apt": ["pip", "install", "--break-system-packages", "holehe"],
         "brew": ["pip3", "install", "holehe"],

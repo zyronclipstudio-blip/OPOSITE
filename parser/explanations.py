@@ -187,6 +187,85 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
             "before deciding which rooms to check."
         ),
     ),
+    "verified_secret_scan": ToolExplanation(
+        name="Verified Secret Scanning (TruffleHog)",
+        plain_summary=(
+            "Like the regular secret scan, but it goes a step further: "
+            "it actually checks whether each found credential is still "
+            "live and valid, not just pattern-shaped."
+        ),
+        why_it_matters=(
+            "A lot of secret scanners flood you with matches that "
+            "turn out to be expired or fake test keys. This cuts "
+            "straight to the ones that are still real and usable."
+        ),
+        example_phrase="deep scan example.com for secrets",
+        good_to_know=(
+            "This takes longer than the regular secret scan, since "
+            "each finding gets an extra verification check."
+        ),
+    ),
+
+    "default_creds_scan": ToolExplanation(
+        name="Default Credential Scanning (Changeme)",
+        plain_summary=(
+            "Checks a target against a huge database of known default "
+            "username/password combos - the factory defaults for "
+            "routers, dashboards, and admin panels."
+        ),
+        why_it_matters=(
+            "It happens constantly - someone sets up a device or "
+            "dashboard and never changes 'admin:admin'. This is one of "
+            "the fastest wins in real-world security testing."
+        ),
+        example_phrase="check example.com for default credentials",
+        good_to_know=(
+            "This is an ACTIVE test - it actually tries logging in "
+            "with known default combos. Guardian will ask you to "
+            "confirm before this runs, and the target must already be "
+            "in your authorized scope."
+        ),
+    ),
+
+    "typosquat_scan": ToolExplanation(
+        name="Typosquatting Domain Detection (dnstwist)",
+        plain_summary=(
+            "Generates likely typo and lookalike variations of a "
+            "domain and checks which ones are actually registered - "
+            "the same technique attackers use for phishing domains."
+        ),
+        why_it_matters=(
+            "Run defensively, this flags lookalike domains before "
+            "they get used to impersonate a brand or trick users into "
+            "handing over credentials."
+        ),
+        example_phrase="find lookalike domains for example.com",
+        good_to_know=(
+            "This is fully passive - it only checks public domain "
+            "registration, it doesn't visit or interact with any of "
+            "the lookalike domains."
+        ),
+    ),
+
+    "deep_crawl_scan": ToolExplanation(
+        name="Deep OSINT Crawl (Photon)",
+        plain_summary=(
+            "Crawls a site like the basic crawler, but also pulls out "
+            "emails, other domains, JS files, and form fields it comes "
+            "across along the way."
+        ),
+        why_it_matters=(
+            "When you want more than just a list of pages - exposed "
+            "emails, interesting JS files worth reading, form fields "
+            "worth testing - this gives you a richer pass in one go."
+        ),
+        example_phrase="do a deep crawl of example.com",
+        good_to_know=(
+            "This takes longer than the basic crawl, since it's "
+            "extracting and organizing more than just links."
+        ),
+    ),
+
     "robots_scan": ToolExplanation(
         name="robots.txt Analysis (Parsero)",
         plain_summary=(
