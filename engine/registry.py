@@ -21,6 +21,7 @@ from engine.adapters import (
     cloudfail_adapter, gobuster_vhost_adapter, enum4linux_adapter, sslyze_adapter,
     hydra_adapter, graphql_cop_adapter, interactsh_adapter, ssrfmap_adapter,
     trivy_adapter, semgrep_adapter, kubehunter_adapter, prowler_adapter,
+    crackmapexec_adapter, hashcat_adapter, scoutsuite_adapter, checkov_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -84,6 +85,10 @@ _REGISTRY = {
     "code_scan": semgrep_adapter.scan,
     "k8s_scan": kubehunter_adapter.scan,
     "cloud_scan": prowler_adapter.scan,
+    "ad_scan": crackmapexec_adapter.scan,
+    "hash_crack_scan": hashcat_adapter.scan,
+    "cloud_config_scan": scoutsuite_adapter.scan,
+    "iac_scan": checkov_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -146,6 +151,10 @@ _BINARY_NAMES = {
     "code_scan": "semgrep",
     "k8s_scan": "kube-hunter",
     "cloud_scan": "prowler",
+    "ad_scan": "crackmapexec",
+    "hash_crack_scan": "hashcat",
+    "cloud_config_scan": "scout",
+    "iac_scan": "checkov",
 }
 
 
@@ -163,6 +172,10 @@ _TIERS.update({
     "code_scan": "pro",
     "k8s_scan": "pro",
     "cloud_scan": "pro",
+    "ad_scan": "pro",
+    "hash_crack_scan": "pro",
+    "cloud_config_scan": "pro",
+    "iac_scan": "pro",
 })
 
 

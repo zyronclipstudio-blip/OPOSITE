@@ -73,6 +73,10 @@ _MANUAL_DOWNLOAD_URLS = {
     "semgrep": "https://github.com/semgrep/semgrep/releases",
     "kube-hunter": "https://github.com/aquasecurity/kube-hunter",
     "prowler": "https://github.com/prowler-cloud/prowler",
+    "crackmapexec": "https://github.com/Porchetta-Industries/CrackMapExec",
+    "hashcat": "https://hashcat.net/hashcat/",
+    "scout": "https://github.com/nccgroup/ScoutSuite",
+    "checkov": "https://github.com/bridgecrewio/checkov",
 }
 
 _INSTALL_COMMANDS = {
@@ -290,6 +294,25 @@ _INSTALL_COMMANDS = {
         "apt": ["pip", "install", "--break-system-packages", "prowler"],
         "brew": ["pip3", "install", "prowler"],
         "winget": ["pip", "install", "prowler"],
+    },
+    "crackmapexec": {
+        "apt": ["pip", "install", "--break-system-packages", "crackmapexec"],
+        "brew": ["pip3", "install", "crackmapexec"],
+        "winget": ["pip", "install", "crackmapexec"],
+    },
+    "hashcat": {
+        "apt": ["apt", "install", "-y", "hashcat"],
+        "brew": ["brew", "install", "hashcat"],
+    },
+    "scout": {
+        "apt": ["pip", "install", "--break-system-packages", "scoutsuite"],
+        "brew": ["pip3", "install", "scoutsuite"],
+        "winget": ["pip", "install", "scoutsuite"],
+    },
+    "checkov": {
+        "apt": ["pip", "install", "--break-system-packages", "checkov"],
+        "brew": ["pip3", "install", "checkov"],
+        "winget": ["pip", "install", "checkov"],
     },
 }
 

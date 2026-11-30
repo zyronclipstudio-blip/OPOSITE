@@ -735,6 +735,44 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- ad_scan ---
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+(shared\s+)?network\s+shares$",
+        "ad_scan",
+        "Enumerate network shares and domain info for {target}",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+ad\s+issues$",
+        "ad_scan",
+        "Enumerate network shares and domain info for {target}",
+        "active",
+    ),
+
+    # --- hash_crack_scan ---
+    (
+        r"^(check|crack)\s+(the\s+)?(passwords?|hashe?s)\s+(in|at)\s+(?P<target>\S+)$",
+        "hash_crack_scan",
+        "Check how weak the hashes in {target} are",
+        "passive",
+    ),
+
+    # --- cloud_config_scan ---
+    (
+        r"^(audit|check)\s+(my\s+)?(?P<target>aws|azure|gcp)\s+(config|configuration|setup)$",
+        "cloud_config_scan",
+        "Audit the connected {target} account for misconfigurations",
+        "passive",
+    ),
+
+    # --- iac_scan ---
+    (
+        r"^(check|scan)\s+(my\s+)?(infrastructure\s+code|iac|terraform)\s+(at|in)\s+(?P<target>\S+)$",
+        "iac_scan",
+        "Scan the infrastructure config at {target} for security issues",
+        "passive",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",

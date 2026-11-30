@@ -756,6 +756,84 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
         ),
     ),
 
+    "ad_scan": ToolExplanation(
+        name="Network Share Enumeration (CrackMapExec) - Pro",
+        plain_summary=(
+            "Checks what a Windows network will hand over to a "
+            "connection without needing to break in first: shared "
+            "folders, who's logged in, and basic domain info."
+        ),
+        why_it_matters=(
+            "Office networks often expose far more than they should to "
+            "anyone who can reach them - shared folders with no "
+            "password, or a domain that reveals its structure for free. "
+            "This finds that before an attacker does."
+        ),
+        example_phrase="check example.com for network shares",
+        good_to_know=(
+            "This is read-only enumeration, not an attack - it does not "
+            "try to break in or guess passwords, it just reports what's "
+            "already reachable."
+        ),
+    ),
+
+    "hash_crack_scan": ToolExplanation(
+        name="Password Hash Strength Check (hashcat) - Pro",
+        plain_summary=(
+            "Takes hashes you already have - from a secret scan, a "
+            "database export, or similar - and checks them against a "
+            "list of the most common weak passwords."
+        ),
+        why_it_matters=(
+            "A hash looks unreadable, but if the actual password behind "
+            "it is something like 'password1', it takes almost no effort "
+            "to reverse. This shows which hashes are that weak."
+        ),
+        example_phrase="check the hashes in found_hashes.txt",
+        good_to_know=(
+            "This works entirely offline on a file you point it at - it "
+            "never touches a live system or network."
+        ),
+    ),
+
+    "cloud_config_scan": ToolExplanation(
+        name="Multi-Cloud Config Audit (ScoutSuite) - Pro",
+        plain_summary=(
+            "Audits a connected cloud account's own settings - AWS, "
+            "Azure, or GCP - for common misconfigurations like open "
+            "storage or overly broad permissions."
+        ),
+        why_it_matters=(
+            "Most real cloud breaches come from a setting left too open, "
+            "not a clever exploit. This covers more cloud providers than "
+            "the AWS-only cloud audit."
+        ),
+        example_phrase="audit my azure config",
+        good_to_know=(
+            "This reads whatever cloud credentials are already set up on "
+            "this machine - it doesn't scan a website."
+        ),
+    ),
+
+    "iac_scan": ToolExplanation(
+        name="Infrastructure-as-Code Scan (Checkov) - Pro",
+        plain_summary=(
+            "Reads infrastructure config files - Terraform, Kubernetes "
+            "manifests, Dockerfiles, and similar - sitting on disk and "
+            "flags insecure settings before anything gets deployed."
+        ),
+        why_it_matters=(
+            "Catching a misconfiguration in the config file itself is "
+            "far cheaper than catching it after it's live - this checks "
+            "the blueprint, not the finished building."
+        ),
+        example_phrase="scan my terraform at ./infra",
+        good_to_know=(
+            "This reads local files, not a live server - point it at the "
+            "folder your infrastructure code lives in."
+        ),
+    ),
+
     "bruteforce_scan": ToolExplanation(
         name="Login Brute-Forcing (Hydra) - Pro",
         plain_summary=(

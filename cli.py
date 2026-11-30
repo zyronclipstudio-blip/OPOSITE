@@ -135,6 +135,12 @@ _TOPIC_TO_TOOL = {
     "static code scan": "code_scan", "sast": "code_scan", "semgrep": "code_scan",
     "kubernetes": "k8s_scan", "k8s": "k8s_scan", "kube-hunter": "k8s_scan",
     "cloud audit": "cloud_scan", "aws": "cloud_scan", "prowler": "cloud_scan",
+    "network shares": "ad_scan", "ad scan": "ad_scan", "crackmapexec": "ad_scan",
+    "active directory": "ad_scan",
+    "hash crack": "hash_crack_scan", "hashcat": "hash_crack_scan", "password hashes": "hash_crack_scan",
+    "cloud config": "cloud_config_scan", "scoutsuite": "cloud_config_scan", "azure": "cloud_config_scan",
+    "gcp": "cloud_config_scan",
+    "infrastructure as code": "iac_scan", "iac": "iac_scan", "checkov": "iac_scan", "terraform": "iac_scan",
 }
 
 
