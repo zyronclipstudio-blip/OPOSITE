@@ -169,6 +169,11 @@ _TOPIC_TO_TOOL = {
     "ruby code": "ruby_code_scan", "rails code": "ruby_code_scan", "brakeman": "ruby_code_scan",
     "docker host": "docker_host_scan", "docker bench": "docker_host_scan", "docker daemon": "docker_host_scan",
     "reflected params": "reflected_param_scan", "kxss": "reflected_param_scan",
+    "github leaks": "github_leak_scan", "gitgraber": "github_leak_scan", "github search": "github_leak_scan",
+    "full webapp scan": "webapp_fuzz_scan", "wapiti": "webapp_fuzz_scan",
+    "archived parameters": "passive_param_scan", "paramspider": "passive_param_scan",
+    "whois": "whois_scan", "domain registration": "whois_scan",
+    "exposure": "exposure_scan", "internetdb": "exposure_scan", "shodan": "exposure_scan",
 }
 
 

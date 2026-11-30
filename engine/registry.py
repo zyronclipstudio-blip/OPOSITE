@@ -29,6 +29,8 @@ from engine.adapters import (
     osvscanner_adapter, bandit_adapter, gosec_adapter, kubebench_adapter,
     cloudsplaining_adapter,
     njsscan_adapter, brakeman_adapter, dockerbench_adapter, kxss_adapter,
+    gitgraber_adapter, wapiti_adapter, paramspider_adapter, whois_adapter,
+    internetdb_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -115,6 +117,11 @@ _REGISTRY = {
     "ruby_code_scan": brakeman_adapter.scan,
     "docker_host_scan": dockerbench_adapter.scan,
     "reflected_param_scan": kxss_adapter.scan,
+    "github_leak_scan": gitgraber_adapter.scan,
+    "webapp_fuzz_scan": wapiti_adapter.scan,
+    "passive_param_scan": paramspider_adapter.scan,
+    "whois_scan": whois_adapter.scan,
+    "exposure_scan": internetdb_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -200,6 +207,11 @@ _BINARY_NAMES = {
     "ruby_code_scan": "brakeman",
     "docker_host_scan": "docker-bench-security.sh",
     "reflected_param_scan": "kxss",
+    "github_leak_scan": "gitgraber",
+    "webapp_fuzz_scan": "wapiti",
+    "passive_param_scan": "paramspider",
+    "whois_scan": "whois",
+    "exposure_scan": None,  # pure Python, no local binary needed
 }
 
 
@@ -240,6 +252,11 @@ _TIERS.update({
     "ruby_code_scan": "pro",
     "docker_host_scan": "pro",
     "reflected_param_scan": "pro",
+    "github_leak_scan": "pro",
+    "webapp_fuzz_scan": "pro",
+    "passive_param_scan": "pro",
+    "whois_scan": "pro",
+    "exposure_scan": "pro",
 })
 
 

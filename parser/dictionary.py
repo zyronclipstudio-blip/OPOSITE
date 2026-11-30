@@ -925,6 +925,46 @@ _PATTERNS = [
         "active",
     ),
 
+    # --- github_leak_scan ---
+    (
+        r"^(check|search)\s+github\s+for\s+(?P<target>\S+)$",
+        "github_leak_scan",
+        "Search public GitHub for leaks mentioning {target}",
+        "passive",
+    ),
+
+    # --- webapp_fuzz_scan ---
+    (
+        r"^(do|run)\s+a\s+(full|deep)\s+web\s*app\s+scan\s+on\s+(?P<target>\S+)$",
+        "webapp_fuzz_scan",
+        "Run a full active web app vulnerability scan on {target}",
+        "intrusive",
+    ),
+
+    # --- passive_param_scan ---
+    (
+        r"^(find|check)\s+archived\s+parameters?\s+for\s+(?P<target>\S+)$",
+        "passive_param_scan",
+        "Find archived parameters for {target}",
+        "passive",
+    ),
+
+    # --- whois_scan ---
+    (
+        r"^(check|look\s+up)\s+whois\s+(for|on)\s+(?P<target>\S+)$",
+        "whois_scan",
+        "Look up registration info for {target}",
+        "passive",
+    ),
+
+    # --- exposure_scan ---
+    (
+        r"^(check|look\s+up)\s+(?P<target>[^\s']+)'?s?\s+(internet\s+)?exposure$",
+        "exposure_scan",
+        "Look up what's already known publicly about {target}",
+        "passive",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",

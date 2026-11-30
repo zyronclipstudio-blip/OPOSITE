@@ -1190,6 +1190,96 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
         ),
     ),
 
+    "github_leak_scan": ToolExplanation(
+        name="GitHub Leak Search (GitGraber) - Pro",
+        plain_summary=(
+            "Searches public GitHub repositories for a company name or "
+            "keyword and flags commits that look like leaked secrets."
+        ),
+        why_it_matters=(
+            "An employee pushing a secret to a personal or unofficial "
+            "public repo never shows up in a scan of the company's own "
+            "code - this is the only way to catch that."
+        ),
+        example_phrase="check github for examplecorp",
+        good_to_know=(
+            "This only reads already-public GitHub repositories - it "
+            "doesn't access anything private."
+        ),
+    ),
+
+    "webapp_fuzz_scan": ToolExplanation(
+        name="Full Active Web App Scan (Wapiti) - Pro",
+        plain_summary=(
+            "Crawls a site and actively tests every page it finds for a "
+            "broad range of vulnerability classes at once, instead of "
+            "one check at a time."
+        ),
+        why_it_matters=(
+            "A good broad sweep to run alongside the individual, more "
+            "targeted scans - it can catch combinations the single-"
+            "purpose tools miss."
+        ),
+        example_phrase="do a full webapp scan on example.com",
+        good_to_know=(
+            "This is slower and more active than the individual scans - "
+            "expect it to take a few minutes."
+        ),
+    ),
+
+    "passive_param_scan": ToolExplanation(
+        name="Passive Parameter Discovery (ParamSpider) - Pro",
+        plain_summary=(
+            "Finds URLs with query parameters for a domain by reading "
+            "public archives (Wayback Machine, Common Crawl) instead of "
+            "crawling the live site."
+        ),
+        why_it_matters=(
+            "Surfaces parameters from pages that no longer exist live "
+            "but are still worth checking for how the app used to "
+            "handle them - the active parameter scan can't see those."
+        ),
+        example_phrase="find archived parameters for example.com",
+        good_to_know=(
+            "This never touches the live site - it only reads public "
+            "web archives."
+        ),
+    ),
+
+    "whois_scan": ToolExplanation(
+        name="Domain Registration Lookup (whois) - Pro",
+        plain_summary=(
+            "Reads a domain's public registration record: registrar, "
+            "creation date, expiry date, and name servers."
+        ),
+        why_it_matters=(
+            "Confirms a domain is genuinely owned by who you think, and "
+            "catches a domain close to expiring - an expired domain can "
+            "be bought by anyone, which is a real, common takeover risk."
+        ),
+        example_phrase="check whois for example.com",
+        good_to_know="This is a standard, purely informational lookup.",
+    ),
+
+    "exposure_scan": ToolExplanation(
+        name="Public Exposure Lookup (Shodan InternetDB) - Pro",
+        plain_summary=(
+            "Looks up what Shodan's own internet-wide scanning has "
+            "already seen on this IP: open ports, known CVEs already "
+            "linked to it, and detected hostnames."
+        ),
+        why_it_matters=(
+            "A free, instant way to see what's already publicly known "
+            "about a target before running anything else - no account "
+            "or API key needed."
+        ),
+        example_phrase="check example.com's exposure",
+        good_to_know=(
+            "This only reads data Shodan already collected - it doesn't "
+            "scan the target itself."
+        ),
+    ),
+
     "bruteforce_scan": ToolExplanation(
         name="Login Brute-Forcing (Hydra) - Pro",
         plain_summary=(

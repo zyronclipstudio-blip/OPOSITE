@@ -93,6 +93,10 @@ _MANUAL_DOWNLOAD_URLS = {
     "brakeman": "https://github.com/presidentbeef/brakeman",
     "docker-bench-security.sh": "https://github.com/docker/docker-bench-security",
     "kxss": "https://github.com/Emoe/kxss",
+    "gitgraber": "https://github.com/hisxo/gitGraber",
+    "wapiti": "https://github.com/wapiti-scanner/wapiti",
+    "paramspider": "https://github.com/devanshbatham/ParamSpider",
+    "whois": "https://www.gnu.org/software/inetutils/ (or apt/brew package 'whois')",
 }
 
 _INSTALL_COMMANDS = {
@@ -388,6 +392,20 @@ _INSTALL_COMMANDS = {
     },
     "kxss": {
         "go": ["go", "install", "github.com/Emoe/kxss@latest"],
+    },
+    "wapiti": {
+        "apt": ["pip", "install", "--break-system-packages", "wapiti3"],
+        "brew": ["pip3", "install", "wapiti3"],
+        "winget": ["pip", "install", "wapiti3"],
+    },
+    "paramspider": {
+        "apt": ["pip", "install", "--break-system-packages", "paramspider"],
+        "brew": ["pip3", "install", "paramspider"],
+        "winget": ["pip", "install", "paramspider"],
+    },
+    "whois": {
+        "apt": ["apt", "install", "-y", "whois"],
+        "brew": ["brew", "install", "whois"],
     },
 }
 
