@@ -77,6 +77,11 @@ _MANUAL_DOWNLOAD_URLS = {
     "hashcat": "https://hashcat.net/hashcat/",
     "scout": "https://github.com/nccgroup/ScoutSuite",
     "checkov": "https://github.com/bridgecrewio/checkov",
+    "schemathesis": "https://github.com/schemathesis/schemathesis",
+    "mobsfscan": "https://github.com/MobSF/mobsfscan",
+    "ldapdomaindump": "https://github.com/dirkjanm/ldapdomaindump",
+    "secretsdump.py": "https://github.com/fortra/impacket",
+    "bloodhound-python": "https://github.com/dirkjanm/BloodHound.py",
 }
 
 _INSTALL_COMMANDS = {
@@ -313,6 +318,31 @@ _INSTALL_COMMANDS = {
         "apt": ["pip", "install", "--break-system-packages", "checkov"],
         "brew": ["pip3", "install", "checkov"],
         "winget": ["pip", "install", "checkov"],
+    },
+    "schemathesis": {
+        "apt": ["pip", "install", "--break-system-packages", "schemathesis"],
+        "brew": ["pip3", "install", "schemathesis"],
+        "winget": ["pip", "install", "schemathesis"],
+    },
+    "mobsfscan": {
+        "apt": ["pip", "install", "--break-system-packages", "mobsfscan"],
+        "brew": ["pip3", "install", "mobsfscan"],
+        "winget": ["pip", "install", "mobsfscan"],
+    },
+    "ldapdomaindump": {
+        "apt": ["pip", "install", "--break-system-packages", "ldapdomaindump"],
+        "brew": ["pip3", "install", "ldapdomaindump"],
+        "winget": ["pip", "install", "ldapdomaindump"],
+    },
+    "secretsdump.py": {
+        "apt": ["pip", "install", "--break-system-packages", "impacket"],
+        "brew": ["pip3", "install", "impacket"],
+        "winget": ["pip", "install", "impacket"],
+    },
+    "bloodhound-python": {
+        "apt": ["pip", "install", "--break-system-packages", "bloodhound"],
+        "brew": ["pip3", "install", "bloodhound"],
+        "winget": ["pip", "install", "bloodhound"],
     },
 }
 

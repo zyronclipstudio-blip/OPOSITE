@@ -22,6 +22,8 @@ from engine.adapters import (
     hydra_adapter, graphql_cop_adapter, interactsh_adapter, ssrfmap_adapter,
     trivy_adapter, semgrep_adapter, kubehunter_adapter, prowler_adapter,
     crackmapexec_adapter, hashcat_adapter, scoutsuite_adapter, checkov_adapter,
+    schemathesis_adapter, mobsfscan_adapter, ldapdomaindump_adapter,
+    secretsdump_adapter, bloodhound_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -89,6 +91,11 @@ _REGISTRY = {
     "hash_crack_scan": hashcat_adapter.scan,
     "cloud_config_scan": scoutsuite_adapter.scan,
     "iac_scan": checkov_adapter.scan,
+    "api_fuzz_scan": schemathesis_adapter.scan,
+    "mobile_scan": mobsfscan_adapter.scan,
+    "ldap_dump_scan": ldapdomaindump_adapter.scan,
+    "secrets_dump_scan": secretsdump_adapter.scan,
+    "ad_map_scan": bloodhound_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -155,6 +162,11 @@ _BINARY_NAMES = {
     "hash_crack_scan": "hashcat",
     "cloud_config_scan": "scout",
     "iac_scan": "checkov",
+    "api_fuzz_scan": "schemathesis",
+    "mobile_scan": "mobsfscan",
+    "ldap_dump_scan": "ldapdomaindump",
+    "secrets_dump_scan": "secretsdump.py",
+    "ad_map_scan": "bloodhound-python",
 }
 
 
@@ -176,6 +188,11 @@ _TIERS.update({
     "hash_crack_scan": "pro",
     "cloud_config_scan": "pro",
     "iac_scan": "pro",
+    "api_fuzz_scan": "pro",
+    "mobile_scan": "pro",
+    "ldap_dump_scan": "pro",
+    "secrets_dump_scan": "pro",
+    "ad_map_scan": "pro",
 })
 
 

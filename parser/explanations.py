@@ -834,6 +834,104 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
         ),
     ),
 
+    "api_fuzz_scan": ToolExplanation(
+        name="API Schema Fuzz Testing (Schemathesis) - Pro",
+        plain_summary=(
+            "Reads an API's own schema (OpenAPI/Swagger) and automatically "
+            "generates edge-case and bad-input test requests from it, "
+            "rather than needing each test written by hand."
+        ),
+        why_it_matters=(
+            "An API spec often claims to validate input it actually "
+            "doesn't - this finds the gap between what the spec promises "
+            "and what the API really does."
+        ),
+        example_phrase="fuzz the api schema at example.com/openapi.json",
+        good_to_know=(
+            "Point this at the schema file itself (usually a URL ending "
+            "in openapi.json or swagger.json), not the API's homepage."
+        ),
+    ),
+
+    "mobile_scan": ToolExplanation(
+        name="Mobile App Static Scan (mobsfscan) - Pro",
+        plain_summary=(
+            "Reads an Android or iOS app's source code or package file "
+            "on disk and flags insecure patterns - hardcoded secrets, "
+            "weak crypto, insecure storage."
+        ),
+        why_it_matters=(
+            "Mobile apps often ship with secrets or weak security "
+            "choices baked right into the code - this catches that "
+            "without needing to install or run the app."
+        ),
+        example_phrase="scan the app at ./my-android-app",
+        good_to_know=(
+            "This reads a local file or folder, not a domain - point it "
+            "at the app's source or package file."
+        ),
+    ),
+
+    "ldap_dump_scan": ToolExplanation(
+        name="LDAP Directory Dump (ldapdomaindump) - Pro",
+        plain_summary=(
+            "Using an authorized account's login, reads the parts of an "
+            "Active Directory's LDAP directory that account can see: "
+            "users, groups, computers, policies."
+        ),
+        why_it_matters=(
+            "Shows a client exactly how much of their directory is "
+            "readable to a regular account - often far more than they "
+            "expect."
+        ),
+        example_phrase="dump the ldap for auditor:Secret123@dc.example.com",
+        good_to_know=(
+            "This needs a real, authorized login to work - give it as "
+            "'username:password@host'. It only reads, it never changes "
+            "anything in the directory."
+        ),
+    ),
+
+    "secrets_dump_scan": ToolExplanation(
+        name="Credential Audit (Impacket secretsdump) - Pro",
+        plain_summary=(
+            "Using an authorized account's login, reads what secrets - "
+            "local password hashes, cached domain credentials - that "
+            "account can access on a Windows machine."
+        ),
+        why_it_matters=(
+            "Shows a client what an already-compromised or already-"
+            "authorized account could reach, which is exactly the "
+            "question a real attacker's foothold would answer."
+        ),
+        example_phrase="dump the secrets on auditor:Secret123@192.168.1.10",
+        good_to_know=(
+            "This needs a real, authorized login to work - give it as "
+            "'username:password@host'. It's an audit of an account "
+            "already in hand, not a way to gain one."
+        ),
+    ),
+
+    "ad_map_scan": ToolExplanation(
+        name="Domain Relationship Mapping (BloodHound collector) - Pro",
+        plain_summary=(
+            "Using an authorized account's login, maps how users, "
+            "groups, and computers in a domain are connected - who can "
+            "log in where, who has admin rights on what."
+        ),
+        why_it_matters=(
+            "A domain can look secure account by account and still have "
+            "a hidden chain of permissions that lets a low-level user "
+            "reach admin. This maps that chain so it can be fixed."
+        ),
+        example_phrase="map the domain for auditor:Secret123@corp.example.com",
+        good_to_know=(
+            "This only collects and maps data - it does not use any "
+            "discovered path to actually gain access. It needs a real, "
+            "authorized login: 'username:password@domain'."
+        ),
+    ),
+
     "bruteforce_scan": ToolExplanation(
         name="Login Brute-Forcing (Hydra) - Pro",
         plain_summary=(

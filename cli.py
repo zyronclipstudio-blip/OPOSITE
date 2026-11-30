@@ -141,6 +141,11 @@ _TOPIC_TO_TOOL = {
     "cloud config": "cloud_config_scan", "scoutsuite": "cloud_config_scan", "azure": "cloud_config_scan",
     "gcp": "cloud_config_scan",
     "infrastructure as code": "iac_scan", "iac": "iac_scan", "checkov": "iac_scan", "terraform": "iac_scan",
+    "api fuzz": "api_fuzz_scan", "schemathesis": "api_fuzz_scan", "api schema": "api_fuzz_scan",
+    "mobile app": "mobile_scan", "mobsf": "mobile_scan", "android app": "mobile_scan", "apk": "mobile_scan",
+    "ldap dump": "ldap_dump_scan", "ldapdomaindump": "ldap_dump_scan", "directory dump": "ldap_dump_scan",
+    "secrets dump": "secrets_dump_scan", "secretsdump": "secrets_dump_scan", "credential audit": "secrets_dump_scan",
+    "domain mapping": "ad_map_scan", "bloodhound": "ad_map_scan", "attack paths": "ad_map_scan",
 }
 
 

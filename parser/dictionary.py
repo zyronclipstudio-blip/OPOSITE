@@ -773,6 +773,46 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- api_fuzz_scan ---
+    (
+        r"^(fuzz|test)\s+(the\s+)?api\s+schema\s+(at|for)\s+(?P<target>\S+)$",
+        "api_fuzz_scan",
+        "Generate test cases from the API schema at {target}",
+        "active",
+    ),
+
+    # --- mobile_scan ---
+    (
+        r"^(check|scan)\s+(the\s+)?(mobile\s+)?app\s+(at|in)\s+(?P<target>\S+)$",
+        "mobile_scan",
+        "Scan the mobile app at {target} for insecure code",
+        "passive",
+    ),
+
+    # --- ldap_dump_scan ---
+    (
+        r"^dump\s+(the\s+)?(ldap|directory)\s+(for|at)\s+(?P<target>\S+)$",
+        "ldap_dump_scan",
+        "Dump the readable LDAP directory at {target}",
+        "active",
+    ),
+
+    # --- secrets_dump_scan ---
+    (
+        r"^(dump|check)\s+(the\s+)?(saved\s+)?secrets\s+(on|at)\s+(?P<target>\S+)$",
+        "secrets_dump_scan",
+        "Audit the credentials an account can read on {target}",
+        "active",
+    ),
+
+    # --- ad_map_scan ---
+    (
+        r"^map\s+(the\s+)?(domain|ad|active\s+directory)\s+(for|at)\s+(?P<target>\S+)$",
+        "ad_map_scan",
+        "Collect domain relationship data for {target}",
+        "active",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",
@@ -823,13 +863,21 @@ def parse(raw_input: str) -> Optional[Intent]:
     Returns a structured Intent, or None if nothing matched
     (caller should show 'command not recognized', never guess).
     """
-    normalized = raw_input.strip().lower().rstrip(".")
+    # Match against a lowercased copy so verbs/phrasing are case-insensitive,
+    # but pull the actual target text back out of the ORIGINAL, un-lowered
+    # input - lowercasing a captured target would silently mangle anything
+    # case-sensitive inside it, like a password in "user:Secret123@host".
+    raw_stripped = raw_input.strip()
+    normalized = raw_stripped.lower().rstrip(".")
 
     for pattern, tool, desc_template, risk in _PATTERNS:
         match = re.match(pattern, normalized)
         if match:
             groups = match.groupdict()
-            target = groups.get("target")
+            if "target" in groups and groups["target"] is not None:
+                target = raw_stripped[match.start("target"):match.end("target")]
+            else:
+                target = None
             description = desc_template.format(target=target) if target else desc_template
             return Intent(
                 tool=tool,
