@@ -90,6 +90,9 @@ _MANUAL_DOWNLOAD_URLS = {
     "osv-scanner": "https://github.com/google/osv-scanner",
     "gosec": "https://github.com/securego/gosec",
     "kube-bench": "https://github.com/aquasecurity/kube-bench",
+    "brakeman": "https://github.com/presidentbeef/brakeman",
+    "docker-bench-security.sh": "https://github.com/docker/docker-bench-security",
+    "kxss": "https://github.com/Emoe/kxss",
 }
 
 _INSTALL_COMMANDS = {
@@ -372,6 +375,19 @@ _INSTALL_COMMANDS = {
     },
     "osv-scanner": {
         "go": ["go", "install", "github.com/google/osv-scanner/cmd/osv-scanner@latest"],
+    },
+    "njsscan": {
+        "apt": ["pip", "install", "--break-system-packages", "njsscan"],
+        "brew": ["pip3", "install", "njsscan"],
+        "winget": ["pip", "install", "njsscan"],
+    },
+    "brakeman": {
+        "apt": ["gem", "install", "brakeman"],
+        "brew": ["gem", "install", "brakeman"],
+        "winget": ["gem", "install", "brakeman"],
+    },
+    "kxss": {
+        "go": ["go", "install", "github.com/Emoe/kxss@latest"],
     },
 }
 

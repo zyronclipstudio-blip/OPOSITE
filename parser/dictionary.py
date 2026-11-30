@@ -893,6 +893,38 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- node_code_scan ---
+    (
+        r"^(check|scan)\s+(my\s+)?node(\.?js)?\s+code\s+(at|in)\s+(?P<target>\S+)$",
+        "node_code_scan",
+        "Scan the Node.js code at {target} for insecure patterns",
+        "passive",
+    ),
+
+    # --- ruby_code_scan ---
+    (
+        r"^(check|scan)\s+(my\s+)?(ruby|rails)\s+code\s+(at|in)\s+(?P<target>\S+)$",
+        "ruby_code_scan",
+        "Scan the Rails code at {target} for insecure patterns",
+        "passive",
+    ),
+
+    # --- docker_host_scan ---
+    (
+        r"^(check|audit)\s+(my\s+)?(?P<target>docker)\s+(host|daemon)$",
+        "docker_host_scan",
+        "Check the local Docker host's configuration",
+        "passive",
+    ),
+
+    # --- reflected_param_scan ---
+    (
+        r"^(find|check)\s+reflected\s+params?\s+(on|at|for)\s+(?P<target>\S+)$",
+        "reflected_param_scan",
+        "Find reflected parameters on {target}",
+        "active",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",

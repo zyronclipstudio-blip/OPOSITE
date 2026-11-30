@@ -28,6 +28,7 @@ from engine.adapters import (
     phoneinfoga_adapter, cloudbrute_adapter,
     osvscanner_adapter, bandit_adapter, gosec_adapter, kubebench_adapter,
     cloudsplaining_adapter,
+    njsscan_adapter, brakeman_adapter, dockerbench_adapter, kxss_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -110,6 +111,10 @@ _REGISTRY = {
     "go_code_scan": gosec_adapter.scan,
     "k8s_compliance_scan": kubebench_adapter.scan,
     "iam_risk_scan": cloudsplaining_adapter.scan,
+    "node_code_scan": njsscan_adapter.scan,
+    "ruby_code_scan": brakeman_adapter.scan,
+    "docker_host_scan": dockerbench_adapter.scan,
+    "reflected_param_scan": kxss_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -191,6 +196,10 @@ _BINARY_NAMES = {
     "go_code_scan": "gosec",
     "k8s_compliance_scan": "kube-bench",
     "iam_risk_scan": "cloudsplaining",
+    "node_code_scan": "njsscan",
+    "ruby_code_scan": "brakeman",
+    "docker_host_scan": "docker-bench-security.sh",
+    "reflected_param_scan": "kxss",
 }
 
 
@@ -227,6 +236,10 @@ _TIERS.update({
     "go_code_scan": "pro",
     "k8s_compliance_scan": "pro",
     "iam_risk_scan": "pro",
+    "node_code_scan": "pro",
+    "ruby_code_scan": "pro",
+    "docker_host_scan": "pro",
+    "reflected_param_scan": "pro",
 })
 
 

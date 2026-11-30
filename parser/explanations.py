@@ -1122,6 +1122,74 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
         ),
     ),
 
+    "node_code_scan": ToolExplanation(
+        name="Node.js Code Security Scan (njsscan) - Pro",
+        plain_summary=(
+            "Reads Node.js/Express source code on disk and flags "
+            "insecure patterns specific to that ecosystem: unsafe "
+            "child_process use, missing route validation, hardcoded "
+            "secrets."
+        ),
+        why_it_matters=(
+            "Complements the general-purpose code scan with checks "
+            "tuned specifically for common Node.js mistakes."
+        ),
+        example_phrase="scan my node code at ./my-project",
+        good_to_know="This reads local source files, not a live server.",
+    ),
+
+    "ruby_code_scan": ToolExplanation(
+        name="Rails Code Security Scan (Brakeman) - Pro",
+        plain_summary=(
+            "Reads a Ruby on Rails project on disk and flags insecure "
+            "patterns specific to Rails: SQL from raw queries, mass "
+            "assignment issues, unsafe deserialization."
+        ),
+        why_it_matters=(
+            "Complements the general-purpose code scan with checks "
+            "tuned specifically for common Rails mistakes."
+        ),
+        example_phrase="scan my rails code at ./my-project",
+        good_to_know="This reads local source files, not a live server.",
+    ),
+
+    "docker_host_scan": ToolExplanation(
+        name="Docker Host Compliance Check (Docker Bench) - Pro",
+        plain_summary=(
+            "Checks the Docker daemon and host configuration on this "
+            "machine against the CIS Docker Benchmark - host-level "
+            "settings, not a specific image's contents."
+        ),
+        why_it_matters=(
+            "Complements the container image scan: that one checks "
+            "what's inside an image, this one checks how the Docker "
+            "host running it is configured."
+        ),
+        example_phrase="check docker host",
+        good_to_know=(
+            "This checks the local Docker daemon's own configuration, "
+            "not a website or a specific image."
+        ),
+    ),
+
+    "reflected_param_scan": ToolExplanation(
+        name="Reflected Parameter Discovery (kxss) - Pro",
+        plain_summary=(
+            "Checks a URL's query parameters to see which ones get "
+            "reflected back unescaped in the page - a fast first pass "
+            "before a full XSS test."
+        ),
+        why_it_matters=(
+            "Narrows down which parameters are actually worth testing "
+            "further for XSS, instead of guessing blindly."
+        ),
+        example_phrase="find reflected params on example.com/search?q=test",
+        good_to_know=(
+            "A reflected parameter here is a lead to test further, not "
+            "a confirmed vulnerability on its own."
+        ),
+    ),
+
     "bruteforce_scan": ToolExplanation(
         name="Login Brute-Forcing (Hydra) - Pro",
         plain_summary=(

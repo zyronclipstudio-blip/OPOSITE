@@ -165,6 +165,10 @@ _TOPIC_TO_TOOL = {
     "go code": "go_code_scan", "gosec": "go_code_scan",
     "kubernetes compliance": "k8s_compliance_scan", "kube-bench": "k8s_compliance_scan", "cis benchmark": "k8s_compliance_scan",
     "iam risk": "iam_risk_scan", "cloudsplaining": "iam_risk_scan", "privilege escalation risk": "iam_risk_scan",
+    "node code": "node_code_scan", "njsscan": "node_code_scan",
+    "ruby code": "ruby_code_scan", "rails code": "ruby_code_scan", "brakeman": "ruby_code_scan",
+    "docker host": "docker_host_scan", "docker bench": "docker_host_scan", "docker daemon": "docker_host_scan",
+    "reflected params": "reflected_param_scan", "kxss": "reflected_param_scan",
 }
 
 
