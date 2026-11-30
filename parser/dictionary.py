@@ -813,6 +813,46 @@ _PATTERNS = [
         "active",
     ),
 
+    # --- js_endpoint_scan ---
+    (
+        r"^(find|check)\s+(hidden\s+)?endpoints?\s+in\s+(?P<target>[^\s']+)'?s?\s+javascript$",
+        "js_endpoint_scan",
+        "Find hidden endpoints in {target}'s JavaScript",
+        "passive",
+    ),
+
+    # --- js_secret_scan ---
+    (
+        r"^(find|check)\s+(?P<target>[^\s']+)'?s?\s+javascript\s+for\s+secrets$",
+        "js_secret_scan",
+        "Check {target}'s live JavaScript for leaked secrets",
+        "passive",
+    ),
+
+    # --- username_scan ---
+    (
+        r"^(check|find)\s+(the\s+)?username\s+(?P<target>\S+)$",
+        "username_scan",
+        "Check where the username {target} has public accounts",
+        "passive",
+    ),
+
+    # --- phone_scan ---
+    (
+        r"^(check|look\s+up)\s+(the\s+)?phone\s+number\s+(?P<target>\S+)$",
+        "phone_scan",
+        "Look up public information for {target}",
+        "passive",
+    ),
+
+    # --- cloud_bucket_scan ---
+    (
+        r"^(find|check)\s+(?P<target>[^\s']+)'?s?\s+cloud\s+storage$",
+        "cloud_bucket_scan",
+        "Check for exposed cloud storage matching {target}",
+        "passive",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",

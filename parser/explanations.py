@@ -932,6 +932,103 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
         ),
     ),
 
+    "js_endpoint_scan": ToolExplanation(
+        name="JavaScript Endpoint Discovery (LinkFinder) - Pro",
+        plain_summary=(
+            "Reads a site's loaded JavaScript files and pulls out URLs "
+            "and API paths written into the code - endpoints that don't "
+            "show up in a normal crawl."
+        ),
+        why_it_matters=(
+            "Developers often leave API paths in JavaScript assuming "
+            "nobody reads the code - but anyone can, and those paths "
+            "often go straight to functionality that was never meant "
+            "to be exposed."
+        ),
+        example_phrase="find hidden endpoints in example.com's javascript",
+        good_to_know=(
+            "This only reads what the browser already downloads from "
+            "the site - it doesn't try to break into anything."
+        ),
+    ),
+
+    "js_secret_scan": ToolExplanation(
+        name="Live JavaScript Secret Scan (SecretFinder) - Pro",
+        plain_summary=(
+            "Reads a site's loaded JavaScript for patterns that look "
+            "like API keys or tokens left in code that actually ships "
+            "to visitors' browsers."
+        ),
+        why_it_matters=(
+            "This is different from a git-history secret scan - it "
+            "checks what's live on the site right now, which is often "
+            "where real, currently-valid keys get accidentally exposed."
+        ),
+        example_phrase="check example.com's javascript for secrets",
+        good_to_know=(
+            "A match here is a strong signal, but still confirm it's a "
+            "real, currently-active key before reporting it as a bug."
+        ),
+    ),
+
+    "username_scan": ToolExplanation(
+        name="Username OSINT (Sherlock) - Pro",
+        plain_summary=(
+            "Checks a given username against hundreds of websites to "
+            "see where a public account with that name exists."
+        ),
+        why_it_matters=(
+            "Useful for mapping an organization's public footprint - "
+            "official accounts, forgotten old accounts, or accounts an "
+            "impersonator could register to look legitimate."
+        ),
+        example_phrase="check the username examplecorp",
+        good_to_know=(
+            "This only looks at what's already public - it doesn't log "
+            "into anything or guess any passwords."
+        ),
+    ),
+
+    "phone_scan": ToolExplanation(
+        name="Phone Number OSINT (PhoneInfoga) - Pro",
+        plain_summary=(
+            "Looks up publicly available information about a phone "
+            "number: carrier, country, line type, and whether it shows "
+            "up in public sources."
+        ),
+        why_it_matters=(
+            "Useful for verifying a target organization's published "
+            "contact numbers are genuinely theirs, as part of a wider "
+            "OSINT picture."
+        ),
+        example_phrase="check the phone number +15551234567",
+        good_to_know=(
+            "Use this only for an organization's own published contact "
+            "numbers within your authorized scope, never to look up a "
+            "private individual."
+        ),
+    ),
+
+    "cloud_bucket_scan": ToolExplanation(
+        name="Multi-Cloud Storage Discovery (CloudBrute) - Pro",
+        plain_summary=(
+            "Given a company or project name, checks for publicly "
+            "exposed cloud storage across AWS, Azure, Google Cloud, and "
+            "DigitalOcean using common naming patterns."
+        ),
+        why_it_matters=(
+            "The existing bucket check only covers AWS S3 - this adds "
+            "the other major cloud storage providers, which get missed "
+            "just as often."
+        ),
+        example_phrase="find examplecorp's cloud storage",
+        good_to_know=(
+            "This tries common naming patterns based on the name you "
+            "give it - it doesn't guess randomly or brute-force every "
+            "possible name."
+        ),
+    ),
+
     "bruteforce_scan": ToolExplanation(
         name="Login Brute-Forcing (Hydra) - Pro",
         plain_summary=(

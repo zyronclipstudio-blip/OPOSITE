@@ -82,6 +82,11 @@ _MANUAL_DOWNLOAD_URLS = {
     "ldapdomaindump": "https://github.com/dirkjanm/ldapdomaindump",
     "secretsdump.py": "https://github.com/fortra/impacket",
     "bloodhound-python": "https://github.com/dirkjanm/BloodHound.py",
+    "linkfinder": "https://github.com/GerbenJavado/LinkFinder",
+    "secretfinder": "https://github.com/m4ll0k/SecretFinder",
+    "sherlock": "https://github.com/sherlock-project/sherlock",
+    "phoneinfoga": "https://github.com/sundowndev/phoneinfoga",
+    "cloudbrute": "https://github.com/0xsha/CloudBrute",
 }
 
 _INSTALL_COMMANDS = {
@@ -343,6 +348,11 @@ _INSTALL_COMMANDS = {
         "apt": ["pip", "install", "--break-system-packages", "bloodhound"],
         "brew": ["pip3", "install", "bloodhound"],
         "winget": ["pip", "install", "bloodhound"],
+    },
+    "sherlock": {
+        "apt": ["pip", "install", "--break-system-packages", "sherlock-project"],
+        "brew": ["pip3", "install", "sherlock-project"],
+        "winget": ["pip", "install", "sherlock-project"],
     },
 }
 

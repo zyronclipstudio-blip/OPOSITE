@@ -24,6 +24,8 @@ from engine.adapters import (
     crackmapexec_adapter, hashcat_adapter, scoutsuite_adapter, checkov_adapter,
     schemathesis_adapter, mobsfscan_adapter, ldapdomaindump_adapter,
     secretsdump_adapter, bloodhound_adapter,
+    linkfinder_adapter, secretfinder_adapter, sherlock_adapter,
+    phoneinfoga_adapter, cloudbrute_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -96,6 +98,11 @@ _REGISTRY = {
     "ldap_dump_scan": ldapdomaindump_adapter.scan,
     "secrets_dump_scan": secretsdump_adapter.scan,
     "ad_map_scan": bloodhound_adapter.scan,
+    "js_endpoint_scan": linkfinder_adapter.scan,
+    "js_secret_scan": secretfinder_adapter.scan,
+    "username_scan": sherlock_adapter.scan,
+    "phone_scan": phoneinfoga_adapter.scan,
+    "cloud_bucket_scan": cloudbrute_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -167,6 +174,11 @@ _BINARY_NAMES = {
     "ldap_dump_scan": "ldapdomaindump",
     "secrets_dump_scan": "secretsdump.py",
     "ad_map_scan": "bloodhound-python",
+    "js_endpoint_scan": "linkfinder",
+    "js_secret_scan": "secretfinder",
+    "username_scan": "sherlock",
+    "phone_scan": "phoneinfoga",
+    "cloud_bucket_scan": "cloudbrute",
 }
 
 
@@ -193,6 +205,11 @@ _TIERS.update({
     "ldap_dump_scan": "pro",
     "secrets_dump_scan": "pro",
     "ad_map_scan": "pro",
+    "js_endpoint_scan": "pro",
+    "js_secret_scan": "pro",
+    "username_scan": "pro",
+    "phone_scan": "pro",
+    "cloud_bucket_scan": "pro",
 })
 
 

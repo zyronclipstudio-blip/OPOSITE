@@ -146,6 +146,11 @@ _TOPIC_TO_TOOL = {
     "ldap dump": "ldap_dump_scan", "ldapdomaindump": "ldap_dump_scan", "directory dump": "ldap_dump_scan",
     "secrets dump": "secrets_dump_scan", "secretsdump": "secrets_dump_scan", "credential audit": "secrets_dump_scan",
     "domain mapping": "ad_map_scan", "bloodhound": "ad_map_scan", "attack paths": "ad_map_scan",
+    "js endpoints": "js_endpoint_scan", "linkfinder": "js_endpoint_scan", "hidden endpoints": "js_endpoint_scan",
+    "js secrets": "js_secret_scan", "secretfinder": "js_secret_scan", "javascript secrets": "js_secret_scan",
+    "username search": "username_scan", "sherlock": "username_scan", "username osint": "username_scan",
+    "phone lookup": "phone_scan", "phoneinfoga": "phone_scan", "phone osint": "phone_scan",
+    "cloud storage search": "cloud_bucket_scan", "cloudbrute": "cloud_bucket_scan",
 }
 
 
