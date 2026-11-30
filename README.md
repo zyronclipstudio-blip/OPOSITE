@@ -7,6 +7,18 @@ translates it into a real, structured operation using proven,
 widely-used security tools — then shows you exactly what it's about
 to do before anything runs.
 
+## Getting Started (Windows - easiest way)
+
+1. Download `install.ps1` from this repo (the "Code" button, or
+   `git clone` if you already have Git).
+2. Open PowerShell, go to the folder you downloaded it to, and run:
+   ```
+   powershell -ExecutionPolicy Bypass -File install.ps1
+   ```
+3. It checks for Git and Python (installing them if you say yes),
+   downloads OPOSITE, and launches it - all in one step. Running it
+   again later re-downloads the newest version and starts it fresh.
+
 ## Why this exists
 
 Most security tooling assumes you've already memorized dozens of
