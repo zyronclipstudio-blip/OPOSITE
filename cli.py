@@ -22,6 +22,7 @@ from engine import registry, installer
 from reporting.formatter import format_result
 from reporting import history
 from reporting.health_score import compute_for_target, format_health_score
+from reporting.audit import run_audit, _DEPTH_LABELS
 
 
 def _confirm(intent) -> bool:
@@ -55,6 +56,8 @@ _HISTORY_TOOL_PATTERNS = [
     r"^show (my )?history for (?P<tool>\S+)$",
     r"^what have i run with (?P<tool>\S+)$",
 ]
+
+_AUDIT_PATTERNS = [r"^audit$", r"^run an audit$", r"^do an audit$"]
 
 _HEALTH_SCORE_PATTERNS = [
     r"^(health\s+score|score)\s+(for\s+)?(?P<target>\S+)$",
@@ -179,7 +182,8 @@ def _matches_any(text: str, patterns: list[str]) -> re.Match | None:
     return None
 
 
-def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback=None):
+def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback=None,
+                  input_fn=None):
     """
     Process one line of input.
 
@@ -187,10 +191,13 @@ def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback
     the plain terminal (for example, the GUI) supply their own
     yes/no prompt instead of the default blocking input() - the GUI
     passes a function that pops a dialog box instead of freezing on a
-    console read. Both default to the normal terminal prompts.
+    console read. input_fn is the same idea for the audit wizard's
+    short follow-up questions (target, depth). All three default to
+    the normal terminal prompts.
     """
     confirm_callback = confirm_callback or _confirm
     confirm_install_callback = confirm_install_callback or _confirm_install
+    input_fn = input_fn or input
 
     raw_input = raw_input.strip()
     normalized = raw_input.lower().rstrip(".")
@@ -198,6 +205,19 @@ def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback
     # Special commands - accept several natural phrasings, not one rigid syntax
     if _matches_any(normalized, _HELP_PATTERNS):
         print(format_unrecognized_help(list_supported_phrases()))
+        return
+
+    if _matches_any(normalized, _AUDIT_PATTERNS):
+        target = input_fn("Target domain? > ").strip()
+        depth_raw = input_fn("Depth? [1] Quick [2] Standard [3] Deep > ").strip().lower()
+        depth = _DEPTH_LABELS.get(depth_raw)
+        if not target:
+            print("\nNo target given - cancelled.")
+            return
+        if not depth:
+            print(f"\nDidn't recognize '{depth_raw}' as a depth - pick 1, 2, or 3. Cancelled.")
+            return
+        run_audit(target, depth, confirm_callback, confirm_install_callback)
         return
 
     if _matches_any(normalized, _HISTORY_ALL_PATTERNS):
