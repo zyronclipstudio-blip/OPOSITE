@@ -26,6 +26,8 @@ from engine.adapters import (
     secretsdump_adapter, bloodhound_adapter,
     linkfinder_adapter, secretfinder_adapter, sherlock_adapter,
     phoneinfoga_adapter, cloudbrute_adapter,
+    osvscanner_adapter, bandit_adapter, gosec_adapter, kubebench_adapter,
+    cloudsplaining_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -103,6 +105,11 @@ _REGISTRY = {
     "username_scan": sherlock_adapter.scan,
     "phone_scan": phoneinfoga_adapter.scan,
     "cloud_bucket_scan": cloudbrute_adapter.scan,
+    "dependency_scan": osvscanner_adapter.scan,
+    "python_code_scan": bandit_adapter.scan,
+    "go_code_scan": gosec_adapter.scan,
+    "k8s_compliance_scan": kubebench_adapter.scan,
+    "iam_risk_scan": cloudsplaining_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -179,6 +186,11 @@ _BINARY_NAMES = {
     "username_scan": "sherlock",
     "phone_scan": "phoneinfoga",
     "cloud_bucket_scan": "cloudbrute",
+    "dependency_scan": "osv-scanner",
+    "python_code_scan": "bandit",
+    "go_code_scan": "gosec",
+    "k8s_compliance_scan": "kube-bench",
+    "iam_risk_scan": "cloudsplaining",
 }
 
 
@@ -210,6 +222,11 @@ _TIERS.update({
     "username_scan": "pro",
     "phone_scan": "pro",
     "cloud_bucket_scan": "pro",
+    "dependency_scan": "pro",
+    "python_code_scan": "pro",
+    "go_code_scan": "pro",
+    "k8s_compliance_scan": "pro",
+    "iam_risk_scan": "pro",
 })
 
 

@@ -87,6 +87,9 @@ _MANUAL_DOWNLOAD_URLS = {
     "sherlock": "https://github.com/sherlock-project/sherlock",
     "phoneinfoga": "https://github.com/sundowndev/phoneinfoga",
     "cloudbrute": "https://github.com/0xsha/CloudBrute",
+    "osv-scanner": "https://github.com/google/osv-scanner",
+    "gosec": "https://github.com/securego/gosec",
+    "kube-bench": "https://github.com/aquasecurity/kube-bench",
 }
 
 _INSTALL_COMMANDS = {
@@ -353,6 +356,22 @@ _INSTALL_COMMANDS = {
         "apt": ["pip", "install", "--break-system-packages", "sherlock-project"],
         "brew": ["pip3", "install", "sherlock-project"],
         "winget": ["pip", "install", "sherlock-project"],
+    },
+    "bandit": {
+        "apt": ["pip", "install", "--break-system-packages", "bandit"],
+        "brew": ["pip3", "install", "bandit"],
+        "winget": ["pip", "install", "bandit"],
+    },
+    "cloudsplaining": {
+        "apt": ["pip", "install", "--break-system-packages", "cloudsplaining"],
+        "brew": ["pip3", "install", "cloudsplaining"],
+        "winget": ["pip", "install", "cloudsplaining"],
+    },
+    "gosec": {
+        "go": ["go", "install", "github.com/securego/gosec/v2/cmd/gosec@latest"],
+    },
+    "osv-scanner": {
+        "go": ["go", "install", "github.com/google/osv-scanner/cmd/osv-scanner@latest"],
     },
 }
 

@@ -160,6 +160,11 @@ _TOPIC_TO_TOOL = {
     "username search": "username_scan", "sherlock": "username_scan", "username osint": "username_scan",
     "phone lookup": "phone_scan", "phoneinfoga": "phone_scan", "phone osint": "phone_scan",
     "cloud storage search": "cloud_bucket_scan", "cloudbrute": "cloud_bucket_scan",
+    "dependencies": "dependency_scan", "dependency scan": "dependency_scan", "osv-scanner": "dependency_scan",
+    "python code": "python_code_scan", "bandit": "python_code_scan",
+    "go code": "go_code_scan", "gosec": "go_code_scan",
+    "kubernetes compliance": "k8s_compliance_scan", "kube-bench": "k8s_compliance_scan", "cis benchmark": "k8s_compliance_scan",
+    "iam risk": "iam_risk_scan", "cloudsplaining": "iam_risk_scan", "privilege escalation risk": "iam_risk_scan",
 }
 
 

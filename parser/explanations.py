@@ -1029,6 +1029,99 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
         ),
     ),
 
+    "dependency_scan": ToolExplanation(
+        name="Dependency Vulnerability Scan (OSV-Scanner) - Pro",
+        plain_summary=(
+            "Reads a project's dependency files - package.json, "
+            "requirements.txt, go.mod, and similar - and checks every "
+            "listed dependency against a public vulnerability database."
+        ),
+        why_it_matters=(
+            "Most real-world breaches come from an outdated dependency "
+            "with a known, published vulnerability - not a custom bug. "
+            "This catches that before it ships."
+        ),
+        example_phrase="check dependencies at ./my-project",
+        good_to_know=(
+            "This reads local manifest files, not a live server - "
+            "point it at your project folder."
+        ),
+    ),
+
+    "python_code_scan": ToolExplanation(
+        name="Python Code Security Scan (Bandit) - Pro",
+        plain_summary=(
+            "Reads Python source code on disk and flags insecure "
+            "patterns specific to Python: eval on untrusted input, "
+            "hardcoded passwords, weak crypto, and similar."
+        ),
+        why_it_matters=(
+            "Complements the general-purpose code scan with checks "
+            "tuned specifically for common Python mistakes."
+        ),
+        example_phrase="scan my python code at ./my-project",
+        good_to_know=(
+            "This reads local source files, not a live server."
+        ),
+    ),
+
+    "go_code_scan": ToolExplanation(
+        name="Go Code Security Scan (gosec) - Pro",
+        plain_summary=(
+            "Reads Go source code on disk and flags insecure patterns "
+            "specific to Go: SQL built from string concatenation, weak "
+            "crypto, hardcoded credentials, and similar."
+        ),
+        why_it_matters=(
+            "Complements the general-purpose code scan with checks "
+            "tuned specifically for common Go mistakes."
+        ),
+        example_phrase="scan my go code at ./my-project",
+        good_to_know=(
+            "This reads local source files, not a live server."
+        ),
+    ),
+
+    "k8s_compliance_scan": ToolExplanation(
+        name="Kubernetes CIS Compliance Check (kube-bench) - Pro",
+        plain_summary=(
+            "Checks a Kubernetes cluster's configuration against the "
+            "published CIS Kubernetes Benchmark - the standard "
+            "checklist of recommended security settings."
+        ),
+        why_it_matters=(
+            "This is a compliance check (is it configured the "
+            "recommended way), different from the existing Kubernetes "
+            "scan's attack-style checks (can it actually be broken into) "
+            "- the two together give a fuller picture."
+        ),
+        example_phrase="check kubernetes compliance for my-cluster",
+        good_to_know=(
+            "This reads your currently configured cluster's settings, "
+            "not a website."
+        ),
+    ),
+
+    "iam_risk_scan": ToolExplanation(
+        name="AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining) - Pro",
+        plain_summary=(
+            "Reads an AWS account's own IAM policies and flags "
+            "permissions that could let an account escalate its own "
+            "privileges or reach further than intended."
+        ),
+        why_it_matters=(
+            "A focused complement to the broader AWS audit - "
+            "privilege-escalation paths in IAM are one of the most "
+            "common ways a small foothold turns into full account "
+            "access."
+        ),
+        example_phrase="audit aws iam risk",
+        good_to_know=(
+            "This reads whatever AWS credentials are already "
+            "configured on this machine - it doesn't scan a website."
+        ),
+    ),
+
     "bruteforce_scan": ToolExplanation(
         name="Login Brute-Forcing (Hydra) - Pro",
         plain_summary=(

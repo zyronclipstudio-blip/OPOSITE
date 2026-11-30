@@ -853,6 +853,46 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- dependency_scan ---
+    (
+        r"^(check|scan)\s+(my\s+)?dependencies\s+(at|in)\s+(?P<target>\S+)$",
+        "dependency_scan",
+        "Check the dependencies at {target} for known vulnerabilities",
+        "passive",
+    ),
+
+    # --- python_code_scan ---
+    (
+        r"^(check|scan)\s+(my\s+)?python\s+code\s+(at|in)\s+(?P<target>\S+)$",
+        "python_code_scan",
+        "Scan the Python code at {target} for insecure patterns",
+        "passive",
+    ),
+
+    # --- go_code_scan ---
+    (
+        r"^(check|scan)\s+(my\s+)?go\s+code\s+(at|in)\s+(?P<target>\S+)$",
+        "go_code_scan",
+        "Scan the Go code at {target} for insecure patterns",
+        "passive",
+    ),
+
+    # --- k8s_compliance_scan ---
+    (
+        r"^(check|audit)\s+(my\s+)?kubernetes\s+compliance\s+for\s+(?P<target>\S+)$",
+        "k8s_compliance_scan",
+        "Check Kubernetes CIS compliance for {target}",
+        "passive",
+    ),
+
+    # --- iam_risk_scan ---
+    (
+        r"^(check|audit)\s+(my\s+)?(?P<target>aws)\s+iam\s+risk$",
+        "iam_risk_scan",
+        "Audit AWS IAM permissions for privilege-escalation risk",
+        "passive",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",
