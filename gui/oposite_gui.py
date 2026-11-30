@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""
+OPOSITE's own desktop window.
+
+This is a real, standalone app window - not PowerShell wearing a new
+color. It runs the exact same engine as cli.py (same parser, same
+Guardian safety gate, same registry of real tools) - nothing here is
+a mockup or a different code path. The only thing that changes is the
+presentation: output goes into a window instead of a console, and
+"are you sure?" prompts become dialog boxes instead of blocking on a
+console input() call.
+"""
+
+import sys
+import os
+import queue
+import threading
+import tkinter as tk
+from tkinter import messagebox, scrolledtext
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from cli import handle_input  # noqa: E402
+
+# --- Theme: dark, high-contrast, terminal-flavored but clearly its own app ---
+_BG = "#0b0e14"
+_PANEL = "#11151d"
+_FG = "#d8e0ea"
+_ACCENT = "#3ec28f"       # green - prompt, success
+_ACCENT_WARN = "#e0a63e"  # amber - warnings, prompts
+_ACCENT_ERR = "#e06060"   # red - errors
+_FONT = ("Consolas", 11)
+_FONT_BOLD = ("Consolas", 11, "bold")
+
+
+class OpositeApp:
+    def __init__(self, root: tk.Tk):
+        self.root = root
+        self.root.title("OPOSITE")
+        self.root.configure(bg=_BG)
+        self.root.geometry("900x620")
+        self.root.minsize(640, 400)
+
+        self._build_layout()
+        self._print_banner()
+
+        # Work queue so running a real tool (which can take real seconds)
+        # never freezes the window - handle_input runs on a worker
+        # thread, and its print() output is captured and pushed back
+        # onto the Tk main thread through this queue.
+        self._work_queue: "queue.Queue[tuple[str, object]]" = queue.Queue()
+        self.root.after(80, self._drain_queue)
+
+    def _build_layout(self):
+        header = tk.Frame(self.root, bg=_PANEL, height=44)
+        header.pack(fill=tk.X, side=tk.TOP)
+        header.pack_propagate(False)
+        tk.Label(
+            header, text="OPOSITE", bg=_PANEL, fg=_ACCENT,
+            font=("Consolas", 14, "bold"), padx=14,
+        ).pack(side=tk.LEFT)
+        tk.Label(
+            header, text="plain-English security testing", bg=_PANEL, fg="#7a8699",
+            font=("Consolas", 10),
+        ).pack(side=tk.LEFT)
+
+        self.output = scrolledtext.ScrolledText(
+            self.root, bg=_BG, fg=_FG, insertbackground=_FG,
+            font=_FONT, wrap=tk.WORD, state=tk.DISABLED, borderwidth=0,
+            padx=12, pady=10,
+        )
+        self.output.pack(fill=tk.BOTH, expand=True, padx=2, pady=(2, 0))
+
+        self.output.tag_config("banner", foreground=_ACCENT, font=_FONT_BOLD)
+        self.output.tag_config("error", foreground=_ACCENT_ERR)
+        self.output.tag_config("warn", foreground=_ACCENT_WARN)
+        self.output.tag_config("prompt_echo", foreground="#7a8699")
+
+        input_frame = tk.Frame(self.root, bg=_PANEL)
+        input_frame.pack(fill=tk.X, side=tk.BOTTOM)
+
+        tk.Label(
+            input_frame, text="oposite>", bg=_PANEL, fg=_ACCENT,
+            font=_FONT_BOLD, padx=10,
+        ).pack(side=tk.LEFT)
+
+        self.entry = tk.Entry(
+            input_frame, bg=_PANEL, fg=_FG, insertbackground=_FG,
+            font=_FONT, borderwidth=0, highlightthickness=0,
+        )
+        self.entry.pack(fill=tk.X, expand=True, side=tk.LEFT, ipady=8, padx=(0, 10))
+        self.entry.bind("<Return>", self._on_submit)
+        self.entry.focus_set()
+
+    def _print_banner(self):
+        self._write(
+            "OPOSITE - plain-English security testing\n"
+            "Type 'help' for what you can ask, or 'authorize <target>' to get started.\n",
+            tag="banner",
+        )
+
+    def _write(self, text: str, tag: str = None):
+        self.output.configure(state=tk.NORMAL)
+        if tag:
+            self.output.insert(tk.END, text + "\n", tag)
+        else:
+            self.output.insert(tk.END, text + "\n")
+        self.output.see(tk.END)
+        self.output.configure(state=tk.DISABLED)
+
+    # --- confirm callbacks, run on the worker thread, answered via a
+    # real dialog box on the Tk main thread, blocking the worker until
+    # the person actually answers ---
+    def _confirm_dialog(self, message: str) -> bool:
+        result_box = {}
+        done = threading.Event()
+
+        def ask():
+            result_box["answer"] = messagebox.askyesno("OPOSITE - confirm", message)
+            done.set()
+
+        self.root.after(0, ask)
+        done.wait()
+        return result_box.get("answer", False)
+
+    def _confirm_callback(self, intent) -> bool:
+        return self._confirm_dialog(
+            f"{intent.description}\n\nProceed with this operation?"
+        )
+
+    def _confirm_install_callback(self, prompt_text: str) -> bool:
+        return self._confirm_dialog(prompt_text.strip())
+
+    def _on_submit(self, _event=None):
+        text = self.entry.get().strip()
+        if not text:
+            return
+        self.entry.delete(0, tk.END)
+        self._write(f"oposite> {text}", tag="prompt_echo")
+
+        if text.lower() in ("exit", "quit"):
+            self.root.quit()
+            return
+
+        # Run the real engine on a worker thread so a slow tool (nmap,
+        # amass, anything hitting the network) never freezes the window.
+        thread = threading.Thread(target=self._run_command, args=(text,), daemon=True)
+        thread.start()
+
+    def _run_command(self, text: str):
+        # Capture everything cli.handle_input() prints, since it's
+        # written for a terminal and calls print() directly - redirect
+        # stdout for the duration of this one call, then hand the
+        # captured text back to the main thread through the queue.
+        import io
+        buf = io.StringIO()
+        old_stdout = sys.stdout
+        sys.stdout = buf
+        try:
+            handle_input(
+                text,
+                confirm_callback=self._confirm_callback,
+                confirm_install_callback=self._confirm_install_callback,
+            )
+        except Exception as e:
+            buf.write(f"\nSomething went wrong running that: {e}\n")
+        finally:
+            sys.stdout = old_stdout
+
+        self._work_queue.put(("output", buf.getvalue()))
+
+    def _drain_queue(self):
+        try:
+            while True:
+                kind, payload = self._work_queue.get_nowait()
+                if kind == "output":
+                    self._write(payload)
+        except queue.Empty:
+            pass
+        self.root.after(80, self._drain_queue)
+
+
+def main():
+    root = tk.Tk()
+    OpositeApp(root)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()

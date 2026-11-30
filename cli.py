@@ -21,6 +21,7 @@ from guardian import guardian
 from engine import registry, installer
 from reporting.formatter import format_result
 from reporting import history
+from reporting.health_score import compute_for_target, format_health_score
 
 
 def _confirm(intent) -> bool:
@@ -53,6 +54,11 @@ _HISTORY_TOOL_PATTERNS = [
     r"^history (for )?(?P<tool>\S+)$",
     r"^show (my )?history for (?P<tool>\S+)$",
     r"^what have i run with (?P<tool>\S+)$",
+]
+
+_HEALTH_SCORE_PATTERNS = [
+    r"^(health\s+score|score)\s+(for\s+)?(?P<target>\S+)$",
+    r"^what('s| is)\s+(the\s+)?(health\s+)?score\s+for\s+(?P<target>\S+)$",
 ]
 
 _SCOPE_ADD_PATTERNS = [
@@ -173,7 +179,19 @@ def _matches_any(text: str, patterns: list[str]) -> re.Match | None:
     return None
 
 
-def handle_input(raw_input: str):
+def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback=None):
+    """
+    Process one line of input.
+
+    confirm_callback / confirm_install_callback let a caller other than
+    the plain terminal (for example, the GUI) supply their own
+    yes/no prompt instead of the default blocking input() - the GUI
+    passes a function that pops a dialog box instead of freezing on a
+    console read. Both default to the normal terminal prompts.
+    """
+    confirm_callback = confirm_callback or _confirm
+    confirm_install_callback = confirm_install_callback or _confirm_install
+
     raw_input = raw_input.strip()
     normalized = raw_input.lower().rstrip(".")
 
@@ -190,6 +208,13 @@ def handle_input(raw_input: str):
     if m:
         tool = m.group("tool")
         print(history.format_history(history.tool_history(tool), f"History for {tool}"))
+        return
+
+    m = _matches_any(normalized, _HEALTH_SCORE_PATTERNS)
+    if m:
+        target = m.group("target")
+        result = compute_for_target(target)
+        print(format_health_score(result, target))
         return
 
     m = _matches_any(normalized, _SCOPE_ADD_PATTERNS)
@@ -233,14 +258,14 @@ def handle_input(raw_input: str):
         print(f"\n'{intent.description}' is recognized, but not wired up to a tool yet.")
         return
 
-    allowed = guardian.gate(intent, confirm_callback=_confirm)
+    allowed = guardian.gate(intent, confirm_callback=confirm_callback)
     if not allowed:
         history.record(intent.tool, intent.target or "n/a", raw_input, "blocked")
         return
 
     # Auto-install the underlying tool if it's missing, asking first.
     binary = registry.binary_for(intent.tool)
-    if binary and not installer.offer_install(binary, confirm_callback=_confirm_install):
+    if binary and not installer.offer_install(binary, confirm_callback=confirm_install_callback):
         history.record(intent.tool, intent.target or "n/a", raw_input, "error",
                         f"{binary} not available")
         return

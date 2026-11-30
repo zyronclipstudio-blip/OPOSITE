@@ -59,11 +59,87 @@ def _format_dict_finding(f: dict) -> str:
 
 def _tool_to_intent_key(tool_name: str) -> str:
     """Map adapter tool name (e.g. 'nmap') back to the intent key used
-    in explanations.py (e.g. 'port_scan'), since they're named differently."""
+    in explanations.py (e.g. 'port_scan'), since they're named differently.
+
+    This used to only cover 4 tools (the first 4 ever added) and silently
+    fell back to the raw tool name for everything else - which meant the
+    plain-English explanation header never showed up for roughly 68 of the
+    72 registered tools, since their ToolResult.tool string never matches
+    an explanations.py key directly. Kept in sync with every adapter's
+    ToolResult(tool=...) literal and its matching intent key.
+    """
     mapping = {
         "nmap": "port_scan",
         "subfinder": "subdomain_scan",
         "nuclei": "vuln_scan",
         "gitleaks": "secret_scan",
+        "testssl.sh": "tls_scan",
+        "ffuf": "directory_scan",
+        "katana": "crawl_scan",
+        "arjun": "param_scan",
+        "whatweb": "tech_scan",
+        "theharvester": "osint_scan",
+        "wpscan": "wordpress_scan",
+        "sqlmap": "sqli_scan",
+        "amass": "deep_subdomain_scan",
+        "dalfox": "xss_scan",
+        "wafw00f": "waf_scan",
+        "dnsrecon": "dns_scan",
+        "commix": "cmdi_scan",
+        "nikto": "web_scan",
+        "naabu": "fast_port_scan",
+        "httpx": "probe_scan",
+        "waybackurls": "history_scan",
+        "subzy": "takeover_scan",
+        "corsy": "cors_scan",
+        "gowitness": "screenshot_scan",
+        "jwt_tool": "jwt_scan",
+        "tplmap": "ssti_scan",
+        "kiterunner": "api_scan",
+        "git-dumper": "git_scan",
+        "cmseek": "cms_scan",
+        "oralyzer": "redirect_scan",
+        "s3scanner": "bucket_scan",
+        "metagoofil": "metadata_scan",
+        "joomscan": "joomla_scan",
+        "shcheck": "headers_scan",
+        "droopescan": "drupal_scan",
+        "retire": "jslib_scan",
+        "sslscan": "quick_tls_scan",
+        "nosqlmap": "nosqli_scan",
+        "parsero": "robots_scan",
+        "xxexploiter": "xxe_scan",
+        "holehe": "email_scan",
+        "zap": "zap_scan",
+        "trufflehog": "verified_secret_scan",
+        "changeme": "default_creds_scan",
+        "dnstwist": "typosquat_scan",
+        "photon": "deep_crawl_scan",
+        "cloudfail": "origin_ip_scan",
+        "gobuster": "vhost_scan",
+        "enum4linux-ng": "smb_scan",
+        "sslyze": "cert_scan",
+        "hydra": "bruteforce_scan",
+        "graphql-cop": "graphql_scan",
+        "interactsh-client": "oob_scan",
+        "ssrfmap": "ssrf_scan",
+        "trivy": "container_scan",
+        "semgrep": "code_scan",
+        "kube-hunter": "k8s_scan",
+        "prowler": "cloud_scan",
+        "crackmapexec": "ad_scan",
+        "hashcat": "hash_crack_scan",
+        "scoutsuite": "cloud_config_scan",
+        "checkov": "iac_scan",
+        "schemathesis": "api_fuzz_scan",
+        "mobsfscan": "mobile_scan",
+        "ldapdomaindump": "ldap_dump_scan",
+        "secretsdump": "secrets_dump_scan",
+        "bloodhound": "ad_map_scan",
+        "linkfinder": "js_endpoint_scan",
+        "secretfinder": "js_secret_scan",
+        "sherlock": "username_scan",
+        "phoneinfoga": "phone_scan",
+        "cloudbrute": "cloud_bucket_scan",
     }
     return mapping.get(tool_name, tool_name)

@@ -7,6 +7,21 @@ translates it into a real, structured operation using proven,
 widely-used security tools — then shows you exactly what it's about
 to do before anything runs.
 
+## OPOSITE's Own App Window
+
+Besides the terminal (`python cli.py`), OPOSITE has its own desktop
+window - same engine underneath, just its own look instead of a plain
+console:
+
+```
+python gui/oposite_gui.py
+```
+
+To turn that into a real standalone .exe (no Python needed to run it
+afterward, just double-click), run `build_exe.ps1` once on Windows -
+see that file for the one command. The finished app lands at
+`dist\OPOSITE.exe`.
+
 ## Getting Started (Windows - easiest way)
 
 1. Download `install.ps1` from this repo (the "Code" button, or
