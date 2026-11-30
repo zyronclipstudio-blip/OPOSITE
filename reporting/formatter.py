@@ -5,13 +5,15 @@ tool does, and being explicit about confirmed vs. needs-verification.
 """
 
 from parser.explanations import get_explanation
+from reporting.fix_suggestions import format_fix_block
 
 
 def format_result(result) -> str:
     """result: engine.adapters.base.ToolResult"""
     lines = []
 
-    exp = get_explanation(_tool_to_intent_key(result.tool))
+    intent_key = _tool_to_intent_key(result.tool)
+    exp = get_explanation(intent_key)
     if exp:
         lines.append(f"\n{exp.name}")
         lines.append(exp.why_it_matters)
@@ -37,6 +39,10 @@ def format_result(result) -> str:
                 lines.append(f"  - {f}")
         if len(result.findings) > 25:
             lines.append(f"  ... and {len(result.findings) - 25} more (see full report)")
+
+        fix_block = format_fix_block(intent_key)
+        if fix_block:
+            lines.append(fix_block)
 
     lines.append("-" * 50)
     lines.append(
