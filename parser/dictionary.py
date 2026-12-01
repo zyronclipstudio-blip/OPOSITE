@@ -965,6 +965,54 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- firebase_scan ---
+    (
+        r"^(check|find)\s+(?P<target>[^\s']+)'?s?\s+firebase$",
+        "firebase_scan",
+        "Check {target} for an exposed Firebase database",
+        "passive",
+    ),
+
+    # --- ssl_grade_scan ---
+    (
+        r"^(get|check)\s+(the\s+)?ssl\s+grade\s+for\s+(?P<target>\S+)$",
+        "ssl_grade_scan",
+        "Get the SSL Labs grade for {target}",
+        "passive",
+    ),
+
+    # --- exposed_files_scan ---
+    (
+        r"^(check|find)\s+exposed\s+files\s+(on|at|for)\s+(?P<target>\S+)$",
+        "exposed_files_scan",
+        "Check {target} for commonly-exposed sensitive files",
+        "passive",
+    ),
+
+    # --- smtp_enum_scan ---
+    (
+        r"^(check|enumerate)\s+(mail\s+server\s+)?users?\s+(on|at|for)\s+(?P<target>\S+)$",
+        "smtp_enum_scan",
+        "Check which usernames the mail server at {target} confirms",
+        "active",
+    ),
+
+    # --- dnssec_scan ---
+    (
+        r"^(check|verify)\s+dnssec\s+for\s+(?P<target>\S+)$",
+        "dnssec_scan",
+        "Check whether DNSSEC is set up for {target}",
+        "passive",
+    ),
+
+    # --- cert_transparency_scan ---
+    (
+        r"^(check|find)\s+certificate\s+(transparency|history)\s+for\s+(?P<target>\S+)$",
+        "cert_transparency_scan",
+        "Look up every logged certificate for {target}",
+        "passive",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",

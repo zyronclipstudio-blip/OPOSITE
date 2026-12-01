@@ -174,6 +174,12 @@ _TOPIC_TO_TOOL = {
     "archived parameters": "passive_param_scan", "paramspider": "passive_param_scan",
     "whois": "whois_scan", "domain registration": "whois_scan",
     "exposure": "exposure_scan", "internetdb": "exposure_scan", "shodan": "exposure_scan",
+    "firebase": "firebase_scan", "firebase database": "firebase_scan",
+    "ssl grade": "ssl_grade_scan", "ssl labs": "ssl_grade_scan", "ssllabs": "ssl_grade_scan",
+    "exposed files": "exposed_files_scan", "snallygaster": "exposed_files_scan",
+    "mail users": "smtp_enum_scan", "smtp enum": "smtp_enum_scan", "mail server users": "smtp_enum_scan",
+    "dnssec": "dnssec_scan",
+    "certificate transparency": "cert_transparency_scan", "crt.sh": "cert_transparency_scan", "cert history": "cert_transparency_scan",
 }
 
 

@@ -97,6 +97,10 @@ _MANUAL_DOWNLOAD_URLS = {
     "wapiti": "https://github.com/wapiti-scanner/wapiti",
     "paramspider": "https://github.com/devanshbatham/ParamSpider",
     "whois": "https://www.gnu.org/software/inetutils/ (or apt/brew package 'whois')",
+    "firebase-scanner": "https://github.com/MuhammadKhizerJaved/Firebase-Scanner",
+    "ssllabs-scan": "https://github.com/ssllabs/ssllabs-scan",
+    "smtp-user-enum": "https://github.com/pentestmonkey/smtp-user-enum",
+    "dig": "https://www.isc.org/bind/ (package 'dnsutils' on apt, 'bind' on brew)",
 }
 
 _INSTALL_COMMANDS = {
@@ -406,6 +410,15 @@ _INSTALL_COMMANDS = {
     "whois": {
         "apt": ["apt", "install", "-y", "whois"],
         "brew": ["brew", "install", "whois"],
+    },
+    "snallygaster": {
+        "apt": ["pip", "install", "--break-system-packages", "snallygaster"],
+        "brew": ["pip3", "install", "snallygaster"],
+        "winget": ["pip", "install", "snallygaster"],
+    },
+    "dig": {
+        "apt": ["apt", "install", "-y", "dnsutils"],
+        "brew": ["brew", "install", "bind"],
     },
 }
 

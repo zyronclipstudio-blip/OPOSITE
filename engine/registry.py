@@ -31,6 +31,8 @@ from engine.adapters import (
     njsscan_adapter, brakeman_adapter, dockerbench_adapter, kxss_adapter,
     gitgraber_adapter, wapiti_adapter, paramspider_adapter, whois_adapter,
     internetdb_adapter,
+    firebase_scan_adapter, ssllabs_adapter, snallygaster_adapter,
+    smtpuserenum_adapter, dnssec_adapter, crtsh_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -122,6 +124,12 @@ _REGISTRY = {
     "passive_param_scan": paramspider_adapter.scan,
     "whois_scan": whois_adapter.scan,
     "exposure_scan": internetdb_adapter.scan,
+    "firebase_scan": firebase_scan_adapter.scan,
+    "ssl_grade_scan": ssllabs_adapter.scan,
+    "exposed_files_scan": snallygaster_adapter.scan,
+    "smtp_enum_scan": smtpuserenum_adapter.scan,
+    "dnssec_scan": dnssec_adapter.scan,
+    "cert_transparency_scan": crtsh_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -212,6 +220,12 @@ _BINARY_NAMES = {
     "passive_param_scan": "paramspider",
     "whois_scan": "whois",
     "exposure_scan": None,  # pure Python, no local binary needed
+    "firebase_scan": "firebase-scanner",
+    "ssl_grade_scan": "ssllabs-scan",
+    "exposed_files_scan": "snallygaster",
+    "smtp_enum_scan": "smtp-user-enum",
+    "dnssec_scan": "dig",
+    "cert_transparency_scan": None,  # pure Python, no local binary needed
 }
 
 
@@ -257,6 +271,12 @@ _TIERS.update({
     "passive_param_scan": "pro",
     "whois_scan": "pro",
     "exposure_scan": "pro",
+    "firebase_scan": "pro",
+    "ssl_grade_scan": "pro",
+    "exposed_files_scan": "pro",
+    "smtp_enum_scan": "pro",
+    "dnssec_scan": "pro",
+    "cert_transparency_scan": "pro",
 })
 
 

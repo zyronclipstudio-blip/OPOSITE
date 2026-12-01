@@ -1280,6 +1280,108 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
         ),
     ),
 
+    "firebase_scan": ToolExplanation(
+        name="Firebase Database Exposure Check (Firebase Scanner) - Pro",
+        plain_summary=(
+            "Checks whether a site's Firebase Realtime Database or "
+            "Firestore is left publicly readable or writable."
+        ),
+        why_it_matters=(
+            "A very common, very real mistake in apps built on "
+            "Firebase - the default rules are easy to leave open by "
+            "accident, exposing every record in the database."
+        ),
+        example_phrase="check example.com's firebase",
+        good_to_know="A finding here means user data may be fully exposed - treat it as urgent.",
+    ),
+
+    "ssl_grade_scan": ToolExplanation(
+        name="SSL Labs Grade (ssllabs-scan) - Pro",
+        plain_summary=(
+            "Gets the widely-recognized A-F SSL Labs grade for a "
+            "site's TLS setup - the same grading system used across "
+            "the industry as a quick reference point."
+        ),
+        why_it_matters=(
+            "A single, authoritative letter grade is easier to report "
+            "to a non-technical client than a list of cipher names - "
+            "use this alongside the detailed TLS scan, not instead of it."
+        ),
+        example_phrase="get the ssl grade for example.com",
+        good_to_know=(
+            "A first-time scan of a domain can take a few minutes - "
+            "SSL Labs caches results afterward."
+        ),
+    ),
+
+    "exposed_files_scan": ToolExplanation(
+        name="Exposed Sensitive File Check (Snallygaster) - Pro",
+        plain_summary=(
+            "Checks a web server for a broad list of files that should "
+            "never be public but often are by accident: .env files, "
+            "backups, core dumps, database dumps."
+        ),
+        why_it_matters=(
+            "Broader coverage than the git-specific or secret-specific "
+            "scans alone - catches accidentally-exposed files those "
+            "don't look for."
+        ),
+        example_phrase="check exposed files on example.com",
+        good_to_know="A match here is usually an urgent fix - these files often contain credentials.",
+    ),
+
+    "smtp_enum_scan": ToolExplanation(
+        name="Mail Server User Enumeration (smtp-user-enum) - Pro",
+        plain_summary=(
+            "Checks which usernames or email addresses a mail server "
+            "will confirm as existing, through its own SMTP commands."
+        ),
+        why_it_matters=(
+            "Shows how much a mail server leaks about valid accounts "
+            "to anyone who asks - useful context for how attractive a "
+            "target a company's mail system is for phishing."
+        ),
+        example_phrase="check users on mail.example.com",
+        good_to_know=(
+            "Point this at a mail server's hostname, not a general "
+            "website domain."
+        ),
+    ),
+
+    "dnssec_scan": ToolExplanation(
+        name="DNSSEC Check (dig) - Pro",
+        plain_summary=(
+            "Checks whether a domain has DNSSEC set up - the mechanism "
+            "that lets a resolver verify DNS answers haven't been "
+            "tampered with."
+        ),
+        why_it_matters=(
+            "A domain without DNSSEC is more exposed to DNS spoofing/"
+            "cache poisoning attacks that DNSSEC specifically prevents."
+        ),
+        example_phrase="check dnssec for example.com",
+        good_to_know=(
+            "This only checks whether DNSSEC is published, not a full "
+            "validation of the entire trust chain."
+        ),
+    ),
+
+    "cert_transparency_scan": ToolExplanation(
+        name="Certificate Transparency Lookup (crt.sh) - Pro",
+        plain_summary=(
+            "Looks up every publicly-logged TLS certificate ever "
+            "issued for a domain, via crt.sh's free certificate "
+            "transparency search."
+        ),
+        why_it_matters=(
+            "Often reveals subdomains and internal hostnames that were "
+            "never crawled or linked anywhere, but got exposed just by "
+            "having a certificate issued for them."
+        ),
+        example_phrase="find certificate transparency for example.com",
+        good_to_know="This only reads public certificate logs - nothing is scanned directly.",
+    ),
+
     "bruteforce_scan": ToolExplanation(
         name="Login Brute-Forcing (Hydra) - Pro",
         plain_summary=(
