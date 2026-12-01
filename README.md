@@ -7,22 +7,26 @@ translates it into a real, structured operation using proven,
 widely-used security tools — then shows you exactly what it's about
 to do before anything runs.
 
-## OPOSITE's Own App Window
+## Getting Started (Windows - easiest way: just download it)
 
-Besides the terminal (`python cli.py`), OPOSITE has its own desktop
-window - same engine underneath, just its own look instead of a plain
-console:
+No Python, no Git, no PowerShell script - like downloading any other
+app:
 
-```
-python gui/oposite_gui.py
-```
+1. Go to this repo's **Actions** tab, click the newest "Build
+   OPOSITE.exe" run, and download the `OPOSITE.exe` file under
+   **Artifacts** at the bottom of that page. (Once a version is
+   tagged, it'll also show up on the **Releases** page instead -
+   same file, easier to find.)
+2. Double-click `OPOSITE.exe`. That's it - it opens straight into
+   OPOSITE's own app window. Nothing else to install first.
 
-To turn that into a real standalone .exe (no Python needed to run it
-afterward, just double-click), run `build_exe.ps1` once on Windows -
-see that file for the one command. The finished app lands at
-`dist\OPOSITE.exe`.
+This .exe is rebuilt automatically every time the project is
+updated, so it's always current.
 
-## Getting Started (Windows - easiest way)
+## Getting Started (running it from the source code instead)
+
+If you'd rather run it from the code directly (for example, to make
+your own changes):
 
 1. Download `install.ps1` from this repo (the "Code" button, or
    `git clone` if you already have Git).
@@ -33,6 +37,17 @@ see that file for the one command. The finished app lands at
 3. It checks for Git and Python (installing them if you say yes),
    downloads OPOSITE, and launches it - all in one step. Running it
    again later re-downloads the newest version and starts it fresh.
+
+OPOSITE also has its own desktop window if you're running from
+source - same engine, just its own look instead of a plain console:
+
+```
+python gui/oposite_gui.py
+```
+
+(`build_exe.ps1` is the same build the Actions workflow above runs
+automatically - use it if you want to build your own .exe by hand
+instead of downloading the pre-built one.)
 
 ## Why this exists
 

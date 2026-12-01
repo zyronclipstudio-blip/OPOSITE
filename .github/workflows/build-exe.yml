@@ -1,0 +1,54 @@
+name: Build OPOSITE.exe
+
+# This builds the real, standalone Windows app - the one people
+# download and double-click, with no Python install needed to run it.
+#
+# It runs automatically:
+#   - every time code is pushed to main (so there's always a fresh
+#     .exe you can grab from the "Actions" tab, under that run's
+#     "Artifacts"), and
+#   - whenever a version tag is pushed (like "v1.0"), which also
+#     creates a proper GitHub Release with OPOSITE.exe attached, so
+#     anyone can download it straight from the repo's Releases page.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PyInstaller
+        run: python -m pip install --quiet pyinstaller
+
+      - name: Build the standalone app
+        run: |
+          python -m PyInstaller `
+            --name OPOSITE `
+            --onefile `
+            --windowed `
+            --paths . `
+            gui\oposite_gui.py
+
+      - name: Save OPOSITE.exe as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OPOSITE.exe
+          path: dist/OPOSITE.exe
+
+      - name: Attach it to a GitHub Release (version tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/OPOSITE.exe
