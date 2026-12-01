@@ -1013,6 +1013,70 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- security_grade_scan ---
+    (
+        r"^(get|check)\s+(the\s+)?(security|observatory)\s+grade\s+for\s+(?P<target>\S+)$",
+        "security_grade_scan",
+        "Get the Mozilla Observatory security grade for {target}",
+        "passive",
+    ),
+
+    # --- subdomain_permutation_scan ---
+    (
+        r"^(find|check)\s+subdomain\s+permutations?\s+for\s+(?P<target>\S+)$",
+        "subdomain_permutation_scan",
+        "Find subdomain permutations for {target}",
+        "passive",
+    ),
+
+    # --- dom_webapp_scan ---
+    (
+        r"^(do|run)\s+a\s+(dom|javascript)[\s-]aware\s+scan\s+on\s+(?P<target>\S+)$",
+        "dom_webapp_scan",
+        "Run a DOM-aware active web app scan on {target}",
+        "intrusive",
+    ),
+
+    # --- smart_directory_scan ---
+    (
+        r"^(do|run)\s+a\s+smart\s+directory\s+(scan|search)\s+on\s+(?P<target>\S+)$",
+        "smart_directory_scan",
+        "Run a smart directory search on {target}",
+        "active",
+    ),
+
+    # --- vpn_scan ---
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+(a\s+)?vpn$",
+        "vpn_scan",
+        "Check {target} for an exposed VPN/IPSec service",
+        "passive",
+    ),
+
+    # --- ssh_audit_scan ---
+    (
+        r"^(check|audit)\s+ssh\s+(on|for)\s+(?P<target>\S+)$",
+        "ssh_audit_scan",
+        "Check the SSH configuration on {target}",
+        "passive",
+    ),
+
+    # --- rdp_scan ---
+    (
+        r"^(check|audit)\s+rdp\s+(on|for)\s+(?P<target>\S+)$",
+        "rdp_scan",
+        "Check the RDP configuration on {target}",
+        "passive",
+    ),
+
+    # --- ultra_fast_port_scan ---
+    (
+        r"^(do|run)\s+an?\s+ultra[\s-]fast\s+port\s+scan\s+on\s+(?P<target>\S+)$",
+        "ultra_fast_port_scan",
+        "Run an ultra-fast port scan on {target}",
+        "active",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",

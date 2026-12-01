@@ -180,6 +180,14 @@ _TOPIC_TO_TOOL = {
     "mail users": "smtp_enum_scan", "smtp enum": "smtp_enum_scan", "mail server users": "smtp_enum_scan",
     "dnssec": "dnssec_scan",
     "certificate transparency": "cert_transparency_scan", "crt.sh": "cert_transparency_scan", "cert history": "cert_transparency_scan",
+    "security grade": "security_grade_scan", "observatory": "security_grade_scan", "mozilla observatory": "security_grade_scan",
+    "subdomain permutations": "subdomain_permutation_scan", "altdns": "subdomain_permutation_scan",
+    "dom scan": "dom_webapp_scan", "arachni": "dom_webapp_scan", "js aware scan": "dom_webapp_scan",
+    "smart directory search": "smart_directory_scan", "dirhunt": "smart_directory_scan",
+    "vpn": "vpn_scan", "ike-scan": "vpn_scan", "ipsec": "vpn_scan",
+    "ssh audit": "ssh_audit_scan", "ssh-audit": "ssh_audit_scan",
+    "rdp": "rdp_scan", "rdp audit": "rdp_scan", "remote desktop": "rdp_scan",
+    "rustscan": "ultra_fast_port_scan", "ultra fast port scan": "ultra_fast_port_scan",
 }
 
 

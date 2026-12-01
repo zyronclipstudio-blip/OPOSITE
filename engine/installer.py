@@ -101,6 +101,11 @@ _MANUAL_DOWNLOAD_URLS = {
     "ssllabs-scan": "https://github.com/ssllabs/ssllabs-scan",
     "smtp-user-enum": "https://github.com/pentestmonkey/smtp-user-enum",
     "dig": "https://www.isc.org/bind/ (package 'dnsutils' on apt, 'bind' on brew)",
+    "observatory": "https://github.com/mdn/mdn-http-observatory",
+    "arachni": "https://github.com/Arachni/arachni",
+    "ike-scan": "https://github.com/royhills/ike-scan",
+    "rdp-sec-check": "https://github.com/portcullislabs/rdp-sec-check",
+    "rustscan": "https://github.com/RustScan/RustScan",
 }
 
 _INSTALL_COMMANDS = {
@@ -419,6 +424,30 @@ _INSTALL_COMMANDS = {
     "dig": {
         "apt": ["apt", "install", "-y", "dnsutils"],
         "brew": ["brew", "install", "bind"],
+    },
+    "observatory": {
+        "apt": ["npm", "install", "-g", "@mdn/mdn-http-observatory"],
+        "brew": ["npm", "install", "-g", "@mdn/mdn-http-observatory"],
+        "winget": ["npm", "install", "-g", "@mdn/mdn-http-observatory"],
+    },
+    "altdns": {
+        "apt": ["pip", "install", "--break-system-packages", "py-altdns"],
+        "brew": ["pip3", "install", "py-altdns"],
+        "winget": ["pip", "install", "py-altdns"],
+    },
+    "dirhunt": {
+        "apt": ["pip", "install", "--break-system-packages", "dirhunt"],
+        "brew": ["pip3", "install", "dirhunt"],
+        "winget": ["pip", "install", "dirhunt"],
+    },
+    "ike-scan": {
+        "apt": ["apt", "install", "-y", "ike-scan"],
+        "brew": ["brew", "install", "ike-scan"],
+    },
+    "ssh-audit": {
+        "apt": ["pip", "install", "--break-system-packages", "ssh-audit"],
+        "brew": ["pip3", "install", "ssh-audit"],
+        "winget": ["pip", "install", "ssh-audit"],
     },
 }
 

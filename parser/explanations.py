@@ -1382,6 +1382,129 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
         good_to_know="This only reads public certificate logs - nothing is scanned directly.",
     ),
 
+    "security_grade_scan": ToolExplanation(
+        name="Web Security Grade (Mozilla Observatory) - Pro",
+        plain_summary=(
+            "Gets Mozilla's A-F grade for a site's HTTP security "
+            "configuration - content security policy, cookie flags, "
+            "HSTS, and similar."
+        ),
+        why_it_matters=(
+            "An authoritative, easy-to-report grade alongside the raw "
+            "header listing from the existing headers check."
+        ),
+        example_phrase="get the security grade for example.com",
+        good_to_know="Use this alongside the headers check, not instead of it.",
+    ),
+
+    "subdomain_permutation_scan": ToolExplanation(
+        name="Subdomain Permutation Discovery (altdns) - Pro",
+        plain_summary=(
+            "Takes subdomains already found and generates likely "
+            "variations of them (dev-api instead of api, staging-app "
+            "instead of app), then checks which also resolve."
+        ),
+        why_it_matters=(
+            "Finds subdomains plain enumeration tools miss because "
+            "they were never referenced anywhere public - only guessed "
+            "from common naming patterns."
+        ),
+        example_phrase="find subdomain permutations for example.com",
+        good_to_know="Works best after a regular subdomain scan has already found a starting set.",
+    ),
+
+    "dom_webapp_scan": ToolExplanation(
+        name="DOM-Aware Web App Scan (Arachni) - Pro",
+        plain_summary=(
+            "Like the full web app scan, but with real browser/"
+            "JavaScript awareness - follows JS-driven navigation and "
+            "tests dynamically rendered pages."
+        ),
+        why_it_matters=(
+            "Catches issues on modern single-page apps that a "
+            "non-JS-aware crawler simply never sees, since the content "
+            "only exists after JavaScript runs."
+        ),
+        example_phrase="do a dom-aware scan on example.com",
+        good_to_know="Slower than the standard web app scan, due to the extra browser rendering.",
+    ),
+
+    "smart_directory_scan": ToolExplanation(
+        name="Smart Directory Discovery (Dirhunt) - Pro",
+        plain_summary=(
+            "Finds hidden directories by following real links and "
+            "inferring structure from what it already found, instead "
+            "of pure wordlist brute forcing."
+        ),
+        why_it_matters=(
+            "Adapts as it goes, often finding things a fixed wordlist "
+            "never would - a good complement to the existing directory "
+            "scan, not a replacement."
+        ),
+        example_phrase="run a smart directory search on example.com",
+        good_to_know="Run both this and the regular directory scan for the broadest coverage.",
+    ),
+
+    "vpn_scan": ToolExplanation(
+        name="VPN/IPSec Endpoint Check (ike-scan) - Pro",
+        plain_summary=(
+            "Checks a VPN gateway's IKE service and reports what it "
+            "reveals: vendor, supported algorithms, and whether it "
+            "accepts weak/legacy configurations."
+        ),
+        why_it_matters=(
+            "A protocol most general-purpose scanners don't look at, "
+            "but VPN gateways are a common, real-world exposed service."
+        ),
+        example_phrase="check vpn.example.com for vpn",
+        good_to_know="Point this at a VPN gateway's hostname or IP, not a general website.",
+    ),
+
+    "ssh_audit_scan": ToolExplanation(
+        name="SSH Configuration Check (ssh-audit) - Pro",
+        plain_summary=(
+            "Checks an SSH server's configuration for weak ciphers, "
+            "outdated key exchange algorithms, and an outdated version."
+        ),
+        why_it_matters=(
+            "The SSH equivalent of the TLS scans - covers a protocol "
+            "those checks don't."
+        ),
+        example_phrase="check ssh on example.com",
+        good_to_know="Point this at a server with SSH exposed, not a general website homepage.",
+    ),
+
+    "rdp_scan": ToolExplanation(
+        name="RDP Configuration Check (rdp-sec-check) - Pro",
+        plain_summary=(
+            "Checks a Windows Remote Desktop server's security "
+            "settings: whether Network Level Authentication is "
+            "required, and which encryption level is in use."
+        ),
+        why_it_matters=(
+            "RDP exposure is a very common real-world finding, and a "
+            "protocol most general-purpose scanners don't look at."
+        ),
+        example_phrase="check rdp on example.com",
+        good_to_know="Point this at a server with RDP exposed, not a general website homepage.",
+    ),
+
+    "ultra_fast_port_scan": ToolExplanation(
+        name="Ultra-Fast Port Scan (RustScan) - Pro",
+        plain_summary=(
+            "A different, extremely fast scanning engine than the "
+            "existing port scans - useful when speed matters more than "
+            "nmap's level of detail."
+        ),
+        why_it_matters=(
+            "Especially useful on a target with a very large port "
+            "range to check quickly, as a first pass before a detailed "
+            "nmap scan on whatever it finds open."
+        ),
+        example_phrase="run an ultra-fast port scan on example.com",
+        good_to_know="Follow up with the regular port scan for full service detail on anything it finds.",
+    ),
+
     "bruteforce_scan": ToolExplanation(
         name="Login Brute-Forcing (Hydra) - Pro",
         plain_summary=(

@@ -1,0 +1,68 @@
+"""Adapter for altdns - subdomain permutation discovery.
+
+Takes the subdomains already found for a domain and generates likely
+variations of them (dev-api instead of api, staging-app instead of
+app, and similar common patterns), then checks which of those also
+resolve - finds subdomains that plain enumeration tools miss because
+they were never referenced anywhere public.
+"""
+
+import glob
+import os
+import subprocess
+import tempfile
+
+from .base import ToolResult, check_binary, run
+
+
+def scan(target: str) -> ToolResult:
+    if not check_binary("altdns"):
+        return ToolResult(
+            tool="altdns", target=target, ok=False, raw_output="",
+            error="altdns is not installed. Install with: pip install py-altdns",
+        )
+
+    subdomains_file = None
+    output_file = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
+            # altdns needs a seed list of known subdomains to permute from -
+            # start from the base domain itself plus common starting points.
+            f.write(f"{target}\nwww.{target}\napi.{target}\napp.{target}\n")
+            subdomains_file = f.name
+
+        output_file = subdomains_file + ".out"
+
+        try:
+            proc = run(
+                ["altdns", "-i", subdomains_file, "-o", output_file, "-r", "-s", output_file + ".resolved"],
+                timeout=90,
+            )
+        except subprocess.TimeoutExpired:
+            return ToolResult(
+                tool="altdns", target=target, ok=False, raw_output="",
+                error="The subdomain permutation check took longer than 90 seconds and was stopped.",
+            )
+        except Exception as e:
+            return ToolResult(tool="altdns", target=target, ok=False, raw_output="", error=str(e))
+
+        resolved_path = output_file + ".resolved"
+        findings = []
+        if os.path.exists(resolved_path):
+            with open(resolved_path, "r", errors="replace") as f:
+                findings = [line.strip() for line in f if line.strip()]
+
+        if not findings:
+            findings.append("No additional resolvable subdomain permutations found.")
+
+        return ToolResult(
+            tool="altdns", target=target, ok=proc.returncode == 0,
+            raw_output=proc.stdout, findings=findings,
+            error=proc.stderr if proc.returncode != 0 else "",
+        )
+    finally:
+        for p in glob.glob((subdomains_file or "") + "*") + glob.glob((output_file or "") + "*"):
+            try:
+                os.remove(p)
+            except OSError:
+                pass

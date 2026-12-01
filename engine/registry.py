@@ -33,6 +33,8 @@ from engine.adapters import (
     internetdb_adapter,
     firebase_scan_adapter, ssllabs_adapter, snallygaster_adapter,
     smtpuserenum_adapter, dnssec_adapter, crtsh_adapter,
+    observatory_adapter, altdns_adapter, arachni_adapter, dirhunt_adapter,
+    ikescan_adapter, sshaudit_adapter, rdpseccheck_adapter, rustscan_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -130,6 +132,14 @@ _REGISTRY = {
     "smtp_enum_scan": smtpuserenum_adapter.scan,
     "dnssec_scan": dnssec_adapter.scan,
     "cert_transparency_scan": crtsh_adapter.scan,
+    "security_grade_scan": observatory_adapter.scan,
+    "subdomain_permutation_scan": altdns_adapter.scan,
+    "dom_webapp_scan": arachni_adapter.scan,
+    "smart_directory_scan": dirhunt_adapter.scan,
+    "vpn_scan": ikescan_adapter.scan,
+    "ssh_audit_scan": sshaudit_adapter.scan,
+    "rdp_scan": rdpseccheck_adapter.scan,
+    "ultra_fast_port_scan": rustscan_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -226,6 +236,14 @@ _BINARY_NAMES = {
     "smtp_enum_scan": "smtp-user-enum",
     "dnssec_scan": "dig",
     "cert_transparency_scan": None,  # pure Python, no local binary needed
+    "security_grade_scan": "observatory",
+    "subdomain_permutation_scan": "altdns",
+    "dom_webapp_scan": "arachni",
+    "smart_directory_scan": "dirhunt",
+    "vpn_scan": "ike-scan",
+    "ssh_audit_scan": "ssh-audit",
+    "rdp_scan": "rdp-sec-check",
+    "ultra_fast_port_scan": "rustscan",
 }
 
 
@@ -277,6 +295,14 @@ _TIERS.update({
     "smtp_enum_scan": "pro",
     "dnssec_scan": "pro",
     "cert_transparency_scan": "pro",
+    "security_grade_scan": "pro",
+    "subdomain_permutation_scan": "pro",
+    "dom_webapp_scan": "pro",
+    "smart_directory_scan": "pro",
+    "vpn_scan": "pro",
+    "ssh_audit_scan": "pro",
+    "rdp_scan": "pro",
+    "ultra_fast_port_scan": "pro",
 })
 
 
