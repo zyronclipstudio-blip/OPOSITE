@@ -21,14 +21,25 @@ from tkinter import messagebox, scrolledtext
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from cli import handle_input  # noqa: E402
+from gui.tools_panel import ToolsPanel  # noqa: E402
 
-# --- Theme: dark, high-contrast, terminal-flavored but clearly its own app ---
+# When packaged with PyInstaller (--onefile), bundled data like the
+# icon gets unpacked to a temp folder at sys._MEIPASS, not next to this
+# file - fall back to that when present so the icon still loads in the
+# built .exe, not just when running from source.
+_APP_ROOT = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_ASSETS = os.path.join(_APP_ROOT, "assets")
+
+# --- Theme: black-and-gold (matches the rest of the Zyron Studio family),
+# terminal-flavored but clearly its own app ---
 _BG = "#0b0e14"
 _PANEL = "#11151d"
 _FG = "#d8e0ea"
-_ACCENT = "#3ec28f"       # green - prompt, success
+_GOLD = "#d4af37"         # brand accent - title, prompt
+_ACCENT = "#d4af37"       # kept as an alias so older references still work
 _ACCENT_WARN = "#e0a63e"  # amber - warnings, prompts
 _ACCENT_ERR = "#e06060"   # red - errors
+_ACCENT_OK = "#3ec28f"    # green - success only
 _FONT = ("Consolas", 11)
 _FONT_BOLD = ("Consolas", 11, "bold")
 
@@ -40,6 +51,7 @@ class OpositeApp:
         self.root.configure(bg=_BG)
         self.root.geometry("900x620")
         self.root.minsize(640, 400)
+        self._set_window_icon()
 
         self._build_layout()
         self._print_banner()
@@ -51,18 +63,35 @@ class OpositeApp:
         self._work_queue: "queue.Queue[tuple[str, object]]" = queue.Queue()
         self.root.after(80, self._drain_queue)
 
+    def _set_window_icon(self):
+        # PNG works for iconphoto on Linux/macOS/Windows alike; the
+        # packaged .exe additionally gets assets/icon.ico baked in at
+        # build time (see build_exe.ps1 / the GitHub Actions workflow).
+        try:
+            icon_path = os.path.join(_ASSETS, "logo_192.png")
+            if os.path.exists(icon_path):
+                self._icon_img = tk.PhotoImage(file=icon_path)
+                self.root.iconphoto(True, self._icon_img)
+        except Exception:
+            pass  # cosmetic only - never block the app over a missing icon
+
     def _build_layout(self):
         header = tk.Frame(self.root, bg=_PANEL, height=44)
         header.pack(fill=tk.X, side=tk.TOP)
         header.pack_propagate(False)
         tk.Label(
-            header, text="OPOSITE", bg=_PANEL, fg=_ACCENT,
+            header, text="</> OPOSITE", bg=_PANEL, fg=_GOLD,
             font=("Consolas", 14, "bold"), padx=14,
         ).pack(side=tk.LEFT)
         tk.Label(
             header, text="plain-English security testing", bg=_PANEL, fg="#7a8699",
             font=("Consolas", 10),
         ).pack(side=tk.LEFT)
+        tk.Button(
+            header, text="Tools", font=("Consolas", 10, "bold"),
+            bg=_GOLD, fg="#161200", activebackground="#ebcd78",
+            relief=tk.FLAT, padx=12, command=self._open_tools_panel,
+        ).pack(side=tk.RIGHT, padx=14)
 
         self.output = scrolledtext.ScrolledText(
             self.root, bg=_BG, fg=_FG, insertbackground=_FG,
@@ -130,6 +159,9 @@ class OpositeApp:
 
     def _confirm_install_callback(self, prompt_text: str) -> bool:
         return self._confirm_dialog(prompt_text.strip())
+
+    def _open_tools_panel(self):
+        ToolsPanel(self.root, self._confirm_install_callback)
 
     def _on_submit(self, _event=None):
         text = self.entry.get().strip()

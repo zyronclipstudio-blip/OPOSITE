@@ -33,6 +33,8 @@ python -m PyInstaller `
     --name OPOSITE `
     --onefile `
     --windowed `
+    --icon assets\icon.ico `
+    --add-data "assets;assets" `
     --paths . `
     gui\oposite_gui.py
 
