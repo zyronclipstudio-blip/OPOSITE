@@ -7,10 +7,19 @@ const CATALOG = {
 };
 
 const SCENARIOS = [
-  { phrase: "check example.com for open ports", result: "Running <b>Nmap</b> port &amp; service scan on example.com..." },
-  { phrase: "look for leaked api keys on example.com", result: "Running <b>TruffleHog</b> secret scan on example.com..." },
-  { phrase: "scan example.com for sql injection", result: "Running <b>sqlmap</b> injection test on example.com..." },
+  { phrase: "check example.com for open ports", result: "Found 3 open ports. Nothing looks unusual yet — want the full read-out?" },
+  { phrase: "look for leaked api keys on example.com", result: "Scanning history and public repos for exposed keys..." },
+  { phrase: "is example.com's login page safe from sql injection", result: "Testing the login form now. I'll confirm before trying anything that writes data." },
 ];
+
+function RingMark({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
+      <line x1="6.2" y1="17.8" x2="17.8" y2="6.2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 export default function Home() {
   const [tab, setTab] = useState("standard");
@@ -27,7 +36,7 @@ export default function Home() {
       for (let c = 0; c < text.length; c++) {
         if (cancelled) return;
         setTyped((prev) => prev + text[c]);
-        await sleep(28);
+        await sleep(26);
       }
     }
 
@@ -35,7 +44,7 @@ export default function Home() {
       for (let c = text.length; c > 0; c--) {
         if (cancelled) return;
         setTyped(text.slice(0, c - 1));
-        await sleep(12);
+        await sleep(11);
       }
     }
 
@@ -50,16 +59,16 @@ export default function Home() {
 
         await typeText(scenario.phrase);
         if (cancelled) return;
-        await sleep(500);
+        await sleep(550);
 
         setResult(scenario.result);
         setShowResult(true);
-        await sleep(2200);
+        await sleep(2600);
 
         setShowResult(false);
-        await sleep(300);
+        await sleep(350);
         await eraseText(scenario.phrase);
-        await sleep(400);
+        await sleep(450);
       }
     }
 
@@ -69,70 +78,99 @@ export default function Home() {
     };
   }, []);
 
+  const features = [
+    "Say what you want to check, in your own words — no commands to memorise",
+    "Every scan is shown to you and confirmed before anything runs",
+    "Results come back explained in plain language, never raw tool output",
+  ];
+
   return (
-    <>
+    <div>
       <Head>
-        <title>OPOSITE</title>
+        <title>OPOSITE — plain-English security testing</title>
+        <meta name="description" content="A plain-English interface for security testing and bug bounty work." />
         <link rel="icon" type="image/png" href="/favicon.png" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500;1,600&family=Work+Sans:wght@400;500;600&display=swap"
+          rel="stylesheet"
+        />
       </Head>
+
+      <div className="noise" aria-hidden="true" />
+
       <main>
-        <div className="logo-row">
-          <img src="/favicon.png" alt="OPOSITE logo" />
+        <section className="hero">
+          <div className="logo-row">
+            <img src="/favicon.png" alt="OPOSITE logo" />
+          </div>
           <h1>OPOSITE</h1>
-        </div>
-        <p className="tagline">A plain-English interface for security testing and bug bounty work.</p>
-        <p className="tagline" style={{ marginTop: "-24px", fontSize: "0.85rem" }}>Proudly by Zyron</p>
+          <p className="tagline">A plain-English interface for security testing and bug bounty work.</p>
 
-        <div className="card">
-          <p>
-            Tell it what you want to check, in ordinary English. OPOSITE turns that
-            into a real, proven security tool running behind the scenes - and shows
-            you exactly what it&apos;s about to do before anything runs.
-          </p>
-
-          <div className="demo">
-            <span className="prompt">&gt;</span>
-            <span className="typed">{typed}</span>
-            <span className="cursor"></span>
-            <span className={"result" + (showResult ? " show" : "")} dangerouslySetInnerHTML={{ __html: result }} />
+          <div className="terminal" role="img" aria-label="Terminal demo of OPOSITE in use">
+            <div className="terminal-bar">
+              <span className="dot dot-red" />
+              <span className="dot dot-amber" />
+              <span className="dot dot-green" />
+              <span className="terminal-title">oposite</span>
+            </div>
+            <div className="terminal-body">
+              <span className="prompt">&gt;</span>
+              <span className="typed">{typed}</span>
+              <span className="cursor" />
+              <span
+                className={"result" + (showResult ? " show" : "")}
+                dangerouslySetInnerHTML={{ __html: result }}
+              />
+            </div>
           </div>
 
-          <a className="btn" style={{ marginTop: "20px" }} href="https://github.com/zyronclipstudio-blip/OPOSITE/actions/workflows/build-exe.yml" target="_blank" rel="noopener noreferrer">
-            Get the Windows App
-          </a>
-          <a className="btn-secondary" href="https://github.com/zyronclipstudio-blip/OPOSITE" target="_blank" rel="noopener noreferrer">
-            View the Code
-          </a>
+          <div className="cta-row">
+            <a
+              className="btn"
+              href="https://github.com/zyronclipstudio-blip/OPOSITE/actions/workflows/build-exe.yml"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Get the Windows app
+            </a>
+            <a className="btn-secondary" href="https://github.com/zyronclipstudio-blip/OPOSITE" target="_blank" rel="noopener noreferrer">
+              View the code
+            </a>
+          </div>
 
           <p className="note">
-            That button opens the latest build on GitHub. Click the newest run at
-            the top, then grab <strong>OPOSITE.exe</strong> under &quot;Artifacts&quot; near
-            the bottom of that page (this needs a free GitHub sign-in - that part&apos;s
-            on GitHub, not us). Double-click the file afterward - no Python or
-            anything else to install first.
+            That button opens the latest build on GitHub. Open the newest run, then
+            grab <strong>OPOSITE.exe</strong> under &quot;Artifacts&quot; near the bottom of
+            that page — it needs a free GitHub sign-in, nothing else. Double-click
+            the file afterward; there&apos;s nothing to install first.
           </p>
-        </div>
+        </section>
 
-        <div className="card">
-          <strong>What it&apos;s for</strong>
-          <ul>
-            <li>Checking a target you&apos;re authorized to test, in plain English</li>
-            <li>Every scan is previewed and confirmed before it runs - nothing fires silently</li>
-            <li>Results come back explained in plain language, not raw tool output</li>
+        <section className="card">
+          <ul className="feature-list">
+            {features.map((f) => (
+              <li key={f}>
+                <RingMark />
+                <span>{f}</span>
+              </li>
+            ))}
           </ul>
-        </div>
+        </section>
 
-        <div className="card">
-          <strong>All 100 tools</strong>
-          <p className="note" style={{ marginTop: "6px" }}>
-            This is a reference list, not a live scanner - nothing here runs
-            from your browser. Inside the app, you either type what you want
-            in plain English, or open its own &quot;Tools&quot; panel and click a tool
-            to run it directly - no browser, no typing required either way.
-          </p>
+        <section className="card">
+          <div className="card-head">
+            <h2>Every tool it can run</h2>
+            <p className="note">
+              This is a reference list, not a live scanner — nothing here runs from your browser.
+              Inside the app, type what you want in plain English, or open its own tools panel and
+              run one directly.
+            </p>
+          </div>
           <div className="tool-tabs">
             <button className={"tool-tab" + (tab === "standard" ? " active" : "")} onClick={() => setTab("standard")}>
-              Standard (free)
+              Standard, free
             </button>
             <button className={"tool-tab" + (tab === "pro" ? " active" : "")} onClick={() => setTab("pro")}>
               Pro
@@ -152,9 +190,10 @@ export default function Home() {
               ))}
             </div>
           </div>
-        </div>
+        </section>
 
         <footer>
+          <span>Proudly built by Zyron</span>
           <a href="https://github.com/zyronclipstudio-blip/OPOSITE" target="_blank" rel="noopener noreferrer">
             github.com/zyronclipstudio-blip/OPOSITE
           </a>
@@ -163,142 +202,274 @@ export default function Home() {
 
       <style jsx global>{`
         :root {
-          --bg: #0b0b0a;
-          --panel: #141210;
-          --text: #efe9dc;
-          --muted: #9a917e;
-          --accent: #d4af37;
-          --accent-soft: #ebcd78;
-          --border: #2a2520;
+          --bg: #0a0906;
+          --panel: #15120c;
+          --panel-border: #2b2419;
+          --text: #ece4d3;
+          --muted: #948a71;
+          --gold: #c7a033;
+          --gold-bright: #e9c96c;
         }
         * {
           box-sizing: border-box;
         }
+        html,
         body {
           margin: 0;
           background: var(--bg);
           color: var(--text);
-          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+          font-family: "Work Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+          -webkit-font-smoothing: antialiased;
+        }
+        h1,
+        h2 {
+          font-family: "Fraunces", Georgia, serif;
+          font-weight: 600;
+          margin: 0;
+        }
+
+        .noise {
+          position: fixed;
+          inset: 0;
+          pointer-events: none;
+          z-index: 0;
+          background:
+            radial-gradient(ellipse 900px 500px at 50% -10%, rgba(199, 160, 51, 0.1), transparent 60%),
+            repeating-linear-gradient(transparent 0, transparent 27px, rgba(255, 255, 255, 0.014) 28px);
+        }
+
+        main {
+          position: relative;
+          z-index: 1;
+          max-width: 620px;
+          width: 100%;
+          margin: 0 auto;
+          padding: 10vh 20px 60px;
+        }
+
+        .hero {
           display: flex;
           flex-direction: column;
           align-items: center;
-          min-height: 100vh;
-          padding: 16px;
+          text-align: center;
+          margin-bottom: 44px;
         }
-        main {
-          max-width: 640px;
-          width: 100%;
-          margin-top: 8vh;
+        .logo-row img {
+          width: 92px;
+          height: 92px;
+          border-radius: 20px;
+          animation: logoGlow 4.2s ease-in-out infinite;
+          margin-bottom: 20px;
+        }
+        @keyframes logoGlow {
+          0%,
+          100% {
+            box-shadow: 0 0 0 rgba(199, 160, 51, 0);
+          }
+          50% {
+            box-shadow: 0 0 34px 4px rgba(199, 160, 51, 0.45);
+          }
         }
         h1 {
-          font-size: 2.4rem;
-          margin: 0 0 4px 0;
-          letter-spacing: 0.5px;
+          font-size: 2.6rem;
+          letter-spacing: 0.2px;
         }
         .tagline {
           color: var(--muted);
           font-size: 1.05rem;
-          margin: 0 0 32px 0;
+          max-width: 36ch;
+          margin: 12px 0 30px;
+          line-height: 1.5;
         }
-        .card {
-          background: var(--panel);
-          border: 1px solid var(--border);
-          border-radius: 12px;
-          padding: 28px;
-          margin-bottom: 20px;
+
+        .terminal {
+          width: 100%;
+          text-align: left;
+          background: #09080600;
+          border: 1px solid var(--panel-border);
+          border-radius: 10px;
+          overflow: hidden;
+          box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.6);
         }
-        .logo-row {
+        .terminal-bar {
           display: flex;
-          flex-direction: column;
           align-items: center;
-          gap: 14px;
-          margin-bottom: 10px;
-          text-align: center;
+          gap: 7px;
+          padding: 10px 14px;
+          background: var(--panel);
+          border-bottom: 1px solid var(--panel-border);
         }
-        .logo-row img {
-          width: 104px;
-          height: 104px;
-          border-radius: 22px;
-          animation: logoGlow 3.6s ease-in-out infinite;
+        .dot {
+          width: 9px;
+          height: 9px;
+          border-radius: 50%;
+          display: inline-block;
         }
-        @keyframes logoGlow {
-          0%, 100% {
-            box-shadow: 0 0 0px rgba(212, 175, 55, 0);
-            filter: brightness(1);
-          }
+        .dot-red {
+          background: #c0564a;
+        }
+        .dot-amber {
+          background: #c7a033;
+        }
+        .dot-green {
+          background: #6a9a5c;
+        }
+        .terminal-title {
+          margin-left: 6px;
+          color: var(--muted);
+          font-size: 0.78rem;
+        }
+        .terminal-body {
+          background: #0a0907;
+          padding: 22px 20px;
+          font-family: Consolas, "SF Mono", Menlo, monospace;
+          font-size: 0.94rem;
+          line-height: 1.8;
+          min-height: 108px;
+        }
+        .prompt {
+          color: var(--gold-bright);
+        }
+        .typed {
+          color: var(--text);
+        }
+        .cursor {
+          display: inline-block;
+          width: 7px;
+          height: 1em;
+          background: var(--gold);
+          vertical-align: text-bottom;
+          margin-left: 2px;
+          animation: blink 0.9s steps(1) infinite;
+        }
+        @keyframes blink {
           50% {
-            box-shadow: 0 0 36px 6px rgba(212, 175, 55, 0.55);
-            filter: brightness(1.12);
+            opacity: 0;
           }
+        }
+        .result {
+          color: var(--muted);
+          display: block;
+          margin-top: 10px;
+          opacity: 0;
+          transition: opacity 0.4s ease;
+        }
+        .result.show {
+          opacity: 1;
+        }
+        .result b {
+          color: var(--gold-bright);
+        }
+
+        .cta-row {
+          display: flex;
+          gap: 12px;
+          margin-top: 26px;
+          flex-wrap: wrap;
+          justify-content: center;
         }
         .btn {
           display: inline-block;
-          background: var(--accent);
+          background: var(--gold);
           color: #1a1304;
-          font-weight: 700;
+          font-weight: 600;
           text-decoration: none;
-          padding: 14px 24px;
+          padding: 13px 22px;
           border-radius: 8px;
-          font-size: 1.05rem;
+          font-size: 1rem;
         }
         .btn:hover {
-          opacity: 0.88;
+          background: var(--gold-bright);
         }
         .btn-secondary {
           display: inline-block;
           background: transparent;
           color: var(--text);
-          border: 1px solid var(--border);
+          border: 1px solid var(--panel-border);
           text-decoration: none;
-          padding: 13px 22px;
+          padding: 12px 20px;
           border-radius: 8px;
           font-size: 0.95rem;
-          margin-left: 10px;
+        }
+        .btn-secondary:hover {
+          border-color: var(--gold);
+          color: var(--gold-bright);
         }
         .note {
           color: var(--muted);
-          font-size: 0.9rem;
-          margin-top: 14px;
+          font-size: 0.88rem;
+          line-height: 1.55;
+          max-width: 46ch;
+          margin: 18px auto 0;
+        }
+
+        .card {
+          position: relative;
+          z-index: 1;
+          background: var(--panel);
+          border: 1px solid var(--panel-border);
+          border-radius: 12px;
+          padding: 28px 26px;
+          margin-bottom: 18px;
+        }
+        .card-head h2 {
+          font-size: 1.3rem;
+          margin-bottom: 8px;
+        }
+        .card-head .note {
+          margin: 0 0 18px;
+          max-width: none;
+        }
+
+        .feature-list {
+          list-style: none;
+          margin: 0;
+          padding: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+        .feature-list li {
+          display: flex;
+          align-items: flex-start;
+          gap: 14px;
+          color: var(--text);
+          font-size: 0.98rem;
           line-height: 1.5;
         }
-        ul {
-          color: var(--muted);
-          line-height: 1.7;
-          padding-left: 20px;
+        .feature-list li > svg {
+          color: var(--gold);
+          flex-shrink: 0;
+          margin-top: 2px;
         }
-        footer {
-          margin-top: 40px;
-          color: var(--muted);
-          font-size: 0.85rem;
-        }
-        footer a {
-          color: var(--muted);
-        }
+
         .tool-tabs {
           display: flex;
           gap: 8px;
-          margin-bottom: 14px;
+          margin-bottom: 16px;
         }
         .tool-tab {
           background: transparent;
-          border: 1px solid var(--border);
+          border: 1px solid var(--panel-border);
           color: var(--muted);
           font: inherit;
-          font-size: 0.9rem;
-          padding: 8px 16px;
+          font-size: 0.88rem;
+          padding: 8px 15px;
           border-radius: 7px;
           cursor: pointer;
         }
         .tool-tab.active {
-          background: var(--accent);
-          border-color: var(--accent);
+          background: var(--gold);
+          border-color: var(--gold);
           color: #1a1304;
-          font-weight: 700;
+          font-weight: 600;
         }
         .tool-grid {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 6px 18px;
+          gap: 2px 18px;
         }
         @media (max-width: 480px) {
           .tool-grid {
@@ -307,9 +478,9 @@ export default function Home() {
         }
         .tool-grid div {
           color: var(--text);
-          font-size: 0.88rem;
-          padding: 5px 0;
-          border-bottom: 1px solid var(--border);
+          font-size: 0.86rem;
+          padding: 7px 0;
+          border-bottom: 1px solid var(--panel-border);
         }
         .tool-pane {
           display: none;
@@ -317,50 +488,31 @@ export default function Home() {
         .tool-pane.active {
           display: block;
         }
-        .demo {
-          background: #0a0908;
-          border: 1px solid var(--border);
-          border-radius: 10px;
-          padding: 20px 22px;
-          font-family: Consolas, "SF Mono", Menlo, monospace;
-          font-size: 0.95rem;
-          line-height: 1.8;
-          min-height: 92px;
-        }
-        .demo .prompt {
-          color: var(--accent-soft);
-        }
-        .demo .typed {
-          color: var(--text);
-        }
-        .demo .cursor {
-          display: inline-block;
-          width: 8px;
-          height: 1em;
-          background: var(--accent);
-          vertical-align: text-bottom;
-          margin-left: 2px;
-          animation: blink 0.9s steps(1) infinite;
-        }
-        .demo .result {
+
+        footer {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-top: 32px;
           color: var(--muted);
-          display: block;
-          margin-top: 10px;
-          opacity: 0;
-          transition: opacity 0.4s ease;
+          font-size: 0.82rem;
         }
-        .demo .result.show {
-          opacity: 1;
+        footer a {
+          color: var(--muted);
         }
-        .demo .result b {
-          color: var(--accent);
+        footer a:hover {
+          color: var(--gold-bright);
         }
-        @keyframes blink {
-          50% {
-            opacity: 0;
+
+        @media (prefers-reduced-motion: reduce) {
+          .logo-row img,
+          .cursor {
+            animation: none;
           }
         }
       `}</style>
-    </>
+    </div>
   );
 }
