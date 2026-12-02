@@ -1154,6 +1154,21 @@ def parse(raw_input: str) -> Optional[Intent]:
     return None
 
 
+def risk_for(tool: str) -> str:
+    """
+    The risk level ("passive" | "active" | "intrusive") a tool's own
+    phrase patterns declare, for callers that build an Intent directly
+    instead of going through parse() - the Tools panel's "pick a tool
+    and run it" path, for one. Falls back to "active" (the middle,
+    confirm-first tier) if a tool somehow has no pattern registered,
+    so an unrecognized tool is never silently treated as passive.
+    """
+    for _pattern, pattern_tool, _desc_template, risk in _PATTERNS:
+        if pattern_tool == tool:
+            return risk
+    return "active"
+
+
 def list_supported_phrases() -> list[str]:
     """
     Human-readable list of example phrases, for help text.

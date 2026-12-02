@@ -1,22 +1,29 @@
 """
 The "Tools" window: a plain list of every real tool OPOSITE can use,
-whether it's already installed on this machine, and an Install button
-for the ones that aren't - so getting set up is "click the ones you
-want," not "type a command and hope it asks the right question."
+whether it's already installed on this machine, an Install button for
+the ones that aren't, and - the main point of this window - a Run
+button so using a tool is "pick it from the list, type the target,
+go," not "remember the right English phrase."
 
-This doesn't replace the auto-install-on-first-use flow in cli.py /
-engine/installer.py - it's the same installer underneath (offer_install),
-just reachable up front instead of only mid-scan.
+Run still goes through every safety step the typed-phrase path in
+cli.py does, in the same order: Guardian's scope gate (confirmed every
+time, no override), the install-if-missing prompt, then the real scan.
+Picking a tool from a list is a different way to name what you want;
+it does not skip anything cli.py would have checked.
 """
 
 import shutil
 import threading
 import tkinter as tk
-from tkinter import ttk
+from tkinter import scrolledtext
 
 from engine import registry
 from engine.installer import offer_install
+from guardian import guardian
+from parser.dictionary import Intent, risk_for
 from parser.explanations import get_explanation
+from reporting import history
+from reporting.formatter import format_result
 
 _BG = "#0b0e14"
 _PANEL = "#11151d"
@@ -39,13 +46,19 @@ def _display_name(tool_key: str, binary: str | None) -> str:
 
 
 class ToolsPanel(tk.Toplevel):
-    def __init__(self, master, confirm_dialog_fn):
+    def __init__(self, master, confirm_install_fn, confirm_intent_fn):
         super().__init__(master)
         self.title("OPOSITE - Tools")
         self.configure(bg=_BG)
-        self.geometry("720x560")
-        self.minsize(560, 400)
-        self._confirm_dialog = confirm_dialog_fn
+        self.geometry("760x580")
+        self.minsize(600, 420)
+        # Two different callbacks because they answer two different
+        # questions: confirm_install_fn is "okay to install this
+        # binary?" (takes plain text); confirm_intent_fn is Guardian's
+        # own "okay to run this operation?" (takes the Intent object,
+        # same as the typed-phrase path uses).
+        self._confirm_install = confirm_install_fn
+        self._confirm_intent = confirm_intent_fn
         self._rows: dict[str, dict] = {}
 
         self._build_layout()
@@ -61,9 +74,9 @@ class ToolsPanel(tk.Toplevel):
         ).pack(side=tk.LEFT, pady=10)
         tk.Label(
             header,
-            text="Pick what you want ready to go. Anything not installed yet "
-                 "gets installed only when you click Install - nothing runs "
-                 "on its own.",
+            text="Pick a tool and run it directly - no phrase to remember. "
+                 "Every run still shows you what it's about to do and waits "
+                 "for your okay first.",
             bg=_PANEL, fg=_MUTED, font=("Consolas", 9), wraplength=430,
             justify=tk.LEFT,
         ).pack(side=tk.LEFT, padx=(0, 10))
@@ -114,20 +127,27 @@ class ToolsPanel(tk.Toplevel):
 
         name = _display_name(tool_key, binary)
         tk.Label(
-            row, text=name, bg=_PANEL, fg=_FG, font=_FONT, width=26,
+            row, text=name, bg=_PANEL, fg=_FG, font=_FONT, width=24,
             anchor="w",
         ).pack(side=tk.LEFT, padx=(10, 0), pady=8)
 
         status_var = tk.StringVar()
         status_label = tk.Label(
-            row, textvariable=status_var, bg=_PANEL, font=_FONT, width=16,
+            row, textvariable=status_var, bg=_PANEL, font=_FONT, width=14,
             anchor="w",
         )
         status_label.pack(side=tk.LEFT)
 
+        run_btn = tk.Button(
+            row, text="Run", font=_FONT, bg=_GOLD, fg="#161200",
+            activebackground=_GOLD_SOFT, relief=tk.FLAT, padx=12,
+            command=lambda: self._open_run_dialog(tool_key, name),
+        )
+        run_btn.pack(side=tk.RIGHT, padx=(6, 10), pady=6)
+
         install_btn = tk.Button(
-            row, text="Install", font=_FONT, bg=_GOLD, fg="#161200",
-            activebackground=_GOLD_SOFT, relief=tk.FLAT, padx=10,
+            row, text="Install", font=_FONT, bg=_PANEL, fg=_GOLD,
+            activebackground=_GOLD_SOFT, relief=tk.GROOVE, padx=10,
             command=lambda: self._install(tool_key, binary),
         )
 
@@ -135,6 +155,7 @@ class ToolsPanel(tk.Toplevel):
             "status_var": status_var,
             "status_label": status_label,
             "install_btn": install_btn,
+            "run_btn": run_btn,
         }
         self._refresh_row(tool_key, binary)
 
@@ -144,6 +165,7 @@ class ToolsPanel(tk.Toplevel):
             row["status_var"].set("built in")
             row["status_label"].configure(fg=_MUTED)
             row["install_btn"].pack_forget()
+            row["run_btn"].configure(state=tk.NORMAL)
             return
 
         installed = shutil.which(binary) is not None
@@ -151,10 +173,14 @@ class ToolsPanel(tk.Toplevel):
             row["status_var"].set("Installed")
             row["status_label"].configure(fg=_GREEN)
             row["install_btn"].pack_forget()
+            row["run_btn"].configure(state=tk.NORMAL)
         else:
             row["status_var"].set("Not installed")
             row["status_label"].configure(fg=_MUTED)
-            row["install_btn"].pack(side=tk.RIGHT, padx=10, pady=6)
+            row["install_btn"].pack(side=tk.RIGHT, padx=(0, 6), pady=6)
+            # Run still works when not installed - it'll offer to
+            # install first, same as the typed-phrase path does.
+            row["run_btn"].configure(state=tk.NORMAL)
 
     def _install(self, tool_key: str, binary: str):
         row = self._rows[tool_key]
@@ -162,7 +188,7 @@ class ToolsPanel(tk.Toplevel):
 
         def work():
             try:
-                offer_install(binary, self._confirm_dialog)
+                offer_install(binary, self._confirm_install)
             finally:
                 self.after(0, lambda: self._after_install(tool_key, binary))
 
@@ -172,3 +198,141 @@ class ToolsPanel(tk.Toplevel):
         row = self._rows[tool_key]
         row["install_btn"].configure(state=tk.NORMAL, text="Install")
         self._refresh_row(tool_key, binary)
+
+    # --- the actual "pick a tool, type a target, go" flow ---
+
+    def _open_run_dialog(self, tool_key: str, display_name: str):
+        explanation = get_explanation(tool_key)
+
+        dialog = tk.Toplevel(self)
+        dialog.title(f"Run - {display_name}")
+        dialog.configure(bg=_PANEL)
+        dialog.geometry("460x200")
+        dialog.resizable(False, False)
+        dialog.transient(self)
+        dialog.grab_set()
+
+        tk.Label(
+            dialog, text=display_name, bg=_PANEL, fg=_GOLD,
+            font=_FONT_BOLD,
+        ).pack(anchor="w", padx=16, pady=(16, 2))
+
+        if explanation:
+            tk.Label(
+                dialog, text=explanation.plain_summary, bg=_PANEL, fg=_MUTED,
+                font=("Consolas", 9), wraplength=420, justify=tk.LEFT,
+            ).pack(anchor="w", padx=16, pady=(0, 10))
+
+        tk.Label(
+            dialog, text="Target (domain, URL, or IP you're authorized to test):",
+            bg=_PANEL, fg=_FG, font=_FONT,
+        ).pack(anchor="w", padx=16)
+
+        target_var = tk.StringVar()
+        entry = tk.Entry(
+            dialog, textvariable=target_var, font=_FONT, bg=_BG, fg=_FG,
+            insertbackground=_FG, relief=tk.FLAT,
+        )
+        entry.pack(fill=tk.X, padx=16, pady=(6, 14), ipady=6)
+        entry.focus_set()
+
+        status_var = tk.StringVar()
+        tk.Label(
+            dialog, textvariable=status_var, bg=_PANEL, fg=_MUTED,
+            font=("Consolas", 9), wraplength=420, justify=tk.LEFT,
+        ).pack(anchor="w", padx=16)
+
+        def submit():
+            target = target_var.get().strip()
+            if not target:
+                status_var.set("Enter a target first.")
+                return
+            run_btn.configure(state=tk.DISABLED, text="Running...")
+            entry.configure(state=tk.DISABLED)
+
+            def work():
+                output = self._run_tool(tool_key, target)
+                self.after(0, lambda: self._show_result(display_name, target, output, dialog))
+
+            threading.Thread(target=work, daemon=True).start()
+
+        run_btn = tk.Button(
+            dialog, text="Run", font=_FONT_BOLD, bg=_GOLD, fg="#161200",
+            activebackground=_GOLD_SOFT, relief=tk.FLAT, padx=16, pady=4,
+            command=submit,
+        )
+        run_btn.pack(anchor="e", padx=16, pady=(0, 16))
+        dialog.bind("<Return>", lambda _e: submit())
+
+    def _run_tool(self, tool_key: str, target: str) -> str:
+        """
+        Same safety sequence cli.py's typed-phrase path uses, in the
+        same order: scope gate first (offering to add the target to
+        scope inline if it isn't there yet, rather than silently
+        failing), then the confirm-before-run gate, then install if
+        missing, then the actual scan.
+        """
+        explanation = get_explanation(tool_key)
+        description = (
+            f"Run {explanation.name if explanation else tool_key} on {target}"
+        )
+        intent = Intent(
+            tool=tool_key,
+            target=target,
+            description=description,
+            risk=risk_for(tool_key),
+            raw_phrase=f"[tools panel] {tool_key} {target}",
+        )
+
+        if not guardian.check_scope(target):
+            added = self._confirm_intent_for_scope(target)
+            if not added:
+                history.record(tool_key, target, intent.raw_phrase, "blocked")
+                return (
+                    f"'{target}' isn't in your authorized-testing scope, and "
+                    "you chose not to add it - nothing was run."
+                )
+            guardian.add_to_scope(target)
+
+        allowed = guardian.gate(intent, confirm_callback=self._confirm_intent)
+        if not allowed:
+            history.record(tool_key, target, intent.raw_phrase, "blocked")
+            return "Cancelled - nothing was run."
+
+        binary = registry.binary_for(tool_key)
+        if binary and not offer_install(binary, confirm_callback=self._confirm_install):
+            history.record(tool_key, target, intent.raw_phrase, "error",
+                            f"{binary} not available")
+            return f"'{binary}' isn't installed, and you chose not to install it."
+
+        result = registry.run(tool_key, target)
+        self.after(0, lambda: self._refresh_row(tool_key, binary))
+        return format_result(result)
+
+    def _confirm_intent_for_scope(self, target: str) -> bool:
+        # Reuses the same yes/no dialog Guardian's own confirm uses,
+        # just with a scope-specific message - adding a target to
+        # scope is itself something the person must explicitly agree
+        # to, same as cli.py's "scope add" command requires.
+        class _ScopeIntent:
+            description = (
+                f"Add '{target}' to your authorized-testing scope.\n\n"
+                "Only add targets you actually have permission to test."
+            )
+        return self._confirm_intent(_ScopeIntent())
+
+    def _show_result(self, display_name: str, target: str, output: str, parent_dialog: tk.Toplevel):
+        parent_dialog.destroy()
+
+        win = tk.Toplevel(self)
+        win.title(f"{display_name} - {target}")
+        win.configure(bg=_BG)
+        win.geometry("640x480")
+
+        text = scrolledtext.ScrolledText(
+            win, bg=_PANEL, fg=_FG, insertbackground=_FG, font=("Consolas", 10),
+            wrap=tk.WORD, relief=tk.FLAT, padx=12, pady=12,
+        )
+        text.pack(fill=tk.BOTH, expand=True)
+        text.insert(tk.END, output)
+        text.configure(state=tk.DISABLED)

@@ -161,7 +161,7 @@ class OpositeApp:
         return self._confirm_dialog(prompt_text.strip())
 
     def _open_tools_panel(self):
-        ToolsPanel(self.root, self._confirm_install_callback)
+        ToolsPanel(self.root, self._confirm_install_callback, self._confirm_callback)
 
     def _on_submit(self, _event=None):
         text = self.entry.get().strip()
