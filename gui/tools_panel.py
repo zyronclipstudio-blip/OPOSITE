@@ -206,7 +206,7 @@ class ToolsPanel(tk.Toplevel):
         run_btn.pack(side=tk.RIGHT, padx=(6, 10), pady=6)
 
         install_btn = tk.Button(
-            row, text="Install", font=_FONT, bg=_PANEL, fg=_GOLD,
+            row, text="Download", font=_FONT, bg=_PANEL, fg=_GOLD,
             activebackground=_GOLD_SOFT, relief=tk.GROOVE, padx=10,
             command=lambda: self._install(tool_key, binary),
         )
@@ -231,12 +231,12 @@ class ToolsPanel(tk.Toplevel):
 
         installed = shutil.which(binary) is not None
         if installed:
-            row["status_var"].set("Installed")
+            row["status_var"].set("Downloaded")
             row["status_label"].configure(fg=_GREEN)
             row["install_btn"].pack_forget()
             row["run_btn"].configure(state=tk.NORMAL)
         else:
-            row["status_var"].set("Not installed")
+            row["status_var"].set("Not downloaded")
             row["status_label"].configure(fg=_MUTED)
             row["install_btn"].pack(side=tk.RIGHT, padx=(0, 6), pady=6)
             # Run still works when not installed - it'll offer to
@@ -245,7 +245,7 @@ class ToolsPanel(tk.Toplevel):
 
     def _install(self, tool_key: str, binary: str):
         row = self._rows[tool_key]
-        row["install_btn"].configure(state=tk.DISABLED, text="Installing...")
+        row["install_btn"].configure(state=tk.DISABLED, text="Downloading...")
 
         def work():
             try:
@@ -257,7 +257,7 @@ class ToolsPanel(tk.Toplevel):
 
     def _after_install(self, tool_key: str, binary: str):
         row = self._rows[tool_key]
-        row["install_btn"].configure(state=tk.NORMAL, text="Install")
+        row["install_btn"].configure(state=tk.NORMAL, text="Download")
         self._refresh_row(tool_key, binary)
 
     # --- the actual "pick a tool, type a target, go" flow ---

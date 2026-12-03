@@ -576,7 +576,7 @@ def offer_install(tool: str, confirm_callback) -> bool:
         print(f"\n'{tool}' isn't installed yet.")
         print(f"I can install it now using {method}: {command_str}")
         approved = confirm_callback(
-            f"Install {tool} now? [y/N]: "
+            f"Download {tool} now? [y/N]: "
         )
 
     if not approved:
