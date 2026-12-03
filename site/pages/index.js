@@ -129,9 +129,7 @@ export default function Home() {
           <div className="cta-row">
             <a
               className="btn"
-              href="https://github.com/zyronclipstudio-blip/OPOSITE/actions/workflows/build-exe.yml"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE.exe"
             >
               Get the Windows app
             </a>
@@ -141,10 +139,9 @@ export default function Home() {
           </div>
 
           <p className="note">
-            That button opens the latest build on GitHub. Open the newest run, then
-            grab <strong>OPOSITE.exe</strong> under &quot;Artifacts&quot; near the bottom of
-            that page — it needs a free GitHub sign-in, nothing else. Double-click
-            the file afterward; there&apos;s nothing to install first.
+            That button downloads <strong>OPOSITE.exe</strong> straight away — no GitHub
+            account needed, nothing to install first. Double-click the file once it&apos;s
+            downloaded and you&apos;re in.
           </p>
         </section>
 
