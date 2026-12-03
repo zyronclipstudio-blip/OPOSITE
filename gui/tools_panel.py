@@ -60,6 +60,10 @@ class ToolsPanel(tk.Toplevel):
         self._confirm_install = confirm_install_fn
         self._confirm_intent = confirm_intent_fn
         self._rows: dict[str, dict] = {}
+        # Section header widgets and the tool_keys that belong under each,
+        # so search can hide/show a whole section at once.
+        self._sections: list[tuple[tk.Label, list[str]]] = []
+        self._row_names: dict[str, str] = {}
 
         self._build_layout()
         self._populate()
@@ -80,6 +84,25 @@ class ToolsPanel(tk.Toplevel):
             bg=_PANEL, fg=_MUTED, font=("Consolas", 9), wraplength=430,
             justify=tk.LEFT,
         ).pack(side=tk.LEFT, padx=(0, 10))
+
+        search_bar = tk.Frame(self, bg=_BG)
+        search_bar.pack(fill=tk.X, padx=14, pady=(12, 4))
+        tk.Label(
+            search_bar, text="Search", bg=_BG, fg=_MUTED, font=_FONT,
+        ).pack(side=tk.LEFT, padx=(0, 8))
+        self._search_var = tk.StringVar()
+        search_entry = tk.Entry(
+            search_bar, textvariable=self._search_var, font=_FONT,
+            bg=_PANEL, fg=_FG, insertbackground=_FG, relief=tk.FLAT,
+        )
+        search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5)
+        search_entry.focus_set()
+        self._search_var.trace_add("write", lambda *_a: self._filter())
+
+        self._no_match_label = tk.Label(
+            self, text="No tools match that search.", bg=_BG, fg=_MUTED,
+            font=_FONT,
+        )
 
         container = tk.Frame(self, bg=_BG)
         container.pack(fill=tk.BOTH, expand=True)
@@ -106,6 +129,7 @@ class ToolsPanel(tk.Toplevel):
         )
 
         last_tier = None
+        current_section: tuple[tk.Label, list[str]] | None = None
         for tool_key in tools:
             binary = registry.binary_for(tool_key)
             tier = registry.tier_for(tool_key)
@@ -118,8 +142,44 @@ class ToolsPanel(tk.Toplevel):
                 )
                 section.pack(fill=tk.X, padx=14, pady=(14, 4))
                 last_tier = tier
+                current_section = (section, [])
+                self._sections.append(current_section)
 
             self._add_row(tool_key, binary)
+            self._row_names[tool_key] = _display_name(tool_key, binary).lower()
+            if current_section is not None:
+                current_section[1].append(tool_key)
+
+    def _filter(self):
+        query = self._search_var.get().strip().lower()
+        any_visible = False
+
+        for section_label, tool_keys in self._sections:
+            section_has_match = False
+            for tool_key in tool_keys:
+                row = self._rows[tool_key]["frame"]
+                matches = query in self._row_names[tool_key]
+                if matches:
+                    section_has_match = True
+                    any_visible = True
+                    if not row.winfo_ismapped():
+                        row.pack(fill=tk.X, padx=12, pady=3)
+                else:
+                    if row.winfo_ismapped():
+                        row.pack_forget()
+
+            if section_has_match:
+                if not section_label.winfo_ismapped():
+                    section_label.pack(fill=tk.X, padx=14, pady=(14, 4))
+            else:
+                if section_label.winfo_ismapped():
+                    section_label.pack_forget()
+
+        if any_visible:
+            if self._no_match_label.winfo_ismapped():
+                self._no_match_label.pack_forget()
+        else:
+            self._no_match_label.pack(pady=24)
 
     def _add_row(self, tool_key: str, binary: str | None):
         row = tk.Frame(self.list_frame, bg=_PANEL)
@@ -152,6 +212,7 @@ class ToolsPanel(tk.Toplevel):
         )
 
         self._rows[tool_key] = {
+            "frame": row,
             "status_var": status_var,
             "status_label": status_label,
             "install_btn": install_btn,
