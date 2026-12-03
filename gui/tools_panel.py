@@ -25,10 +25,10 @@ from parser.explanations import get_explanation
 from reporting import history
 from reporting.formatter import format_result
 
-_BG = "#0b0e14"
-_PANEL = "#11151d"
-_FG = "#d8e0ea"
-_MUTED = "#7a8699"
+_BG = "#0a0a08"
+_PANEL = "#161512"
+_FG = "#f3f1ea"
+_MUTED = "#9a9484"
 _GOLD = "#d4af37"
 _GOLD_SOFT = "#ebcd78"
 _GREEN = "#3ec28f"
@@ -43,6 +43,21 @@ def _display_name(tool_key: str, binary: str | None) -> str:
         # just the tool's real name here, the tier already has its own column.
         return explanation.name.replace(" - Pro", "").strip()
     return binary or tool_key
+
+
+def _searchable_text(tool_key: str, binary: str | None) -> str:
+    """
+    Everything the search bar should match against for this tool - not
+    just its name, but what it actually does, so typing "find leaked
+    passwords" surfaces the right tool even if you don't know its name
+    or the word "secret scanning".
+    """
+    parts = [_display_name(tool_key, binary), tool_key]
+    explanation = get_explanation(tool_key)
+    if explanation:
+        parts.append(explanation.plain_summary)
+        parts.append(explanation.why_it_matters)
+    return " ".join(parts).lower()
 
 
 class ToolsPanel(tk.Toplevel):
@@ -79,6 +94,8 @@ class ToolsPanel(tk.Toplevel):
         tk.Label(
             header,
             text="Pick a tool and run it directly - no phrase to remember. "
+                 "Not sure which one you need? Search what you're trying to "
+                 "do, or tap the ? next to any tool to see how it works. "
                  "Every run still shows you what it's about to do and waits "
                  "for your okay first.",
             bg=_PANEL, fg=_MUTED, font=("Consolas", 9), wraplength=430,
@@ -146,7 +163,7 @@ class ToolsPanel(tk.Toplevel):
                 self._sections.append(current_section)
 
             self._add_row(tool_key, binary)
-            self._row_names[tool_key] = _display_name(tool_key, binary).lower()
+            self._row_names[tool_key] = _searchable_text(tool_key, binary)
             if current_section is not None:
                 current_section[1].append(tool_key)
 
@@ -205,6 +222,13 @@ class ToolsPanel(tk.Toplevel):
         )
         run_btn.pack(side=tk.RIGHT, padx=(6, 10), pady=6)
 
+        help_btn = tk.Button(
+            row, text="?", font=_FONT_BOLD, bg=_PANEL, fg=_FG,
+            activebackground=_GOLD_SOFT, relief=tk.GROOVE, width=2,
+            command=lambda: self._open_help(tool_key, name),
+        )
+        help_btn.pack(side=tk.RIGHT, padx=(0, 4), pady=6)
+
         install_btn = tk.Button(
             row, text="Download", font=_FONT, bg=_PANEL, fg=_GOLD,
             activebackground=_GOLD_SOFT, relief=tk.GROOVE, padx=10,
@@ -259,6 +283,56 @@ class ToolsPanel(tk.Toplevel):
         row = self._rows[tool_key]
         row["install_btn"].configure(state=tk.NORMAL, text="Download")
         self._refresh_row(tool_key, binary)
+
+    # --- "how does this one work?" - no target, no download, just read ---
+
+    def _open_help(self, tool_key: str, display_name: str):
+        explanation = get_explanation(tool_key)
+
+        dialog = tk.Toplevel(self)
+        dialog.title(f"How it works - {display_name}")
+        dialog.configure(bg=_PANEL)
+        dialog.geometry("460x320")
+        dialog.resizable(False, False)
+        dialog.transient(self)
+
+        tk.Label(
+            dialog, text=display_name, bg=_PANEL, fg=_GOLD,
+            font=_FONT_BOLD, wraplength=420, justify=tk.LEFT,
+        ).pack(anchor="w", padx=16, pady=(16, 10))
+
+        if not explanation:
+            tk.Label(
+                dialog, text="No extra detail for this one yet - it still "
+                "works the same way: tap Run, type a target.",
+                bg=_PANEL, fg=_MUTED, font=_FONT, wraplength=420,
+                justify=tk.LEFT,
+            ).pack(anchor="w", padx=16)
+            return
+
+        sections = [
+            ("What it does", explanation.plain_summary),
+            ("Why it matters", explanation.why_it_matters),
+        ]
+        if explanation.good_to_know:
+            sections.append(("Good to know", explanation.good_to_know))
+
+        for heading, body in sections:
+            tk.Label(
+                dialog, text=heading, bg=_PANEL, fg=_GOLD_SOFT,
+                font=_FONT_BOLD,
+            ).pack(anchor="w", padx=16, pady=(8, 0))
+            tk.Label(
+                dialog, text=body, bg=_PANEL, fg=_FG, font=_FONT,
+                wraplength=420, justify=tk.LEFT,
+            ).pack(anchor="w", padx=16, pady=(2, 0))
+
+        close_btn = tk.Button(
+            dialog, text="Got it", font=_FONT, bg=_GOLD, fg="#161200",
+            activebackground=_GOLD_SOFT, relief=tk.FLAT, padx=16,
+            command=dialog.destroy,
+        )
+        close_btn.pack(anchor="e", padx=16, pady=16)
 
     # --- the actual "pick a tool, type a target, go" flow ---
 

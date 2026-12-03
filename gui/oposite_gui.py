@@ -30,11 +30,11 @@ from gui.tools_panel import ToolsPanel  # noqa: E402
 _APP_ROOT = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _ASSETS = os.path.join(_APP_ROOT, "assets")
 
-# --- Theme: black-and-gold (matches the rest of the Zyron Studio family),
-# terminal-flavored but clearly its own app ---
-_BG = "#0b0e14"
-_PANEL = "#11151d"
-_FG = "#d8e0ea"
+# --- Theme: black, white and gold (matches the website), terminal-flavored
+# but clearly its own app ---
+_BG = "#0a0a08"
+_PANEL = "#161512"
+_FG = "#f3f1ea"
 _GOLD = "#d4af37"         # brand accent - title, prompt
 _ACCENT = "#d4af37"       # kept as an alias so older references still work
 _ACCENT_WARN = "#e0a63e"  # amber - warnings, prompts
