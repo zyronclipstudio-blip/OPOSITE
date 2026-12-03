@@ -127,10 +127,7 @@ export default function Home() {
           </div>
 
           <div className="cta-row">
-            <a
-              className="btn"
-              href="https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE.exe"
-            >
+            <a className="btn" href="/download">
               Get the Windows app
             </a>
             <a className="btn-secondary" href="https://github.com/zyronclipstudio-blip/OPOSITE" target="_blank" rel="noopener noreferrer">

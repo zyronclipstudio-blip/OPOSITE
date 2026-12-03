@@ -42,6 +42,7 @@ jobs:
             --onefile `
             --windowed `
             --icon assets\icon.ico `
+            --version-file assets\version_info.txt `
             --add-data "assets;assets" `
             --paths . `
             gui\oposite_gui.py
