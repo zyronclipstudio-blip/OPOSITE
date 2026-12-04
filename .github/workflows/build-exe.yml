@@ -3,13 +3,16 @@ name: Build OPOSITE.exe
 # This builds the real, standalone Windows app - the one people
 # download and double-click, with no Python install needed to run it.
 #
-# It runs automatically:
-#   - every time code is pushed to main (so there's always a fresh
-#     .exe you can grab from the "Actions" tab, under that run's
-#     "Artifacts"), and
-#   - whenever a version tag is pushed (like "v1.0"), which also
-#     creates a proper GitHub Release with OPOSITE.exe attached, so
-#     anyone can download it straight from the repo's Releases page.
+# It runs automatically on every push to main, and every single run
+# publishes a real GitHub Release with OPOSITE.exe attached - nobody
+# has to manually click "Publish release" anymore. Each push gets its
+# own version number (v1.<run number>), and the site's /download link
+# always points at "latest", so the newest push is live within a few
+# minutes with zero manual steps.
+#
+# A version tag (like "v1.0") pushed by hand still works too and takes
+# that exact name as its version, for an occasional deliberately-named
+# milestone release.
 
 on:
   push:
@@ -53,8 +56,19 @@ jobs:
           name: OPOSITE.exe
           path: dist/OPOSITE.exe
 
-      - name: Attach it to a GitHub Release (version tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Work out this build's version
+        id: version
+        shell: bash
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=v1.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish the GitHub Release with OPOSITE.exe attached
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: ${{ steps.version.outputs.tag }}
           files: dist/OPOSITE.exe
