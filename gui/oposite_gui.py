@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from cli import handle_input  # noqa: E402
 from gui.tools_panel import ToolsPanel  # noqa: E402
+from reporting.audit import run_audit  # noqa: E402
 
 # When packaged with PyInstaller (--onefile), bundled data like the
 # icon gets unpacked to a temp folder at sys._MEIPASS, not next to this
@@ -130,6 +131,11 @@ class OpositeApp:
             bg=_GOLD, fg="#161200", activebackground="#ebcd78",
             relief=tk.FLAT, padx=12, command=self._open_tools_panel,
         ).pack(side=tk.RIGHT, padx=14)
+        tk.Button(
+            header, text="Not sure where to start?", font=("Consolas", 10, "bold"),
+            bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
+            relief=tk.GROOVE, padx=10, command=self._open_audit_wizard,
+        ).pack(side=tk.RIGHT, padx=(0, 6))
 
         self.output = scrolledtext.ScrolledText(
             self.root, bg=_BG, fg=_FG, insertbackground=_FG,
@@ -200,6 +206,107 @@ class OpositeApp:
 
     def _open_tools_panel(self):
         ToolsPanel(self.root, self._confirm_install_callback, self._confirm_callback)
+
+    def _open_audit_wizard(self):
+        # Like a mechanic reaching for the right tool for the job instead
+        # of guessing - this asks two quick questions, then runs a
+        # sensible, pre-ordered bundle of tools for the target, instead
+        # of making someone pick blind from the full tools list.
+        win = tk.Toplevel(self.root)
+        win.title("OPOSITE - not sure where to start?")
+        win.configure(bg=_PANEL)
+        win.geometry("460x360")
+        win.transient(self.root)
+        win.grab_set()
+
+        tk.Label(
+            win, text="What are you checking?", bg=_PANEL, fg=_FG,
+            font=_FONT_BOLD, anchor="w",
+        ).pack(fill=tk.X, padx=16, pady=(16, 4))
+        tk.Label(
+            win, text="A domain or URL you own or have permission to test.",
+            bg=_PANEL, fg="#9a9484", font=("Consolas", 9), anchor="w",
+        ).pack(fill=tk.X, padx=16)
+
+        target_entry = tk.Entry(
+            win, bg="#0a0a08", fg=_FG, insertbackground=_FG,
+            font=_FONT, borderwidth=0, highlightthickness=1,
+            highlightbackground="#2b2419", highlightcolor=_GOLD,
+        )
+        target_entry.pack(fill=tk.X, padx=16, pady=(8, 16), ipady=6)
+        target_entry.focus_set()
+
+        tk.Label(
+            win, text="How deep?", bg=_PANEL, fg=_FG,
+            font=_FONT_BOLD, anchor="w",
+        ).pack(fill=tk.X, padx=16, pady=(0, 4))
+
+        depth_var = tk.StringVar(value="quick")
+        depth_choices = [
+            ("quick", "Quick look - a handful of safe, fast checks (good first pass)"),
+            ("standard", "Standard - the usual well-rounded set most people want"),
+            ("deep", "Deep - everything, including slower and more intrusive tests"),
+        ]
+        for value, label in depth_choices:
+            tk.Radiobutton(
+                win, text=label, value=value, variable=depth_var,
+                bg=_PANEL, fg=_FG, selectcolor="#0a0a08",
+                activebackground=_PANEL, activeforeground=_GOLD,
+                font=("Consolas", 9), anchor="w", justify=tk.LEFT,
+                wraplength=420,
+            ).pack(fill=tk.X, padx=16, pady=2)
+
+        status_label = tk.Label(
+            win, text="", bg=_PANEL, fg="#e0a63e", font=("Consolas", 9),
+            anchor="w", justify=tk.LEFT, wraplength=420,
+        )
+        status_label.pack(fill=tk.X, padx=16, pady=(10, 0))
+
+        def start():
+            target = target_entry.get().strip()
+            if not target:
+                status_label.configure(text="Enter a domain or URL first.")
+                return
+            depth = depth_var.get()
+            win.destroy()
+            self._write(
+                f"\noposite> audit {target} ({depth})", tag="prompt_echo",
+            )
+            thread = threading.Thread(
+                target=self._run_audit_wizard, args=(target, depth), daemon=True,
+            )
+            thread.start()
+
+        tk.Button(
+            win, text=f"Show me the plan",
+            font=_FONT_BOLD, bg=_GOLD, fg="#161200", activebackground="#ebcd78",
+            relief=tk.FLAT, padx=14, pady=6, command=start,
+        ).pack(pady=16)
+
+    def _run_audit_wizard(self, target: str, depth: str):
+        import io
+        buf = io.StringIO()
+        old_stdout = sys.stdout
+        sys.stdout = buf
+        try:
+            run_audit(
+                target, depth,
+                confirm_callback=self._confirm_callback_plain,
+                confirm_install_callback=self._confirm_install_callback,
+                print_fn=lambda s: buf.write(s + "\n"),
+            )
+        except Exception as e:
+            buf.write(f"\nSomething went wrong running that: {e}\n")
+        finally:
+            sys.stdout = old_stdout
+
+        self._work_queue.put(("output", buf.getvalue()))
+
+    def _confirm_callback_plain(self, message: str) -> bool:
+        # run_audit's confirm_callback is called with a plain yes/no
+        # question (not an Intent object, unlike the normal per-tool
+        # confirm path) - route it straight to the same dialog box.
+        return self._confirm_dialog(message)
 
     def _on_submit(self, _event=None):
         text = self.entry.get().strip()
