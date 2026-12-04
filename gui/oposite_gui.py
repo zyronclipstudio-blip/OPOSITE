@@ -273,7 +273,7 @@ class OpositeApp:
         win = tk.Toplevel(self.root)
         win.title("OPOSITE - not sure where to start?")
         win.configure(bg=_PANEL)
-        win.geometry("460x360")
+        win.geometry("520x380")
         win.transient(self.root)
         win.grab_set()
 
@@ -311,12 +311,12 @@ class OpositeApp:
                 bg=_PANEL, fg=_FG, selectcolor="#0a0a08",
                 activebackground=_PANEL, activeforeground=_GOLD,
                 font=("Consolas", 9), anchor="w", justify=tk.LEFT,
-                wraplength=420,
+                wraplength=480,
             ).pack(fill=tk.X, padx=16, pady=2)
 
         status_label = tk.Label(
             win, text="", bg=_PANEL, fg="#e0a63e", font=("Consolas", 9),
-            anchor="w", justify=tk.LEFT, wraplength=420,
+            anchor="w", justify=tk.LEFT, wraplength=480,
         )
         status_label.pack(fill=tk.X, padx=16, pady=(10, 0))
 
