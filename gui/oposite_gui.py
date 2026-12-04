@@ -26,6 +26,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from cli import handle_input  # noqa: E402
 from gui.tools_panel import ToolsPanel  # noqa: E402
 from reporting.audit import run_audit  # noqa: E402
+from reporting import history as history_mod  # noqa: E402
+from guardian import guardian  # noqa: E402
 
 try:
     from gui._version import APP_VERSION  # noqa: E402
@@ -181,6 +183,16 @@ class OpositeApp:
             header, text="Not sure where to start?", font=("Consolas", 10, "bold"),
             bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
             relief=tk.GROOVE, padx=10, command=self._open_audit_wizard,
+        ).pack(side=tk.RIGHT, padx=(0, 6))
+        tk.Button(
+            header, text="Scope", font=("Consolas", 10, "bold"),
+            bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
+            relief=tk.GROOVE, padx=10, command=self._open_scope_manager,
+        ).pack(side=tk.RIGHT, padx=(0, 6))
+        tk.Button(
+            header, text="History", font=("Consolas", 10, "bold"),
+            bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
+            relief=tk.GROOVE, padx=10, command=self._open_history_search,
         ).pack(side=tk.RIGHT, padx=(0, 6))
 
         self.output = scrolledtext.ScrolledText(
@@ -347,6 +359,145 @@ class OpositeApp:
             sys.stdout = old_stdout
 
         self._work_queue.put(("output", buf.getvalue()))
+
+    def _open_scope_manager(self):
+        # A real list view for authorized targets, instead of typing
+        # "authorize <target>" blind with no way to see or remove what's
+        # already there.
+        win = tk.Toplevel(self.root)
+        win.title("OPOSITE - authorized targets")
+        win.configure(bg=_PANEL)
+        win.geometry("420x380")
+        win.transient(self.root)
+
+        tk.Label(
+            win, text="Authorized targets", bg=_PANEL, fg=_FG,
+            font=_FONT_BOLD, anchor="w",
+        ).pack(fill=tk.X, padx=14, pady=(14, 2))
+        tk.Label(
+            win, text="Only domains/URLs listed here can be scanned - this is Guardian's hard gate.",
+            bg=_PANEL, fg="#9a9484", font=("Consolas", 9), anchor="w", justify=tk.LEFT,
+            wraplength=390,
+        ).pack(fill=tk.X, padx=14, pady=(0, 10))
+
+        list_frame = tk.Frame(win, bg=_PANEL)
+        list_frame.pack(fill=tk.BOTH, expand=True, padx=14)
+        listbox = tk.Listbox(
+            list_frame, bg=_BG, fg=_FG, selectbackground=_GOLD,
+            selectforeground="#161200", font=_FONT, borderwidth=0,
+            highlightthickness=1, highlightbackground="#2b2419",
+        )
+        listbox.pack(fill=tk.BOTH, expand=True)
+
+        def refresh():
+            listbox.delete(0, tk.END)
+            for t in guardian.load_scope():
+                listbox.insert(tk.END, t)
+
+        refresh()
+
+        add_row = tk.Frame(win, bg=_PANEL)
+        add_row.pack(fill=tk.X, padx=14, pady=10)
+        add_entry = tk.Entry(
+            add_row, bg=_BG, fg=_FG, insertbackground=_FG, font=_FONT,
+            borderwidth=0, highlightthickness=1, highlightbackground="#2b2419",
+            highlightcolor=_GOLD,
+        )
+        add_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5)
+
+        def add_target():
+            target = add_entry.get().strip()
+            if target:
+                guardian.add_to_scope(target)
+                add_entry.delete(0, tk.END)
+                refresh()
+
+        tk.Button(
+            add_row, text="Add", font=_FONT_BOLD, bg=_GOLD, fg="#161200",
+            activebackground="#ebcd78", relief=tk.FLAT, padx=12,
+            command=add_target,
+        ).pack(side=tk.LEFT, padx=(8, 0))
+        add_entry.bind("<Return>", lambda _e: add_target())
+
+        def remove_selected():
+            sel = listbox.curselection()
+            if not sel:
+                return
+            target = listbox.get(sel[0])
+            guardian.remove_from_scope(target)
+            refresh()
+
+        tk.Button(
+            win, text="Remove selected", font=_FONT, bg=_PANEL, fg=_ACCENT_ERR,
+            activebackground="#241f14", relief=tk.GROOVE, padx=10, pady=6,
+            command=remove_selected,
+        ).pack(pady=(0, 14))
+
+    def _open_history_search(self):
+        # "Show me everything I ran against this domain" without
+        # scrolling the whole log by hand.
+        win = tk.Toplevel(self.root)
+        win.title("OPOSITE - history")
+        win.configure(bg=_PANEL)
+        win.geometry("560x420")
+        win.transient(self.root)
+
+        search_row = tk.Frame(win, bg=_PANEL)
+        search_row.pack(fill=tk.X, padx=14, pady=14)
+        tk.Label(
+            search_row, text="Search:", bg=_PANEL, fg=_FG, font=_FONT_BOLD,
+        ).pack(side=tk.LEFT, padx=(0, 8))
+        search_var = tk.StringVar()
+        search_entry = tk.Entry(
+            search_row, textvariable=search_var, bg=_BG, fg=_FG,
+            insertbackground=_FG, font=_FONT, borderwidth=0,
+            highlightthickness=1, highlightbackground="#2b2419",
+            highlightcolor=_GOLD,
+        )
+        search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5)
+        search_entry.focus_set()
+
+        results = scrolledtext.ScrolledText(
+            win, bg=_BG, fg=_FG, font=_FONT, wrap=tk.WORD,
+            state=tk.DISABLED, borderwidth=0, padx=10, pady=10,
+        )
+        results.pack(fill=tk.BOTH, expand=True, padx=14, pady=(0, 14))
+
+        def render(entries):
+            results.configure(state=tk.NORMAL)
+            results.delete("1.0", tk.END)
+            if not entries:
+                results.insert(tk.END, "Nothing matches yet.")
+            else:
+                for e in entries:
+                    ts = e["timestamp"].split("T")[0]
+                    marker = {
+                        "completed": "done", "blocked": "blocked by Guardian",
+                        "cancelled": "cancelled", "error": "error",
+                    }.get(e["outcome"], e["outcome"])
+                    line = f"[{ts}] {e['tool']} -> {e['target']}  ({marker})\n"
+                    if e.get("summary"):
+                        line += f"      {e['summary']}\n"
+                    results.insert(tk.END, line)
+            results.configure(state=tk.DISABLED)
+
+        def do_search(*_args):
+            query = search_var.get().strip().lower()
+            all_entries = history_mod.general_history(limit=500)
+            if not query:
+                render(all_entries[:50])
+                return
+            matched = [
+                e for e in all_entries
+                if query in e.get("tool", "").lower()
+                or query in e.get("target", "").lower()
+                or query in e.get("phrase", "").lower()
+                or query in e.get("summary", "").lower()
+            ]
+            render(matched)
+
+        search_var.trace_add("write", do_search)
+        do_search()
 
     def _confirm_callback_plain(self, message: str) -> bool:
         # run_audit's confirm_callback is called with a plain yes/no

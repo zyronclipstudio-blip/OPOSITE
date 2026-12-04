@@ -50,6 +50,15 @@ def add_to_scope(target: str):
     _audit("scope_add", target, "target added to authorized scope")
 
 
+def remove_from_scope(target: str):
+    _ensure_storage()
+    data = json.loads(SCOPE_FILE.read_text())
+    if target in data["authorized_targets"]:
+        data["authorized_targets"].remove(target)
+        SCOPE_FILE.write_text(json.dumps(data, indent=2))
+    _audit("scope_remove", target, "target removed from authorized scope")
+
+
 def _audit(event: str, target: str, detail: str):
     _ensure_storage()
     entry = {
