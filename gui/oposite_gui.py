@@ -13,8 +13,11 @@ console input() call.
 
 import sys
 import os
+import json
 import queue
 import threading
+import urllib.request
+import webbrowser
 import tkinter as tk
 from tkinter import messagebox, scrolledtext
 
@@ -23,6 +26,14 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from cli import handle_input  # noqa: E402
 from gui.tools_panel import ToolsPanel  # noqa: E402
 from reporting.audit import run_audit  # noqa: E402
+
+try:
+    from gui._version import APP_VERSION  # noqa: E402
+except Exception:
+    APP_VERSION = "dev"
+
+_LATEST_RELEASE_API = "https://api.github.com/repos/zyronclipstudio-blip/OPOSITE/releases/latest"
+_DOWNLOAD_PAGE = "https://oposite-site.vercel.app/download"
 
 # When packaged with PyInstaller (--onefile), bundled data like the
 # icon gets unpacked to a temp folder at sys._MEIPASS, not next to this
@@ -68,6 +79,41 @@ class OpositeApp:
         # moment to actually appear on screen - never before anything has
         # run, since this needs to be read before the first scan, not after.
         self.root.after(150, self._maybe_show_terms)
+
+        # Quietly check for a newer build in the background. Never blocks
+        # startup, and fails silently with no network - this is purely a
+        # "let you know" convenience, never load-bearing.
+        if APP_VERSION != "dev":
+            self.root.after(400, self._check_for_update)
+
+    def _check_for_update(self):
+        thread = threading.Thread(target=self._check_for_update_worker, daemon=True)
+        thread.start()
+
+    def _check_for_update_worker(self):
+        try:
+            req = urllib.request.Request(
+                _LATEST_RELEASE_API, headers={"Accept": "application/vnd.github+json"},
+            )
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            latest_tag = data.get("tag_name", "")
+        except Exception:
+            return  # no network, or GitHub unreachable - just skip quietly
+
+        if latest_tag and latest_tag != APP_VERSION:
+            self.root.after(0, lambda: self._show_update_available(latest_tag))
+
+    def _show_update_available(self, latest_tag: str):
+        if hasattr(self, "_update_btn") and self._update_btn.winfo_exists():
+            return  # already showing
+        self._update_btn = tk.Button(
+            self.root, text=f"Update available ({latest_tag}) - tap to get it",
+            font=("Consolas", 9, "bold"), bg=_ACCENT_OK, fg="#0a1a12",
+            activebackground="#5fd6a8", relief=tk.FLAT, padx=10, pady=4,
+            command=lambda: webbrowser.open(_DOWNLOAD_PAGE),
+        )
+        self._update_btn.pack(side=tk.BOTTOM, fill=tk.X, before=self.entry.master)
 
     def _terms_marker_path(self) -> str:
         home = os.path.expanduser("~")
