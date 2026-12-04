@@ -1,4 +1,5 @@
 import Head from "next/head";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const CATALOG = {
@@ -140,6 +141,13 @@ export default function Home() {
             account needed, nothing to install first. Double-click the file once it&apos;s
             downloaded and you&apos;re in.
           </p>
+          <p className="note">
+            Only point it at systems you own or have permission to test —{" "}
+            <Link href="/legal" className="inline-link">
+              read the full policy
+            </Link>
+            .
+          </p>
         </section>
 
         <section className="card">
@@ -155,11 +163,34 @@ export default function Home() {
 
         <section className="card">
           <div className="card-head">
+            <h2>Windows may warn you before it opens</h2>
+            <p className="note">
+              OPOSITE isn&apos;t yet signed with a paid Windows publisher certificate, so the
+              first time you run it you may see a blue &ldquo;Windows protected your PC&rdquo;
+              screen. This is standard for any small, independent app without a signing
+              certificate — it is not a sign that anything is wrong.
+            </p>
+            <p className="note">
+              To continue: click <strong>More info</strong>, then <strong>Run anyway</strong>.
+              Some antivirus tools may also flag it, since it can install and run real network
+              scanning tools — that behavior is the app, not malware. Code signing is on the
+              roadmap to remove this warning entirely.
+            </p>
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="card-head">
             <h2>Every tool it can run</h2>
             <p className="note">
               This is a reference list, not a live scanner — nothing here runs from your browser.
               Inside the app, type what you want in plain English, or open its own tools panel and
               run one directly.
+            </p>
+            <p className="note">
+              Both tiers below are fully built and free to use right now — Pro has no paywall
+              yet while billing is being built. Early users won&apos;t be surprised later;
+              pricing will be announced before anything changes.
             </p>
           </div>
           <div className="tool-tabs">
@@ -167,7 +198,7 @@ export default function Home() {
               Standard, free
             </button>
             <button className={"tool-tab" + (tab === "pro" ? " active" : "")} onClick={() => setTab("pro")}>
-              Pro
+              Pro, free for now
             </button>
           </div>
           <div className={"tool-pane" + (tab === "standard" ? " active" : "")}>
@@ -188,9 +219,12 @@ export default function Home() {
 
         <footer>
           <span>Proudly built by Zyron</span>
-          <a href="https://github.com/zyronclipstudio-blip/OPOSITE" target="_blank" rel="noopener noreferrer">
-            github.com/zyronclipstudio-blip/OPOSITE
-          </a>
+          <div className="footer-links">
+            <Link href="/legal">Authorized use policy</Link>
+            <a href="https://github.com/zyronclipstudio-blip/OPOSITE" target="_blank" rel="noopener noreferrer">
+              github.com/zyronclipstudio-blip/OPOSITE
+            </a>
+          </div>
         </footer>
       </main>
 
@@ -497,6 +531,14 @@ export default function Home() {
           color: var(--muted);
         }
         footer a:hover {
+          color: var(--gold-bright);
+        }
+        .footer-links {
+          display: flex;
+          gap: 18px;
+          flex-wrap: wrap;
+        }
+        .inline-link {
           color: var(--gold-bright);
         }
 

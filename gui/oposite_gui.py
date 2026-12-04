@@ -63,6 +63,44 @@ class OpositeApp:
         self._work_queue: "queue.Queue[tuple[str, object]]" = queue.Queue()
         self.root.after(80, self._drain_queue)
 
+        # Show the authorized-use notice once, after the window has had a
+        # moment to actually appear on screen - never before anything has
+        # run, since this needs to be read before the first scan, not after.
+        self.root.after(150, self._maybe_show_terms)
+
+    def _terms_marker_path(self) -> str:
+        home = os.path.expanduser("~")
+        folder = os.path.join(home, ".oposite")
+        os.makedirs(folder, exist_ok=True)
+        return os.path.join(folder, "accepted_terms")
+
+    def _maybe_show_terms(self):
+        marker = self._terms_marker_path()
+        if os.path.exists(marker):
+            return
+        accepted = messagebox.askokcancel(
+            "OPOSITE - authorized use only",
+            "OPOSITE runs real security tools: real port scans, real injection tests, "
+            "real credential checks.\n\n"
+            "Only point it at systems you own, or ones you have explicit written "
+            "permission to test - a signed scope, a bug bounty program's published "
+            "rules, or your employer's sign-off. Scanning or attacking anything else "
+            "without authorization is illegal in most countries, even when you mean "
+            "no harm.\n\n"
+            "Every run will still ask you to confirm the target and is written to a "
+            "local audit log - but that is there to help you stay inside your scope, "
+            "not to make unauthorized use acceptable.\n\n"
+            "Click OK to confirm you understand, or Cancel to close OPOSITE.",
+        )
+        if accepted:
+            try:
+                with open(marker, "w", encoding="utf-8") as fh:
+                    fh.write("accepted\n")
+            except Exception:
+                pass  # worst case, the notice shows again next launch
+        else:
+            self.root.quit()
+
     def _set_window_icon(self):
         # PNG works for iconphoto on Linux/macOS/Windows alike; the
         # packaged .exe additionally gets assets/icon.ico baked in at
