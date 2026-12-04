@@ -21,15 +21,16 @@ from engine import registry
 from engine.installer import offer_install
 from guardian import guardian
 from parser.dictionary import Intent, risk_for
-from parser.explanations import get_explanation
+from parser.explanations import get_explanation, annotate_jargon, EXPLANATIONS
 from reporting import history
 from reporting.formatter import format_result
+from gui import theme
 
 _BG = "#0a0a08"
 _PANEL = "#161512"
 _FG = "#f3f1ea"
 _MUTED = "#9a9484"
-_GOLD = "#d4af37"
+_GOLD = theme.get_accent()
 _GOLD_SOFT = "#ebcd78"
 _GREEN = "#3ec28f"
 _FONT = ("Consolas", 10)
@@ -98,9 +99,22 @@ class ToolsPanel(tk.Toplevel):
                  "do, or tap the ? next to any tool to see how it works. "
                  "Every run still shows you what it's about to do and waits "
                  "for your okay first.",
-            bg=_PANEL, fg=_MUTED, font=("Consolas", 9), wraplength=430,
+            bg=_PANEL, fg=_MUTED, font=("Consolas", 9), wraplength=360,
             justify=tk.LEFT,
         ).pack(side=tk.LEFT, padx=(0, 10))
+
+        self._beginner_var = tk.BooleanVar(value=theme.get_beginner_mode())
+        tk.Checkbutton(
+            header, text="Explain more", variable=self._beginner_var,
+            bg=_PANEL, fg=_FG, selectcolor=_BG, activebackground=_PANEL,
+            activeforeground=_GOLD, font=("Consolas", 9),
+            command=lambda: theme.set_beginner_mode(self._beginner_var.get()),
+        ).pack(side=tk.RIGHT, padx=(0, 10))
+        tk.Button(
+            header, text="Glossary", font=("Consolas", 9, "bold"),
+            bg=_BG, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
+            relief=tk.GROOVE, padx=8, command=self._open_glossary,
+        ).pack(side=tk.RIGHT, padx=(0, 6))
 
         search_bar = tk.Frame(self, bg=_BG)
         search_bar.pack(fill=tk.X, padx=14, pady=(12, 4))
@@ -310,9 +324,16 @@ class ToolsPanel(tk.Toplevel):
             ).pack(anchor="w", padx=16)
             return
 
+        beginner = theme.get_beginner_mode()
+        summary = explanation.plain_summary
+        why = explanation.why_it_matters
+        if beginner:
+            summary = annotate_jargon(summary)
+            why = annotate_jargon(why)
+
         sections = [
-            ("What it does", explanation.plain_summary),
-            ("Why it matters", explanation.why_it_matters),
+            ("What it does", summary),
+            ("Why it matters", why),
         ]
         if explanation.good_to_know:
             sections.append(("Good to know", explanation.good_to_know))
@@ -333,6 +354,53 @@ class ToolsPanel(tk.Toplevel):
             command=dialog.destroy,
         )
         close_btn.pack(anchor="e", padx=16, pady=16)
+
+    def _open_glossary(self):
+        # "Search for how it works" instead of scanning a long list by
+        # hand - every tool's plain-English explanation, searchable.
+        win = tk.Toplevel(self)
+        win.title("OPOSITE - glossary")
+        win.configure(bg=_BG)
+        win.geometry("520x480")
+
+        search_row = tk.Frame(win, bg=_BG)
+        search_row.pack(fill=tk.X, padx=14, pady=14)
+        tk.Label(search_row, text="Search:", bg=_BG, fg=_FG, font=_FONT_BOLD).pack(side=tk.LEFT, padx=(0, 8))
+        query_var = tk.StringVar()
+        entry = tk.Entry(
+            search_row, textvariable=query_var, bg=_PANEL, fg=_FG,
+            insertbackground=_FG, font=_FONT, relief=tk.FLAT,
+        )
+        entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5)
+        entry.focus_set()
+
+        results = scrolledtext.ScrolledText(
+            win, bg=_PANEL, fg=_FG, font=_FONT, wrap=tk.WORD,
+            state=tk.DISABLED, borderwidth=0, padx=12, pady=12,
+        )
+        results.pack(fill=tk.BOTH, expand=True, padx=14, pady=(0, 14))
+
+        all_entries = sorted(EXPLANATIONS.items(), key=lambda kv: kv[1].name)
+
+        def render(*_args):
+            query = query_var.get().strip().lower()
+            results.configure(state=tk.NORMAL)
+            results.delete("1.0", tk.END)
+            shown = 0
+            for key, exp in all_entries:
+                haystack = f"{exp.name} {exp.plain_summary} {exp.why_it_matters} {key}".lower()
+                if query and query not in haystack:
+                    continue
+                results.insert(tk.END, f"{exp.name}\n", "term")
+                results.insert(tk.END, f"{exp.plain_summary}\n\n")
+                shown += 1
+            if shown == 0:
+                results.insert(tk.END, "Nothing matches that search.")
+            results.tag_config("term", foreground=_GOLD_SOFT, font=_FONT_BOLD)
+            results.configure(state=tk.DISABLED)
+
+        query_var.trace_add("write", render)
+        render()
 
     # --- the actual "pick a tool, type a target, go" flow ---
 
@@ -363,13 +431,15 @@ class ToolsPanel(tk.Toplevel):
             bg=_PANEL, fg=_FG, font=_FONT,
         ).pack(anchor="w", padx=16)
 
-        target_var = tk.StringVar()
+        recents = theme.get_recent_targets()
+        target_var = tk.StringVar(value=recents[0] if recents else "")
         entry = tk.Entry(
             dialog, textvariable=target_var, font=_FONT, bg=_BG, fg=_FG,
             insertbackground=_FG, relief=tk.FLAT,
         )
         entry.pack(fill=tk.X, padx=16, pady=(6, 14), ipady=6)
         entry.focus_set()
+        entry.select_range(0, tk.END)
 
         status_var = tk.StringVar()
         tk.Label(
@@ -384,6 +454,7 @@ class ToolsPanel(tk.Toplevel):
                 return
             run_btn.configure(state=tk.DISABLED, text="Running...")
             entry.configure(state=tk.DISABLED)
+            theme.add_recent_target(target)
 
             def work():
                 output = self._run_tool(tool_key, target)

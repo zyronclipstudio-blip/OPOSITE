@@ -15,18 +15,23 @@ import sys
 import os
 import json
 import queue
+import difflib
+import platform
+import subprocess
 import threading
 import urllib.request
 import webbrowser
 import tkinter as tk
-from tkinter import messagebox, scrolledtext
+from tkinter import colorchooser, filedialog, messagebox, scrolledtext
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from cli import handle_input  # noqa: E402
 from gui.tools_panel import ToolsPanel  # noqa: E402
+from gui import theme  # noqa: E402
 from reporting.audit import run_audit  # noqa: E402
 from reporting import history as history_mod  # noqa: E402
+from reporting.health_score import compute_for_target  # noqa: E402
 from guardian import guardian  # noqa: E402
 
 try:
@@ -49,8 +54,8 @@ _ASSETS = os.path.join(_APP_ROOT, "assets")
 _BG = "#0a0a08"
 _PANEL = "#161512"
 _FG = "#f3f1ea"
-_GOLD = "#d4af37"         # brand accent - title, prompt
-_ACCENT = "#d4af37"       # kept as an alias so older references still work
+_GOLD = theme.get_accent()  # brand accent - title, prompt; user-pickable
+_ACCENT = _GOLD           # kept as an alias so older references still work
 _ACCENT_WARN = "#e0a63e"  # amber - warnings, prompts
 _ACCENT_ERR = "#e06060"   # red - errors
 _ACCENT_OK = "#3ec28f"    # green - success only
@@ -63,8 +68,8 @@ class OpositeApp:
         self.root = root
         self.root.title("OPOSITE")
         self.root.configure(bg=_BG)
-        self.root.geometry("900x620")
-        self.root.minsize(640, 400)
+        self.root.geometry("1060x640")
+        self.root.minsize(760, 400)
         self._set_window_icon()
 
         self._build_layout()
@@ -88,6 +93,11 @@ class OpositeApp:
         if APP_VERSION != "dev":
             self.root.after(400, self._check_for_update)
 
+        # Also check plain connectivity - many tools (amass, subfinder,
+        # nuclei's templates) need the network, and a silent per-tool
+        # failure is confusing. One clear notice up front is better.
+        self.root.after(600, self._check_connectivity)
+
     def _check_for_update(self):
         thread = threading.Thread(target=self._check_for_update_worker, daemon=True)
         thread.start()
@@ -105,6 +115,31 @@ class OpositeApp:
 
         if latest_tag and latest_tag != APP_VERSION:
             self.root.after(0, lambda: self._show_update_available(latest_tag))
+
+    def _check_connectivity(self):
+        thread = threading.Thread(target=self._check_connectivity_worker, daemon=True)
+        thread.start()
+
+    def _check_connectivity_worker(self):
+        try:
+            urllib.request.urlopen("https://api.github.com", timeout=4)
+            online = True
+        except Exception:
+            online = False
+        if not online:
+            self.root.after(0, self._show_offline_notice)
+
+    def _show_offline_notice(self):
+        if hasattr(self, "_offline_label") and self._offline_label.winfo_exists():
+            return
+        self._offline_label = tk.Label(
+            self.root,
+            text="⚠ No internet connection detected - tools that need the "
+                 "network (amass, subfinder, nuclei, etc.) won't work until you're back online.",
+            font=("Consolas", 9, "bold"), bg=_ACCENT_WARN, fg="#1a1200",
+            padx=10, pady=4, wraplength=820, justify=tk.LEFT,
+        )
+        self._offline_label.pack(side=tk.BOTTOM, fill=tk.X, before=self.entry.master)
 
     def _show_update_available(self, latest_tag: str):
         if hasattr(self, "_update_btn") and self._update_btn.winfo_exists():
@@ -194,6 +229,16 @@ class OpositeApp:
             bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
             relief=tk.GROOVE, padx=10, command=self._open_history_search,
         ).pack(side=tk.RIGHT, padx=(0, 6))
+        tk.Button(
+            header, text="Dashboard", font=("Consolas", 10, "bold"),
+            bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
+            relief=tk.GROOVE, padx=10, command=self._open_dashboard,
+        ).pack(side=tk.RIGHT, padx=(0, 6))
+        tk.Button(
+            header, text="⚙", font=("Consolas", 11, "bold"),
+            bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
+            relief=tk.GROOVE, padx=8, command=self._open_settings,
+        ).pack(side=tk.RIGHT, padx=(0, 6))
 
         self.output = scrolledtext.ScrolledText(
             self.root, bg=_BG, fg=_FG, insertbackground=_FG,
@@ -206,6 +251,14 @@ class OpositeApp:
         self.output.tag_config("error", foreground=_ACCENT_ERR)
         self.output.tag_config("warn", foreground=_ACCENT_WARN)
         self.output.tag_config("prompt_echo", foreground="#7a8699")
+
+        self.status_var = tk.StringVar(value="")
+        self.status_label = tk.Label(
+            self.root, textvariable=self.status_var, bg=_PANEL, fg=_ACCENT_WARN,
+            font=("Consolas", 9), anchor="w", padx=10,
+        )
+        # Not packed yet - only shown while something is actually running,
+        # so it never adds clutter when idle.
 
         input_frame = tk.Frame(self.root, bg=_PANEL)
         input_frame.pack(fill=tk.X, side=tk.BOTTOM)
@@ -254,10 +307,29 @@ class OpositeApp:
         done.wait()
         return result_box.get("answer", False)
 
+    # --- "something is actually happening" indicator, since some scans
+    # (amass, nikto, a full audit bundle) can genuinely take minutes and
+    # a frozen-looking window makes people think it crashed ---
+    def _set_busy(self, running: bool, label: str = "Running"):
+        self._busy = running
+        if running:
+            self._busy_label = label
+            self._busy_dots = 0
+            self.status_label.pack(fill=tk.X, side=tk.BOTTOM, before=self.entry.master)
+            self._animate_busy()
+        else:
+            self.status_label.pack_forget()
+
+    def _animate_busy(self):
+        if not getattr(self, "_busy", False):
+            return
+        self._busy_dots = (self._busy_dots + 1) % 4
+        self.status_var.set(f"● {self._busy_label}" + "." * self._busy_dots)
+        self.root.after(450, self._animate_busy)
+
     def _confirm_callback(self, intent) -> bool:
-        return self._confirm_dialog(
-            f"{intent.description}\n\nProceed with this operation?"
-        )
+        from guardian.guardian import confirm_message
+        return self._confirm_dialog(confirm_message(intent))
 
     def _confirm_install_callback(self, prompt_text: str) -> bool:
         return self._confirm_dialog(prompt_text.strip())
@@ -275,6 +347,7 @@ class OpositeApp:
         win.configure(bg=_PANEL)
         win.geometry("520x380")
         win.transient(self.root)
+        win.bind("<Escape>", lambda _e: win.destroy())
         win.grab_set()
 
         tk.Label(
@@ -286,13 +359,46 @@ class OpositeApp:
             bg=_PANEL, fg="#9a9484", font=("Consolas", 9), anchor="w",
         ).pack(fill=tk.X, padx=16)
 
+        recents = theme.get_recent_targets()
         target_entry = tk.Entry(
             win, bg="#0a0a08", fg=_FG, insertbackground=_FG,
             font=_FONT, borderwidth=0, highlightthickness=1,
             highlightbackground="#2b2419", highlightcolor=_GOLD,
         )
+        if recents:
+            target_entry.insert(0, recents[0])
         target_entry.pack(fill=tk.X, padx=16, pady=(8, 16), ipady=6)
         target_entry.focus_set()
+        target_entry.select_range(0, tk.END)
+
+        tk.Label(
+            win, text="What kind of site is this? (optional - just a hint, "
+                 "doesn't change what runs)",
+            bg=_PANEL, fg="#9a9484", font=("Consolas", 9), anchor="w",
+        ).pack(fill=tk.X, padx=16, pady=(4, 2))
+        kind_var = tk.StringVar(value="Not sure")
+        kind_menu = tk.OptionMenu(win, kind_var, "Not sure", "WordPress", "An API", "Plain website")
+        kind_menu.configure(bg=_PANEL, fg=_FG, highlightthickness=0, font=("Consolas", 9))
+        kind_menu.pack(fill=tk.X, padx=16, pady=(0, 10))
+        kind_hint_label = tk.Label(
+            win, text="", bg=_PANEL, fg="#9a9484",
+            font=("Consolas", 9), wraplength=480, justify=tk.LEFT, anchor="w",
+        )
+        kind_hint_label.pack(fill=tk.X, padx=16)
+
+        _KIND_HINTS = {
+            "WordPress": "Worth also running the WordPress-specific scan "
+                         "first - it checks plugin/theme issues a general "
+                         "scan can miss.",
+            "An API": "Consider the API scan tool too - a general web scan "
+                      "doesn't exercise API endpoints the same way.",
+            "Plain website": "The standard bundle below already covers this well.",
+        }
+
+        def update_kind_hint(*_args):
+            kind_hint_label.configure(text=_KIND_HINTS.get(kind_var.get(), ""))
+
+        kind_var.trace_add("write", update_kind_hint)
 
         tk.Label(
             win, text="How deep?", bg=_PANEL, fg=_FG,
@@ -327,9 +433,11 @@ class OpositeApp:
                 return
             depth = depth_var.get()
             win.destroy()
+            theme.add_recent_target(target)
             self._write(
                 f"\noposite> audit {target} ({depth})", tag="prompt_echo",
             )
+            self._set_busy(True, f"Running the {depth} audit")
             thread = threading.Thread(
                 target=self._run_audit_wizard, args=(target, depth), daemon=True,
             )
@@ -369,6 +477,7 @@ class OpositeApp:
         win.configure(bg=_PANEL)
         win.geometry("420x380")
         win.transient(self.root)
+        win.bind("<Escape>", lambda _e: win.destroy())
 
         tk.Label(
             win, text="Authorized targets", bg=_PANEL, fg=_FG,
@@ -427,11 +536,55 @@ class OpositeApp:
             guardian.remove_from_scope(target)
             refresh()
 
+        btn_row = tk.Frame(win, bg=_PANEL)
+        btn_row.pack(pady=(0, 14))
         tk.Button(
-            win, text="Remove selected", font=_FONT, bg=_PANEL, fg=_ACCENT_ERR,
+            btn_row, text="Remove selected", font=_FONT, bg=_PANEL, fg=_ACCENT_ERR,
             activebackground="#241f14", relief=tk.GROOVE, padx=10, pady=6,
             command=remove_selected,
-        ).pack(pady=(0, 14))
+        ).pack(side=tk.LEFT, padx=(0, 8))
+
+        def schedule_selected():
+            sel = listbox.curselection()
+            if not sel:
+                return
+            target = listbox.get(sel[0])
+            if platform.system() != "Windows":
+                messagebox.showinfo(
+                    "Scheduled rechecks",
+                    "Scheduling uses Windows' own Task Scheduler, so this only "
+                    "works from the built .exe on Windows, not from source here.",
+                )
+                return
+            exe = sys.executable if getattr(sys, "frozen", False) else None
+            if not exe:
+                messagebox.showinfo(
+                    "Scheduled rechecks",
+                    "This only works from the built OPOSITE.exe, not when running from source.",
+                )
+                return
+            task_name = f"OPOSITE-recheck-{abs(hash(target))}"
+            try:
+                subprocess.run(
+                    [
+                        "schtasks", "/create", "/f", "/sc", "weekly",
+                        "/tn", task_name, "/tr", f'"{exe}" --recheck "{target}"',
+                    ],
+                    check=True, capture_output=True,
+                )
+                messagebox.showinfo(
+                    "Scheduled",
+                    f"OPOSITE will quietly re-check {target} once a week and log "
+                    f"the results to History - open the app any time to see what changed.",
+                )
+            except Exception as e:
+                messagebox.showerror("Couldn't schedule", str(e))
+
+        tk.Button(
+            btn_row, text="Schedule weekly recheck", font=_FONT, bg=_PANEL, fg=_GOLD,
+            activebackground="#241f14", relief=tk.GROOVE, padx=10, pady=6,
+            command=schedule_selected,
+        ).pack(side=tk.LEFT)
 
     def _open_history_search(self):
         # "Show me everything I ran against this domain" without
@@ -441,6 +594,7 @@ class OpositeApp:
         win.configure(bg=_PANEL)
         win.geometry("560x420")
         win.transient(self.root)
+        win.bind("<Escape>", lambda _e: win.destroy())
 
         search_row = tk.Frame(win, bg=_PANEL)
         search_row.pack(fill=tk.X, padx=14, pady=14)
@@ -481,23 +635,213 @@ class OpositeApp:
                     results.insert(tk.END, line)
             results.configure(state=tk.DISABLED)
 
+        current_matches: list = []
+
         def do_search(*_args):
             query = search_var.get().strip().lower()
             all_entries = history_mod.general_history(limit=500)
             if not query:
-                render(all_entries[:50])
+                current_matches[:] = all_entries[:50]
+            else:
+                current_matches[:] = [
+                    e for e in all_entries
+                    if query in e.get("tool", "").lower()
+                    or query in e.get("target", "").lower()
+                    or query in e.get("phrase", "").lower()
+                    or query in e.get("summary", "").lower()
+                ]
+            render(current_matches)
+
+        def compare_latest_two():
+            # Same tool, same target, two different runs - shows what's
+            # new/changed/gone between them instead of re-reading both
+            # by eye.
+            by_pair: dict = {}
+            for e in current_matches:
+                key = (e.get("tool"), e.get("target"))
+                by_pair.setdefault(key, []).append(e)
+            pair = next((k for k, v in by_pair.items() if len(v) >= 2), None)
+            if not pair:
+                messagebox.showinfo(
+                    "Compare runs",
+                    "Search down to one tool + target with at least two runs "
+                    "in its history first (e.g. search the target's domain).",
+                )
                 return
-            matched = [
-                e for e in all_entries
-                if query in e.get("tool", "").lower()
-                or query in e.get("target", "").lower()
-                or query in e.get("phrase", "").lower()
-                or query in e.get("summary", "").lower()
-            ]
-            render(matched)
+            runs = sorted(by_pair[pair], key=lambda e: e["timestamp"])
+            older, newer = runs[-2], runs[-1]
+            diff = difflib.unified_diff(
+                (older.get("summary") or "").splitlines(),
+                (newer.get("summary") or "").splitlines(),
+                fromfile=f"{older['timestamp'].split('T')[0]}",
+                tofile=f"{newer['timestamp'].split('T')[0]}",
+                lineterm="",
+            )
+            diff_text = "\n".join(diff) or "No difference between these two runs."
+
+            win2 = tk.Toplevel(win)
+            win2.title(f"Compare - {pair[0]} on {pair[1]}")
+            win2.configure(bg=_BG)
+            win2.geometry("520x360")
+            box = scrolledtext.ScrolledText(
+                win2, bg=_PANEL, fg=_FG, font=_FONT, wrap=tk.WORD,
+                borderwidth=0, padx=10, pady=10,
+            )
+            box.pack(fill=tk.BOTH, expand=True)
+            box.insert(tk.END, diff_text)
+            box.configure(state=tk.DISABLED)
+
+        tk.Button(
+            win, text="Compare latest two runs", font=_FONT,
+            bg=_PANEL, fg=_GOLD, activebackground="#241f14",
+            relief=tk.GROOVE, padx=10, pady=4, command=compare_latest_two,
+        ).pack(padx=14, pady=(0, 10), anchor="w")
 
         search_var.trace_add("write", do_search)
         do_search()
+
+    def _open_dashboard(self):
+        # One screen, worst-first: every authorized target's health
+        # score in one place, instead of running "health" on each one
+        # separately and holding the numbers in your head.
+        win = tk.Toplevel(self.root)
+        win.title("OPOSITE - dashboard")
+        win.configure(bg=_PANEL)
+        win.geometry("520x420")
+        win.transient(self.root)
+        win.bind("<Escape>", lambda _e: win.destroy())
+
+        tk.Label(
+            win, text="Health across every authorized target", bg=_PANEL,
+            fg=_FG, font=_FONT_BOLD, anchor="w",
+        ).pack(fill=tk.X, padx=14, pady=(14, 10))
+
+        box = scrolledtext.ScrolledText(
+            win, bg=_BG, fg=_FG, font=_FONT, wrap=tk.WORD,
+            state=tk.DISABLED, borderwidth=0, padx=10, pady=10,
+        )
+        box.pack(fill=tk.BOTH, expand=True, padx=14, pady=(0, 14))
+
+        targets = guardian.load_scope()
+        box.configure(state=tk.NORMAL)
+        if not targets:
+            box.insert(tk.END, "No authorized targets yet - add one from Scope.")
+        else:
+            scored = [(t, compute_for_target(t)) for t in targets]
+            # Worst (lowest score) first - that's the one that needs
+            # attention, so it shouldn't be buried at the bottom.
+            scored.sort(key=lambda pair: pair[1].score)
+            for target, hs in scored:
+                box.insert(tk.END, f"{target}\n", "target")
+                if hs.scans_run == 0:
+                    box.insert(tk.END, f"  Not scanned yet - {hs.note}\n\n")
+                else:
+                    box.insert(
+                        tk.END,
+                        f"  Grade {hs.grade}  ({hs.score}/100) - "
+                        f"{hs.total_findings} finding(s) across {hs.scans_run} scan(s)\n\n",
+                    )
+        box.tag_config("target", foreground=_GOLD, font=_FONT_BOLD)
+        box.configure(state=tk.DISABLED)
+
+    def _open_settings(self):
+        # Theme picker (#16), beginner-mode reminder, and report export
+        # (#5) in one place, since none of these need their own
+        # top-level button clutter.
+        win = tk.Toplevel(self.root)
+        win.title("OPOSITE - settings")
+        win.configure(bg=_PANEL)
+        win.geometry("420x380")
+        win.transient(self.root)
+        win.bind("<Escape>", lambda _e: win.destroy())
+
+        tk.Label(
+            win, text="Accent color", bg=_PANEL, fg=_FG, font=_FONT_BOLD, anchor="w",
+        ).pack(fill=tk.X, padx=16, pady=(16, 6))
+
+        swatch_row = tk.Frame(win, bg=_PANEL)
+        swatch_row.pack(fill=tk.X, padx=16)
+
+        def choose_preset(hex_value):
+            theme.set_accent(hex_value)
+            messagebox.showinfo(
+                "Accent color", "Saved - restart OPOSITE for the new color to take effect.",
+            )
+
+        for name, hex_value in theme.PRESETS.items():
+            tk.Button(
+                swatch_row, text="  ", bg=hex_value, relief=tk.FLAT, width=3,
+                command=lambda h=hex_value: choose_preset(h),
+            ).pack(side=tk.LEFT, padx=4)
+
+        def choose_custom():
+            _rgb, hex_value = colorchooser.askcolor(title="Pick a custom accent color")
+            if hex_value:
+                choose_preset(hex_value)
+
+        tk.Button(
+            win, text="Custom color...", font=_FONT, bg=_BG, fg=_FG,
+            relief=tk.GROOVE, command=choose_custom,
+        ).pack(padx=16, pady=(10, 20), anchor="w")
+
+        tk.Label(
+            win, text="Export a report", bg=_PANEL, fg=_FG, font=_FONT_BOLD, anchor="w",
+        ).pack(fill=tk.X, padx=16, pady=(0, 6))
+        tk.Label(
+            win, text="A clean, shareable write-up of everything OPOSITE has "
+                 "run so far - useful for a bounty submission or a client.",
+            bg=_PANEL, fg="#9a9484", font=("Consolas", 9), wraplength=380,
+            justify=tk.LEFT, anchor="w",
+        ).pack(fill=tk.X, padx=16, pady=(0, 10))
+        tk.Button(
+            win, text="Save report as...", font=_FONT_BOLD, bg=_GOLD, fg="#161200",
+            activebackground="#ebcd78", relief=tk.FLAT, padx=12, pady=6,
+            command=self._export_report,
+        ).pack(padx=16, anchor="w")
+
+        tk.Label(
+            win, text="\"Explain more\" (beginner mode) lives inside the Tools "
+                 "panel's header, next to Glossary.",
+            bg=_PANEL, fg="#9a9484", font=("Consolas", 9), wraplength=380,
+            justify=tk.LEFT, anchor="w",
+        ).pack(fill=tk.X, padx=16, pady=(24, 0))
+
+    def _export_report(self):
+        path = filedialog.asksaveasfilename(
+            title="Save report as",
+            defaultextension=".md",
+            filetypes=[("Markdown report", "*.md"), ("All files", "*.*")],
+            initialfile="oposite-report.md",
+        )
+        if not path:
+            return
+        entries = history_mod.general_history(limit=1000)
+        lines = ["# OPOSITE report", ""]
+        targets = guardian.load_scope()
+        if targets:
+            lines.append("## Health by target")
+            for target in targets:
+                hs = compute_for_target(target)
+                if hs.scans_run == 0:
+                    lines.append(f"- **{target}** - not scanned yet")
+                else:
+                    lines.append(
+                        f"- **{target}** - grade {hs.grade} ({hs.score}/100), "
+                        f"{hs.total_findings} finding(s) across {hs.scans_run} scan(s)"
+                    )
+            lines.append("")
+        lines.append("## Everything run")
+        for e in entries:
+            ts = e["timestamp"].split("T")[0]
+            lines.append(f"- [{ts}] **{e['tool']}** on `{e['target']}` - {e['outcome']}")
+            if e.get("summary"):
+                lines.append(f"  - {e['summary']}")
+        try:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write("\n".join(lines) + "\n")
+            messagebox.showinfo("Report saved", f"Saved to:\n{path}")
+        except Exception as e:
+            messagebox.showerror("Couldn't save report", str(e))
 
     def _confirm_callback_plain(self, message: str) -> bool:
         # run_audit's confirm_callback is called with a plain yes/no
@@ -518,6 +862,7 @@ class OpositeApp:
 
         # Run the real engine on a worker thread so a slow tool (nmap,
         # amass, anything hitting the network) never freezes the window.
+        self._set_busy(True, "Running")
         thread = threading.Thread(target=self._run_command, args=(text,), daemon=True)
         thread.start()
 
@@ -549,12 +894,35 @@ class OpositeApp:
                 kind, payload = self._work_queue.get_nowait()
                 if kind == "output":
                     self._write(payload)
+                    self._set_busy(False)
         except queue.Empty:
             pass
         self.root.after(80, self._drain_queue)
 
 
+def _run_recheck_headless(target: str):
+    # Launched by a scheduled Windows task (see the Scope Manager's
+    # "Schedule weekly recheck") - no window, just runs a standard-depth
+    # audit and logs it to history like any other run, so the next time
+    # someone opens the app, History/Dashboard just show it.
+    def always_yes(_msg: str) -> bool:
+        return True  # a scheduled, unattended run can't wait on a click
+
+    try:
+        run_audit(
+            target, "standard",
+            confirm_callback=always_yes,
+            confirm_install_callback=always_yes,
+            print_fn=print,
+        )
+    except Exception as e:
+        print(f"Scheduled recheck of {target} failed: {e}")
+
+
 def main():
+    if len(sys.argv) >= 3 and sys.argv[1] == "--recheck":
+        _run_recheck_headless(sys.argv[2])
+        return
     root = tk.Tk()
     OpositeApp(root)
     root.mainloop()

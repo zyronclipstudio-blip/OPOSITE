@@ -6,6 +6,7 @@ tool does, and being explicit about confirmed vs. needs-verification.
 
 from parser.explanations import get_explanation
 from reporting.fix_suggestions import format_fix_block
+from reporting.followups import suggestion_for
 
 
 def format_result(result) -> str:
@@ -43,6 +44,14 @@ def format_result(result) -> str:
         fix_block = format_fix_block(intent_key)
         if fix_block:
             lines.append(fix_block)
+
+        followup = suggestion_for(intent_key)
+        if followup:
+            next_exp = get_explanation(followup.suggested_intent)
+            lines.append("")
+            lines.append("What next: " + followup.reason)
+            if next_exp:
+                lines.append(f'  Try saying: "{next_exp.example_phrase}"')
 
     lines.append("-" * 50)
     lines.append(

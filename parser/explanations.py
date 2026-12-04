@@ -46,6 +46,25 @@ def _with_jargon_hint(phrase: str) -> str:
     return phrase
 
 
+def annotate_jargon(text: str) -> str:
+    """
+    Public version of the jargon-hint helper above, for "explain more"
+    / beginner mode: tags every jargon word found in a longer passage
+    (not just a single short phrase) with its plain-English meaning in
+    parentheses, the first time it appears.
+    """
+    result = text
+    lowered = text.lower()
+    for term, hint in _JARGON_HINTS.items():
+        if term in lowered and f"({hint})" not in result:
+            idx = lowered.find(term)
+            # Insert right after the whole word, not mid-word.
+            end = idx + len(term)
+            result = result[:end] + f" ({hint})" + result[end:]
+            lowered = result.lower()
+    return result
+
+
 EXPLANATIONS: dict[str, ToolExplanation] = {
 
     "subdomain_scan": ToolExplanation(

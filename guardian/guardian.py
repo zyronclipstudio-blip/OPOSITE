@@ -105,6 +105,31 @@ def preview(intent) -> str:
     return "\n".join(lines)
 
 
+def confirm_message(intent) -> str:
+    """
+    The actual question shown in the confirm dialog - wording that
+    scales with real risk instead of using the same tone for a
+    read-only lookup and a tool that actively sends traffic at the
+    target. A low-risk pattern still needs a real answer; an
+    intrusive one should feel like it needs one.
+    """
+    base = intent.description
+    if intent.risk == "intrusive":
+        return (
+            f"{base}\n\n"
+            "This is an ACTIVE, intrusive test - it sends real traffic/requests "
+            "at the target, not just passive observation.\n\n"
+            "Proceed only if you're certain this target is in your authorized scope."
+        )
+    if intent.risk == "active":
+        return (
+            f"{base}\n\n"
+            "This actively probes the target (not just passive observation).\n\n"
+            "Proceed with this operation?"
+        )
+    return f"{base}\n\nProceed with this operation?"
+
+
 def record_decision(intent, decision: str):
     """decision: 'confirmed' | 'cancelled' | 'blocked'"""
     _audit(decision, intent.target or "n/a", intent.description)
