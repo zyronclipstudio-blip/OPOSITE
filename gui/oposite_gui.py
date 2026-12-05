@@ -90,7 +90,6 @@ class OpositeApp:
         self._set_window_icon()
 
         self._build_layout()
-        self._print_banner()
 
         # Work queue so running a real tool (which can take real seconds)
         # never freezes the window - handle_input runs on a worker
@@ -370,6 +369,18 @@ class OpositeApp:
             relief=tk.GROOVE, padx=8, command=self._open_settings,
         ).pack(side=tk.RIGHT, padx=(0, 6))
 
+        # The "what can I type" hint used to be the first line written
+        # into the scrolling output below - which meant it scrolled out
+        # of view the moment there was enough output to push it away,
+        # and it duplicated the "OPOSITE" branding already fixed in the
+        # header above. Pinning it here instead keeps it permanently
+        # visible right at the top, under the header, never pushed down.
+        tk.Label(
+            self.root,
+            text="Type 'help' for what you can ask, or 'authorize <target>' to get started.",
+            bg=_BG, fg="#7a8699", font=_FONT, anchor="w", padx=12, pady=4,
+        ).pack(fill=tk.X, side=tk.TOP)
+
         self.output = scrolledtext.ScrolledText(
             self.root, bg=_BG, fg=_FG, insertbackground=_FG,
             font=_FONT, wrap=tk.WORD, state=tk.DISABLED, borderwidth=0,
@@ -405,13 +416,6 @@ class OpositeApp:
         self.entry.pack(fill=tk.X, expand=True, side=tk.LEFT, ipady=8, padx=(0, 10))
         self.entry.bind("<Return>", self._on_submit)
         self.entry.focus_set()
-
-    def _print_banner(self):
-        self._write(
-            "OPOSITE - plain-English security testing\n"
-            "Type 'help' for what you can ask, or 'authorize <target>' to get started.\n",
-            tag="banner",
-        )
 
     def _write(self, text: str, tag: str = None):
         self.output.configure(state=tk.NORMAL)
