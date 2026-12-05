@@ -8,7 +8,7 @@ const nextConfig = {
         // see "github.com" — they just get the file.
         source: "/download",
         destination:
-          "https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE.exe",
+          "https://github.com/zyronclipstudio-blip/oposite/releases/latest/download/OPOSITE.exe",
         permanent: false,
       },
     ];
