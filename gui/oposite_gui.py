@@ -371,15 +371,23 @@ class OpositeApp:
 
         # The "what can I type" hint used to be the first line written
         # into the scrolling output below - which meant it scrolled out
-        # of view the moment there was enough output to push it away,
-        # and it duplicated the "OPOSITE" branding already fixed in the
-        # header above. Pinning it here instead keeps it permanently
-        # visible right at the top, under the header, never pushed down.
+        # of view (including the "OPOSITE" title itself) the moment
+        # there was enough output to push it away. Pinning it here
+        # instead of writing it into the scrolling buffer keeps it
+        # permanently visible right at the top, under the header,
+        # exactly where it always was - it just can't be scrolled away
+        # anymore.
+        banner_frame = tk.Frame(self.root, bg=_BG)
+        banner_frame.pack(fill=tk.X, side=tk.TOP)
         tk.Label(
-            self.root,
+            banner_frame, text="OPOSITE - plain-English security testing",
+            bg=_BG, fg=_ACCENT, font=_FONT_BOLD, anchor="w", padx=12,
+        ).pack(fill=tk.X, side=tk.TOP, pady=(6, 0))
+        tk.Label(
+            banner_frame,
             text="Type 'help' for what you can ask, or 'authorize <target>' to get started.",
-            bg=_BG, fg="#7a8699", font=_FONT, anchor="w", padx=12, pady=4,
-        ).pack(fill=tk.X, side=tk.TOP)
+            bg=_BG, fg="#7a8699", font=_FONT, anchor="w", padx=12,
+        ).pack(fill=tk.X, side=tk.TOP, pady=(0, 4))
 
         self.output = scrolledtext.ScrolledText(
             self.root, bg=_BG, fg=_FG, insertbackground=_FG,
