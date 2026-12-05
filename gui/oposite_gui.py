@@ -151,23 +151,24 @@ class OpositeApp:
             return
         self._offline_label = tk.Label(
             self.root,
-            text="⚠ No internet connection detected - tools that need the "
-                 "network (amass, subfinder, nuclei, etc.) won't work until you're back online.",
-            font=("Consolas", 9, "bold"), bg=_ACCENT_WARN, fg="#1a1200",
-            padx=10, pady=4, wraplength=820, justify=tk.LEFT,
+            text="⚠  No internet connection - tools that need the network "
+                 "(amass, subfinder, nuclei, etc.) won't work until you're back online.",
+            font=("Segoe UI", 10, "bold"), bg=_ACCENT_WARN, fg="#1a1200",
+            padx=14, pady=8, wraplength=1020, justify=tk.LEFT, anchor="w",
         )
-        self._offline_label.pack(side=tk.BOTTOM, fill=tk.X, before=self.entry.master)
+        self._offline_label.pack(side=tk.TOP, fill=tk.X, after=self._header)
 
     def _show_update_available(self, latest_tag: str):
         if hasattr(self, "_update_btn") and self._update_btn.winfo_exists():
             return  # already showing
         self._update_btn = tk.Button(
-            self.root, text=f"Update available ({latest_tag}) - tap to get it",
-            font=("Consolas", 9, "bold"), bg=_ACCENT_OK, fg="#0a1a12",
-            activebackground="#5fd6a8", relief=tk.FLAT, padx=10, pady=4,
+            self.root, text=f"⬆  Update available ({latest_tag}) - tap to get it",
+            font=("Segoe UI", 10, "bold"), bg=_ACCENT_OK, fg="#0a1a12",
+            activebackground="#5fd6a8", relief=tk.FLAT, bd=0,
+            padx=14, pady=8, cursor="hand2",
             command=lambda: webbrowser.open(_DOWNLOAD_PAGE),
         )
-        self._update_btn.pack(side=tk.BOTTOM, fill=tk.X, before=self.entry.master)
+        self._update_btn.pack(side=tk.TOP, fill=tk.X, after=self._header)
 
     def _terms_marker_path(self) -> str:
         home = os.path.expanduser("~")
@@ -218,6 +219,7 @@ class OpositeApp:
         header = tk.Frame(self.root, bg=_PANEL, height=44)
         header.pack(fill=tk.X, side=tk.TOP)
         header.pack_propagate(False)
+        self._header = header
         tk.Label(
             header, text="</> OPOSITE", bg=_PANEL, fg=_GOLD,
             font=("Consolas", 14, "bold"), padx=14,
