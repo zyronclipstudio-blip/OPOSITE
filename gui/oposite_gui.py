@@ -136,11 +136,16 @@ class OpositeApp:
             with urllib.request.urlopen(req, timeout=5) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             latest_tag = data.get("tag_name", "")
+            download_url = ""
+            for asset in data.get("assets", []):
+                if asset.get("name") == "OPOSITE.exe":
+                    download_url = asset.get("browser_download_url", "")
+                    break
         except Exception:
             return  # no network, or GitHub unreachable - just skip quietly, next recheck will try again
 
         if latest_tag and latest_tag != APP_VERSION:
-            self.root.after(0, lambda: self._show_update_available(latest_tag))
+            self.root.after(0, lambda: self._show_update_available(latest_tag, download_url))
 
     def _check_connectivity(self):
         thread = threading.Thread(target=self._check_connectivity_worker, daemon=True)
@@ -177,17 +182,104 @@ class OpositeApp:
         if hasattr(self, "_offline_label") and self._offline_label.winfo_exists():
             self._offline_label.destroy()
 
-    def _show_update_available(self, latest_tag: str):
+    def _show_update_available(self, latest_tag: str, download_url: str = ""):
         if hasattr(self, "_update_btn") and self._update_btn.winfo_exists():
             return  # already showing
+        can_self_update = bool(download_url) and getattr(sys, "frozen", False)
+        label = (
+            f"⬆  Update available ({latest_tag}) - tap to install it automatically"
+            if can_self_update
+            else f"⬆  Update available ({latest_tag}) - tap to get it"
+        )
+        action = (
+            (lambda: self._start_self_update(download_url, latest_tag))
+            if can_self_update
+            else (lambda: webbrowser.open(_DOWNLOAD_PAGE))
+        )
         self._update_btn = tk.Button(
-            self.root, text=f"⬆  Update available ({latest_tag}) - tap to get it",
+            self.root, text=label,
             font=("Segoe UI", 10, "bold"), bg=_ACCENT_OK, fg="#0a1a12",
             activebackground="#5fd6a8", relief=tk.FLAT, bd=0,
             padx=14, pady=8, cursor="hand2",
-            command=lambda: webbrowser.open(_DOWNLOAD_PAGE),
+            command=action,
         )
         self._update_btn.pack(side=tk.TOP, fill=tk.X, after=self._header)
+
+    def _start_self_update(self, download_url: str, latest_tag: str):
+        """
+        Real one-tap update: download the new .exe, then hand off to a
+        tiny batch script that waits for this process to fully exit
+        (so the file isn't locked), swaps it in, and relaunches - no
+        browser, no manual re-download, no remembering to delete old
+        copies. Falls back to the browser download page if any step
+        here fails, so a person is never stuck with a dead button.
+        """
+        if not messagebox.askyesno(
+            "Update OPOSITE",
+            f"Download and install {latest_tag} now? The app will close "
+            "for a few seconds and reopen on its own once it's done.",
+        ):
+            return
+        self._update_btn.configure(state=tk.DISABLED, text="Downloading update...")
+        threading.Thread(
+            target=self._self_update_worker, args=(download_url, latest_tag), daemon=True,
+        ).start()
+
+    def _self_update_worker(self, download_url: str, latest_tag: str):
+        try:
+            current_exe = sys.executable
+            exe_dir = os.path.dirname(current_exe)
+            new_path = os.path.join(exe_dir, "OPOSITE_update_download.exe")
+            bat_path = os.path.join(exe_dir, "oposite_apply_update.bat")
+
+            req = urllib.request.Request(download_url, headers={"User-Agent": "OPOSITE-desktop"})
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = resp.read()
+            if len(data) < 1_000_000:  # a real build is many MB; anything tiny means something went wrong
+                raise ValueError("downloaded file looks too small to be real")
+            with open(new_path, "wb") as f:
+                f.write(data)
+
+            # /nobreak timeout loop retries the delete until this
+            # process has actually released the .exe file handle,
+            # rather than guessing a fixed delay that might be too
+            # short on a slower machine.
+            bat_contents = (
+                "@echo off\r\n"
+                ":retry\r\n"
+                f'del /f /q "{current_exe}" >nul 2>&1\r\n'
+                f'if exist "{current_exe}" (\r\n'
+                "  timeout /t 1 /nobreak >nul\r\n"
+                "  goto retry\r\n"
+                ")\r\n"
+                f'move /y "{new_path}" "{current_exe}" >nul\r\n'
+                f'start "" "{current_exe}"\r\n'
+                'del "%~f0"\r\n'
+            )
+            with open(bat_path, "w") as f:
+                f.write(bat_contents)
+
+            subprocess.Popen(
+                ["cmd", "/c", bat_path],
+                creationflags=(
+                    getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                    | getattr(subprocess, "DETACHED_PROCESS", 0)
+                ),
+                close_fds=True,
+            )
+            self.root.after(0, self.root.destroy)
+        except Exception as e:
+            self.root.after(0, lambda: self._self_update_failed(e))
+
+    def _self_update_failed(self, error: Exception):
+        messagebox.showerror(
+            "Update failed",
+            f"Couldn't install the update automatically ({error}).\n\n"
+            "Opening the download page instead - you can grab it manually from there.",
+        )
+        webbrowser.open(_DOWNLOAD_PAGE)
+        if hasattr(self, "_update_btn") and self._update_btn.winfo_exists():
+            self._update_btn.configure(state=tk.NORMAL, text="⬆  Update available - tap to get it")
 
     def _terms_marker_path(self) -> str:
         home = os.path.expanduser("~")
