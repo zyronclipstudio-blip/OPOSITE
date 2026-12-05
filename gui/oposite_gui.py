@@ -115,9 +115,18 @@ class OpositeApp:
         # failure is confusing. One clear notice up front is better.
         self.root.after(600, self._check_connectivity)
 
+    # How often to re-check, in milliseconds, once the app is open - not
+    # just once at launch. Update checks are spaced out since a new
+    # release is a rare event; connectivity is checked often enough that
+    # the offline banner actually reflects "right now", not "whenever
+    # you happened to open the app".
+    _UPDATE_RECHECK_MS = 15 * 60 * 1000   # 15 minutes
+    _CONNECTIVITY_RECHECK_MS = 60 * 1000  # 1 minute
+
     def _check_for_update(self):
         thread = threading.Thread(target=self._check_for_update_worker, daemon=True)
         thread.start()
+        self.root.after(self._UPDATE_RECHECK_MS, self._check_for_update)
 
     def _check_for_update_worker(self):
         try:
@@ -128,7 +137,7 @@ class OpositeApp:
                 data = json.loads(resp.read().decode("utf-8"))
             latest_tag = data.get("tag_name", "")
         except Exception:
-            return  # no network, or GitHub unreachable - just skip quietly
+            return  # no network, or GitHub unreachable - just skip quietly, next recheck will try again
 
         if latest_tag and latest_tag != APP_VERSION:
             self.root.after(0, lambda: self._show_update_available(latest_tag))
@@ -136,6 +145,7 @@ class OpositeApp:
     def _check_connectivity(self):
         thread = threading.Thread(target=self._check_connectivity_worker, daemon=True)
         thread.start()
+        self.root.after(self._CONNECTIVITY_RECHECK_MS, self._check_connectivity)
 
     def _check_connectivity_worker(self):
         try:
@@ -143,7 +153,12 @@ class OpositeApp:
             online = True
         except Exception:
             online = False
-        if not online:
+        # Reflect the current state either way - show the banner the
+        # moment you go offline, and take it down the moment you're
+        # back, without needing to restart the app to notice.
+        if online:
+            self.root.after(0, self._hide_offline_notice)
+        else:
             self.root.after(0, self._show_offline_notice)
 
     def _show_offline_notice(self):
@@ -157,6 +172,10 @@ class OpositeApp:
             padx=14, pady=8, wraplength=1020, justify=tk.LEFT, anchor="w",
         )
         self._offline_label.pack(side=tk.TOP, fill=tk.X, after=self._header)
+
+    def _hide_offline_notice(self):
+        if hasattr(self, "_offline_label") and self._offline_label.winfo_exists():
+            self._offline_label.destroy()
 
     def _show_update_available(self, latest_tag: str):
         if hasattr(self, "_update_btn") and self._update_btn.winfo_exists():
