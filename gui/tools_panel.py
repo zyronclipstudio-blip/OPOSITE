@@ -15,6 +15,7 @@ it does not skip anything cli.py would have checked.
 import shutil
 import threading
 import tkinter as tk
+import webbrowser
 from tkinter import scrolledtext
 
 from engine import registry
@@ -61,13 +62,31 @@ def _searchable_text(tool_key: str, binary: str | None) -> str:
     return " ".join(parts).lower()
 
 
+def _add_exit_controls(win: tk.Toplevel):
+    """
+    Same "always a visible way out" rule as the main app's windows:
+    Escape, Alt+Left, and a small arrow button in the corner. Kept as
+    a standalone function here (rather than imported from
+    oposite_gui.py) so this file has no dependency back on it.
+    """
+    win.bind("<Escape>", lambda _e: win.destroy())
+    win.bind("<Alt-Left>", lambda _e: win.destroy())
+    back_btn = tk.Button(
+        win, text="←", font=("Consolas", 12, "bold"),
+        bg=_PANEL, fg=_GOLD, activebackground="#241f14",
+        activeforeground=_GOLD, relief=tk.FLAT, bd=0,
+        width=2, command=win.destroy,
+    )
+    back_btn.place(x=6, y=6)
+
+
 class ToolsPanel(tk.Toplevel):
     def __init__(self, master, confirm_install_fn, confirm_intent_fn):
         super().__init__(master)
         self.title("OPOSITE - Tools")
         self.configure(bg=_BG)
-        self.geometry("760x580")
-        self.minsize(600, 420)
+        self.geometry("940x600")
+        self.minsize(760, 420)
         # Two different callbacks because they answer two different
         # questions: confirm_install_fn is "okay to install this
         # binary?" (takes plain text); confirm_intent_fn is Guardian's
@@ -83,6 +102,9 @@ class ToolsPanel(tk.Toplevel):
 
         self._build_layout()
         self._populate()
+        _add_exit_controls(self)
+
+
 
     def _build_layout(self):
         header = tk.Frame(self, bg=_PANEL, height=56)
@@ -151,12 +173,22 @@ class ToolsPanel(tk.Toplevel):
         canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
 
+    _TIER_ORDER = {"standard": 0, "pro": 1, "pro_max": 2}
+    _TIER_LABELS = {
+        "standard": "Standard (free)",
+        "pro": "Pro",
+        "pro_max": "Pro Max",
+    }
+
     def _populate(self):
-        # Group by tier so Standard (free) tools show first, Pro after -
-        # same ordering logic as the rest of the app.
+        # Group by tier so Standard (free) tools show first, then Pro,
+        # then Pro Max - same ordering logic as the rest of the app.
         tools = sorted(
             registry._REGISTRY.keys(),
-            key=lambda t: (registry.tier_for(t) != "standard", _display_name(t, registry.binary_for(t)).lower()),
+            key=lambda t: (
+                self._TIER_ORDER.get(registry.tier_for(t), 1),
+                _display_name(t, registry.binary_for(t)).lower(),
+            ),
         )
 
         last_tier = None
@@ -166,7 +198,9 @@ class ToolsPanel(tk.Toplevel):
             tier = registry.tier_for(tool_key)
 
             if tier != last_tier:
-                label_text = "Standard (free)" if tier == "standard" else "Pro"
+                label_text = self._TIER_LABELS.get(tier, tier)
+                if tier != "standard" and tier not in theme.get_unlocked_tiers():
+                    label_text += " (locked)"
                 section = tk.Label(
                     self.list_frame, text=label_text, bg=_BG, fg=_GOLD_SOFT,
                     font=_FONT_BOLD, anchor="w",
@@ -217,10 +251,29 @@ class ToolsPanel(tk.Toplevel):
         row.pack(fill=tk.X, padx=12, pady=3)
 
         name = _display_name(tool_key, binary)
+        tier = registry.tier_for(tool_key)
+        locked = tier != "standard" and tier not in theme.get_unlocked_tiers()
+
+        # expand=True here would greedily claim the whole remaining
+        # cavity at pack-time, before the status/Run/Download/? buttons
+        # packed below get a chance to reserve their own space - that's
+        # what pushed Run off the edge of the window. Bounding width via
+        # the label's own wraplength instead keeps this column a fixed,
+        # predictable size no matter what else is in the row.
+        name_col = tk.Frame(row, bg=_PANEL)
+        name_col.pack(side=tk.LEFT, padx=(10, 0), pady=6)
+
+        explanation = get_explanation(tool_key)
+        one_liner = explanation.plain_summary if explanation else "No description yet."
+
         tk.Label(
-            row, text=name, bg=_PANEL, fg=_FG, font=_FONT, width=24,
+            name_col, text=name, bg=_PANEL, fg=_FG, font=_FONT_BOLD,
             anchor="w",
-        ).pack(side=tk.LEFT, padx=(10, 0), pady=8)
+        ).pack(fill=tk.X)
+        tk.Label(
+            name_col, text=one_liner, bg=_PANEL, fg=_MUTED,
+            font=("Consolas", 9), anchor="w", wraplength=340, justify=tk.LEFT,
+        ).pack(fill=tk.X)
 
         status_var = tk.StringVar()
         status_label = tk.Label(
@@ -229,10 +282,14 @@ class ToolsPanel(tk.Toplevel):
         )
         status_label.pack(side=tk.LEFT)
 
+        run_command = (
+            (lambda: self._open_upgrade_page(tier)) if locked
+            else (lambda: self._open_run_dialog(tool_key, name))
+        )
         run_btn = tk.Button(
-            row, text="Run", font=_FONT, bg=_GOLD, fg="#161200",
-            activebackground=_GOLD_SOFT, relief=tk.FLAT, padx=12,
-            command=lambda: self._open_run_dialog(tool_key, name),
+            row, text="Unlock" if locked else "Run", font=_FONT,
+            bg=_GOLD, fg="#161200", activebackground=_GOLD_SOFT,
+            relief=tk.FLAT, padx=12, command=run_command,
         )
         run_btn.pack(side=tk.RIGHT, padx=(6, 10), pady=6)
 
@@ -281,6 +338,9 @@ class ToolsPanel(tk.Toplevel):
             # install first, same as the typed-phrase path does.
             row["run_btn"].configure(state=tk.NORMAL)
 
+    def _open_upgrade_page(self, tier: str):
+        webbrowser.open("https://oposite-site.vercel.app/upgrade")
+
     def _install(self, tool_key: str, binary: str):
         row = self._rows[tool_key]
         row["install_btn"].configure(state=tk.DISABLED, text="Downloading...")
@@ -309,6 +369,7 @@ class ToolsPanel(tk.Toplevel):
         dialog.geometry("460x320")
         dialog.resizable(False, False)
         dialog.transient(self)
+        _add_exit_controls(dialog)
 
         tk.Label(
             dialog, text=display_name, bg=_PANEL, fg=_GOLD,
@@ -362,6 +423,7 @@ class ToolsPanel(tk.Toplevel):
         win.title("OPOSITE - glossary")
         win.configure(bg=_BG)
         win.geometry("520x480")
+        _add_exit_controls(win)
 
         search_row = tk.Frame(win, bg=_BG)
         search_row.pack(fill=tk.X, padx=14, pady=14)
@@ -414,6 +476,7 @@ class ToolsPanel(tk.Toplevel):
         dialog.resizable(False, False)
         dialog.transient(self)
         dialog.grab_set()
+        _add_exit_controls(dialog)
 
         tk.Label(
             dialog, text=display_name, bg=_PANEL, fg=_GOLD,
@@ -534,6 +597,7 @@ class ToolsPanel(tk.Toplevel):
         win.title(f"{display_name} - {target}")
         win.configure(bg=_BG)
         win.geometry("640x480")
+        _add_exit_controls(win)
 
         text = scrolledtext.ScrolledText(
             win, bg=_PANEL, fg=_FG, insertbackground=_FG, font=("Consolas", 10),

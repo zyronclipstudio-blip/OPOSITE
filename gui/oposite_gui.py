@@ -334,6 +334,23 @@ class OpositeApp:
     def _confirm_install_callback(self, prompt_text: str) -> bool:
         return self._confirm_dialog(prompt_text.strip())
 
+    def _add_exit_controls(self, win: tk.Toplevel):
+        """
+        Every secondary window gets the same three ways out: Escape,
+        Alt+Left (a familiar "go back" shortcut), and a visible arrow
+        button in the corner - not everyone thinks to try a keyboard
+        shortcut on a window that doesn't show one.
+        """
+        win.bind("<Escape>", lambda _e: win.destroy())
+        win.bind("<Alt-Left>", lambda _e: win.destroy())
+        back_btn = tk.Button(
+            win, text="←", font=("Consolas", 12, "bold"),
+            bg=_PANEL, fg=_GOLD, activebackground="#241f14",
+            activeforeground=_GOLD, relief=tk.FLAT, bd=0,
+            width=2, command=win.destroy,
+        )
+        back_btn.place(x=6, y=6)
+
     def _open_tools_panel(self):
         ToolsPanel(self.root, self._confirm_install_callback, self._confirm_callback)
 
@@ -347,7 +364,7 @@ class OpositeApp:
         win.configure(bg=_PANEL)
         win.geometry("520x380")
         win.transient(self.root)
-        win.bind("<Escape>", lambda _e: win.destroy())
+        self._add_exit_controls(win)
         win.grab_set()
 
         tk.Label(
@@ -477,7 +494,7 @@ class OpositeApp:
         win.configure(bg=_PANEL)
         win.geometry("420x380")
         win.transient(self.root)
-        win.bind("<Escape>", lambda _e: win.destroy())
+        self._add_exit_controls(win)
 
         tk.Label(
             win, text="Authorized targets", bg=_PANEL, fg=_FG,
@@ -594,7 +611,7 @@ class OpositeApp:
         win.configure(bg=_PANEL)
         win.geometry("560x420")
         win.transient(self.root)
-        win.bind("<Escape>", lambda _e: win.destroy())
+        self._add_exit_controls(win)
 
         search_row = tk.Frame(win, bg=_PANEL)
         search_row.pack(fill=tk.X, padx=14, pady=14)
@@ -709,7 +726,7 @@ class OpositeApp:
         win.configure(bg=_PANEL)
         win.geometry("520x420")
         win.transient(self.root)
-        win.bind("<Escape>", lambda _e: win.destroy())
+        self._add_exit_controls(win)
 
         tk.Label(
             win, text="Health across every authorized target", bg=_PANEL,
@@ -753,7 +770,7 @@ class OpositeApp:
         win.configure(bg=_PANEL)
         win.geometry("420x380")
         win.transient(self.root)
-        win.bind("<Escape>", lambda _e: win.destroy())
+        self._add_exit_controls(win)
 
         tk.Label(
             win, text="Accent color", bg=_PANEL, fg=_FG, font=_FONT_BOLD, anchor="w",

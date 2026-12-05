@@ -18,10 +18,19 @@ PRESETS = {
     "Azure": "#4fa8e0",
 }
 
+# Flip this to False once Pro / Pro Max are actually ready to sell -
+# while it's True, every tier is unlocked for everyone by default so
+# the whole app can be tested end to end before real payment is wired
+# up. This does not touch the website's checkout/verify code at all;
+# it only decides what a fresh install defaults to on this machine.
+TESTING_MODE = True
+
 _DEFAULTS = {
     "accent": PRESETS["Gold (default)"],
     "recent_targets": [],
     "beginner_mode": False,
+    "unlocked_tiers": ["standard", "pro", "pro_max"] if TESTING_MODE else ["standard"],
+    "license_key": "",
 }
 
 
@@ -62,6 +71,26 @@ def get_beginner_mode() -> bool:
 def set_beginner_mode(value: bool):
     data = _load()
     data["beginner_mode"] = bool(value)
+    _save(data)
+
+
+def get_unlocked_tiers() -> list:
+    return list(_load().get("unlocked_tiers", _DEFAULTS["unlocked_tiers"]))
+
+
+def set_unlocked_tiers(tiers: list):
+    data = _load()
+    data["unlocked_tiers"] = sorted(set(tiers))
+    _save(data)
+
+
+def get_license_key() -> str:
+    return _load().get("license_key", "")
+
+
+def set_license_key(key: str):
+    data = _load()
+    data["license_key"] = key
     _save(data)
 
 
