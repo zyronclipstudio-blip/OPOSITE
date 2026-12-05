@@ -13,6 +13,23 @@ console input() call.
 
 import sys
 import os
+
+# The built .exe is compiled with --windowed (no console window), and on
+# Windows that means sys.stdout/sys.stderr are literally None - there's
+# no console to write to. Plenty of code underneath this GUI (the
+# installer, some adapters) still uses plain print() for status
+# messages, written back when everything ran in a terminal. Without
+# this fix, the first print() call in a background thread (e.g. "Not
+# sure where to start?", or installing a missing tool) raises
+# AttributeError on a None stdout, the thread dies silently, and
+# whatever was happening - a download, an install - just stops with no
+# error shown anywhere. This has to happen before any other import
+# that might print at import time.
+if sys.stdout is None:
+    sys.stdout = open(os.devnull, "w")
+if sys.stderr is None:
+    sys.stderr = open(os.devnull, "w")
+
 import json
 import queue
 import difflib

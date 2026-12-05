@@ -12,11 +12,13 @@ Picking a tool from a list is a different way to name what you want;
 it does not skip anything cli.py would have checked.
 """
 
+import io
 import shutil
 import threading
 import tkinter as tk
 import webbrowser
-from tkinter import scrolledtext
+from contextlib import redirect_stdout, redirect_stderr
+from tkinter import messagebox, scrolledtext
 
 from engine import registry
 from engine.installer import offer_install
@@ -346,17 +348,53 @@ class ToolsPanel(tk.Toplevel):
         row["install_btn"].configure(state=tk.DISABLED, text="Downloading...")
 
         def work():
+            # offer_install (and the installer plumbing under it) reports
+            # progress with plain print() - fine in a terminal, invisible
+            # in this windowed app. Capture it so the person actually
+            # sees what happened instead of the button just quietly
+            # going back to "Download" with no explanation either way.
+            buf = io.StringIO()
+            ok = False
+            crashed = None
             try:
-                offer_install(binary, self._confirm_install)
+                with redirect_stdout(buf), redirect_stderr(buf):
+                    ok = offer_install(binary, self._confirm_install)
+            except Exception as e:
+                crashed = e
             finally:
-                self.after(0, lambda: self._after_install(tool_key, binary))
+                output = buf.getvalue().strip()
+                self.after(0, lambda: self._after_install(tool_key, binary, ok, output, crashed))
 
         threading.Thread(target=work, daemon=True).start()
 
-    def _after_install(self, tool_key: str, binary: str):
+    def _after_install(self, tool_key: str, binary: str, ok: bool, output: str, crashed: Exception | None):
         row = self._rows[tool_key]
         row["install_btn"].configure(state=tk.NORMAL, text="Download")
         self._refresh_row(tool_key, binary)
+
+        if crashed is not None:
+            messagebox.showerror(
+                "Install failed",
+                f"Something went wrong installing {binary}:\n\n{crashed}\n\n"
+                "This has been a silent failure before now - it should at "
+                "least show up like this going forward.",
+                parent=self,
+            )
+            return
+
+        if output:
+            messagebox.showinfo(
+                "Download complete" if ok else "Download didn't finish",
+                output,
+                parent=self,
+            )
+        elif not ok:
+            messagebox.showwarning(
+                "Download didn't finish",
+                f"{binary} still isn't installed, and no further detail was "
+                "given. Try again, or check your internet connection.",
+                parent=self,
+            )
 
     # --- "how does this one work?" - no target, no download, just read ---
 
