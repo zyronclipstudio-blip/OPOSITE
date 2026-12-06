@@ -36,8 +36,12 @@ _MUTED = "#9a9484"
 _GOLD = theme.get_accent()
 _GOLD_SOFT = "#ebcd78"
 _GREEN = "#3ec28f"
-_FONT = ("Consolas", 10)
-_FONT_BOLD = ("Consolas", 11, "bold")
+# Segoe UI for all interface chrome, matching oposite_gui.py - a clean
+# system sans-serif instead of monospace everywhere. Genuinely raw
+# output (the scan-result box in _show_result below) stays hardcoded
+# to Consolas since that's unrelated to these two constants.
+_FONT = ("Segoe UI", 10)
+_FONT_BOLD = ("Segoe UI", 11, "bold")
 
 
 def _display_name(tool_key: str, binary: str | None) -> str:
@@ -74,7 +78,7 @@ def _add_exit_controls(win: tk.Toplevel):
     win.bind("<Escape>", lambda _e: win.destroy())
     win.bind("<Alt-Left>", lambda _e: win.destroy())
     back_btn = tk.Button(
-        win, text="←", font=("Consolas", 12, "bold"),
+        win, text="←", font=("Segoe UI", 12, "bold"),
         bg=_PANEL, fg=_GOLD, activebackground="#241f14",
         activeforeground=_GOLD, relief=tk.FLAT, bd=0,
         width=2, command=win.destroy,
@@ -114,7 +118,7 @@ class ToolsPanel(tk.Toplevel):
         header.pack_propagate(False)
         tk.Label(
             header, text="Tools", bg=_PANEL, fg=_GOLD,
-            font=("Consolas", 15, "bold"), padx=14,
+            font=("Segoe UI", 15, "bold"), padx=14,
         ).pack(side=tk.LEFT, pady=10)
         tk.Label(
             header,
@@ -123,7 +127,7 @@ class ToolsPanel(tk.Toplevel):
                  "do, or tap the ? next to any tool to see how it works. "
                  "Every run still shows you what it's about to do and waits "
                  "for your okay first.",
-            bg=_PANEL, fg=_MUTED, font=("Consolas", 9), wraplength=360,
+            bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9), wraplength=360,
             justify=tk.LEFT,
         ).pack(side=tk.LEFT, padx=(0, 10))
 
@@ -131,11 +135,11 @@ class ToolsPanel(tk.Toplevel):
         tk.Checkbutton(
             header, text="Explain more", variable=self._beginner_var,
             bg=_PANEL, fg=_FG, selectcolor=_BG, activebackground=_PANEL,
-            activeforeground=_GOLD, font=("Consolas", 9),
+            activeforeground=_GOLD, font=("Segoe UI", 9),
             command=lambda: theme.set_beginner_mode(self._beginner_var.get()),
         ).pack(side=tk.RIGHT, padx=(0, 10))
         tk.Button(
-            header, text="Glossary", font=("Consolas", 9, "bold"),
+            header, text="Glossary", font=("Segoe UI", 9, "bold"),
             bg=_BG, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
             relief=tk.GROOVE, padx=8, command=self._open_glossary,
         ).pack(side=tk.RIGHT, padx=(0, 6))
@@ -274,7 +278,7 @@ class ToolsPanel(tk.Toplevel):
         ).pack(fill=tk.X)
         tk.Label(
             name_col, text=one_liner, bg=_PANEL, fg=_MUTED,
-            font=("Consolas", 9), anchor="w", wraplength=340, justify=tk.LEFT,
+            font=("Segoe UI", 9), anchor="w", wraplength=340, justify=tk.LEFT,
         ).pack(fill=tk.X)
 
         status_var = tk.StringVar()
@@ -524,7 +528,7 @@ class ToolsPanel(tk.Toplevel):
         if explanation:
             tk.Label(
                 dialog, text=explanation.plain_summary, bg=_PANEL, fg=_MUTED,
-                font=("Consolas", 9), wraplength=420, justify=tk.LEFT,
+                font=("Segoe UI", 9), wraplength=420, justify=tk.LEFT,
             ).pack(anchor="w", padx=16, pady=(0, 10))
 
         tk.Label(
@@ -545,7 +549,7 @@ class ToolsPanel(tk.Toplevel):
         status_var = tk.StringVar()
         tk.Label(
             dialog, textvariable=status_var, bg=_PANEL, fg=_MUTED,
-            font=("Consolas", 9), wraplength=420, justify=tk.LEFT,
+            font=("Segoe UI", 9), wraplength=420, justify=tk.LEFT,
         ).pack(anchor="w", padx=16)
 
         def submit():

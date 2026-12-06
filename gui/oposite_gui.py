@@ -76,8 +76,16 @@ _ACCENT = _GOLD           # kept as an alias so older references still work
 _ACCENT_WARN = "#e0a63e"  # amber - warnings, prompts
 _ACCENT_ERR = "#e06060"   # red - errors
 _ACCENT_OK = "#3ec28f"    # green - success only
-_FONT = ("Consolas", 11)
-_FONT_BOLD = ("Consolas", 11, "bold")
+# Segoe UI (Windows' own clean system sans-serif) for all the actual
+# interface chrome - buttons, labels, dialogs, headers - instead of a
+# monospace font everywhere, which read as thin/dated. _MONO_FONT is
+# kept separately for the few places where monospace genuinely matters:
+# the terminal output itself and raw scan results, where columns and
+# indentation need to actually line up.
+_FONT = ("Segoe UI", 11)
+_FONT_BOLD = ("Segoe UI", 11, "bold")
+_MONO_FONT = ("Consolas", 11)
+_MONO_FONT_BOLD = ("Consolas", 11, "bold")
 
 
 class OpositeApp:
@@ -332,39 +340,39 @@ class OpositeApp:
         self._header = header
         tk.Label(
             header, text="</> OPOSITE", bg=_PANEL, fg=_GOLD,
-            font=("Consolas", 14, "bold"), padx=14,
+            font=("Segoe UI", 14, "bold"), padx=14,
         ).pack(side=tk.LEFT)
         tk.Label(
             header, text="plain-English security testing", bg=_PANEL, fg="#7a8699",
-            font=("Consolas", 10),
+            font=("Segoe UI", 10),
         ).pack(side=tk.LEFT)
         tk.Button(
-            header, text="Tools", font=("Consolas", 10, "bold"),
+            header, text="Tools", font=("Segoe UI", 10, "bold"),
             bg=_GOLD, fg="#161200", activebackground="#ebcd78",
             relief=tk.FLAT, padx=12, command=self._open_tools_panel,
         ).pack(side=tk.RIGHT, padx=14)
         tk.Button(
-            header, text="Not sure where to start?", font=("Consolas", 10, "bold"),
+            header, text="Not sure where to start?", font=("Segoe UI", 10, "bold"),
             bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
             relief=tk.GROOVE, padx=10, command=self._open_audit_wizard,
         ).pack(side=tk.RIGHT, padx=(0, 6))
         tk.Button(
-            header, text="Scope", font=("Consolas", 10, "bold"),
+            header, text="Scope", font=("Segoe UI", 10, "bold"),
             bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
             relief=tk.GROOVE, padx=10, command=self._open_scope_manager,
         ).pack(side=tk.RIGHT, padx=(0, 6))
         tk.Button(
-            header, text="History", font=("Consolas", 10, "bold"),
+            header, text="History", font=("Segoe UI", 10, "bold"),
             bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
             relief=tk.GROOVE, padx=10, command=self._open_history_search,
         ).pack(side=tk.RIGHT, padx=(0, 6))
         tk.Button(
-            header, text="Dashboard", font=("Consolas", 10, "bold"),
+            header, text="Dashboard", font=("Segoe UI", 10, "bold"),
             bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
             relief=tk.GROOVE, padx=10, command=self._open_dashboard,
         ).pack(side=tk.RIGHT, padx=(0, 6))
         tk.Button(
-            header, text="⚙", font=("Consolas", 11, "bold"),
+            header, text="⚙", font=("Segoe UI", 11, "bold"),
             bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
             relief=tk.GROOVE, padx=8, command=self._open_settings,
         ).pack(side=tk.RIGHT, padx=(0, 6))
@@ -391,12 +399,12 @@ class OpositeApp:
 
         self.output = scrolledtext.ScrolledText(
             self.root, bg=_BG, fg=_FG, insertbackground=_FG,
-            font=_FONT, wrap=tk.WORD, state=tk.DISABLED, borderwidth=0,
+            font=_MONO_FONT, wrap=tk.WORD, state=tk.DISABLED, borderwidth=0,
             padx=12, pady=10,
         )
         self.output.pack(fill=tk.BOTH, expand=True, padx=2, pady=(2, 0))
 
-        self.output.tag_config("banner", foreground=_ACCENT, font=_FONT_BOLD)
+        self.output.tag_config("banner", foreground=_ACCENT, font=_MONO_FONT_BOLD)
         self.output.tag_config("error", foreground=_ACCENT_ERR)
         self.output.tag_config("warn", foreground=_ACCENT_WARN)
         self.output.tag_config("prompt_echo", foreground="#7a8699")
@@ -404,7 +412,7 @@ class OpositeApp:
         self.status_var = tk.StringVar(value="")
         self.status_label = tk.Label(
             self.root, textvariable=self.status_var, bg=_PANEL, fg=_ACCENT_WARN,
-            font=("Consolas", 9), anchor="w", padx=10,
+            font=("Segoe UI", 9), anchor="w", padx=10,
         )
         # Not packed yet - only shown while something is actually running,
         # so it never adds clutter when idle.
@@ -414,12 +422,12 @@ class OpositeApp:
 
         tk.Label(
             input_frame, text="oposite>", bg=_PANEL, fg=_ACCENT,
-            font=_FONT_BOLD, padx=10,
+            font=_MONO_FONT_BOLD, padx=10,
         ).pack(side=tk.LEFT)
 
         self.entry = tk.Entry(
             input_frame, bg=_PANEL, fg=_FG, insertbackground=_FG,
-            font=_FONT, borderwidth=0, highlightthickness=0,
+            font=_MONO_FONT, borderwidth=0, highlightthickness=0,
         )
         self.entry.pack(fill=tk.X, expand=True, side=tk.LEFT, ipady=8, padx=(0, 10))
         self.entry.bind("<Return>", self._on_submit)
@@ -486,7 +494,7 @@ class OpositeApp:
         win.bind("<Escape>", lambda _e: win.destroy())
         win.bind("<Alt-Left>", lambda _e: win.destroy())
         back_btn = tk.Button(
-            win, text="←", font=("Consolas", 12, "bold"),
+            win, text="←", font=("Segoe UI", 12, "bold"),
             bg=_PANEL, fg=_GOLD, activebackground="#241f14",
             activeforeground=_GOLD, relief=tk.FLAT, bd=0,
             width=2, command=win.destroy,
@@ -515,7 +523,7 @@ class OpositeApp:
         ).pack(fill=tk.X, padx=16, pady=(16, 4))
         tk.Label(
             win, text="A domain or URL you own or have permission to test.",
-            bg=_PANEL, fg="#9a9484", font=("Consolas", 9), anchor="w",
+            bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9), anchor="w",
         ).pack(fill=tk.X, padx=16)
 
         recents = theme.get_recent_targets()
@@ -533,15 +541,15 @@ class OpositeApp:
         tk.Label(
             win, text="What kind of site is this? (optional - just a hint, "
                  "doesn't change what runs)",
-            bg=_PANEL, fg="#9a9484", font=("Consolas", 9), anchor="w",
+            bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9), anchor="w",
         ).pack(fill=tk.X, padx=16, pady=(4, 2))
         kind_var = tk.StringVar(value="Not sure")
         kind_menu = tk.OptionMenu(win, kind_var, "Not sure", "WordPress", "An API", "Plain website")
-        kind_menu.configure(bg=_PANEL, fg=_FG, highlightthickness=0, font=("Consolas", 9))
+        kind_menu.configure(bg=_PANEL, fg=_FG, highlightthickness=0, font=("Segoe UI", 9))
         kind_menu.pack(fill=tk.X, padx=16, pady=(0, 10))
         kind_hint_label = tk.Label(
             win, text="", bg=_PANEL, fg="#9a9484",
-            font=("Consolas", 9), wraplength=480, justify=tk.LEFT, anchor="w",
+            font=("Segoe UI", 9), wraplength=480, justify=tk.LEFT, anchor="w",
         )
         kind_hint_label.pack(fill=tk.X, padx=16)
 
@@ -575,12 +583,12 @@ class OpositeApp:
                 win, text=label, value=value, variable=depth_var,
                 bg=_PANEL, fg=_FG, selectcolor="#0a0a08",
                 activebackground=_PANEL, activeforeground=_GOLD,
-                font=("Consolas", 9), anchor="w", justify=tk.LEFT,
+                font=("Segoe UI", 9), anchor="w", justify=tk.LEFT,
                 wraplength=480,
             ).pack(fill=tk.X, padx=16, pady=2)
 
         status_label = tk.Label(
-            win, text="", bg=_PANEL, fg="#e0a63e", font=("Consolas", 9),
+            win, text="", bg=_PANEL, fg="#e0a63e", font=("Segoe UI", 9),
             anchor="w", justify=tk.LEFT, wraplength=480,
         )
         status_label.pack(fill=tk.X, padx=16, pady=(10, 0))
@@ -644,7 +652,7 @@ class OpositeApp:
         ).pack(fill=tk.X, padx=14, pady=(14, 2))
         tk.Label(
             win, text="Only domains/URLs listed here can be scanned - this is Guardian's hard gate.",
-            bg=_PANEL, fg="#9a9484", font=("Consolas", 9), anchor="w", justify=tk.LEFT,
+            bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9), anchor="w", justify=tk.LEFT,
             wraplength=390,
         ).pack(fill=tk.X, padx=14, pady=(0, 10))
 
@@ -771,7 +779,7 @@ class OpositeApp:
         search_entry.focus_set()
 
         results = scrolledtext.ScrolledText(
-            win, bg=_BG, fg=_FG, font=_FONT, wrap=tk.WORD,
+            win, bg=_BG, fg=_FG, font=_MONO_FONT, wrap=tk.WORD,
             state=tk.DISABLED, borderwidth=0, padx=10, pady=10,
         )
         results.pack(fill=tk.BOTH, expand=True, padx=14, pady=(0, 14))
@@ -843,7 +851,7 @@ class OpositeApp:
             win2.configure(bg=_BG)
             win2.geometry("520x360")
             box = scrolledtext.ScrolledText(
-                win2, bg=_PANEL, fg=_FG, font=_FONT, wrap=tk.WORD,
+                win2, bg=_PANEL, fg=_FG, font=_MONO_FONT, wrap=tk.WORD,
                 borderwidth=0, padx=10, pady=10,
             )
             box.pack(fill=tk.BOTH, expand=True)
@@ -876,7 +884,7 @@ class OpositeApp:
         ).pack(fill=tk.X, padx=14, pady=(14, 10))
 
         box = scrolledtext.ScrolledText(
-            win, bg=_BG, fg=_FG, font=_FONT, wrap=tk.WORD,
+            win, bg=_BG, fg=_FG, font=_MONO_FONT, wrap=tk.WORD,
             state=tk.DISABLED, borderwidth=0, padx=10, pady=10,
         )
         box.pack(fill=tk.BOTH, expand=True, padx=14, pady=(0, 14))
@@ -900,7 +908,7 @@ class OpositeApp:
                         f"  Grade {hs.grade}  ({hs.score}/100) - "
                         f"{hs.total_findings} finding(s) across {hs.scans_run} scan(s)\n\n",
                     )
-        box.tag_config("target", foreground=_GOLD, font=_FONT_BOLD)
+        box.tag_config("target", foreground=_GOLD, font=_MONO_FONT_BOLD)
         box.configure(state=tk.DISABLED)
 
     def _open_settings(self):
@@ -949,7 +957,7 @@ class OpositeApp:
         tk.Label(
             win, text="A clean, shareable write-up of everything OPOSITE has "
                  "run so far - useful for a bounty submission or a client.",
-            bg=_PANEL, fg="#9a9484", font=("Consolas", 9), wraplength=380,
+            bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9), wraplength=380,
             justify=tk.LEFT, anchor="w",
         ).pack(fill=tk.X, padx=16, pady=(0, 10))
         tk.Button(
@@ -961,7 +969,7 @@ class OpositeApp:
         tk.Label(
             win, text="\"Explain more\" (beginner mode) lives inside the Tools "
                  "panel's header, next to Glossary.",
-            bg=_PANEL, fg="#9a9484", font=("Consolas", 9), wraplength=380,
+            bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9), wraplength=380,
             justify=tk.LEFT, anchor="w",
         ).pack(fill=tk.X, padx=16, pady=(24, 0))
 
