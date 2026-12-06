@@ -107,7 +107,7 @@ def _add_exit_controls(win: tk.Toplevel):
 
 
 class ToolsPanel(tk.Toplevel):
-    def __init__(self, master, confirm_install_fn, confirm_intent_fn):
+    def __init__(self, master, confirm_install_fn, confirm_intent_fn, log_fn=None):
         super().__init__(master)
         self.title("OPOSITE - Tools")
         self.configure(bg=_BG)
@@ -120,6 +120,12 @@ class ToolsPanel(tk.Toplevel):
         # same as the typed-phrase path uses).
         self._confirm_install = confirm_install_fn
         self._confirm_intent = confirm_intent_fn
+        # Optional: mirror what gets run here into the main terminal's
+        # scrollback too, so there's one single visible log of
+        # everything OPOSITE has done, whichever door you used to run
+        # it - typed phrase or Tools panel button - instead of a run
+        # from here only ever showing up in its own separate popup.
+        self._log = log_fn or (lambda _text: None)
         self._rows: dict[str, dict] = {}
         # Section header widgets and the tool_keys that belong under each,
         # so search can hide/show a whole section at once.
@@ -592,7 +598,9 @@ class ToolsPanel(tk.Toplevel):
             theme.add_recent_target(target)
 
             def work():
+                self._log(f"oposite> [Tools] {display_name} -> {target}")
                 output = self._run_tool(tool_key, target)
+                self._log(output)
                 self.after(0, lambda: self._show_result(display_name, target, output, dialog))
 
             threading.Thread(target=work, daemon=True).start()

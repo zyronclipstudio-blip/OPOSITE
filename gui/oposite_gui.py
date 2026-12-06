@@ -518,8 +518,16 @@ class OpositeApp:
             existing.focus_force()
             return
         self._tools_panel = ToolsPanel(
-            self.root, self._confirm_install_callback, self._confirm_callback
+            self.root, self._confirm_install_callback, self._confirm_callback,
+            log_fn=self._log_from_tools_panel,
         )
+
+    def _log_from_tools_panel(self, text: str):
+        # Tools panel runs its scans on its own worker thread, so this
+        # can be called from off the main thread - hop onto the main
+        # thread the same way the terminal's own output already does,
+        # instead of touching the Text widget directly from elsewhere.
+        self.root.after(0, lambda: self._write(text))
 
     def _open_audit_wizard(self):
         # Like a mechanic reaching for the right tool for the job instead
