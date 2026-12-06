@@ -1151,7 +1151,63 @@ def parse(raw_input: str) -> Optional[Intent]:
                 raw_phrase=raw_input,
             )
 
-    return None
+    return _fallback_parse(raw_input)
+
+
+# A target-looking token: a domain/hostname (example.com,
+# sub.example.co.uk), an IP, or a URL - with or without a scheme.
+_TARGET_TOKEN_RE = re.compile(
+    r"(?:https?://)?(?:\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})"
+    r"|(?:https?://)?(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}(?:/\S*)?"
+)
+
+
+def _fallback_parse(raw_input: str) -> Optional[Intent]:
+    """
+    The strict patterns above only cover a fixed handful of exact
+    phrasings per tool - anyone typing a real sentence in their own
+    words ("can you test testphp.vulnweb.com for sql injection please")
+    would miss every single one of them and get "not recognized" for
+    almost everything they type, which is indistinguishable from the
+    whole terminal being broken.
+
+    This is a deliberately looser second pass: pull out anything that
+    looks like a target, and separately find the longest topic keyword
+    (the same dictionary "explain sql injection" already uses) anywhere
+    in the sentence. If both are present, that's enough signal to build
+    a real Intent - still a known, structured tool and risk level, never
+    a guessed shell command, just a much more forgiving match on wording.
+    """
+    from parser.topics import find_tool_in_text
+
+    target_match = _TARGET_TOKEN_RE.search(raw_input)
+    if not target_match:
+        return None
+    target = target_match.group(0)
+
+    tool = find_tool_in_text(raw_input)
+    if not tool:
+        return None
+
+    desc_template = None
+    risk = "active"
+    for _pattern, pattern_tool, pattern_desc, pattern_risk in _PATTERNS:
+        if pattern_tool == tool:
+            desc_template = pattern_desc
+            risk = pattern_risk
+            break
+
+    description = (
+        desc_template.format(target=target) if desc_template
+        else f"Run {tool.replace('_', ' ')} against {target}"
+    )
+    return Intent(
+        tool=tool,
+        target=target,
+        description=description,
+        risk=risk,
+        raw_phrase=raw_input,
+    )
 
 
 def risk_for(tool: str) -> str:

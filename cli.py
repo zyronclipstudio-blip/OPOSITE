@@ -17,6 +17,7 @@ import sys
 
 from parser.dictionary import parse, list_supported_phrases
 from parser.explanations import format_unrecognized_help, format_help, get_explanation
+from parser.topics import resolve_topic as _resolve_topic
 from guardian import guardian
 from engine import registry, installer
 from reporting.formatter import format_result
@@ -82,124 +83,6 @@ _EXPLAIN_PATTERNS = [
     r"^what('s| is) (a |an )?(?P<topic>.+)$",
     r"^why does (?P<topic>.+) matter$",
 ]
-
-# Plain-English topic words -> the explanations.py key they map to.
-_TOPIC_TO_TOOL = {
-    "subdomain": "subdomain_scan", "subdomains": "subdomain_scan", "subdomain scan": "subdomain_scan",
-    "port scan": "port_scan", "port": "port_scan", "ports": "port_scan", "open ports": "port_scan",
-    "directory scan": "directory_scan", "directories": "directory_scan", "hidden files": "directory_scan",
-    "vulnerability scan": "vuln_scan", "vuln scan": "vuln_scan", "vulnerabilities": "vuln_scan",
-    "sql injection": "sqli_scan", "sqli": "sqli_scan",
-    "tls": "tls_scan", "ssl": "tls_scan", "tls scan": "tls_scan",
-    "secret scan": "secret_scan", "secrets": "secret_scan", "leaked credentials": "secret_scan",
-    "crawl": "crawl_scan", "crawling": "crawl_scan", "crawl scan": "crawl_scan",
-    "endpoints": "crawl_scan", "site map": "crawl_scan",
-    "hidden parameters": "param_scan", "parameters": "param_scan", "param scan": "param_scan",
-    "technology": "tech_scan", "tech scan": "tech_scan", "fingerprint": "tech_scan",
-    "osint": "osint_scan", "public info": "osint_scan", "emails": "osint_scan",
-    "wordpress": "wordpress_scan", "wordpress scan": "wordpress_scan",
-    "deep subdomain scan": "deep_subdomain_scan", "amass": "deep_subdomain_scan",
-    "xss": "xss_scan", "cross site scripting": "xss_scan", "cross-site scripting": "xss_scan",
-    "waf": "waf_scan", "firewall": "waf_scan",
-    "dns": "dns_scan", "dns records": "dns_scan",
-    "command injection": "cmdi_scan", "cmdi": "cmdi_scan",
-    "web scan": "web_scan", "nikto": "web_scan",
-    "fast port scan": "fast_port_scan", "quick port scan": "fast_port_scan", "naabu": "fast_port_scan",
-    "probe": "probe_scan", "live host": "probe_scan", "httpx": "probe_scan",
-    "wayback": "history_scan", "historical urls": "history_scan", "old urls": "history_scan",
-    "takeover": "takeover_scan", "subdomain takeover": "takeover_scan",
-    "cors": "cors_scan", "cors scan": "cors_scan",
-    "screenshot": "screenshot_scan", "gowitness": "screenshot_scan",
-    "jwt": "jwt_scan", "json web token": "jwt_scan",
-    "ssti": "ssti_scan", "template injection": "ssti_scan",
-    "api scan": "api_scan", "api routes": "api_scan", "kiterunner": "api_scan",
-    "exposed git": "git_scan", "git folder": "git_scan", "git dumper": "git_scan",
-    "cms": "cms_scan", "cms scan": "cms_scan",
-    "open redirect": "redirect_scan", "redirect": "redirect_scan",
-    "bucket": "bucket_scan", "s3 bucket": "bucket_scan", "cloud storage": "bucket_scan",
-    "metadata": "metadata_scan", "document metadata": "metadata_scan",
-    "joomla": "joomla_scan", "joomscan": "joomla_scan",
-    "security headers": "headers_scan", "headers": "headers_scan",
-    "drupal": "drupal_scan", "droopescan": "drupal_scan",
-    "vulnerable js": "jslib_scan", "javascript libraries": "jslib_scan", "retire.js": "jslib_scan",
-    "quick tls": "quick_tls_scan", "sslscan": "quick_tls_scan",
-    "nosql injection": "nosqli_scan", "nosqli": "nosqli_scan",
-    "robots.txt": "robots_scan", "robots": "robots_scan",
-    "xxe": "xxe_scan", "xml external entity": "xxe_scan",
-    "email discovery": "email_scan", "holehe": "email_scan",
-    "zap": "zap_scan", "zap scan": "zap_scan", "owasp zap": "zap_scan",
-    "verified secrets": "verified_secret_scan", "trufflehog": "verified_secret_scan",
-    "default credentials": "default_creds_scan", "default passwords": "default_creds_scan",
-    "typosquatting": "typosquat_scan", "lookalike domains": "typosquat_scan", "dnstwist": "typosquat_scan",
-    "deep crawl": "deep_crawl_scan", "photon": "deep_crawl_scan",
-    "origin ip": "origin_ip_scan", "real ip": "origin_ip_scan", "cloudfail": "origin_ip_scan",
-    "virtual hosts": "vhost_scan", "vhosts": "vhost_scan", "vhost scan": "vhost_scan",
-    "smb": "smb_scan", "smb shares": "smb_scan", "enum4linux": "smb_scan",
-    "certificate": "cert_scan", "certificate chain": "cert_scan", "sslyze": "cert_scan",
-    "weak login": "bruteforce_scan", "brute force": "bruteforce_scan", "hydra": "bruteforce_scan",
-    "graphql": "graphql_scan", "graphql scan": "graphql_scan",
-    "oob": "oob_scan", "callback url": "oob_scan", "out of band": "oob_scan", "interactsh": "oob_scan",
-    "ssrf": "ssrf_scan", "server side request forgery": "ssrf_scan",
-    "container": "container_scan", "docker": "container_scan", "trivy": "container_scan",
-    "static code scan": "code_scan", "sast": "code_scan", "semgrep": "code_scan",
-    "kubernetes": "k8s_scan", "k8s": "k8s_scan", "kube-hunter": "k8s_scan",
-    "cloud audit": "cloud_scan", "aws": "cloud_scan", "prowler": "cloud_scan",
-    "network shares": "ad_scan", "ad scan": "ad_scan", "crackmapexec": "ad_scan",
-    "active directory": "ad_scan",
-    "hash crack": "hash_crack_scan", "hashcat": "hash_crack_scan", "password hashes": "hash_crack_scan",
-    "cloud config": "cloud_config_scan", "scoutsuite": "cloud_config_scan", "azure": "cloud_config_scan",
-    "gcp": "cloud_config_scan",
-    "infrastructure as code": "iac_scan", "iac": "iac_scan", "checkov": "iac_scan", "terraform": "iac_scan",
-    "api fuzz": "api_fuzz_scan", "schemathesis": "api_fuzz_scan", "api schema": "api_fuzz_scan",
-    "mobile app": "mobile_scan", "mobsf": "mobile_scan", "android app": "mobile_scan", "apk": "mobile_scan",
-    "ldap dump": "ldap_dump_scan", "ldapdomaindump": "ldap_dump_scan", "directory dump": "ldap_dump_scan",
-    "secrets dump": "secrets_dump_scan", "secretsdump": "secrets_dump_scan", "credential audit": "secrets_dump_scan",
-    "domain mapping": "ad_map_scan", "bloodhound": "ad_map_scan", "attack paths": "ad_map_scan",
-    "js endpoints": "js_endpoint_scan", "linkfinder": "js_endpoint_scan", "hidden endpoints": "js_endpoint_scan",
-    "js secrets": "js_secret_scan", "secretfinder": "js_secret_scan", "javascript secrets": "js_secret_scan",
-    "username search": "username_scan", "sherlock": "username_scan", "username osint": "username_scan",
-    "phone lookup": "phone_scan", "phoneinfoga": "phone_scan", "phone osint": "phone_scan",
-    "cloud storage search": "cloud_bucket_scan", "cloudbrute": "cloud_bucket_scan",
-    "dependencies": "dependency_scan", "dependency scan": "dependency_scan", "osv-scanner": "dependency_scan",
-    "python code": "python_code_scan", "bandit": "python_code_scan",
-    "go code": "go_code_scan", "gosec": "go_code_scan",
-    "kubernetes compliance": "k8s_compliance_scan", "kube-bench": "k8s_compliance_scan", "cis benchmark": "k8s_compliance_scan",
-    "iam risk": "iam_risk_scan", "cloudsplaining": "iam_risk_scan", "privilege escalation risk": "iam_risk_scan",
-    "node code": "node_code_scan", "njsscan": "node_code_scan",
-    "ruby code": "ruby_code_scan", "rails code": "ruby_code_scan", "brakeman": "ruby_code_scan",
-    "docker host": "docker_host_scan", "docker bench": "docker_host_scan", "docker daemon": "docker_host_scan",
-    "reflected params": "reflected_param_scan", "kxss": "reflected_param_scan",
-    "github leaks": "github_leak_scan", "gitgraber": "github_leak_scan", "github search": "github_leak_scan",
-    "full webapp scan": "webapp_fuzz_scan", "wapiti": "webapp_fuzz_scan",
-    "archived parameters": "passive_param_scan", "paramspider": "passive_param_scan",
-    "whois": "whois_scan", "domain registration": "whois_scan",
-    "exposure": "exposure_scan", "internetdb": "exposure_scan", "shodan": "exposure_scan",
-    "firebase": "firebase_scan", "firebase database": "firebase_scan",
-    "ssl grade": "ssl_grade_scan", "ssl labs": "ssl_grade_scan", "ssllabs": "ssl_grade_scan",
-    "exposed files": "exposed_files_scan", "snallygaster": "exposed_files_scan",
-    "mail users": "smtp_enum_scan", "smtp enum": "smtp_enum_scan", "mail server users": "smtp_enum_scan",
-    "dnssec": "dnssec_scan",
-    "certificate transparency": "cert_transparency_scan", "crt.sh": "cert_transparency_scan", "cert history": "cert_transparency_scan",
-    "security grade": "security_grade_scan", "observatory": "security_grade_scan", "mozilla observatory": "security_grade_scan",
-    "subdomain permutations": "subdomain_permutation_scan", "altdns": "subdomain_permutation_scan",
-    "dom scan": "dom_webapp_scan", "arachni": "dom_webapp_scan", "js aware scan": "dom_webapp_scan",
-    "smart directory search": "smart_directory_scan", "dirhunt": "smart_directory_scan",
-    "vpn": "vpn_scan", "ike-scan": "vpn_scan", "ipsec": "vpn_scan",
-    "ssh audit": "ssh_audit_scan", "ssh-audit": "ssh_audit_scan",
-    "rdp": "rdp_scan", "rdp audit": "rdp_scan", "remote desktop": "rdp_scan",
-    "rustscan": "ultra_fast_port_scan", "ultra fast port scan": "ultra_fast_port_scan",
-}
-
-
-def _resolve_topic(topic: str) -> str | None:
-    topic = topic.strip().rstrip("?").lower()
-    if topic in _TOPIC_TO_TOOL:
-        return _TOPIC_TO_TOOL[topic]
-    # loose contains-match, e.g. "explain what a port scan does"
-    for key, tool in _TOPIC_TO_TOOL.items():
-        if key in topic:
-            return tool
-    return None
 
 
 def _matches_any(text: str, patterns: list[str]) -> re.Match | None:

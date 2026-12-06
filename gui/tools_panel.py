@@ -23,6 +23,26 @@ from tkinter import messagebox, scrolledtext
 from engine import registry
 from engine.installer import offer_install
 from guardian import guardian
+
+
+def _add_paste_menu(entry: tk.Entry):
+    """
+    Tkinter's Entry has no right-click menu by default, so right-
+    clicking to paste a copied link - the normal Windows habit - did
+    nothing, even though Ctrl+V worked all along. This adds the
+    Cut/Copy/Paste/Select All menu people expect.
+    """
+    menu = tk.Menu(entry, tearoff=0)
+    menu.add_command(label="Cut", command=lambda: entry.event_generate("<<Cut>>"))
+    menu.add_command(label="Copy", command=lambda: entry.event_generate("<<Copy>>"))
+    menu.add_command(label="Paste", command=lambda: entry.event_generate("<<Paste>>"))
+    menu.add_separator()
+    menu.add_command(label="Select All", command=lambda: entry.select_range(0, tk.END))
+
+    def _show(event):
+        menu.tk_popup(event.x_root, event.y_root)
+
+    entry.bind("<Button-3>", _show)
 from parser.dictionary import Intent, risk_for
 from parser.explanations import get_explanation, annotate_jargon, EXPLANATIONS
 from reporting import history
@@ -155,6 +175,7 @@ class ToolsPanel(tk.Toplevel):
             bg=_PANEL, fg=_FG, insertbackground=_FG, relief=tk.FLAT,
         )
         search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5)
+        _add_paste_menu(search_entry)
         search_entry.focus_set()
         self._search_var.trace_add("write", lambda *_a: self._filter())
 
@@ -483,6 +504,7 @@ class ToolsPanel(tk.Toplevel):
             insertbackground=_FG, font=_FONT, relief=tk.FLAT,
         )
         entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5)
+        _add_paste_menu(entry)
         entry.focus_set()
 
         results = scrolledtext.ScrolledText(
@@ -550,6 +572,7 @@ class ToolsPanel(tk.Toplevel):
             insertbackground=_FG, relief=tk.FLAT,
         )
         entry.pack(fill=tk.X, padx=16, pady=(6, 14), ipady=6)
+        _add_paste_menu(entry)
         entry.focus_set()
         entry.select_range(0, tk.END)
 

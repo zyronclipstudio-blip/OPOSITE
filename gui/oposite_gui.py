@@ -44,7 +44,7 @@ from tkinter import colorchooser, filedialog, messagebox, scrolledtext
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from cli import handle_input  # noqa: E402
-from gui.tools_panel import ToolsPanel  # noqa: E402
+from gui.tools_panel import ToolsPanel, _add_paste_menu  # noqa: E402
 from gui import theme  # noqa: E402
 from reporting.audit import run_audit  # noqa: E402
 from reporting import history as history_mod  # noqa: E402
@@ -416,6 +416,7 @@ class OpositeApp:
         )
         self.entry.pack(fill=tk.X, expand=True, side=tk.LEFT, ipady=8, padx=(0, 10))
         self.entry.bind("<Return>", self._on_submit)
+        _add_paste_menu(self.entry)
         self.entry.focus_set()
 
         self.status_var = tk.StringVar(value="")
@@ -563,6 +564,7 @@ class OpositeApp:
         target_entry.pack(fill=tk.X, padx=16, pady=(8, 16), ipady=6)
         target_entry.focus_set()
         target_entry.select_range(0, tk.END)
+        _add_paste_menu(target_entry)
 
         tk.Label(
             win, text="What kind of site is this? (optional - just a hint, "
@@ -713,6 +715,7 @@ class OpositeApp:
             highlightcolor=_GOLD,
         )
         add_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5)
+        _add_paste_menu(add_entry)
 
         def add_target():
             target = add_entry.get().strip()
@@ -817,6 +820,7 @@ class OpositeApp:
         )
         search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5)
         search_entry.focus_set()
+        _add_paste_menu(search_entry)
 
         results = scrolledtext.ScrolledText(
             win, bg=_BG, fg=_FG, font=_MONO_FONT, wrap=tk.WORD,
