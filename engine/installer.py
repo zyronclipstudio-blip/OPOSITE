@@ -8,9 +8,22 @@ still approves what runs on their machine, same principle as
 Guardian's confirm-before-run gate.
 """
 
+import os
 import platform
 import shutil
 import subprocess
+
+# One dedicated folder for every tool OPOSITE installs or that someone
+# downloads manually for it - instead of tools scattering across
+# Downloads, Desktop, or wherever a browser happened to save them,
+# where they're easy to lose or accidentally delete. Created the moment
+# this module is imported, and added to PATH for this process so both
+# auto-installed tools (go install's GOBIN below) and anything the
+# person places here by hand are found the same way.
+TOOLS_DIR = os.path.join(os.path.expanduser("~"), ".oposite", "tools")
+os.makedirs(TOOLS_DIR, exist_ok=True)
+if TOOLS_DIR not in os.environ.get("PATH", "").split(os.pathsep):
+    os.environ["PATH"] = TOOLS_DIR + os.pathsep + os.environ.get("PATH", "")
 
 
 # tool name -> { platform_key: install_command }
@@ -466,6 +479,18 @@ def _detect_platform() -> str:
     return "unknown"
 
 
+def _install_env() -> dict:
+    """
+    Env for install subprocesses: same as this process, but with GOBIN
+    pointed at our own tools folder so 'go install' drops the finished
+    binary there instead of the default (hidden, easy-to-forget-about)
+    Go bin folder.
+    """
+    env = dict(os.environ)
+    env["GOBIN"] = TOOLS_DIR
+    return env
+
+
 def get_install_plan(tool: str) -> tuple[str, list[str]] | None:
     """
     Returns (method_label, command) for the best available install
@@ -536,7 +561,10 @@ def offer_install(tool: str, confirm_callback) -> bool:
             print("Installing Go ...")
             print("(If Windows shows a permission prompt, approve it to continue.)")
             try:
-                go_result = subprocess.run(_INSTALL_GO, capture_output=True, text=True, timeout=120)
+                go_result = subprocess.run(
+                    _INSTALL_GO, capture_output=True, text=True, timeout=120,
+                    env=_install_env(),
+                )
             except subprocess.TimeoutExpired:
                 print("\nThe Go install is taking longer than expected. Open PowerShell as "
                       "Administrator and run:\n  " + " ".join(_INSTALL_GO))
@@ -566,6 +594,9 @@ def offer_install(tool: str, confirm_callback) -> bool:
                   f"automatically on this system.")
             if url:
                 print(f"You can download it manually from: {url}")
+                print(f"Put the file in {TOOLS_DIR} and OPOSITE will find it "
+                      f"automatically from then on, instead of it sitting loose "
+                      f"in Downloads where it's easy to lose or delete by accident.")
             else:
                 print("You'll need to install it manually.")
             return False
@@ -591,7 +622,10 @@ def offer_install(tool: str, confirm_callback) -> bool:
         print("(If Windows shows a permission prompt, approve it to continue.)")
 
     try:
-        result = subprocess.run(command, capture_output=True, text=True, timeout=120)
+        result = subprocess.run(
+            command, capture_output=True, text=True, timeout=120,
+            env=_install_env(),
+        )
     except subprocess.TimeoutExpired:
         print(
             f"\nThis is taking longer than expected. Some installers (nmap's "
