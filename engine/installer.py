@@ -8,10 +8,15 @@ still approves what runs on their machine, same principle as
 Guardian's confirm-before-run gate.
 """
 
+import json
 import os
 import platform
+import re
 import shutil
 import subprocess
+import urllib.error
+import urllib.request
+import zipfile
 
 # One dedicated folder for every tool OPOSITE installs or that someone
 # downloads manually for it - instead of tools scattering across
@@ -479,6 +484,128 @@ def _detect_platform() -> str:
     return "unknown"
 
 
+_GITHUB_REPO_RE = re.compile(r"^https://github\.com/([^/]+)/([^/]+?)/?(?:/releases.*)?$")
+
+
+def _parse_github_repo(url: str) -> tuple[str, str] | None:
+    """
+    Pulls (owner, repo) out of a GitHub URL like
+    'https://github.com/owner/repo' or '.../repo/releases' - and
+    returns None for anything that isn't a plain GitHub repo link
+    (testssl.sh's own site, hashcat.net, zaproxy.org, etc.), since
+    those have no release assets we can fetch this way.
+    """
+    if not url or "github.com" not in url:
+        return None
+    match = _GITHUB_REPO_RE.match(url.split("#")[0].rstrip("/"))
+    if not match:
+        return None
+    return match.group(1), match.group(2)
+
+
+def _pick_release_asset(assets: list) -> dict | None:
+    """
+    Of a GitHub release's assets, pick the one built for this machine.
+    OPOSITE ships as a Windows app, so this favors Windows-flavored
+    names; falls back to any .exe/.zip if nothing is explicitly
+    labeled, rather than giving up.
+    """
+    system = platform.system().lower()
+    tags = {"windows": ["windows", "win64", "win_amd64", "win-amd64", ".exe"]}.get(system, [system])
+
+    def score(asset):
+        name = asset.get("name", "").lower()
+        if any(tag in name for tag in tags):
+            return 0
+        if name.endswith((".exe", ".zip")):
+            return 1
+        return 2
+
+    candidates = [a for a in assets if a.get("name", "").lower().endswith(
+        (".zip", ".exe", ".tar.gz")
+    )]
+    if not candidates:
+        return None
+    candidates.sort(key=score)
+    return candidates[0] if score(candidates[0]) < 2 else None
+
+
+def _download_github_release(tool: str, repo: tuple, url: str, confirm_callback) -> bool:
+    """
+    Fetches the right release asset for this machine straight from
+    GitHub into TOOLS_DIR, so the only thing left for the person to do
+    is double-click it - instead of opening a browser, finding the
+    right file among several, and downloading it themselves.
+
+    Returns True only if what we got was a ready-to-use tool binary
+    (so offer_install's caller can treat it as installed); an
+    installer still needs that one double-click, so this prints clear
+    next steps and returns False in that case.
+    """
+    owner, name = repo
+    api_url = f"https://api.github.com/repos/{owner}/{name}/releases/latest"
+    try:
+        req = urllib.request.Request(api_url, headers={"User-Agent": "OPOSITE-app"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            release = json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        # Can't reach the GitHub API right now (offline, rate-limited,
+        # or this repo has no releases) - fall back to the plain link
+        # rather than leaving the person with nothing.
+        print(f"\n'{tool}' isn't installed, and I couldn't check its GitHub "
+              f"release automatically just now.")
+        print(f"You can download it manually from: {url}")
+        print(f"Put the file in {TOOLS_DIR} and OPOSITE will find it automatically.")
+        return False
+
+    asset = _pick_release_asset(release.get("assets", []))
+    if asset is None:
+        print(f"\n'{tool}' isn't installed, and its latest GitHub release "
+              f"doesn't have a file I recognize for this system.")
+        print(f"You can look yourself from: {url}")
+        print(f"Put whatever you download in {TOOLS_DIR} and OPOSITE will find it.")
+        return False
+
+    print(f"\n'{tool}' isn't installed. I can fetch it now from its GitHub "
+          f"release ({asset['name']}) straight into {TOOLS_DIR}.")
+    if not confirm_callback(f"Download {tool} now? [y/N]: "):
+        print(f"Skipping. You can download it yourself from: {url}")
+        return False
+
+    dest = os.path.join(TOOLS_DIR, asset["name"])
+    print(f"Downloading {asset['name']} ...")
+    try:
+        dl_req = urllib.request.Request(asset["browser_download_url"],
+                                         headers={"User-Agent": "OPOSITE-app"})
+        with urllib.request.urlopen(dl_req, timeout=60) as resp, open(dest, "wb") as fh:
+            shutil.copyfileobj(resp, fh)
+    except Exception as e:
+        print(f"Download failed: {e}")
+        print(f"You can download it manually from: {url}")
+        return False
+
+    # A zip is almost always just the binary wrapped up - unpack it
+    # into the same folder so the tool is immediately usable, instead
+    # of leaving a .zip the person has to extract themselves.
+    if dest.endswith(".zip"):
+        try:
+            with zipfile.ZipFile(dest) as zf:
+                zf.extractall(TOOLS_DIR)
+            os.remove(dest)
+        except Exception:
+            print(f"Downloaded to {dest} - couldn't auto-extract it, so "
+                  f"double-click it in that folder to unzip it.")
+            return False
+
+    if shutil.which(tool) is not None:
+        print(f"{tool} downloaded and ready to use.")
+        return True
+
+    print(f"Downloaded to {TOOLS_DIR} - open that folder and double-click "
+          f"{asset['name']} to finish installing it, then try again.")
+    return False
+
+
 def _install_env() -> dict:
     """
     Env for install subprocesses: same as this process, but with GOBIN
@@ -590,6 +717,17 @@ def offer_install(tool: str, confirm_callback) -> bool:
             already_confirmed = True
         else:
             url = _MANUAL_DOWNLOAD_URLS.get(tool)
+            repo = _parse_github_repo(url) if url else None
+            if repo:
+                # There's no install command for this one, but the file
+                # itself lives on a GitHub release - fetch it straight
+                # into our own tools folder instead of sending the
+                # person to a webpage to find and download it
+                # themselves. They still approve it first, same as
+                # every other install.
+                if _download_github_release(tool, repo, url, confirm_callback):
+                    return shutil.which(tool) is not None
+                return False
             print(f"\n'{tool}' isn't installed, and I don't know how to install it "
                   f"automatically on this system.")
             if url:
