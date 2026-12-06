@@ -461,7 +461,14 @@ class ToolsPanel(tk.Toplevel):
     def _open_glossary(self):
         # "Search for how it works" instead of scanning a long list by
         # hand - every tool's plain-English explanation, searchable.
+        existing = getattr(self, "_glossary_win", None)
+        if existing is not None and existing.winfo_exists():
+            existing.deiconify()
+            existing.lift()
+            existing.focus_force()
+            return
         win = tk.Toplevel(self)
+        self._glossary_win = win
         win.title("OPOSITE - glossary")
         win.configure(bg=_BG)
         win.geometry("520x480")

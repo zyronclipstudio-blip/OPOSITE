@@ -507,14 +507,35 @@ class OpositeApp:
         back_btn.place(x=6, y=6)
 
     def _open_tools_panel(self):
-        ToolsPanel(self.root, self._confirm_install_callback, self._confirm_callback)
+        # Reuse the existing Tools window instead of stacking a new one
+        # on top every time the button is tapped - duplicate overlapping
+        # windows is exactly what was making the app feel frozen before.
+        existing = getattr(self, "_tools_panel", None)
+        if existing is not None and existing.winfo_exists():
+            existing.deiconify()
+            existing.lift()
+            existing.focus_force()
+            return
+        self._tools_panel = ToolsPanel(
+            self.root, self._confirm_install_callback, self._confirm_callback
+        )
 
     def _open_audit_wizard(self):
         # Like a mechanic reaching for the right tool for the job instead
         # of guessing - this asks two quick questions, then runs a
         # sensible, pre-ordered bundle of tools for the target, instead
         # of making someone pick blind from the full tools list.
+        # Reuse the existing window instead of stacking a new modal one
+        # on top - a second grab_set() window on top of the first made
+        # BOTH unresponsive, which is what looked like "dead buttons".
+        existing = getattr(self, "_wizard_win", None)
+        if existing is not None and existing.winfo_exists():
+            existing.deiconify()
+            existing.lift()
+            existing.focus_force()
+            return
         win = tk.Toplevel(self.root)
+        self._wizard_win = win
         win.title("OPOSITE - not sure where to start?")
         win.configure(bg=_PANEL)
         win.geometry("520x380")
@@ -644,7 +665,14 @@ class OpositeApp:
         # A real list view for authorized targets, instead of typing
         # "authorize <target>" blind with no way to see or remove what's
         # already there.
+        existing = getattr(self, "_scope_win", None)
+        if existing is not None and existing.winfo_exists():
+            existing.deiconify()
+            existing.lift()
+            existing.focus_force()
+            return
         win = tk.Toplevel(self.root)
+        self._scope_win = win
         win.title("OPOSITE - authorized targets")
         win.configure(bg=_PANEL)
         win.geometry("420x380")
@@ -761,7 +789,14 @@ class OpositeApp:
     def _open_history_search(self):
         # "Show me everything I ran against this domain" without
         # scrolling the whole log by hand.
+        existing = getattr(self, "_history_win", None)
+        if existing is not None and existing.winfo_exists():
+            existing.deiconify()
+            existing.lift()
+            existing.focus_force()
+            return
         win = tk.Toplevel(self.root)
+        self._history_win = win
         win.title("OPOSITE - history")
         win.configure(bg=_PANEL)
         win.geometry("560x420")
@@ -876,7 +911,14 @@ class OpositeApp:
         # One screen, worst-first: every authorized target's health
         # score in one place, instead of running "health" on each one
         # separately and holding the numbers in your head.
+        existing = getattr(self, "_dashboard_win", None)
+        if existing is not None and existing.winfo_exists():
+            existing.deiconify()
+            existing.lift()
+            existing.focus_force()
+            return
         win = tk.Toplevel(self.root)
+        self._dashboard_win = win
         win.title("OPOSITE - dashboard")
         win.configure(bg=_PANEL)
         win.geometry("520x420")
@@ -920,7 +962,14 @@ class OpositeApp:
         # Theme picker (#16), beginner-mode reminder, and report export
         # (#5) in one place, since none of these need their own
         # top-level button clutter.
+        existing = getattr(self, "_settings_win", None)
+        if existing is not None and existing.winfo_exists():
+            existing.deiconify()
+            existing.lift()
+            existing.focus_force()
+            return
         win = tk.Toplevel(self.root)
+        self._settings_win = win
         win.title("OPOSITE - settings")
         win.configure(bg=_PANEL)
         win.geometry("420x380")
