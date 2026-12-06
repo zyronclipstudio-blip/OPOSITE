@@ -397,28 +397,13 @@ class OpositeApp:
             bg=_BG, fg="#7a8699", font=_FONT, anchor="w", padx=12,
         ).pack(fill=tk.X, side=tk.TOP, pady=(0, 4))
 
-        self.output = scrolledtext.ScrolledText(
-            self.root, bg=_BG, fg=_FG, insertbackground=_FG,
-            font=_MONO_FONT, wrap=tk.WORD, state=tk.DISABLED, borderwidth=0,
-            padx=12, pady=10,
-        )
-        self.output.pack(fill=tk.BOTH, expand=True, padx=2, pady=(2, 0))
-
-        self.output.tag_config("banner", foreground=_ACCENT, font=_MONO_FONT_BOLD)
-        self.output.tag_config("error", foreground=_ACCENT_ERR)
-        self.output.tag_config("warn", foreground=_ACCENT_WARN)
-        self.output.tag_config("prompt_echo", foreground="#7a8699")
-
-        self.status_var = tk.StringVar(value="")
-        self.status_label = tk.Label(
-            self.root, textvariable=self.status_var, bg=_PANEL, fg=_ACCENT_WARN,
-            font=("Segoe UI", 9), anchor="w", padx=10,
-        )
-        # Not packed yet - only shown while something is actually running,
-        # so it never adds clutter when idle.
-
+        # The typing bar used to sit at the very bottom edge of the
+        # window, like a normal terminal/chat input. Moved up here,
+        # right under the banner, so it's immediately visible without
+        # needing to look all the way down - the output area below it
+        # still takes up all the remaining space.
         input_frame = tk.Frame(self.root, bg=_PANEL)
-        input_frame.pack(fill=tk.X, side=tk.BOTTOM)
+        input_frame.pack(fill=tk.X, side=tk.TOP)
 
         tk.Label(
             input_frame, text="oposite>", bg=_PANEL, fg=_ACCENT,
@@ -432,6 +417,26 @@ class OpositeApp:
         self.entry.pack(fill=tk.X, expand=True, side=tk.LEFT, ipady=8, padx=(0, 10))
         self.entry.bind("<Return>", self._on_submit)
         self.entry.focus_set()
+
+        self.status_var = tk.StringVar(value="")
+        self.status_label = tk.Label(
+            self.root, textvariable=self.status_var, bg=_PANEL, fg=_ACCENT_WARN,
+            font=("Segoe UI", 9), anchor="w", padx=10,
+        )
+        # Not packed yet - only shown while something is actually running,
+        # so it never adds clutter when idle.
+
+        self.output = scrolledtext.ScrolledText(
+            self.root, bg=_BG, fg=_FG, insertbackground=_FG,
+            font=_MONO_FONT, wrap=tk.WORD, state=tk.DISABLED, borderwidth=0,
+            padx=12, pady=10,
+        )
+        self.output.pack(fill=tk.BOTH, expand=True, padx=2, pady=(2, 0))
+
+        self.output.tag_config("banner", foreground=_ACCENT, font=_MONO_FONT_BOLD)
+        self.output.tag_config("error", foreground=_ACCENT_ERR)
+        self.output.tag_config("warn", foreground=_ACCENT_WARN)
+        self.output.tag_config("prompt_echo", foreground="#7a8699")
 
     def _write(self, text: str, tag: str = None):
         self.output.configure(state=tk.NORMAL)
@@ -465,7 +470,7 @@ class OpositeApp:
         if running:
             self._busy_label = label
             self._busy_dots = 0
-            self.status_label.pack(fill=tk.X, side=tk.BOTTOM, before=self.entry.master)
+            self.status_label.pack(fill=tk.X, side=tk.TOP, after=self.entry.master)
             self._animate_busy()
         else:
             self.status_label.pack_forget()
