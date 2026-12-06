@@ -172,6 +172,9 @@ _INSTALL_COMMANDS = {
     "dalfox": {
         "go": ["go", "install", "-v", "github.com/hahwul/dalfox/v2@latest"],
     },
+    "kr": {
+        "go": ["go", "install", "-v", "github.com/assetnote/kiterunner/cmd/kr@latest"],
+    },
     "wafw00f": {
         "apt": ["pip", "install", "--break-system-packages", "wafw00f"],
         "brew": ["pip3", "install", "wafw00f"],
