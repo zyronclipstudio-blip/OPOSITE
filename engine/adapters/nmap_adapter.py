@@ -17,7 +17,13 @@ def scan(target: str) -> ToolResult:
     # on filtered/rate-limited targets - this keeps the common case fast
     # and honest rather than silently timing out.
     try:
-        proc = run(["nmap", "-T4", "--top-ports", "20", target], timeout=90)
+        # -Pn: skip the ping-based "is this host even up" check and scan
+        # anyway. Without it, any target that blocks ICMP (common on real
+        # websites, firewalls, and cloud hosts) makes nmap report "Host
+        # seems down" and skip scanning entirely - exit code 0, zero
+        # findings, which looked exactly like a real clean scan instead
+        # of a scan that never actually ran.
+        proc = run(["nmap", "-T4", "-Pn", "--top-ports", "20", target], timeout=90)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="nmap", target=target, ok=False, raw_output="",
@@ -30,6 +36,21 @@ def scan(target: str) -> ToolResult:
         )
     except Exception as e:
         return ToolResult(tool="nmap", target=target, ok=False, raw_output="", error=str(e))
+
+    # Belt and suspenders on top of -Pn above: if nmap still couldn't
+    # reach the host at all, say so plainly instead of reporting a
+    # "clean" scan that never actually happened.
+    lowered_output = proc.stdout.lower()
+    if "0 hosts up" in lowered_output or "host seems down" in lowered_output:
+        return ToolResult(
+            tool="nmap", target=target, ok=False, raw_output=proc.stdout,
+            error=(
+                "nmap couldn't reach this target at all (it looked offline "
+                "or unreachable from here) - this is not a clean scan, it's "
+                "no scan. Double-check the target is right and reachable, "
+                "then try again."
+            ),
+        )
 
     findings = []
     for line in proc.stdout.splitlines():
