@@ -663,6 +663,31 @@ _INSTALL_GO = [
     "--accept-package-agreements", "--accept-source-agreements",
 ]
 
+_INSTALL_PYTHON = [
+    "winget", "install", "-e", "--id", "Python.Python.3.12",
+    "--scope", "user", "--silent",
+    "--accept-package-agreements", "--accept-source-agreements",
+]
+
+
+def _needs_pip_bootstrap(command: list) -> bool:
+    """
+    True when a tool's install command is actually 'pip install ...'
+    (a huge share of the Windows entries in _INSTALL_COMMANDS are
+    exactly this, mislabeled under the 'winget' key), pip isn't
+    actually available on this machine, but we could install Python
+    itself first via winget. Without this, every one of those tools
+    fails silently on any fresh Windows machine with no Python - the
+    same class of gap the Go bootstrap above already closes for
+    Go-based tools.
+    """
+    return (
+        bool(command) and command[0] in ("pip", "pip3")
+        and shutil.which(command[0]) is None
+        and platform.system().lower() == "windows"
+        and shutil.which("winget") is not None
+    )
+
 
 def offer_install(tool: str, confirm_callback) -> bool:
     """
@@ -741,12 +766,52 @@ def offer_install(tool: str, confirm_callback) -> bool:
 
     method, command = plan
     command_str = " ".join(command)
+    # What's actually about to run (pip, go, apt, brew, or real winget) -
+    # not the _INSTALL_COMMANDS dict key, which for a lot of Windows
+    # entries is "winget" even though the command itself is really
+    # "pip install ..." - printing that label as-is told people
+    # something false about what was about to happen.
+    runner = command[0] if command else method
+
+    if _needs_pip_bootstrap(command) and not already_confirmed:
+        print(f"\n'{tool}' installs via pip, and Python/pip isn't on this "
+              f"machine yet.")
+        approved = confirm_callback(f"Install Python first, then install {tool}? [y/N]: ")
+        if not approved:
+            print(f"Skipping install. You'll need Python installed first - get it from "
+                  f"https://python.org/downloads - then try this again.")
+            return False
+
+        print("Installing Python ...")
+        print("(If Windows shows a permission prompt, approve it to continue.)")
+        try:
+            py_result = subprocess.run(
+                _INSTALL_PYTHON, capture_output=True, text=True, timeout=120,
+                env=_install_env(),
+            )
+        except subprocess.TimeoutExpired:
+            print("\nThe Python install is taking longer than expected. Open PowerShell as "
+                  "Administrator and run:\n  " + " ".join(_INSTALL_PYTHON))
+            return False
+        except Exception as e:
+            print(f"Python install failed: {e}")
+            return False
+
+        if py_result.returncode != 0 or shutil.which(command[0]) is None:
+            print(
+                "Python installed, but pip isn't on PATH yet in this session. Close and "
+                "reopen your terminal, then run this command again - it'll pick up from here."
+            )
+            return False
+
+        print(f"Python installed. Now installing {tool} ...")
+        already_confirmed = True
 
     if already_confirmed:
         approved = True
     else:
         print(f"\n'{tool}' isn't installed yet.")
-        print(f"I can install it now using {method}: {command_str}")
+        print(f"I can install it now using {runner}: {command_str}")
         approved = confirm_callback(
             f"Download {tool} now? [y/N]: "
         )
@@ -756,7 +821,7 @@ def offer_install(tool: str, confirm_callback) -> bool:
         return False
 
     print(f"Installing {tool} ...")
-    if method == "winget":
+    if runner == "winget":
         print("(If Windows shows a permission prompt, approve it to continue.)")
 
     try:
@@ -783,7 +848,15 @@ def offer_install(tool: str, confirm_callback) -> bool:
         return False
 
     if result.returncode != 0:
-        print(f"Install failed:\n{result.stderr.strip()}")
+        # stderr is sometimes empty even on a real failure (some installers
+        # only write to stdout, or write nothing at all) - never print a
+        # bare "Install failed:" with nothing after it, that looks like
+        # the app itself is broken rather than telling you what happened.
+        detail = result.stderr.strip() or result.stdout.strip() or (
+            f"(no error output - exit code {result.returncode})"
+        )
+        print(f"Install failed:\n{detail}")
+        print(f"You can also try it yourself from a terminal with:\n  {command_str}")
         return False
 
     if shutil.which(tool) is None:
