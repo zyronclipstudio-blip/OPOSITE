@@ -859,6 +859,19 @@ def offer_install(tool: str, confirm_callback) -> bool:
         print(f"You can also try it yourself from a terminal with:\n  {command_str}")
         return False
 
+    if shutil.which(tool) is None and command[0] in ("pip", "pip3"):
+        # pip puts every console-script it installs (sqlmap.exe, jwt_tool.exe,
+        # etc.) in the SAME folder as pip itself - but Windows doesn't
+        # always add that folder to PATH, even right after a fresh
+        # install. Rather than make someone restart the app and hope,
+        # just look next to pip's own location and add it to PATH
+        # ourselves if the tool's actually sitting there.
+        pip_path = shutil.which(command[0])
+        if pip_path:
+            scripts_dir = os.path.dirname(pip_path)
+            if scripts_dir not in os.environ.get("PATH", "").split(os.pathsep):
+                os.environ["PATH"] = scripts_dir + os.pathsep + os.environ.get("PATH", "")
+
     if shutil.which(tool) is None:
         print(
             f"Install command finished, but '{tool}' still isn't on PATH yet. "
