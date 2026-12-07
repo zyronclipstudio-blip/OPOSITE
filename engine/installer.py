@@ -689,6 +689,50 @@ def _needs_pip_bootstrap(command: list) -> bool:
     )
 
 
+def _path_matches(name: str) -> list:
+    """Every match for `name` on PATH, in PATH order - unlike
+    shutil.which (which only ever returns the first one), this returns
+    ALL of them. On Windows, the Microsoft Store ships a 'pip.exe' /
+    'python.exe' App Execution Alias under
+    ...\\WindowsApps\\, and that folder often sits earlier on PATH
+    than a real Python install (from python.org or winget). That
+    alias either does nothing at all or silently opens the Store, so
+    'pip install x' through it can report exit code 0 while installing
+    nothing - the install "succeeds" and the tool is never found
+    afterward, no matter how many times you retry or restart.
+    """
+    found = []
+    path_dirs = os.environ.get("PATH", "").split(os.pathsep)
+    if platform.system().lower() == "windows":
+        exts = [e for e in os.environ.get("PATHEXT", ".EXE").split(os.pathsep) if e]
+        if not exts:
+            exts = [".EXE"]
+    else:
+        exts = [""]
+    for d in path_dirs:
+        if not d:
+            continue
+        for ext in exts:
+            candidate = os.path.join(d, name + ext)
+            if os.path.isfile(candidate):
+                found.append(candidate)
+    return found
+
+
+def _real_pip_path(pip_name: str):
+    """Pick a real pip executable, skipping the Windows Store execution
+    -alias stub (anything with 'WindowsApps' in its path) that can
+    shadow a genuine Python install on PATH. Returns None if nothing
+    at all is found."""
+    candidates = _path_matches(pip_name)
+    for c in candidates:
+        if "windowsapps" not in c.lower():
+            return c
+    if candidates:
+        return candidates[0]
+    return shutil.which(pip_name)
+
+
 def offer_install(tool: str, confirm_callback) -> bool:
     """
     If the tool is missing, explain what's needed and ask the person
@@ -765,6 +809,19 @@ def offer_install(tool: str, confirm_callback) -> bool:
             return False
 
     method, command = plan
+
+    # If this is a pip-based install on Windows, swap "pip"/"pip3" for the
+    # real executable's full path up front - skipping any Microsoft Store
+    # App Execution Alias stub that happens to sit earlier on PATH. That
+    # stub can make "pip install x" report success while installing
+    # nothing, which is why the tool kept not being found afterward no
+    # matter how many times the app was restarted.
+    if (command and command[0] in ("pip", "pip3")
+            and platform.system().lower() == "windows"):
+        real_pip = _real_pip_path(command[0])
+        if real_pip and real_pip != command[0]:
+            command = [real_pip] + command[1:]
+
     command_str = " ".join(command)
     # What's actually about to run (pip, go, apt, brew, or real winget) -
     # not the _INSTALL_COMMANDS dict key, which for a lot of Windows
@@ -859,24 +916,48 @@ def offer_install(tool: str, confirm_callback) -> bool:
         print(f"You can also try it yourself from a terminal with:\n  {command_str}")
         return False
 
-    if shutil.which(tool) is None and command[0] in ("pip", "pip3"):
+    is_pip = os.path.basename(command[0]).lower().split(".")[0] in ("pip", "pip3")
+    scripts_dir = None
+    if shutil.which(tool) is None and is_pip:
         # pip puts every console-script it installs (sqlmap.exe, jwt_tool.exe,
         # etc.) in the SAME folder as pip itself - but Windows doesn't
         # always add that folder to PATH, even right after a fresh
         # install. Rather than make someone restart the app and hope,
         # just look next to pip's own location and add it to PATH
         # ourselves if the tool's actually sitting there.
-        pip_path = shutil.which(command[0])
+        pip_path = command[0] if os.path.isabs(command[0]) else shutil.which(command[0])
         if pip_path:
             scripts_dir = os.path.dirname(pip_path)
             if scripts_dir not in os.environ.get("PATH", "").split(os.pathsep):
                 os.environ["PATH"] = scripts_dir + os.pathsep + os.environ.get("PATH", "")
 
     if shutil.which(tool) is None:
-        print(
-            f"Install command finished, but '{tool}' still isn't on PATH yet. "
-            f"Close and reopen OPOSITE, then try again - it'll pick up from here."
-        )
+        # Real diagnostics instead of another guess: show exactly what
+        # pip reported and exactly where we looked, so if this still
+        # doesn't find the tool, the next report says precisely why.
+        print(f"Install command finished, but '{tool}' still isn't on PATH yet.")
+        if is_pip:
+            print(f"  - ran: {command_str}")
+            if scripts_dir:
+                print(f"  - looked next to pip in: {scripts_dir}")
+                try:
+                    listing = os.listdir(scripts_dir)
+                except OSError as e:
+                    listing = [f"(couldn't list this folder: {e})"]
+                matches = [f for f in listing if tool.lower() in f.lower()]
+                if matches:
+                    print(f"  - found these related files there, but none matched "
+                          f"'{tool}' exactly: {', '.join(matches)}")
+                else:
+                    print(f"  - no file in that folder has '{tool}' in its name at all")
+            else:
+                print(f"  - couldn't even find pip's own location to look nearby")
+            tail = result.stdout.strip().splitlines()[-5:] if result.stdout.strip() else []
+            if tail:
+                print(f"  - pip's own last lines of output:")
+                for line in tail:
+                    print(f"      {line}")
+        print(f"Close and reopen OPOSITE, then try again - it'll pick up from here.")
         return False
 
     print(f"{tool} installed successfully.")
