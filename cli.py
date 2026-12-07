@@ -48,6 +48,15 @@ _HELP_PATTERNS = [
     r"^help$", r"^\?$", r"^what can (you|i) do$", r"^what do you do$",
 ]
 
+# "help" on its own used to dump all ~50 example phrases at once -
+# random and useless if you already know which tool you care about.
+# "help <tool/topic>" is the useful version: the same per-tool
+# explanation "explain <topic>" already gives.
+_HELP_TOPIC_PATTERNS = [
+    r"^help (with )?(?P<topic>.+)$",
+    r"^help me (with )?(?P<topic>.+)$",
+]
+
 _HISTORY_ALL_PATTERNS = [
     r"^history$", r"^show (my )?history$", r"^what have i (done|run)( so far)?$",
 ]
@@ -114,8 +123,24 @@ def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback
     normalized = raw_input.lower().rstrip(".")
 
     # Special commands - accept several natural phrasings, not one rigid syntax
+    help_topic_match = _matches_any(normalized, _HELP_TOPIC_PATTERNS)
+    if help_topic_match:
+        topic = help_topic_match.group("topic").strip().rstrip("?")
+        tool = _resolve_topic(topic)
+        if tool:
+            print(format_help(tool))
+        else:
+            print(f"\nI don't know a tool for \"{topic}\" yet.")
+            print("Open the Tools panel and search for it there, or try "
+                  "naming it more plainly - e.g. \"help sql injection\" or "
+                  "\"help port scan\".")
+        return
+
     if _matches_any(normalized, _HELP_PATTERNS):
-        print(format_unrecognized_help(list_supported_phrases()))
+        print("\nHelp works tool by tool - tell me which one you need.")
+        print("Try: \"help sql injection\", \"help port scan\", \"help subdomains\"")
+        print("Or open the Tools panel and tap the \"?\" next to any tool "
+              "to see exactly how it works.")
         return
 
     if _matches_any(normalized, _AUDIT_PATTERNS):
