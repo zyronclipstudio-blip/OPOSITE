@@ -15,9 +15,20 @@ class ToolResult:
     error: str = ""
 
 
+def _resolved_commands() -> dict:
+    # Imported lazily (not at module load time) to avoid any import-order
+    # issues - installer.py fills this in only when a tool had no usable
+    # console-script file but was runnable as "<python> -m <tool>" instead.
+    from engine.installer import RESOLVED_COMMANDS
+    return RESOLVED_COMMANDS
+
+
 def check_binary(name: str) -> bool:
-    """True if the underlying tool is actually installed on this machine."""
-    return shutil.which(name) is not None
+    """True if the underlying tool is actually installed on this machine -
+    either as a real command on PATH, or (for a pip package with no
+    usable console-script file) as a "<python> -m <tool>" fallback the
+    installer already confirmed works."""
+    return shutil.which(name) is not None or name in _resolved_commands()
 
 
 def run(cmd: list[str], timeout: int = 120) -> subprocess.CompletedProcess:
@@ -26,6 +37,10 @@ def run(cmd: list[str], timeout: int = 120) -> subprocess.CompletedProcess:
     string), so there is no shell injection surface from the target
     string or any other argument.
     """
+    if cmd and shutil.which(cmd[0]) is None:
+        resolved = _resolved_commands().get(cmd[0])
+        if resolved:
+            cmd = resolved + cmd[1:]
     return subprocess.run(
         cmd,
         capture_output=True,

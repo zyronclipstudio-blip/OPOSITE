@@ -719,6 +719,62 @@ def _path_matches(name: str) -> list:
     return found
 
 
+def _python_exe_near(pip_path: str):
+    """Given pip's own full path (.../Scripts/pip.exe), find the real
+    Python interpreter that owns it - normally one folder up."""
+    if not pip_path:
+        return None
+    scripts_dir = os.path.dirname(pip_path)
+    parent = os.path.dirname(scripts_dir)
+    # Windows (pip and python are siblings, one level up from Scripts\)
+    # and venv/mac/linux layouts (python sits right next to pip) both
+    # happen in the wild, so check both.
+    for base_dir in (parent, scripts_dir):
+        for name in ("python.exe", "python3.exe", "python", "python3"):
+            candidate = os.path.join(base_dir, name)
+            if os.path.isfile(candidate):
+                return candidate
+    return shutil.which("python") or shutil.which("python3")
+
+
+# Some tools install fine as a Python package but never get a usable
+# console-script file on PATH - no file at all shows up next to pip,
+# even though "pip install x" reports success (or "already satisfied").
+# This has been confirmed happening for real (sqlmap, with pip showing
+# "Requirement already satisfied: sqlmap ... site-packages", yet no
+# sqlmap file anywhere near pip). Likely causes: antivirus quietly
+# removing the generated .exe stub (security tools are common false
+# positives), or the wheel not generating one for this Python version.
+# Rather than keep failing, if the package is importable we run it as
+# "<python> -m <tool>" instead - same result, no console-script file
+# needed at all. This dict remembers that choice so every later call
+# to this tool (from any adapter) uses the working form.
+RESOLVED_COMMANDS: dict = {}
+
+
+def _try_module_fallback(tool: str, pip_path: str) -> bool:
+    """If `tool` can't be found as a console script but IS importable
+    as a Python module (pip just installed/confirmed it), remember how
+    to run it as "<python> -m <tool>" from now on. Returns True if this
+    worked."""
+    python_exe = _python_exe_near(pip_path) if pip_path else (
+        shutil.which("python") or shutil.which("python3")
+    )
+    if not python_exe:
+        return False
+    try:
+        check = subprocess.run(
+            [python_exe, "-c", f"import {tool}"],
+            capture_output=True, text=True, timeout=20,
+        )
+    except Exception:
+        return False
+    if check.returncode != 0:
+        return False
+    RESOLVED_COMMANDS[tool] = [python_exe, "-m", tool]
+    return True
+
+
 def _real_pip_path(pip_name: str):
     """Pick a real pip executable, skipping the Windows Store execution
     -alias stub (anything with 'WindowsApps' in its path) that can
@@ -930,6 +986,16 @@ def offer_install(tool: str, confirm_callback) -> bool:
             scripts_dir = os.path.dirname(pip_path)
             if scripts_dir not in os.environ.get("PATH", "").split(os.pathsep):
                 os.environ["PATH"] = scripts_dir + os.pathsep + os.environ.get("PATH", "")
+
+    if shutil.which(tool) is None and is_pip and _try_module_fallback(tool, pip_path):
+        # No console-script file anywhere, but the package IS importable
+        # (pip itself just confirmed it's installed) - run it as a
+        # module instead. This sidesteps PATH entirely, and also
+        # antivirus quietly deleting a generated .exe stub, which is
+        # common for security tools like sqlmap.
+        print(f"{tool} installed successfully (running it as a Python module - "
+              f"no separate command file was needed).")
+        return True
 
     if shutil.which(tool) is None:
         # Real diagnostics instead of another guess: show exactly what
