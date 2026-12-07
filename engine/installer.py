@@ -728,7 +728,7 @@ def offer_install(tool: str, confirm_callback) -> bool:
             if go_result.returncode != 0 or shutil.which("go") is None:
                 print(
                     "Go installed, but isn't on PATH yet in this session. Close and reopen "
-                    "your terminal, then run this command again - it'll pick up from here."
+                    "OPOSITE, then run this command again - it'll pick up from here."
                 )
                 return False
 
@@ -800,7 +800,7 @@ def offer_install(tool: str, confirm_callback) -> bool:
         if py_result.returncode != 0 or shutil.which(command[0]) is None:
             print(
                 "Python installed, but pip isn't on PATH yet in this session. Close and "
-                "reopen your terminal, then run this command again - it'll pick up from here."
+                "reopen OPOSITE, then run this command again - it'll pick up from here."
             )
             return False
 
@@ -861,8 +861,8 @@ def offer_install(tool: str, confirm_callback) -> bool:
 
     if shutil.which(tool) is None:
         print(
-            f"Install command finished, but '{tool}' still isn't on PATH. "
-            f"You may need to restart your terminal."
+            f"Install command finished, but '{tool}' still isn't on PATH yet. "
+            f"Close and reopen OPOSITE, then try again - it'll pick up from here."
         )
         return False
 
