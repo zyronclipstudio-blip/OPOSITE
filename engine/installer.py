@@ -752,27 +752,82 @@ def _python_exe_near(pip_path: str):
 RESOLVED_COMMANDS: dict = {}
 
 
+_ENTRY_POINT_LOOKUP = """
+import importlib.metadata as m
+name = {tool!r}
+try:
+    matches = list(m.entry_points(group="console_scripts", name=name))
+except TypeError:
+    matches = [e for e in m.entry_points().get("console_scripts", []) if e.name == name]
+print(matches[0].value if matches else "")
+"""
+
+_ENTRY_POINT_VERIFY = """
+import importlib
+mod = importlib.import_module({module!r})
+assert hasattr(mod, {func!r})
+"""
+
+
 def _try_module_fallback(tool: str, pip_path: str) -> bool:
-    """If `tool` can't be found as a console script but IS importable
-    as a Python module (pip just installed/confirmed it), remember how
-    to run it as "<python> -m <tool>" from now on. Returns True if this
-    worked."""
+    """If `tool` can't be found as a console script file but the
+    package IS importable (pip just installed/confirmed it), work out
+    a real way to run it in-process and remember that for next time.
+    Tries two approaches, in order:
+      1. The package's own declared entry point (what pip would have
+         used to BUILD the missing console-script file - e.g. sqlmap
+         declares "sqlmap:main", not a runnable __main__.py, so plain
+         "python -m sqlmap" fails even though the package is fine).
+      2. Plain "python -m <tool>", for packages that do ship __main__.py.
+    Returns True if either worked."""
     python_exe = _python_exe_near(pip_path) if pip_path else (
         shutil.which("python") or shutil.which("python3")
     )
     if not python_exe:
         return False
+
     try:
-        check = subprocess.run(
-            [python_exe, "-c", f"import {tool}"],
+        lookup = subprocess.run(
+            [python_exe, "-c", _ENTRY_POINT_LOOKUP.format(tool=tool)],
             capture_output=True, text=True, timeout=20,
         )
     except Exception:
-        return False
-    if check.returncode != 0:
-        return False
-    RESOLVED_COMMANDS[tool] = [python_exe, "-m", tool]
-    return True
+        lookup = None
+
+    entry_value = lookup.stdout.strip() if lookup and lookup.returncode == 0 else ""
+    if entry_value and ":" in entry_value:
+        module, _, func = entry_value.partition(":")
+        func = func or "main"
+        try:
+            verify = subprocess.run(
+                [python_exe, "-c", _ENTRY_POINT_VERIFY.format(module=module, func=func)],
+                capture_output=True, text=True, timeout=20,
+            )
+        except Exception:
+            verify = None
+        if verify and verify.returncode == 0:
+            code = f"import sys; from {module} import {func} as _f; sys.exit(_f())"
+            RESOLVED_COMMANDS[tool] = [python_exe, "-c", code]
+            return True
+
+    # For a package that ships __main__.py (unlike sqlmap, which only
+    # has an entry point), just confirm that submodule exists - no
+    # need to actually run it to find out.
+    try:
+        has_main = subprocess.run(
+            [python_exe, "-c",
+             f"import importlib.util as u; "
+             f"spec = u.find_spec({tool!r} + '.__main__'); "
+             f"assert spec is not None"],
+            capture_output=True, text=True, timeout=20,
+        )
+    except Exception:
+        has_main = None
+    if has_main and has_main.returncode == 0:
+        RESOLVED_COMMANDS[tool] = [python_exe, "-m", tool]
+        return True
+
+    return False
 
 
 def _real_pip_path(pip_name: str):
