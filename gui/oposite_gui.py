@@ -266,12 +266,24 @@ class OpositeApp:
             with open(bat_path, "w") as f:
                 f.write(bat_contents)
 
+            # CREATE_NO_WINDOW alone can still let a console flash briefly
+            # on some Windows versions - a little black/white window with
+            # its own title bar (and close button) blinking into view for
+            # a moment during the swap. Also passing a STARTUPINFO that
+            # explicitly hides the window closes that gap for good.
+            startupinfo = None
+            if hasattr(subprocess, "STARTUPINFO"):
+                startupinfo = subprocess.STARTUPINFO()
+                startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+                startupinfo.wShowWindow = 0  # SW_HIDE
+
             subprocess.Popen(
                 ["cmd", "/c", bat_path],
                 creationflags=(
                     getattr(subprocess, "CREATE_NO_WINDOW", 0)
                     | getattr(subprocess, "DETACHED_PROCESS", 0)
                 ),
+                startupinfo=startupinfo,
                 close_fds=True,
             )
             self.root.after(0, self.root.destroy)
