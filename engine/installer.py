@@ -940,6 +940,7 @@ def offer_install(tool: str, confirm_callback) -> bool:
     # "pip install ..." - printing that label as-is told people
     # something false about what was about to happen.
     runner = command[0] if command else method
+    is_pip = bool(command) and os.path.basename(command[0]).lower().split(".")[0] in ("pip", "pip3")
 
     if _needs_pip_bootstrap(command) and not already_confirmed:
         print(f"\n'{tool}' installs via pip, and Python/pip isn't on this "
@@ -992,18 +993,39 @@ def offer_install(tool: str, confirm_callback) -> bool:
     if runner == "winget":
         print("(If Windows shows a permission prompt, approve it to continue.)")
 
+    # pip installs can be legitimately slow on a slower connection - give
+    # them real breathing room instead of cutting off at the same 120s
+    # used for a local winget/go install.
+    install_timeout = 240 if is_pip else 120
+
     try:
         result = subprocess.run(
-            command, capture_output=True, text=True, timeout=120,
+            command, capture_output=True, text=True, timeout=install_timeout,
             env=_install_env(),
         )
     except subprocess.TimeoutExpired:
-        print(
-            f"\nThis is taking longer than expected. Some installers (nmap's "
-            f"in particular) need administrator approval no matter what, and "
-            f"that can't be answered automatically from here."
-        )
-        print(f"Easiest fix: open PowerShell as Administrator and run:")
+        print(f"\nThis is taking longer than expected ({install_timeout}s).")
+        if runner == "winget":
+            # This one really can be stuck waiting on a permission prompt -
+            # winget genuinely needs that no matter what, and it can't be
+            # answered automatically from here.
+            print(
+                "Some installers (nmap's in particular) need administrator "
+                "approval no matter what, and that can't be answered "
+                "automatically from here."
+            )
+            print("Easiest fix: open PowerShell as Administrator and run:")
+        elif is_pip:
+            # pip doesn't pop up permission prompts - this is almost always
+            # just a slow download, not anything needing admin approval.
+            print(
+                "This is most likely just a slow download, not a permission "
+                "prompt waiting for you - pip doesn't ask for admin rights. "
+                "Check your internet connection, then try running this "
+                "yourself from a terminal to see it happen live:"
+            )
+        else:
+            print("You can also try running this yourself from a terminal:")
         print(f"  {command_str}")
         fallback_label = "the tool's official site"
         print(
@@ -1027,7 +1049,6 @@ def offer_install(tool: str, confirm_callback) -> bool:
         print(f"You can also try it yourself from a terminal with:\n  {command_str}")
         return False
 
-    is_pip = os.path.basename(command[0]).lower().split(".")[0] in ("pip", "pip3")
     scripts_dir = None
     if shutil.which(tool) is None and is_pip:
         # pip puts every console-script it installs (sqlmap.exe, jwt_tool.exe,
