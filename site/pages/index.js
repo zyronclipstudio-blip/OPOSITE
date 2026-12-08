@@ -137,9 +137,9 @@ export default function Home() {
           </div>
 
           <p className="note">
-            That button downloads <strong>OPOSITE.exe</strong> straight away — no GitHub
-            account needed, nothing to install first. Double-click the file once it&apos;s
-            downloaded and you&apos;re in.
+            That button downloads a <strong>OPOSITE.zip</strong> file — no GitHub account
+            needed, nothing to install first. Extract it, then double-click{" "}
+            <strong>OPOSITE.exe</strong> inside the extracted folder and you&apos;re in.
           </p>
           <p className="note">
             Only point it at systems you own or have permission to test —{" "}

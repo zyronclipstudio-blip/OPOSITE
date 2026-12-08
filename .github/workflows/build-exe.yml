@@ -54,9 +54,17 @@ jobs:
 
       - name: Build the standalone app
         run: |
+          # --onedir instead of --onefile: a onefile build has to
+          # unpack its whole Python runtime into a temp folder on
+          # EVERY launch before it can run, and antivirus scanning that
+          # freshly-written temp folder mid-extraction is what caused
+          # the "Failed to load Python DLL" error people kept seeing.
+          # --onedir ships those files already in place next to the
+          # exe, so there's no extraction step (and no AV race) on
+          # every single launch - just this one build.
           python -m PyInstaller `
             --name OPOSITE `
-            --onefile `
+            --onedir `
             --windowed `
             --icon assets\icon.ico `
             --version-file assets\version_info.txt `
@@ -64,15 +72,18 @@ jobs:
             --paths . `
             gui\oposite_gui.py
 
-      - name: Save OPOSITE.exe as a build artifact
+      - name: Zip the app folder for distribution
+        run: Compress-Archive -Path dist/OPOSITE -DestinationPath dist/OPOSITE.zip
+
+      - name: Save OPOSITE.zip as a build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OPOSITE.exe
-          path: dist/OPOSITE.exe
+          name: OPOSITE.zip
+          path: dist/OPOSITE.zip
 
-      - name: Publish the GitHub Release with OPOSITE.exe attached
+      - name: Publish the GitHub Release with OPOSITE.zip attached
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           name: ${{ steps.version.outputs.tag }}
-          files: dist/OPOSITE.exe
+          files: dist/OPOSITE.zip

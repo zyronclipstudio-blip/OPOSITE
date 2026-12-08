@@ -33,6 +33,8 @@ if sys.stderr is None:
 import json
 import queue
 import difflib
+import shutil
+import zipfile
 import platform
 import subprocess
 import threading
@@ -145,7 +147,7 @@ class OpositeApp:
             latest_tag = data.get("tag_name", "")
             download_url = ""
             for asset in data.get("assets", []):
-                if asset.get("name") == "OPOSITE.exe":
+                if asset.get("name") == "OPOSITE.zip":
                     download_url = asset.get("browser_download_url", "")
                     break
         except Exception:
@@ -235,31 +237,53 @@ class OpositeApp:
     def _self_update_worker(self, download_url: str, latest_tag: str):
         try:
             current_exe = sys.executable
-            exe_dir = os.path.dirname(current_exe)
-            new_path = os.path.join(exe_dir, "OPOSITE_update_download.exe")
-            bat_path = os.path.join(exe_dir, "oposite_apply_update.bat")
+            exe_dir = os.path.dirname(current_exe)          # .../OPOSITE
+            parent_dir = os.path.dirname(exe_dir)            # folder that contains OPOSITE\
+            zip_path = os.path.join(parent_dir, "OPOSITE_update_download.zip")
+            new_dir = os.path.join(parent_dir, "OPOSITE_update_new")
+            bat_path = os.path.join(parent_dir, "oposite_apply_update.bat")
 
             req = urllib.request.Request(download_url, headers={"User-Agent": "OPOSITE-desktop"})
-            with urllib.request.urlopen(req, timeout=60) as resp:
+            with urllib.request.urlopen(req, timeout=120) as resp:
                 data = resp.read()
             if len(data) < 1_000_000:  # a real build is many MB; anything tiny means something went wrong
                 raise ValueError("downloaded file looks too small to be real")
-            with open(new_path, "wb") as f:
+            with open(zip_path, "wb") as f:
                 f.write(data)
 
-            # /nobreak timeout loop retries the delete until this
-            # process has actually released the .exe file handle,
-            # rather than guessing a fixed delay that might be too
-            # short on a slower machine.
+            # Extract into a brand-new folder right now, while OPOSITE is
+            # still running - nothing here is locked yet, since it's not
+            # the folder in use. Only the final swap below (after this
+            # process actually exits) touches the live, locked folder.
+            if os.path.isdir(new_dir):
+                shutil.rmtree(new_dir, ignore_errors=True)
+            with zipfile.ZipFile(zip_path, "r") as zf:
+                zf.extractall(new_dir)
+            os.remove(zip_path)
+
+            # The zip is "dist/OPOSITE" compressed, so it unpacks to one
+            # top-level "OPOSITE" folder inside new_dir - step into that
+            # so new_dir's contents line up directly with exe_dir's.
+            entries = os.listdir(new_dir)
+            if len(entries) == 1 and os.path.isdir(os.path.join(new_dir, entries[0])):
+                new_dir = os.path.join(new_dir, entries[0])
+
+            new_exe = os.path.join(exe_dir, "OPOSITE.exe")
+
+            # rmdir /s /q on the WHOLE folder (not just the .exe) confirms
+            # every file in it - including the _internal\ DLLs - is truly
+            # unlocked before we touch anything, the same "retry until it
+            # actually works" approach as before, just at folder level
+            # since a onedir build is more than one file.
             bat_contents = (
                 "@echo off\r\n"
                 ":retry\r\n"
-                f'del /f /q "{current_exe}" >nul 2>&1\r\n'
-                f'if exist "{current_exe}" (\r\n'
+                f'rmdir /s /q "{exe_dir}" >nul 2>&1\r\n'
+                f'if exist "{exe_dir}" (\r\n'
                 "  timeout /t 1 /nobreak >nul\r\n"
                 "  goto retry\r\n"
                 ")\r\n"
-                f'move /y "{new_path}" "{current_exe}" >nul\r\n'
+                f'move /y "{new_dir}" "{exe_dir}" >nul\r\n'
                 # A brand-new, unsigned .exe that was just written to disk
                 # and is about to be run immediately is exactly what
                 # antivirus real-time scanning flags hardest - launching
@@ -269,7 +293,7 @@ class OpositeApp:
                 # fine. A couple seconds' pause here lets that scan clear
                 # first, so the actual relaunch doesn't get caught by it.
                 "timeout /t 2 /nobreak >nul\r\n"
-                f'start "" "{current_exe}"\r\n'
+                f'start "" "{new_exe}"\r\n'
                 'del "%~f0"\r\n'
             )
             with open(bat_path, "w") as f:
