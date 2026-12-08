@@ -18,7 +18,16 @@ def scan(target: str) -> ToolResult:
         )
 
     try:
-        proc = run(["naabu", "-host", target, "-top-ports", "100", "-silent"], timeout=60)
+        # Same issue nmap had: naabu does its own ping-based "is this host
+        # up" check before scanning by default, and silently scans
+        # nothing if that's blocked - which looks identical to a real
+        # clean scan. -skip-host-discovery scans the ports directly
+        # instead of gating on a check that a firewall can just ignore.
+        proc = run(
+            ["naabu", "-host", target, "-top-ports", "100", "-silent",
+             "-skip-host-discovery"],
+            timeout=60,
+        )
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="naabu", target=target, ok=False, raw_output="",
