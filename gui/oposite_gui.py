@@ -260,6 +260,15 @@ class OpositeApp:
                 "  goto retry\r\n"
                 ")\r\n"
                 f'move /y "{new_path}" "{current_exe}" >nul\r\n'
+                # A brand-new, unsigned .exe that was just written to disk
+                # and is about to be run immediately is exactly what
+                # antivirus real-time scanning flags hardest - launching
+                # it the instant the move finishes can race that scan and
+                # throw a scary (but harmless) "Failed to load Python
+                # DLL" error on this one launch, even though the file is
+                # fine. A couple seconds' pause here lets that scan clear
+                # first, so the actual relaunch doesn't get caught by it.
+                "timeout /t 2 /nobreak >nul\r\n"
                 f'start "" "{current_exe}"\r\n'
                 'del "%~f0"\r\n'
             )
