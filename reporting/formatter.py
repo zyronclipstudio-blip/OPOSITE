@@ -7,6 +7,7 @@ tool does, and being explicit about confirmed vs. needs-verification.
 from parser.explanations import get_explanation
 from reporting.fix_suggestions import format_fix_block
 from reporting.followups import suggestion_for
+from reporting.glossary import gloss_for_findings
 
 
 def format_result(result) -> str:
@@ -40,6 +41,12 @@ def format_result(result) -> str:
                 lines.append(f"  - {f}")
         if len(result.findings) > 25:
             lines.append(f"  ... and {len(result.findings) - 25} more (see full report)")
+
+        glosses = gloss_for_findings(result.findings)
+        if glosses:
+            lines.append("")
+            lines.append("  In plain English:")
+            lines.extend(glosses)
 
         fix_block = format_fix_block(intent_key)
         if fix_block:
