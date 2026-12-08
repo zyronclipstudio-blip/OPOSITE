@@ -19,7 +19,12 @@ def scan(target: str) -> ToolResult:
         )
 
     try:
-        proc = run(["rustscan", "-a", target, "--", "-sV"], timeout=60)
+        # RustScan itself finds the open ports first without any ping
+        # gate, but then hands them to nmap (everything after "--") for
+        # version detection - and that inner nmap call can still skip
+        # itself the same way the standalone nmap adapter could, if a
+        # ping gets blocked. -Pn keeps that consistent everywhere.
+        proc = run(["rustscan", "-a", target, "--", "-Pn", "-sV"], timeout=60)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="rustscan", target=target, ok=False, raw_output="",
