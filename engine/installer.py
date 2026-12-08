@@ -548,10 +548,30 @@ def _download_github_release(tool: str, repo: tuple, url: str, confirm_callback)
         req = urllib.request.Request(api_url, headers={"User-Agent": "OPOSITE-app"})
         with urllib.request.urlopen(req, timeout=15) as resp:
             release = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        if e.code == 403 and "rate limit" in (e.read().decode("utf-8", "ignore").lower()):
+            # GitHub caps unauthenticated requests at 60/hour - a long
+            # session installing a lot of different tools (each one
+            # that comes from a GitHub release, like this one does, is
+            # its own request) can hit that for real. This is NOT a
+            # connectivity problem and NOT this specific tool being
+            # broken - it clears on its own within the hour.
+            print(f"\n'{tool}' isn't installed, and GitHub is temporarily "
+                  f"limiting how many of these checks this connection can "
+                  f"make per hour - that's not a connection problem and not "
+                  f"specific to this tool, it clears on its own shortly.")
+            print(f"You can still download it manually right now from: {url}")
+            print(f"Put the file in {TOOLS_DIR} and OPOSITE will find it automatically.")
+        else:
+            print(f"\n'{tool}' isn't installed, and I couldn't check its GitHub "
+                  f"release automatically just now.")
+            print(f"You can download it manually from: {url}")
+            print(f"Put the file in {TOOLS_DIR} and OPOSITE will find it automatically.")
+        return False
     except Exception:
-        # Can't reach the GitHub API right now (offline, rate-limited,
-        # or this repo has no releases) - fall back to the plain link
-        # rather than leaving the person with nothing.
+        # Can't reach the GitHub API right now (offline, or this repo
+        # has no releases) - fall back to the plain link rather than
+        # leaving the person with nothing.
         print(f"\n'{tool}' isn't installed, and I couldn't check its GitHub "
               f"release automatically just now.")
         print(f"You can download it manually from: {url}")

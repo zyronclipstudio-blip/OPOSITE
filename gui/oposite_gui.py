@@ -162,8 +162,25 @@ class OpositeApp:
         self.root.after(self._CONNECTIVITY_RECHECK_MS, self._check_connectivity)
 
     def _check_connectivity_worker(self):
+        # Was pinging api.github.com here, every 60 seconds, forever -
+        # that's 60 requests/hour from this ONE check alone, on top of
+        # the update check (every 15 min) and every single GitHub-based
+        # tool download, all hitting the same endpoint. GitHub caps
+        # unauthenticated requests at 60/hour, so a long test session
+        # could exhaust that by itself - and once it did, this check
+        # would report "no internet" even with a perfectly good
+        # connection, because it couldn't tell "actually offline" apart
+        # from "GitHub said slow down". Pointing this at a plain,
+        # effectively unlimited host fixes both: it stops contributing
+        # to GitHub's rate limit, and it isn't a GitHub problem to
+        # confuse with a real connectivity problem anymore.
         try:
-            urllib.request.urlopen("https://api.github.com", timeout=4)
+            urllib.request.urlopen("https://www.gstatic.com/generate_204", timeout=4)
+            online = True
+        except urllib.error.HTTPError:
+            # Got an actual response from the server - the network path
+            # works, whatever the status code says. Only a real
+            # connection failure (no response at all) means offline.
             online = True
         except Exception:
             online = False
