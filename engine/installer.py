@@ -124,6 +124,12 @@ _MANUAL_DOWNLOAD_URLS = {
     "ike-scan": "https://github.com/royhills/ike-scan",
     "rdp-sec-check": "https://github.com/portcullislabs/rdp-sec-check",
     "rustscan": "https://github.com/RustScan/RustScan",
+    "gau": "https://github.com/lc/gau",
+    "gospider": "https://github.com/jaeles-project/gospider",
+    "dnsx": "https://github.com/projectdiscovery/dnsx",
+    "whatwaf": "https://github.com/Ekultek/WhatWaf",
+    "ppmap": "https://github.com/kleiton0x7e/ppmap",
+    "GetUserSPNs.py": "https://github.com/fortra/impacket",
 }
 
 _INSTALL_COMMANDS = {
@@ -164,6 +170,17 @@ _INSTALL_COMMANDS = {
         "apt": ["pip", "install", "--break-system-packages", "arjun"],
         "brew": ["pip3", "install", "arjun"],
         "winget": ["pip", "install", "arjun"],
+    },
+    # photon isn't on PyPI (unlike most tools here), so there's no plain
+    # "pip install photon" - it installs straight from its GitHub repo.
+    # Found this one had NO install path registered at all during a
+    # sweep of every tool - it would have silently told people "you'll
+    # need to install it manually" with no link at all.
+    "photon": {
+        "apt": ["pip", "install", "--break-system-packages",
+                "git+https://github.com/s0md3v/Photon.git"],
+        "brew": ["pip3", "install", "git+https://github.com/s0md3v/Photon.git"],
+        "winget": ["pip", "install", "git+https://github.com/s0md3v/Photon.git"],
     },
     "whatweb": {
         "apt": ["sudo", "apt", "install", "-y", "whatweb"],
@@ -469,6 +486,38 @@ _INSTALL_COMMANDS = {
         "apt": ["pip", "install", "--break-system-packages", "ssh-audit"],
         "brew": ["pip3", "install", "ssh-audit"],
         "winget": ["pip", "install", "ssh-audit"],
+    },
+    "gau": {
+        "go": ["go", "install", "-v", "github.com/lc/gau/v2/cmd/gau@latest"],
+    },
+    "gospider": {
+        "go": ["go", "install", "-v", "github.com/jaeles-project/gospider@latest"],
+    },
+    "dnsx": {
+        "go": ["go", "install", "-v",
+               "github.com/projectdiscovery/dnsx/cmd/dnsx@latest"],
+    },
+    # WhatWaf isn't on PyPI, so it installs straight from its GitHub repo
+    # (same pattern as photon above).
+    "whatwaf": {
+        "apt": ["pip", "install", "--break-system-packages",
+                "git+https://github.com/Ekultek/WhatWaf.git"],
+        "brew": ["pip3", "install", "git+https://github.com/Ekultek/WhatWaf.git"],
+        "winget": ["pip", "install", "git+https://github.com/Ekultek/WhatWaf.git"],
+    },
+    # Same story as WhatWaf - ppmap is a single GitHub-only script, no
+    # PyPI package.
+    "ppmap": {
+        "apt": ["pip", "install", "--break-system-packages",
+                "git+https://github.com/kleiton0x7e/ppmap.git"],
+        "brew": ["pip3", "install", "git+https://github.com/kleiton0x7e/ppmap.git"],
+        "winget": ["pip", "install", "git+https://github.com/kleiton0x7e/ppmap.git"],
+    },
+    # GetUserSPNs ships inside the impacket package, same as secretsdump.py.
+    "GetUserSPNs.py": {
+        "apt": ["pip", "install", "--break-system-packages", "impacket"],
+        "brew": ["pip3", "install", "impacket"],
+        "winget": ["pip", "install", "impacket"],
     },
 }
 

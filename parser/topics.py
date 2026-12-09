@@ -112,6 +112,12 @@ TOPIC_TO_TOOL = {
     "ssh audit": "ssh_audit_scan", "ssh-audit": "ssh_audit_scan",
     "rdp": "rdp_scan", "rdp audit": "rdp_scan", "remote desktop": "rdp_scan",
     "rustscan": "ultra_fast_port_scan", "ultra fast port scan": "ultra_fast_port_scan",
+    "archive urls": "archive_url_scan", "gau": "archive_url_scan", "getallurls": "archive_url_scan",
+    "spider": "spider_scan", "gospider": "spider_scan", "second crawler": "spider_scan",
+    "dns records": "dns_toolkit_scan", "dnsx": "dns_toolkit_scan", "dns toolkit": "dns_toolkit_scan",
+    "waf bypass": "waf_bypass_scan", "whatwaf": "waf_bypass_scan",
+    "prototype pollution": "proto_pollution_scan", "ppmap": "proto_pollution_scan",
+    "kerberoast": "kerberoast_scan", "kerberoasting": "kerberoast_scan", "getuserspns": "kerberoast_scan",
 }
 
 

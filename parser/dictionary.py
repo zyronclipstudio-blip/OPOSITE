@@ -1077,6 +1077,55 @@ _PATTERNS = [
         "active",
     ),
 
+    # --- archive_url_scan ---
+    (
+        r"^(find|collect)\s+archive(d)?\s+urls\s+(for|on)\s+(?P<target>\S+)\s+"
+        r"(from|across)\s+(all\s+sources|multiple\s+sources)$",
+        "archive_url_scan",
+        "Collect archived URLs for {target} from multiple sources",
+        "passive",
+    ),
+
+    # --- spider_scan ---
+    (
+        r"^(run\s+)?(a\s+)?(second\s+)?spider\s+(on|against)\s+(?P<target>\S+)$",
+        "spider_scan",
+        "Crawl {target} with a second, independent crawler",
+        "active",
+    ),
+
+    # --- dns_toolkit_scan ---
+    (
+        r"^(look\s+up|check)\s+(all\s+)?dns\s+records\s+(for|on)\s+(?P<target>\S+)$",
+        "dns_toolkit_scan",
+        "Look up DNS records for {target}",
+        "passive",
+    ),
+
+    # --- waf_bypass_scan ---
+    (
+        r"^(check|test)\s+(if\s+)?(?P<target>\S+)\s+(for\s+)?(a\s+)?waf\s+bypass$",
+        "waf_bypass_scan",
+        "Test whether {target}'s WAF can be bypassed",
+        "active",
+    ),
+
+    # --- proto_pollution_scan ---
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+prototype\s+pollution$",
+        "proto_pollution_scan",
+        "Check {target} for prototype pollution",
+        "active",
+    ),
+
+    # --- kerberoast_scan ---
+    (
+        r"^(run\s+)?(a\s+)?kerberoast(ing)?\s+(check\s+)?(on|for|against)\s+(?P<target>\S+)$",
+        "kerberoast_scan",
+        "Run a Kerberoasting audit against {target}",
+        "active",
+    ),
+
     # --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",

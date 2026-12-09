@@ -1524,6 +1524,102 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
         good_to_know="Follow up with the regular port scan for full service detail on anything it finds.",
     ),
 
+    "archive_url_scan": ToolExplanation(
+        name="Multi-Source Archive URLs (gau) - Pro",
+        plain_summary=(
+            "Collects every URL recorded for a domain across several "
+            "public archives at once (Wayback Machine, Common Crawl, "
+            "AlienVault OTX, urlscan.io) - a wider net than relying on "
+            "just one archive."
+        ),
+        why_it_matters=(
+            "Old pages, forgotten API endpoints, and parameters that "
+            "still work often only show up in one archive, not all of "
+            "them - this catches what a single-source search would miss."
+        ),
+        example_phrase="find archived urls for example.com",
+        good_to_know="Fully passive - it only reads public archives, never touches the live site.",
+    ),
+
+    "spider_scan": ToolExplanation(
+        name="Second Web Crawler (GoSpider) - Pro",
+        plain_summary=(
+            "A second, independently-built crawler alongside the main "
+            "one - different crawling logic can turn up different "
+            "links, forms, and JS files on the same site."
+        ),
+        why_it_matters=(
+            "No single crawler catches everything. Running a second, "
+            "unrelated one is a cheap way to catch what the first missed."
+        ),
+        example_phrase="run a spider on example.com",
+        good_to_know="This actively visits the site, same as the main crawl.",
+    ),
+
+    "dns_toolkit_scan": ToolExplanation(
+        name="DNS Record Lookup (dnsx) - Pro",
+        plain_summary=(
+            "Looks up a domain's A, AAAA, CNAME, MX, TXT, and NS "
+            "records in one pass, and flags wildcard DNS."
+        ),
+        why_it_matters=(
+            "Confirms exactly what a domain actually resolves to and "
+            "surfaces records that are easy to miss checking by hand."
+        ),
+        example_phrase="look up dns records for example.com",
+        good_to_know="Fully passive - this only reads public DNS, nothing is sent to the target itself.",
+    ),
+
+    "waf_bypass_scan": ToolExplanation(
+        name="WAF Bypass Testing (WhatWaf) - Pro",
+        plain_summary=(
+            "Goes a step further than basic WAF detection by trying "
+            "known payload-encoding tricks to see if the firewall in "
+            "front of a site can actually be slipped past."
+        ),
+        why_it_matters=(
+            "Knowing a WAF exists isn't the same as knowing it actually "
+            "works - this tells you how solid it really is."
+        ),
+        example_phrase="test example.com for a waf bypass",
+        good_to_know="Run the regular WAF scan first to confirm a WAF is even present.",
+    ),
+
+    "proto_pollution_scan": ToolExplanation(
+        name="Prototype Pollution Check (ppmap) - Pro",
+        plain_summary=(
+            "Checks a page's client-side JavaScript for prototype "
+            "pollution - a vulnerability class caused by how JS "
+            "objects get merged, not a classic injection point."
+        ),
+        why_it_matters=(
+            "This is a real and increasingly common web vulnerability "
+            "that none of the other scans here are built to catch."
+        ),
+        example_phrase="check example.com for prototype pollution",
+        good_to_know="Works best against a specific page, not just a bare domain.",
+    ),
+
+    "kerberoast_scan": ToolExplanation(
+        name="Kerberoasting Audit (Impacket GetUserSPNs) - Pro",
+        plain_summary=(
+            "Using an authorized domain account's credentials, "
+            "requests service tickets for every account with a Service "
+            "Principal Name set, and prints the crackable hash for each."
+        ),
+        why_it_matters=(
+            "Kerberoasting is one of the most common real-world ways an "
+            "attacker escalates from one authorized account to a far "
+            "more privileged one in Active Directory."
+        ),
+        example_phrase="run a kerberoast check on corp.local",
+        good_to_know=(
+            "This needs a real, already-authorized domain account to log in with - "
+            "give it as 'username:password@domain'. It only shows what that account "
+            "could request; cracking the printed hash is a separate step."
+        ),
+    ),
+
     "bruteforce_scan": ToolExplanation(
         name="Login Brute-Forcing (Hydra) - Pro",
         plain_summary=(

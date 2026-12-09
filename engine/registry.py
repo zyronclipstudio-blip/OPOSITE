@@ -35,6 +35,8 @@ from engine.adapters import (
     smtpuserenum_adapter, dnssec_adapter, crtsh_adapter,
     observatory_adapter, altdns_adapter, arachni_adapter, dirhunt_adapter,
     ikescan_adapter, sshaudit_adapter, rdpseccheck_adapter, rustscan_adapter,
+    gau_adapter, gospider_adapter, dnsx_adapter, whatwaf_adapter,
+    ppmap_adapter, getuserspns_adapter,
 )
 from engine.adapters.base import ToolResult
 
@@ -140,6 +142,12 @@ _REGISTRY = {
     "ssh_audit_scan": sshaudit_adapter.scan,
     "rdp_scan": rdpseccheck_adapter.scan,
     "ultra_fast_port_scan": rustscan_adapter.scan,
+    "archive_url_scan": gau_adapter.scan,
+    "spider_scan": gospider_adapter.scan,
+    "dns_toolkit_scan": dnsx_adapter.scan,
+    "waf_bypass_scan": whatwaf_adapter.scan,
+    "proto_pollution_scan": ppmap_adapter.scan,
+    "kerberoast_scan": getuserspns_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -244,6 +252,12 @@ _BINARY_NAMES = {
     "ssh_audit_scan": "ssh-audit",
     "rdp_scan": "rdp-sec-check",
     "ultra_fast_port_scan": "rustscan",
+    "archive_url_scan": "gau",
+    "spider_scan": "gospider",
+    "dns_toolkit_scan": "dnsx",
+    "waf_bypass_scan": "whatwaf",
+    "proto_pollution_scan": "ppmap",
+    "kerberoast_scan": "GetUserSPNs.py",
 }
 
 
@@ -306,6 +320,12 @@ _TIERS.update({
     "ssh_audit_scan": "pro",
     "rdp_scan": "pro",
     "ultra_fast_port_scan": "pro",
+    "archive_url_scan": "pro",
+    "spider_scan": "pro",
+    "dns_toolkit_scan": "pro",
+    "waf_bypass_scan": "pro",
+    "proto_pollution_scan": "pro",
+    "kerberoast_scan": "pro",
 })
 
 

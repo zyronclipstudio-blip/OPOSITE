@@ -163,5 +163,11 @@ def _tool_to_intent_key(tool_name: str) -> str:
         "sherlock": "username_scan",
         "phoneinfoga": "phone_scan",
         "cloudbrute": "cloud_bucket_scan",
+        "gau": "archive_url_scan",
+        "gospider": "spider_scan",
+        "dnsx": "dns_toolkit_scan",
+        "whatwaf": "waf_bypass_scan",
+        "ppmap": "proto_pollution_scan",
+        "GetUserSPNs": "kerberoast_scan",
     }
     return mapping.get(tool_name, tool_name)
