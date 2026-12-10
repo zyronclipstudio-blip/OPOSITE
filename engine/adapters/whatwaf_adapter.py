@@ -22,7 +22,7 @@ def scan(target: str) -> ToolResult:
     base_url = target if target.startswith(("http://", "https://")) else f"https://{target}"
 
     try:
-        proc = run(["whatwaf", "-u", base_url, "--non-interactive"], timeout=90)
+        proc = run(["whatwaf", "-u", base_url], timeout=90)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="whatwaf", target=target, ok=False, raw_output="",

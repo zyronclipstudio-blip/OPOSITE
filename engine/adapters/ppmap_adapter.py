@@ -15,13 +15,17 @@ def scan(target: str) -> ToolResult:
         return ToolResult(
             tool="ppmap", target=target, ok=False, raw_output="",
             error=("ppmap is not installed. Install from: "
-                   "https://github.com/kleiton0x7e/ppmap"),
+                   "https://github.com/kleiton0x00/ppmap"),
         )
 
     base_url = target if target.startswith(("http://", "https://")) else f"https://{target}"
 
     try:
-        proc = run(["ppmap", "-u", base_url], timeout=60)
+        # ppmap takes its target piped in on stdin (echo url | ppmap),
+        # not as a command-line flag. It also needs Chromium installed
+        # on this machine to drive a headless browser - if that's
+        # missing, ppmap itself will report that, not OPOSITE.
+        proc = run(["ppmap"], timeout=60, input_text=base_url + "\n")
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="ppmap", target=target, ok=False, raw_output="",

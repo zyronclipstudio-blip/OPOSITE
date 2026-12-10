@@ -31,11 +31,13 @@ def check_binary(name: str) -> bool:
     return shutil.which(name) is not None or name in _resolved_commands()
 
 
-def run(cmd: list[str], timeout: int = 120) -> subprocess.CompletedProcess:
+def run(cmd: list[str], timeout: int = 120, input_text: str | None = None) -> subprocess.CompletedProcess:
     """
     Run a tool as a subprocess. cmd is always a list (never a shell
     string), so there is no shell injection surface from the target
-    string or any other argument.
+    string or any other argument. input_text is for the handful of
+    tools (like ppmap) that take their target on stdin instead of as
+    a command-line argument.
     """
     if cmd and shutil.which(cmd[0]) is None:
         resolved = _resolved_commands().get(cmd[0])
@@ -46,4 +48,5 @@ def run(cmd: list[str], timeout: int = 120) -> subprocess.CompletedProcess:
         capture_output=True,
         text=True,
         timeout=timeout,
+        input=input_text,
     )

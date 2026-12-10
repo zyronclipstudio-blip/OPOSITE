@@ -77,7 +77,7 @@ _MANUAL_DOWNLOAD_URLS = {
     "sslscan": "https://github.com/rbsec/sslscan/releases",
     "nosqlmap": "https://github.com/codingo/NoSQLMap",
     "parsero": "https://github.com/behindthefirewalls/Parsero",
-    "xxexploiter": "https://github.com/luevano/xxexploiter",
+    "xxexploiter": "https://github.com/luisfontes19/xxexploiter",
     "holehe": "https://github.com/megadose/holehe",
     "zap-baseline.py": "https://www.zaproxy.org/download/",
     "cloudfail": "https://github.com/m0rtem/CloudFail",
@@ -116,7 +116,7 @@ _MANUAL_DOWNLOAD_URLS = {
     "wapiti": "https://github.com/wapiti-scanner/wapiti",
     "paramspider": "https://github.com/devanshbatham/ParamSpider",
     "whois": "https://www.gnu.org/software/inetutils/ (or apt/brew package 'whois')",
-    "firebase-scanner": "https://github.com/MuhammadKhizerJaved/Firebase-Scanner",
+    "firebase-scanner": "https://github.com/arxenix/firebase-scanner",
     "ssllabs-scan": "https://github.com/ssllabs/ssllabs-scan",
     "smtp-user-enum": "https://github.com/pentestmonkey/smtp-user-enum",
     "dig": "https://www.isc.org/bind/ (package 'dnsutils' on apt, 'bind' on brew)",
@@ -129,7 +129,7 @@ _MANUAL_DOWNLOAD_URLS = {
     "gospider": "https://github.com/jaeles-project/gospider",
     "dnsx": "https://github.com/projectdiscovery/dnsx",
     "whatwaf": "https://github.com/Ekultek/WhatWaf",
-    "ppmap": "https://github.com/kleiton0x7e/ppmap",
+    "ppmap": "https://github.com/kleiton0x00/ppmap",
     "GetUserSPNs.py": "https://github.com/fortra/impacket",
 }
 
@@ -506,14 +506,9 @@ _INSTALL_COMMANDS = {
         "brew": ["pip3", "install", "git+https://github.com/Ekultek/WhatWaf.git"],
         "winget": ["pip", "install", "git+https://github.com/Ekultek/WhatWaf.git"],
     },
-    # Same story as WhatWaf - ppmap is a single GitHub-only script, no
-    # PyPI package.
-    "ppmap": {
-        "apt": ["pip", "install", "--break-system-packages",
-                "git+https://github.com/kleiton0x7e/ppmap.git"],
-        "brew": ["pip3", "install", "git+https://github.com/kleiton0x7e/ppmap.git"],
-        "winget": ["pip", "install", "git+https://github.com/kleiton0x7e/ppmap.git"],
-    },
+    # (ppmap is actually written in Go, not Python - it publishes real
+    # compiled GitHub releases, so it needs no entry here at all; it's
+    # picked up by the normal release-download path below instead.)
     # GetUserSPNs ships inside the impacket package, same as secretsdump.py.
     "GetUserSPNs.py": {
         "apt": ["pip", "install", "--break-system-packages", "impacket"],
@@ -725,9 +720,30 @@ _GIT_SCRIPT_TOOLS = {
     "secretfinder": ("https://github.com/m4ll0k/SecretFinder.git", "SecretFinder.py"),
     "nosqlmap": ("https://github.com/codingo/NoSQLMap.git", "nosqlmap.py"),
     "firebase-scanner": (
-        "https://github.com/MuhammadKhizerJaved/Firebase-Scanner.git",
-        "Firebase-Scanner.py",
+        "https://github.com/arxenix/firebase-scanner.git",
+        "scanner.py",
     ),
+    # Found during a full re-audit of every registered tool, same bug
+    # class as the 7 above: a plain script repo with no PyPI package
+    # and no GitHub release, so it was silently falling into the
+    # release-download path and always failing there.
+    "enum4linux-ng.py": ("https://github.com/cddmp/enum4linux-ng.git", "enum4linux-ng.py"),
+    "xxexploiter.py": ("https://github.com/luisfontes19/xxexploiter.git", "xxexploiter.py"),
+}
+
+# Same audit also turned up tools whose repo is a Perl or shell script
+# with no release and no Python/pip path at all - installing them
+# automatically isn't realistic (Perl/bash aren't bundled with
+# Windows), so the honest fix is a clear, specific message up front
+# instead of quietly trying the GitHub-release check and failing with
+# a vague one.
+_UNSUPPORTED_RUNTIME_TOOLS = {
+    "joomscan": ("Perl", "https://github.com/OWASP/joomscan"),
+    "joomscan.pl": ("Perl", "https://github.com/OWASP/joomscan"),
+    "rdp-sec-check": ("Perl", "https://github.com/portcullislabs/rdp-sec-check"),
+    "rdp-sec-check.pl": ("Perl", "https://github.com/portcullislabs/rdp-sec-check"),
+    "smtp-user-enum": ("Perl", "https://github.com/pentestmonkey/smtp-user-enum"),
+    "docker-bench-security.sh": ("Bash + Docker", "https://github.com/docker/docker-bench-security"),
 }
 
 
@@ -1064,6 +1080,17 @@ def offer_install(tool: str, confirm_callback) -> bool:
         return True
 
     already_confirmed = False
+
+    if tool in _UNSUPPORTED_RUNTIME_TOOLS:
+        runtime, repo_url = _UNSUPPORTED_RUNTIME_TOOLS[tool]
+        print(
+            f"\n'{tool}' isn't installed, and it isn't something I can set up "
+            f"automatically here - it needs {runtime}, which doesn't come with "
+            f"Windows. This isn't a download problem; the tool genuinely "
+            f"requires that installed first.\n"
+            f"Install {runtime} yourself, then get the tool from: {repo_url}"
+        )
+        return False
 
     if tool in _GIT_SCRIPT_TOOLS:
         if _needs_git_bootstrap(tool):
