@@ -21,6 +21,7 @@ from contextlib import redirect_stdout, redirect_stderr
 from tkinter import messagebox, scrolledtext
 
 from engine import registry
+from engine.adapters.base import check_binary
 from engine.installer import offer_install
 from guardian import guardian
 
@@ -357,7 +358,14 @@ class ToolsPanel(tk.Toplevel):
             row["run_btn"].configure(state=tk.NORMAL)
             return
 
-        installed = shutil.which(binary) is not None
+        # check_binary() (not a raw shutil.which) because a fair number
+        # of tools only work via a resolved fallback command - a pip
+        # package with no usable console-script file, or a git-cloned
+        # script run straight with Python - with nothing named
+        # "<binary>" ever appearing on PATH. Using shutil.which alone
+        # left every one of those permanently stuck on "Not downloaded"
+        # even right after a real, successful install.
+        installed = check_binary(binary)
         if installed:
             row["status_var"].set("Downloaded")
             row["status_label"].configure(fg=_GREEN)

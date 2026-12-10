@@ -14,6 +14,7 @@ import platform
 import re
 import shutil
 import subprocess
+import sys
 import urllib.error
 import urllib.request
 import zipfile
@@ -708,6 +709,146 @@ def get_install_plan(tool: str) -> tuple[str, list[str]] | None:
     return None
 
 
+# Tools that are a single script living in a plain GitHub repo - no
+# PyPI package, no compiled "Releases" asset, nothing to "pip install"
+# or download a binary for. Trying the GitHub-release download path on
+# these (what used to happen) always failed with a vague "couldn't
+# check its GitHub release automatically" message, because there was
+# never a release to find - the real fix is to git-clone the repo
+# itself and run its script directly with Python, the same way a
+# person would by hand.
+_GIT_SCRIPT_TOOLS = {
+    "cloudfail": ("https://github.com/m0rtem/CloudFail.git", "cloudfail.py"),
+    "cmseek": ("https://github.com/Tuhinshubhra/CMSeeK.git", "cmseek.py"),
+    "gitgraber": ("https://github.com/hisxo/gitGraber.git", "gitGraber.py"),
+    "linkfinder": ("https://github.com/GerbenJavado/LinkFinder.git", "linkfinder.py"),
+    "secretfinder": ("https://github.com/m4ll0k/SecretFinder.git", "SecretFinder.py"),
+    "nosqlmap": ("https://github.com/codingo/NoSQLMap.git", "nosqlmap.py"),
+    "firebase-scanner": (
+        "https://github.com/MuhammadKhizerJaved/Firebase-Scanner.git",
+        "Firebase-Scanner.py",
+    ),
+}
+
+
+def _git_clone_dir(tool: str) -> str:
+    """Where a git-cloned script tool's repo lands, inside our own
+    tools folder - never loose in Downloads where it's easy to lose."""
+    return os.path.join(TOOLS_DIR, "src", tool)
+
+
+def _needs_git_bootstrap(tool: str) -> bool:
+    """Same shape as the Go/Python bootstrap checks below: true when
+    this tool can only be installed by cloning its repo, git itself
+    isn't on this machine yet, but we could install Git first via
+    winget (Windows only, same as the other two bootstraps)."""
+    return (
+        tool in _GIT_SCRIPT_TOOLS
+        and shutil.which("git") is None
+        and platform.system().lower() == "windows"
+        and shutil.which("winget") is not None
+    )
+
+
+_INSTALL_GIT = [
+    "winget", "install", "-e", "--id", "Git.Git",
+    "--scope", "user", "--silent",
+    "--accept-package-agreements", "--accept-source-agreements",
+]
+
+
+def _clone_script_tool(tool: str, confirm_callback) -> bool:
+    """Clones a _GIT_SCRIPT_TOOLS repo into our tools folder and
+    registers 'python <script>' as how to run it from then on - the
+    exact same transparent fallback mechanism already used for pip
+    packages with no usable console-script file."""
+    from engine.adapters.base import _resolved_commands
+
+    repo_url, entry_script = _GIT_SCRIPT_TOOLS[tool]
+    dest = _git_clone_dir(tool)
+
+    if os.path.isdir(dest) and os.path.isfile(os.path.join(dest, entry_script)):
+        _resolved_commands()[tool] = [sys.executable, os.path.join(dest, entry_script)]
+        return True
+
+    print(f"\n'{tool}' isn't installed. It lives as a plain script repo "
+          f"on GitHub, not a packaged download - I'd clone it with git "
+          f"and run it straight with Python, same as doing it by hand.")
+    approved = confirm_callback(f"Download {tool} now? [y/N]: ")
+    if not approved:
+        print(f"Skipping install. You can clone it yourself later with:\n  "
+              f"git clone {repo_url} \"{dest}\"")
+        return False
+
+    print(f"Installing {tool} ...")
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    shutil.rmtree(dest, ignore_errors=True)
+    try:
+        result = subprocess.run(
+            ["git", "clone", "--depth", "1", repo_url, dest],
+            capture_output=True, text=True, timeout=120,
+        )
+    except subprocess.TimeoutExpired:
+        print(f"\nThe clone is taking longer than expected. Check your internet "
+              f"connection, then try it yourself from a terminal with:\n  "
+              f"git clone {repo_url} \"{dest}\"")
+        return False
+    except Exception as e:
+        print(f"Install failed: {e}")
+        return False
+
+    if result.returncode != 0:
+        detail = result.stderr.strip() or result.stdout.strip() or (
+            f"(no error output - exit code {result.returncode})"
+        )
+        print(f"Install failed:\n{detail}")
+        return False
+
+    script_path = os.path.join(dest, entry_script)
+    if not os.path.isfile(script_path):
+        print(f"'{tool}' was cloned, but its expected script "
+              f"({entry_script}) wasn't where I expected inside the repo. "
+              f"You can check {dest} yourself.")
+        return False
+
+    # Most of these repos list their Python dependencies in a
+    # requirements.txt - install those quietly so the script doesn't
+    # immediately fail on its first real run with an import error.
+    # These files are often years old with exact version pins (some
+    # even Windows-only packages with no environment marker on them) -
+    # installing by exact pin regularly fails outright on a current
+    # Python, which silently skipped the WHOLE file including the
+    # packages that mattered. Stripping the pins and installing by
+    # bare package name is far more likely to actually succeed.
+    req_file = os.path.join(dest, "requirements.txt")
+    if os.path.isfile(req_file):
+        try:
+            with open(req_file, "r", errors="replace") as f:
+                raw_lines = [ln.strip() for ln in f if ln.strip() and not ln.strip().startswith("#")]
+            bare_names = [re.split(r"[=<>~!; ]", ln, 1)[0].strip() for ln in raw_lines]
+            bare_names = [n for n in bare_names if n]
+            if bare_names:
+                req_result = subprocess.run(
+                    [sys.executable, "-m", "pip", "install", "--break-system-packages",
+                     *bare_names],
+                    capture_output=True, text=True, timeout=120,
+                )
+                if req_result.returncode != 0:
+                    # Not fatal - the script may still run fine without
+                    # every optional extra. Just be honest that this
+                    # step didn't fully succeed, instead of claiming
+                    # "ready" and leaving an import error as a surprise.
+                    print(f"({tool}'s extra Python packages didn't all install "
+                          f"cleanly - it may still work, but if it errors on an "
+                          f"import, that's why.)")
+        except Exception:
+            pass  # best-effort - the tool may still work without every extra
+
+    _resolved_commands()[tool] = [sys.executable, script_path]
+    print(f"{tool} is ready.")
+    return True
+
+
 def _needs_go_bootstrap(tool: str) -> bool:
     """
     True when this tool can only be installed via 'go install', Go isn't
@@ -923,6 +1064,41 @@ def offer_install(tool: str, confirm_callback) -> bool:
         return True
 
     already_confirmed = False
+
+    if tool in _GIT_SCRIPT_TOOLS:
+        if _needs_git_bootstrap(tool):
+            print(f"\n'{tool}' needs Git to install, and Git isn't on this machine yet.")
+            approved = confirm_callback("Install Git first, then install {0}? [y/N]: ".format(tool))
+            if not approved:
+                print(f"Skipping install. You'll need Git installed first - get it from "
+                      f"https://git-scm.com/downloads - then try this again.")
+                return False
+
+            print("Installing Git ...")
+            print("(If Windows shows a permission prompt, approve it to continue.)")
+            try:
+                git_result = subprocess.run(
+                    _INSTALL_GIT, capture_output=True, text=True, timeout=120,
+                    env=_install_env(),
+                )
+            except subprocess.TimeoutExpired:
+                print("\nThe Git install is taking longer than expected. Open PowerShell as "
+                      "Administrator and run:\n  " + " ".join(_INSTALL_GIT))
+                return False
+            except Exception as e:
+                print(f"Git install failed: {e}")
+                return False
+
+            if git_result.returncode != 0 or shutil.which("git") is None:
+                print(
+                    "Git installed, but isn't on PATH yet in this session. Close and reopen "
+                    "OPOSITE, then run this command again - it'll pick up from here."
+                )
+                return False
+
+            print(f"Git installed. Now installing {tool} ...")
+
+        return _clone_script_tool(tool, confirm_callback)
 
     plan = get_install_plan(tool)
     if plan is None:
