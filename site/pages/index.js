@@ -7,11 +7,13 @@ const CATALOG = {
   pro: ["API Schema Fuzz Testing (Schemathesis)", "AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining)", "Certificate Transparency Lookup (crt.sh)", "Cloud Security Audit (Prowler)", "Container Image Scanning (Trivy)", "Credential Audit (Impacket secretsdump)", "Dependency Vulnerability Scan (OSV-Scanner)", "DNSSEC Check (dig)", "Docker Host Compliance Check (Docker Bench)", "DOM-Aware Web App Scan (Arachni)", "Domain Registration Lookup (whois)", "Domain Relationship Mapping (BloodHound collector)", "Exposed Sensitive File Check (Snallygaster)", "Firebase Database Exposure Check (Firebase Scanner)", "Full Active Web App Scan (Wapiti)", "GitHub Leak Search (GitGraber)", "Go Code Security Scan (gosec)", "GraphQL Security Check (graphql-cop)", "Infrastructure-as-Code Scan (Checkov)", "JavaScript Endpoint Discovery (LinkFinder)", "Kubernetes CIS Compliance Check (kube-bench)", "Kubernetes Security Scan (kube-hunter)", "LDAP Directory Dump (ldapdomaindump)", "Live JavaScript Secret Scan (SecretFinder)", "Login Brute-Forcing (Hydra)", "Mail Server User Enumeration (smtp-user-enum)", "Mobile App Static Scan (mobsfscan)", "Multi-Cloud Config Audit (ScoutSuite)", "Multi-Cloud Storage Discovery (CloudBrute)", "Network Share Enumeration (CrackMapExec)", "Node.js Code Security Scan (njsscan)", "Out-of-Band Interaction Testing (interactsh)", "Passive Parameter Discovery (ParamSpider)", "Password Hash Strength Check (hashcat)", "Phone Number OSINT (PhoneInfoga)", "Public Exposure Lookup (Shodan InternetDB)", "Python Code Security Scan (Bandit)", "Rails Code Security Scan (Brakeman)", "RDP Configuration Check (rdp-sec-check)", "Reflected Parameter Discovery (kxss)", "Smart Directory Discovery (Dirhunt)", "SSH Configuration Check (ssh-audit)", "SSL Labs Grade (ssllabs-scan)", "SSRF Testing (SSRFmap)", "Static Code Security Scan (Semgrep)", "Subdomain Permutation Discovery (altdns)", "Ultra-Fast Port Scan (RustScan)", "Username OSINT (Sherlock)", "VPN/IPSec Endpoint Check (ike-scan)", "Web Security Grade (Mozilla Observatory)"],
 };
 
-const SCENARIOS = [
-  { phrase: "check example.com for open ports", result: "Found 3 open ports. Nothing looks unusual yet — want the full read-out?" },
-  { phrase: "look for leaked api keys on example.com", result: "Scanning history and public repos for exposed keys..." },
-  { phrase: "is example.com's login page safe from sql injection", result: "Testing the login form now. I'll confirm before trying anything that writes data." },
+const EXAMPLES = [
+  "check example.com for open ports",
+  "look for leaked api keys on example.com",
+  "check dnssec for example.com",
 ];
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
 function RingMark({ size = 18 }) {
   return (
@@ -22,62 +24,146 @@ function RingMark({ size = 18 }) {
   );
 }
 
-export default function Home() {
-  const [tab, setTab] = useState("standard");
-  const [typed, setTyped] = useState("");
-  const [result, setResult] = useState("");
-  const [showResult, setShowResult] = useState(false);
+function useSession() {
+  const [sessionId, setSessionId] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-    async function typeText(text) {
-      setTyped("");
-      for (let c = 0; c < text.length; c++) {
-        if (cancelled) return;
-        setTyped((prev) => prev + text[c]);
-        await sleep(26);
-      }
+    const existing = typeof window !== "undefined" ? localStorage.getItem("oposite_session") : null;
+    if (existing) {
+      setSessionId(existing);
+      return;
     }
-
-    async function eraseText(text) {
-      for (let c = text.length; c > 0; c--) {
-        if (cancelled) return;
-        setTyped(text.slice(0, c - 1));
-        await sleep(11);
-      }
-    }
-
-    async function loop() {
-      let i = 0;
-      while (!cancelled) {
-        const scenario = SCENARIOS[i % SCENARIOS.length];
-        i++;
-
-        setShowResult(false);
-        setResult("");
-
-        await typeText(scenario.phrase);
-        if (cancelled) return;
-        await sleep(550);
-
-        setResult(scenario.result);
-        setShowResult(true);
-        await sleep(2600);
-
-        setShowResult(false);
-        await sleep(350);
-        await eraseText(scenario.phrase);
-        await sleep(450);
-      }
-    }
-
-    loop();
+    if (!API_BASE) return;
+    fetch(`${API_BASE}/api/session`, { method: "POST" })
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled || !data.ok) return;
+        localStorage.setItem("oposite_session", data.session_id);
+        setSessionId(data.session_id);
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, []);
+
+  return sessionId;
+}
+
+export default function Home() {
+  const [tab, setTab] = useState("standard");
+  const sessionId = useSession();
+
+  const [lines, setLines] = useState([
+    { kind: "hint", text: "Type what you want checked, in plain English — for example:" },
+    { kind: "hint", text: EXAMPLES[0] },
+  ]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState(null); // { text, target }
+
+  function pushLine(kind, text) {
+    setLines((prev) => [...prev, { kind, text }]);
+  }
+
+  async function runIntent(text) {
+    setBusy(true);
+    pushLine("system", "Running — this may take a moment...");
+    try {
+      const resp = await fetch(`${API_BASE}/api/run`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, session_id: sessionId || "" }),
+      });
+      const data = await resp.json();
+      if (!data.ok && data.needs_authorization) {
+        pushLine("error", data.message);
+      } else if (!data.ok) {
+        pushLine("error", data.message || "Something went wrong running that.");
+      } else {
+        pushLine("result", data.formatted || "Done, but there was nothing to report back.");
+      }
+    } catch (e) {
+      pushLine("error", "Couldn't reach the server — it may be waking up. Try again in a moment.");
+    }
+    setBusy(false);
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    const text = input.trim();
+    if (!text || busy) return;
+    setInput("");
+
+    if (pendingConfirm) {
+      const confirmed = /^y(es)?$/i.test(text);
+      const target = pendingConfirm.target;
+      const originalText = pendingConfirm.text;
+      setPendingConfirm(null);
+      pushLine("user", text);
+      if (!confirmed) {
+        pushLine("system", "Okay, not running that.");
+        return;
+      }
+      setBusy(true);
+      try {
+        await fetch(`${API_BASE}/api/authorize`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId || "", target }),
+        });
+      } catch (e) {
+        pushLine("error", "Couldn't record that authorization — try again.");
+        setBusy(false);
+        return;
+      }
+      setBusy(false);
+      await runIntent(originalText);
+      return;
+    }
+
+    pushLine("user", text);
+
+    if (!API_BASE) {
+      pushLine("error", "The backend isn't configured on this deployment yet.");
+      return;
+    }
+    if (!sessionId) {
+      pushLine("error", "Still setting up your session — try again in a second.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const resp = await fetch(`${API_BASE}/api/parse`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      const data = await resp.json();
+      setBusy(false);
+
+      if (!data.ok) {
+        pushLine("error", data.message);
+        return;
+      }
+
+      if (data.needs_authorization) {
+        pushLine(
+          "system",
+          `"${data.description}" — this actively checks ${data.target}. Reply "yes" to confirm you own it or have explicit permission to test it.`
+        );
+        setPendingConfirm({ text, target: data.target });
+        return;
+      }
+
+      await runIntent(text);
+    } catch (e) {
+      setBusy(false);
+      pushLine("error", "Couldn't reach the server — it may be waking up. Try again in a moment.");
+    }
+  }
 
   const features = [
     "Say what you want to check, in your own words — no commands to memorise",
@@ -113,7 +199,7 @@ export default function Home() {
             Built to run in your browser — on a phone as easily as a laptop. No install, no setup.
           </p>
 
-          <div className="terminal" role="img" aria-label="Terminal demo of OPOSITE in use">
+          <div className="terminal">
             <div className="terminal-bar">
               <span className="dot dot-red" />
               <span className="dot dot-amber" />
@@ -121,31 +207,37 @@ export default function Home() {
               <span className="terminal-title">oposite</span>
             </div>
             <div className="terminal-body">
-              <span className="prompt">&gt;</span>
-              <span className="typed">{typed}</span>
-              <span className="cursor" />
-              <span
-                className={"result" + (showResult ? " show" : "")}
-                dangerouslySetInnerHTML={{ __html: result }}
-              />
+              {lines.map((line, i) => (
+                <div key={i} className={"line line-" + line.kind}>
+                  {line.kind === "user" ? <span className="prompt">&gt; </span> : null}
+                  {line.text}
+                </div>
+              ))}
+              <form onSubmit={handleSubmit} className="input-row">
+                <span className="prompt">&gt;</span>
+                <input
+                  className="terminal-input"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={pendingConfirm ? "yes / no" : "e.g. " + EXAMPLES[1]}
+                  disabled={busy}
+                  autoComplete="off"
+                  spellCheck="false"
+                  aria-label="Ask OPOSITE to check something"
+                />
+              </form>
             </div>
           </div>
 
           <div className="cta-row">
-            <a className="btn" href="/download">
-              Get the Windows app
+            <a className="btn-secondary" href="/download">
+              Windows app (legacy)
             </a>
             <a className="btn-secondary" href="https://github.com/zyronclipstudio-blip/OPOSITE" target="_blank" rel="noopener noreferrer">
               View the code
             </a>
           </div>
 
-          <p className="note">
-            The browser version is in progress — this will be the main way to use
-            OPOSITE. Until it&apos;s live, <strong>OPOSITE.zip</strong> for Windows works
-            today: no GitHub account needed. Extract it, then double-click{" "}
-            <strong>OPOSITE.exe</strong> inside the extracted folder and you&apos;re in.
-          </p>
           <p className="note">
             Only point it at systems you own or have permission to test —{" "}
             <Link href="/legal" className="inline-link">
@@ -410,40 +502,52 @@ export default function Home() {
           font-size: clamp(0.82rem, 3.4vw, 0.94rem);
           line-height: 1.8;
           min-height: 108px;
+          max-height: 46vh;
+          overflow-y: auto;
           word-break: break-word;
         }
         .prompt {
           color: var(--gold-bright);
         }
-        .typed {
+        .line {
+          white-space: pre-wrap;
+        }
+        .line-hint {
+          color: var(--muted);
+        }
+        .line-user {
           color: var(--text);
         }
-        .cursor {
-          display: inline-block;
-          width: 7px;
-          height: 1em;
-          background: var(--gold);
-          vertical-align: text-bottom;
-          margin-left: 2px;
-          animation: blink 0.9s steps(1) infinite;
-        }
-        @keyframes blink {
-          50% {
-            opacity: 0;
-          }
-        }
-        .result {
-          color: var(--muted);
-          display: block;
-          margin-top: 10px;
-          opacity: 0;
-          transition: opacity 0.4s ease;
-        }
-        .result.show {
-          opacity: 1;
-        }
-        .result b {
+        .line-system {
           color: var(--gold-bright);
+        }
+        .line-error {
+          color: #d08a7a;
+        }
+        .line-result {
+          color: var(--text);
+        }
+        .input-row {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-top: 4px;
+        }
+        .terminal-input {
+          flex: 1;
+          background: transparent;
+          border: none;
+          outline: none;
+          color: var(--text);
+          font: inherit;
+          caret-color: var(--gold);
+        }
+        .terminal-input::placeholder {
+          color: var(--muted);
+          opacity: 0.6;
+        }
+        .terminal-input:disabled {
+          opacity: 0.5;
         }
 
         .cta-row {

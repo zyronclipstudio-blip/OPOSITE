@@ -139,11 +139,16 @@ def _is_authorized(session_id: str, target: str) -> bool:
     except Exception:
         return False
 
-# Wide open for now since this isn't pointed at by the public site
-# yet - will be narrowed to the real site origin before it is.
+# Only the real site (and local dev) may call this backend from a
+# browser now that the site is actually wired up to it.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "https://oposite-site.vercel.app",
+        "https://oposite-site-zyronclipstudio-blip.vercel.app",
+        "https://oposite-site-git-main-zyronclipstudio-blip.vercel.app",
+        "http://localhost:3000",
+    ],
     allow_methods=["*"],
     allow_headers=["*"],
 )
