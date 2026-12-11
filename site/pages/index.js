@@ -241,13 +241,7 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="cta-row">
-            <a className="btn-secondary" href="https://github.com/zyronclipstudio-blip/OPOSITE" target="_blank" rel="noopener noreferrer">
-              View the code
-            </a>
-          </div>
-
-          <p className="note">
+          <p className="note hero-note">
             Only point it at systems you own or have permission to test —{" "}
             <Link href="/legal" className="inline-link">
               read the full policy
@@ -587,6 +581,9 @@ export default function Home() {
           max-width: 46ch;
           margin: 18px auto 0;
         }
+        .hero-note {
+          margin-top: 26px;
+        }
 
         .steps {
           position: relative;
@@ -594,7 +591,7 @@ export default function Home() {
           display: grid;
           grid-template-columns: 1fr auto 1fr auto 1fr;
           gap: 0 18px;
-          margin: 0 0 32px;
+          margin: 72px 0 56px;
           align-items: start;
         }
         .step {
