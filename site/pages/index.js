@@ -55,6 +55,12 @@ export default function Home() {
   const [tab, setTab] = useState("standard");
   const sessionId = useSession();
 
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+  }, []);
+
   const [lines, setLines] = useState([
     { kind: "hint", text: "Type what you want checked, in plain English — for example:" },
     { kind: "hint", text: EXAMPLES[0] },
@@ -176,7 +182,13 @@ export default function Home() {
       <Head>
         <title>OPOSITE — plain-English security testing</title>
         <meta name="description" content="A plain-English interface for security testing and bug bounty work." />
+        <link rel="manifest" href="/manifest.json" />
         <link rel="icon" type="image/png" href="/favicon.png" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <meta name="theme-color" content="#0a0906" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-title" content="OPOSITE" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
         <link
