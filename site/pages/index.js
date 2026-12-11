@@ -201,122 +201,127 @@ export default function Home() {
       <div className="gleam" aria-hidden="true" />
 
       <main>
-        <section className="hero">
-          <div className="logo-row">
-            <img src="/favicon.png" alt="OPOSITE logo" />
-          </div>
-          <h1>OPOSITE</h1>
-          <p className="tagline">A plain-English interface for security testing and bug bounty work.</p>
-          <p className="subtagline">
-            Built to run in your browser — on a phone as easily as a laptop. No install, no setup.
-          </p>
+        <div className="dashboard">
+          <div className="main-panel">
+            <section className="hero">
+              <div className="logo-row">
+                <img src="/favicon.png" alt="OPOSITE logo" />
+              </div>
+              <h1>OPOSITE</h1>
+              <p className="tagline">A plain-English interface for security testing and bug bounty work.</p>
+              <p className="subtagline">
+                Built to run in your browser — on a phone as easily as a laptop. No install, no setup.
+              </p>
 
-          <div className="terminal">
-            <div className="terminal-bar">
-              <span className="dot dot-red" />
-              <span className="dot dot-amber" />
-              <span className="dot dot-green" />
-              <span className="terminal-title">oposite</span>
-            </div>
-            <div className="terminal-body">
-              {lines.map((line, i) => (
-                <div key={i} className={"line line-" + line.kind}>
-                  {line.kind === "user" ? <span className="prompt">&gt; </span> : null}
-                  {line.text}
+              <div className="terminal">
+                <div className="terminal-bar">
+                  <span className="dot dot-red" />
+                  <span className="dot dot-amber" />
+                  <span className="dot dot-green" />
+                  <span className="terminal-title">oposite</span>
                 </div>
-              ))}
-              <form onSubmit={handleSubmit} className="input-row">
-                <span className="prompt">&gt;</span>
-                <input
-                  className="terminal-input"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder={pendingConfirm ? "yes / no" : "e.g. " + EXAMPLES[1]}
-                  disabled={busy}
-                  autoComplete="off"
-                  spellCheck="false"
-                  aria-label="Ask OPOSITE to check something"
-                />
-              </form>
+                <div className="terminal-body">
+                  {lines.map((line, i) => (
+                    <div key={i} className={"line line-" + line.kind}>
+                      {line.kind === "user" ? <span className="prompt">&gt; </span> : null}
+                      {line.text}
+                    </div>
+                  ))}
+                  <form onSubmit={handleSubmit} className="input-row">
+                    <span className="prompt">&gt;</span>
+                    <input
+                      className="terminal-input"
+                      value={input}
+                      onChange={(e) => setInput(e.target.value)}
+                      placeholder={pendingConfirm ? "yes / no" : "e.g. " + EXAMPLES[1]}
+                      disabled={busy}
+                      autoComplete="off"
+                      spellCheck="false"
+                      aria-label="Ask OPOSITE to check something"
+                    />
+                  </form>
+                </div>
+              </div>
+
+              <p className="note hero-note">
+                Only point it at systems you own or have permission to test —{" "}
+                <Link href="/legal" className="inline-link">
+                  read the full policy
+                </Link>
+                .
+              </p>
+            </section>
+
+            <section className="steps" aria-label="How OPOSITE works">
+              <div className="step">
+                <span className="step-num">01</span>
+                <h3>Say what you want, plainly</h3>
+                <p>&ldquo;Check example.com for open ports&rdquo; — no syntax, no flags to memorise.</p>
+              </div>
+              <div className="step-divider" aria-hidden="true" />
+              <div className="step">
+                <span className="step-num">02</span>
+                <h3>Confirm before anything runs</h3>
+                <p>You see exactly what it&apos;s about to do and approve it first — every time.</p>
+              </div>
+              <div className="step-divider" aria-hidden="true" />
+              <div className="step">
+                <span className="step-num">03</span>
+                <h3>Get the answer, explained</h3>
+                <p>Results come back in plain language, with jargon defined inline, not a wall of raw output.</p>
+              </div>
+            </section>
+
+            <section className="card">
+              <ul className="feature-list">
+                {features.map((f) => (
+                  <li key={f}>
+                    <RingMark />
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+
+          <aside className="sidebar">
+            <div className="card sidebar-card">
+              <div className="card-head">
+                <h2>Every tool it can run</h2>
+                <p className="note">
+                  Type what you want checked in the terminal — OPOSITE picks the right one from
+                  this list.
+                </p>
+                <p className="note">
+                  Both tiers are free to use right now — Pro has no paywall yet while billing
+                  is being built.
+                </p>
+              </div>
+              <div className="tool-tabs">
+                <button className={"tool-tab" + (tab === "standard" ? " active" : "")} onClick={() => setTab("standard")}>
+                  Standard, free
+                </button>
+                <button className={"tool-tab" + (tab === "pro" ? " active" : "")} onClick={() => setTab("pro")}>
+                  Pro, free for now
+                </button>
+              </div>
+              <div className={"tool-pane" + (tab === "standard" ? " active" : "")}>
+                <div className="tool-grid">
+                  {CATALOG.standard.map((name) => (
+                    <div key={name}>{name}</div>
+                  ))}
+                </div>
+              </div>
+              <div className={"tool-pane" + (tab === "pro" ? " active" : "")}>
+                <div className="tool-grid">
+                  {CATALOG.pro.map((name) => (
+                    <div key={name}>{name}</div>
+                  ))}
+                </div>
+              </div>
             </div>
-          </div>
-
-          <p className="note hero-note">
-            Only point it at systems you own or have permission to test —{" "}
-            <Link href="/legal" className="inline-link">
-              read the full policy
-            </Link>
-            .
-          </p>
-        </section>
-
-        <section className="steps" aria-label="How OPOSITE works">
-          <div className="step">
-            <span className="step-num">01</span>
-            <h3>Say what you want, plainly</h3>
-            <p>&ldquo;Check example.com for open ports&rdquo; — no syntax, no flags to memorise.</p>
-          </div>
-          <div className="step-divider" aria-hidden="true" />
-          <div className="step">
-            <span className="step-num">02</span>
-            <h3>Confirm before anything runs</h3>
-            <p>You see exactly what it&apos;s about to do and approve it first — every time.</p>
-          </div>
-          <div className="step-divider" aria-hidden="true" />
-          <div className="step">
-            <span className="step-num">03</span>
-            <h3>Get the answer, explained</h3>
-            <p>Results come back in plain language, with jargon defined inline, not a wall of raw output.</p>
-          </div>
-        </section>
-
-        <section className="card">
-          <ul className="feature-list">
-            {features.map((f) => (
-              <li key={f}>
-                <RingMark />
-                <span>{f}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="card">
-          <div className="card-head">
-            <h2>Every tool it can run</h2>
-            <p className="note">
-              This is the reference list of everything behind the plain-English interface above —
-              type what you want checked and OPOSITE picks the right one.
-            </p>
-            <p className="note">
-              Both tiers below are fully built and free to use right now — Pro has no paywall
-              yet while billing is being built. Early users won&apos;t be surprised later;
-              pricing will be announced before anything changes.
-            </p>
-          </div>
-          <div className="tool-tabs">
-            <button className={"tool-tab" + (tab === "standard" ? " active" : "")} onClick={() => setTab("standard")}>
-              Standard, free
-            </button>
-            <button className={"tool-tab" + (tab === "pro" ? " active" : "")} onClick={() => setTab("pro")}>
-              Pro, free for now
-            </button>
-          </div>
-          <div className={"tool-pane" + (tab === "standard" ? " active" : "")}>
-            <div className="tool-grid">
-              {CATALOG.standard.map((name) => (
-                <div key={name}>{name}</div>
-              ))}
-            </div>
-          </div>
-          <div className={"tool-pane" + (tab === "pro" ? " active" : "")}>
-            <div className="tool-grid">
-              {CATALOG.pro.map((name) => (
-                <div key={name}>{name}</div>
-              ))}
-            </div>
-          </div>
-        </section>
+          </aside>
+        </div>
 
         <footer>
           <span>Proudly built by Zyron</span>
@@ -397,6 +402,38 @@ export default function Home() {
           width: 100%;
           margin: 0 auto;
           padding: clamp(48px, 10vh, 96px) 20px 60px;
+        }
+        @media (min-width: 980px) {
+          main {
+            max-width: 1180px;
+          }
+        }
+
+        .dashboard {
+          display: block;
+        }
+        @media (min-width: 980px) {
+          .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 40px;
+            align-items: start;
+          }
+        }
+        .main-panel {
+          min-width: 0;
+        }
+        .sidebar {
+          min-width: 0;
+        }
+        @media (min-width: 980px) {
+          .sidebar {
+            position: sticky;
+            top: 40px;
+          }
+          .sidebar-card {
+            margin-bottom: 0;
+          }
         }
 
         .hero {
@@ -704,6 +741,14 @@ export default function Home() {
         @media (max-width: 480px) {
           .tool-grid {
             grid-template-columns: 1fr;
+          }
+        }
+        @media (min-width: 980px) {
+          .tool-grid {
+            grid-template-columns: 1fr;
+            max-height: 58vh;
+            overflow-y: auto;
+            padding-right: 6px;
           }
         }
         .tool-grid div {
