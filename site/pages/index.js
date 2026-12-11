@@ -230,9 +230,6 @@ export default function Home() {
           </div>
 
           <div className="cta-row">
-            <a className="btn-secondary" href="/download">
-              Windows app (legacy)
-            </a>
             <a className="btn-secondary" href="https://github.com/zyronclipstudio-blip/OPOSITE" target="_blank" rel="noopener noreferrer">
               View the code
             </a>
@@ -280,29 +277,10 @@ export default function Home() {
 
         <section className="card">
           <div className="card-head">
-            <h2>Windows may warn you before it opens</h2>
-            <p className="note">
-              OPOSITE isn&apos;t yet signed with a paid Windows publisher certificate, so the
-              first time you run it you may see a blue &ldquo;Windows protected your PC&rdquo;
-              screen. This is standard for any small, independent app without a signing
-              certificate — it is not a sign that anything is wrong.
-            </p>
-            <p className="note">
-              To continue: click <strong>More info</strong>, then <strong>Run anyway</strong>.
-              Some antivirus tools may also flag it, since it can install and run real network
-              scanning tools — that behavior is the app, not malware. Code signing is on the
-              roadmap to remove this warning entirely.
-            </p>
-          </div>
-        </section>
-
-        <section className="card">
-          <div className="card-head">
             <h2>Every tool it can run</h2>
             <p className="note">
-              This is a reference list, not a live scanner — nothing here runs from your browser.
-              Inside the app, type what you want in plain English, or open its own tools panel and
-              run one directly.
+              This is the reference list of everything behind the plain-English interface above —
+              type what you want checked and OPOSITE picks the right one.
             </p>
             <p className="note">
               Both tiers below are fully built and free to use right now — Pro has no paywall
