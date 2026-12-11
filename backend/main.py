@@ -44,6 +44,7 @@ import os
 import traceback
 import uuid
 
+import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -56,10 +57,63 @@ app = FastAPI(title="OPOSITE backend")
 
 _SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
 _SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
-_supabase = None
-if _SUPABASE_URL and _SUPABASE_KEY:
-    from supabase import create_client
-    _supabase = create_client(_SUPABASE_URL, _SUPABASE_KEY)
+
+
+class _SupabaseTable:
+    """
+    Minimal direct-REST-API client for one Postgres table, talking to
+    Supabase's PostgREST endpoint ourselves instead of going through
+    the `supabase` pip package.
+
+    Why: Supabase's newer "secret API keys" (sb_secret_...) aren't
+    JWTs, and the installed supabase-py client validates the key's
+    shape expecting the old JWT-style service_role key - it rejects
+    a real, working secret key as "Invalid API key" before ever
+    making a request. Talking to PostgREST directly over HTTP sends
+    the key exactly as Supabase's own docs say to (on the `apikey`
+    and `Authorization` headers) and sidesteps that client-side
+    validation entirely.
+    """
+
+    def __init__(self, base_url: str, api_key: str, table: str):
+        self._url = f"{base_url}/rest/v1/{table}"
+        self._headers = {
+            "apikey": api_key,
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        }
+
+    def insert(self, row: dict) -> list[dict]:
+        resp = httpx.post(
+            self._url, headers={**self._headers, "Prefer": "return=representation"},
+            json=row, timeout=15,
+        )
+        resp.raise_for_status()
+        return resp.json()
+
+    def upsert(self, row: dict, on_conflict: str) -> list[dict]:
+        resp = httpx.post(
+            f"{self._url}?on_conflict={on_conflict}",
+            headers={**self._headers, "Prefer": "resolution=merge-duplicates,return=representation"},
+            json=row, timeout=15,
+        )
+        resp.raise_for_status()
+        return resp.json()
+
+    def select_match(self, **filters) -> list[dict]:
+        params = {"select": "id", "limit": "1"}
+        for key, value in filters.items():
+            params[key] = f"eq.{value}"
+        resp = httpx.get(self._url, headers=self._headers, params=params, timeout=15)
+        resp.raise_for_status()
+        return resp.json()
+
+
+_supabase_configured = bool(_SUPABASE_URL and _SUPABASE_KEY)
+
+
+def _table(name: str) -> _SupabaseTable:
+    return _SupabaseTable(_SUPABASE_URL, _SUPABASE_KEY, name)
 
 
 def _is_valid_session(session_id: str) -> bool:
@@ -75,18 +129,13 @@ def _is_authorized(session_id: str, target: str) -> bool:
     If Supabase isn't configured (e.g. running locally without the
     env vars set), fails CLOSED - no silent "everything's allowed"
     fallback for an active/intrusive check."""
-    if _supabase is None or not session_id or not _is_valid_session(session_id):
+    if not _supabase_configured or not session_id or not _is_valid_session(session_id):
         return False
     try:
-        resp = (
-            _supabase.table("oposite_authorized_targets")
-            .select("id")
-            .eq("session_id", session_id)
-            .eq("target", target)
-            .limit(1)
-            .execute()
+        rows = _table("oposite_authorized_targets").select_match(
+            session_id=session_id, target=target
         )
-        return len(resp.data) > 0
+        return len(rows) > 0
     except Exception:
         return False
 
@@ -126,17 +175,20 @@ def _auto_confirm_install(prompt_text: str) -> bool:
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "supabase_configured": _supabase is not None}
+    return {"ok": True, "supabase_configured": _supabase_configured}
 
 
 @app.post("/api/session")
 def api_session():
     """Call once per browser (first visit) - creates a new anonymous
     session row and hands back its id for the browser to remember."""
-    if _supabase is None:
+    if not _supabase_configured:
         return {"ok": False, "message": "Session storage isn't configured on this server yet."}
-    resp = _supabase.table("oposite_web_sessions").insert({}).execute()
-    return {"ok": True, "session_id": resp.data[0]["session_id"]}
+    try:
+        rows = _table("oposite_web_sessions").insert({})
+    except httpx.HTTPStatusError as e:
+        return {"ok": False, "message": f"Couldn't create a session: {e.response.text}"}
+    return {"ok": True, "session_id": rows[0]["session_id"]}
 
 
 @app.post("/api/authorize")
@@ -144,17 +196,20 @@ def api_authorize(body: AuthorizeIn):
     """Self-declared: 'I own or have explicit permission to test this
     target.' Same honor-system model the desktop app already uses -
     just recorded per-session now instead of in one shared file."""
-    if _supabase is None:
+    if not _supabase_configured:
         return {"ok": False, "message": "Session storage isn't configured on this server yet."}
     if not _is_valid_session(body.session_id):
         return {"ok": False, "message": "Missing or invalid session - call /api/session first."}
     target = body.target.strip()
     if not target:
         return {"ok": False, "message": "No target given."}
-    _supabase.table("oposite_authorized_targets").upsert(
-        {"session_id": body.session_id, "target": target},
-        on_conflict="session_id,target",
-    ).execute()
+    try:
+        _table("oposite_authorized_targets").upsert(
+            {"session_id": body.session_id, "target": target},
+            on_conflict="session_id,target",
+        )
+    except httpx.HTTPStatusError as e:
+        return {"ok": False, "message": f"Couldn't save authorization: {e.response.text}"}
     return {"ok": True, "target": target}
 
 
@@ -223,15 +278,15 @@ def api_run(body: RunIn):
     except Exception as e:
         return {"ok": False, "message": f"The tool crashed: {e}\n{traceback.format_exc(limit=2)}"}
 
-    if _supabase is not None and _is_valid_session(body.session_id):
+    if _supabase_configured and _is_valid_session(body.session_id):
         try:
-            _supabase.table("oposite_run_log").insert({
+            _table("oposite_run_log").insert({
                 "session_id": body.session_id,
                 "tool": intent.tool,
                 "target": intent.target,
                 "raw_text": body.text,
                 "outcome": "completed" if result.ok else "error",
-            }).execute()
+            })
         except Exception:
             pass  # logging is best-effort, never block a real result on it
 
