@@ -15,24 +15,34 @@ So every request is one of two kinds:
   - POST /api/run     - "the person saw the preview and said go" -
                          this is the one that actually executes a tool
 
+Per-visitor authorized-target scope now lives in Supabase
+(oposite_web_sessions / oposite_authorized_targets), not a single
+shared file - each website visitor gets their own random session_id
+(generated client-side, stored in their browser), so one visitor's
+authorized targets are never shared with, or polluted by, another's.
+
 IMPORTANT - deliberately NOT done yet, and the site must not claim
 otherwise until it's true:
-  - No per-user accounts or per-user scope. Guardian's scope file
-    (~/.oposite/scope.json) is a single shared file on this one
-    server - fine for one person testing privately, NOT safe to open
-    to the public yet, since any visitor would share (and could
-    pollute) the same authorized-target list. /api/run requires an
-    explicit "authorized" flag on every single request instead, so
-    there's no persistent shared state to get this wrong.
+  - No real ownership verification behind "authorize this target" -
+    it's still self-declared (same honor-system model the desktop
+    app already uses), just no longer a single file shared by every
+    visitor. A DNS-record-style ownership check is a real further
+    step, not done yet.
+  - No login/accounts - a session is anonymous and tied to whatever
+    browser generated it.
   - No abuse/rate limiting beyond each tool's own built-in timeout.
-  - No auth. Anyone who can reach this URL can ask it to run a tool.
-This is a working local/dev milestone, not something to point the
-public website at yet.
+  - No auth on the API itself. Anyone who can reach this URL can ask
+    it to run a tool (though every active/intrusive one still needs
+    a matching authorized-target record for that session first).
+This is a working milestone to build further hardening on, not a
+finished, abuse-proof public service yet.
 """
 
 from __future__ import annotations
 
+import os
 import traceback
+import uuid
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -43,6 +53,42 @@ from engine import registry, installer
 from reporting.formatter import format_result
 
 app = FastAPI(title="OPOSITE backend")
+
+_SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
+_SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+_supabase = None
+if _SUPABASE_URL and _SUPABASE_KEY:
+    from supabase import create_client
+    _supabase = create_client(_SUPABASE_URL, _SUPABASE_KEY)
+
+
+def _is_valid_session(session_id: str) -> bool:
+    try:
+        uuid.UUID(session_id)
+    except (ValueError, TypeError, AttributeError):
+        return False
+    return True
+
+
+def _is_authorized(session_id: str, target: str) -> bool:
+    """Checks Supabase for a per-session authorized-target record.
+    If Supabase isn't configured (e.g. running locally without the
+    env vars set), fails CLOSED - no silent "everything's allowed"
+    fallback for an active/intrusive check."""
+    if _supabase is None or not session_id or not _is_valid_session(session_id):
+        return False
+    try:
+        resp = (
+            _supabase.table("oposite_authorized_targets")
+            .select("id")
+            .eq("session_id", session_id)
+            .eq("target", target)
+            .limit(1)
+            .execute()
+        )
+        return len(resp.data) > 0
+    except Exception:
+        return False
 
 # Wide open for now since this isn't pointed at by the public site
 # yet - will be narrowed to the real site origin before it is.
@@ -60,7 +106,12 @@ class RequestIn(BaseModel):
 
 class RunIn(BaseModel):
     text: str
-    authorized: bool = False
+    session_id: str = ""
+
+
+class AuthorizeIn(BaseModel):
+    session_id: str
+    target: str
 
 
 def _auto_confirm_install(prompt_text: str) -> bool:
@@ -75,7 +126,36 @@ def _auto_confirm_install(prompt_text: str) -> bool:
 
 @app.get("/api/health")
 def health():
-    return {"ok": True}
+    return {"ok": True, "supabase_configured": _supabase is not None}
+
+
+@app.post("/api/session")
+def api_session():
+    """Call once per browser (first visit) - creates a new anonymous
+    session row and hands back its id for the browser to remember."""
+    if _supabase is None:
+        return {"ok": False, "message": "Session storage isn't configured on this server yet."}
+    resp = _supabase.table("oposite_web_sessions").insert({}).execute()
+    return {"ok": True, "session_id": resp.data[0]["session_id"]}
+
+
+@app.post("/api/authorize")
+def api_authorize(body: AuthorizeIn):
+    """Self-declared: 'I own or have explicit permission to test this
+    target.' Same honor-system model the desktop app already uses -
+    just recorded per-session now instead of in one shared file."""
+    if _supabase is None:
+        return {"ok": False, "message": "Session storage isn't configured on this server yet."}
+    if not _is_valid_session(body.session_id):
+        return {"ok": False, "message": "Missing or invalid session - call /api/session first."}
+    target = body.target.strip()
+    if not target:
+        return {"ok": False, "message": "No target given."}
+    _supabase.table("oposite_authorized_targets").upsert(
+        {"session_id": body.session_id, "target": target},
+        on_conflict="session_id,target",
+    ).execute()
+    return {"ok": True, "target": target}
 
 
 @app.post("/api/parse")
@@ -119,12 +199,15 @@ def api_run(body: RunIn):
     if intent is None or not registry.is_registered(intent.tool):
         return {"ok": False, "message": "Nothing to run - re-check with /api/parse first."}
 
-    if intent.risk in ("active", "intrusive") and not body.authorized:
-        return {
-            "ok": False,
-            "message": "This is an active check against a real target. Confirm you own "
-                       "it or have explicit permission to test it before this can run.",
-        }
+    if intent.risk in ("active", "intrusive"):
+        if not _is_authorized(body.session_id, intent.target):
+            return {
+                "ok": False,
+                "needs_authorization": True,
+                "message": f"This is an active check against {intent.target}. Confirm you own "
+                           f"it or have explicit permission to test it first - "
+                           f"call /api/authorize with this target, then try again.",
+            }
 
     binary = registry.binary_for(intent.tool)
     if binary:
@@ -139,6 +222,18 @@ def api_run(body: RunIn):
         result = registry.run(intent.tool, intent.target)
     except Exception as e:
         return {"ok": False, "message": f"The tool crashed: {e}\n{traceback.format_exc(limit=2)}"}
+
+    if _supabase is not None and _is_valid_session(body.session_id):
+        try:
+            _supabase.table("oposite_run_log").insert({
+                "session_id": body.session_id,
+                "tool": intent.tool,
+                "target": intent.target,
+                "raw_text": body.text,
+                "outcome": "completed" if result.ok else "error",
+            }).execute()
+        except Exception:
+            pass  # logging is best-effort, never block a real result on it
 
     return {
         "ok": result.ok,
