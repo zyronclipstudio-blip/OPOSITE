@@ -13,6 +13,29 @@ const EXAMPLES = [
   "check dnssec for example.com",
 ];
 
+const CATEGORY_RULES = [
+  { name: "Discovery & recon", keywords: ["Discovery", "Recon", "Enumeration", "Crawl", "OSINT", "Harvesting", "Probing", "Lookup", "Mapping", "Dump", "Gathering"] },
+  { name: "Scanning & testing", keywords: ["Scan", "Testing", "Fuzz", "Brute-Forcing"] },
+  { name: "Checks & audits", keywords: ["Check", "Audit", "Analysis", "Grade", "Compliance"] },
+];
+const CATEGORY_ORDER = ["Discovery & recon", "Scanning & testing", "Checks & audits", "Other"];
+
+function categorize(name) {
+  for (const rule of CATEGORY_RULES) {
+    if (rule.keywords.some((k) => name.includes(k))) return rule.name;
+  }
+  return "Other";
+}
+
+function groupByCategory(list) {
+  const groups = {};
+  for (const name of list) {
+    const cat = categorize(name);
+    (groups[cat] = groups[cat] || []).push(name);
+  }
+  return CATEGORY_ORDER.filter((cat) => groups[cat]).map((cat) => [cat, groups[cat]]);
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
 function RingMark({ size = 18 }) {
@@ -68,10 +91,37 @@ export default function Home() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState(null); // { text, target }
+  const [preview, setPreview] = useState(null); // { description, risk } while typing
+  const [helpOpen, setHelpOpen] = useState(false);
 
   function pushLine(kind, text) {
     setLines((prev) => [...prev, { kind, text }]);
   }
+
+  // Inline hint while typing: show what OPOSITE understands before Enter.
+  useEffect(() => {
+    if (pendingConfirm || busy || !API_BASE || input.trim().length < 6) {
+      setPreview(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      fetch(`${API_BASE}/api/parse`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: input.trim() }),
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.ok && data.recognized) {
+            setPreview({ description: data.description, risk: data.risk });
+          } else {
+            setPreview(null);
+          }
+        })
+        .catch(() => setPreview(null));
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [input, pendingConfirm, busy]);
 
   async function runIntent(text) {
     setBusy(true);
@@ -200,6 +250,38 @@ export default function Home() {
       <div className="noise" aria-hidden="true" />
       <div className="gleam" aria-hidden="true" />
 
+      <button
+        type="button"
+        className="help-fab"
+        onClick={() => setHelpOpen((v) => !v)}
+        aria-label="How OPOSITE works"
+        aria-expanded={helpOpen}
+      >
+        ?
+      </button>
+      {helpOpen ? (
+        <div className="help-panel" role="dialog" aria-label="How OPOSITE works">
+          <div className="help-panel-head">
+            <h3>How it works</h3>
+            <button type="button" className="help-close" onClick={() => setHelpOpen(false)} aria-label="Close">
+              ×
+            </button>
+          </div>
+          <ol>
+            <li>Type what you want checked, in plain English — tap an example below the terminal to try one.</li>
+            <li>If it&apos;s an active check, confirm with &ldquo;yes&rdquo; that you own or have permission to test it.</li>
+            <li>Get the answer back in plain language, no raw tool output to decode.</li>
+          </ol>
+          <p>
+            Only point it at systems you own or have permission to test —{" "}
+            <Link href="/legal" className="inline-link">
+              read the full policy
+            </Link>
+            .
+          </p>
+        </div>
+      ) : null}
+
       <main>
         <div className="dashboard">
           <div className="main-panel">
@@ -221,12 +303,29 @@ export default function Home() {
                   <span className="terminal-title">oposite</span>
                 </div>
                 <div className="terminal-body">
-                  {lines.map((line, i) => (
-                    <div key={i} className={"line line-" + line.kind}>
-                      {line.kind === "user" ? <span className="prompt">&gt; </span> : null}
-                      {line.text}
-                    </div>
-                  ))}
+                  <div className="lines-scroll">
+                    {lines.map((line, i) => (
+                      <div key={i} className={"line line-" + line.kind}>
+                        {line.kind === "user" ? <span className="prompt">&gt; </span> : null}
+                        {line.text}
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="example-chips">
+                    {EXAMPLES.map((ex) => (
+                      <button
+                        key={ex}
+                        type="button"
+                        className="chip"
+                        onClick={() => setInput(ex)}
+                        disabled={busy}
+                      >
+                        {ex}
+                      </button>
+                    ))}
+                  </div>
+
                   <form onSubmit={handleSubmit} className="input-row">
                     <span className="prompt">&gt;</span>
                     <input
@@ -239,7 +338,16 @@ export default function Home() {
                       spellCheck="false"
                       aria-label="Ask OPOSITE to check something"
                     />
+                    <button type="submit" className="send-btn" disabled={busy || !input.trim()} aria-label="Send">
+                      &gt;
+                    </button>
                   </form>
+
+                  {preview ? (
+                    <div className="preview-line">
+                      Looks like: <strong>{preview.description}</strong> ({preview.risk})
+                    </div>
+                  ) : null}
                 </div>
               </div>
 
@@ -306,18 +414,28 @@ export default function Home() {
                 </button>
               </div>
               <div className={"tool-pane" + (tab === "standard" ? " active" : "")}>
-                <div className="tool-grid">
-                  {CATALOG.standard.map((name) => (
-                    <div key={name}>{name}</div>
-                  ))}
-                </div>
+                {groupByCategory(CATALOG.standard).map(([cat, names]) => (
+                  <div key={cat} className="tool-category">
+                    <h3>{cat}</h3>
+                    <div className="tool-grid">
+                      {names.map((name) => (
+                        <div key={name}>{name}</div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
               <div className={"tool-pane" + (tab === "pro" ? " active" : "")}>
-                <div className="tool-grid">
-                  {CATALOG.pro.map((name) => (
-                    <div key={name}>{name}</div>
-                  ))}
-                </div>
+                {groupByCategory(CATALOG.pro).map(([cat, names]) => (
+                  <div key={cat} className="tool-category">
+                    <h3>{cat}</h3>
+                    <div className="tool-grid">
+                      {names.map((name) => (
+                        <div key={name}>{name}</div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </aside>
@@ -522,10 +640,76 @@ export default function Home() {
           font-family: Consolas, "SF Mono", Menlo, monospace;
           font-size: clamp(0.82rem, 3.4vw, 0.94rem);
           line-height: 1.8;
-          min-height: 108px;
-          max-height: 46vh;
-          overflow-y: auto;
+          display: flex;
+          flex-direction: column;
+          min-height: 46vh;
           word-break: break-word;
+        }
+        .lines-scroll {
+          flex: 1;
+          overflow-y: auto;
+          min-height: 60px;
+        }
+        @media (max-width: 639px) {
+          /* Tall, near-fullscreen terminal on phone - the terminal IS the app. */
+          .terminal-body {
+            min-height: 72vh;
+          }
+        }
+        @media (min-width: 980px) {
+          /* A real, roomy laptop-sized terminal instead of a small boxed-in demo. */
+          .terminal-body {
+            min-height: 440px;
+          }
+        }
+        .example-chips {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin: 10px 0 2px;
+        }
+        .chip {
+          background: transparent;
+          border: 1px solid var(--panel-border);
+          color: var(--muted);
+          font-family: inherit;
+          font-size: 0.76rem;
+          padding: 5px 10px;
+          border-radius: 999px;
+          cursor: pointer;
+          transition: border-color 0.15s ease, color 0.15s ease;
+        }
+        .chip:hover:not(:disabled) {
+          border-color: var(--gold);
+          color: var(--gold-bright);
+        }
+        .chip:disabled {
+          opacity: 0.5;
+          cursor: default;
+        }
+        .preview-line {
+          margin-top: 8px;
+          color: var(--muted);
+          font-size: 0.8rem;
+        }
+        .preview-line strong {
+          color: var(--gold-bright);
+          font-weight: 500;
+        }
+        .send-btn {
+          background: transparent;
+          border: 1px solid var(--panel-border);
+          color: var(--gold-bright);
+          font-family: inherit;
+          width: 28px;
+          height: 28px;
+          border-radius: 6px;
+          cursor: pointer;
+          flex-shrink: 0;
+        }
+        .send-btn:disabled {
+          opacity: 0.4;
+          cursor: default;
         }
         .prompt {
           color: var(--gold-bright);
@@ -733,6 +917,75 @@ export default function Home() {
           color: #1a1304;
           font-weight: 600;
         }
+        .tool-category {
+          margin-bottom: 18px;
+        }
+        .tool-category h3 {
+          font-size: 0.72rem;
+          letter-spacing: 0.04em;
+          color: var(--gold-bright);
+          margin: 0 0 4px;
+          font-weight: 500;
+        }
+        .help-fab {
+          position: fixed;
+          right: 18px;
+          bottom: 18px;
+          z-index: 20;
+          width: 42px;
+          height: 42px;
+          border-radius: 50%;
+          background: var(--gold);
+          color: #1a1304;
+          border: none;
+          font-size: 1.1rem;
+          font-weight: 700;
+          cursor: pointer;
+          box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.6);
+        }
+        .help-panel {
+          position: fixed;
+          right: 18px;
+          bottom: 68px;
+          z-index: 20;
+          width: min(320px, calc(100vw - 36px));
+          background: var(--panel);
+          border: 1px solid var(--panel-border);
+          border-radius: 10px;
+          padding: 16px 18px;
+          box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.7);
+        }
+        .help-panel-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 8px;
+        }
+        .help-panel-head h3 {
+          margin: 0;
+          font-size: 0.95rem;
+        }
+        .help-close {
+          background: transparent;
+          border: none;
+          color: var(--muted);
+          font-size: 1.1rem;
+          cursor: pointer;
+          line-height: 1;
+        }
+        .help-panel ol {
+          margin: 0 0 10px;
+          padding-left: 18px;
+          color: var(--text);
+          font-size: 0.82rem;
+          line-height: 1.6;
+        }
+        .help-panel p {
+          margin: 0;
+          color: var(--muted);
+          font-size: 0.78rem;
+          line-height: 1.5;
+        }
         .tool-grid {
           display: grid;
           grid-template-columns: 1fr 1fr;
@@ -746,6 +999,8 @@ export default function Home() {
         @media (min-width: 980px) {
           .tool-grid {
             grid-template-columns: 1fr;
+          }
+          .tool-pane.active {
             max-height: 58vh;
             overflow-y: auto;
             padding-right: 6px;
