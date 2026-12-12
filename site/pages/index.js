@@ -14,11 +14,12 @@ const EXAMPLES = [
 ];
 
 const CATEGORY_RULES = [
-  { name: "Discovery & recon", keywords: ["Discovery", "Recon", "Enumeration", "Crawl", "OSINT", "Harvesting", "Probing", "Lookup", "Mapping", "Dump", "Gathering"] },
-  { name: "Scanning & testing", keywords: ["Scan", "Testing", "Fuzz", "Brute-Forcing"] },
+  { name: "Discovery & recon", keywords: ["Discovery", "Recon", "Enumeration", "Crawl", "OSINT", "Harvesting", "Probing", "Lookup", "Mapping", "Dump", "Gathering", "Search", "Leak"] },
+  { name: "Scanning & testing", keywords: ["Scan", "Testing", "Test", "Fuzz", "Brute-Forcing"] },
   { name: "Checks & audits", keywords: ["Check", "Audit", "Analysis", "Grade", "Compliance"] },
+  { name: "Detection & fingerprinting", keywords: ["Detection", "Fingerprinting", "Screenshotting"] },
 ];
-const CATEGORY_ORDER = ["Discovery & recon", "Scanning & testing", "Checks & audits", "Other"];
+const CATEGORY_ORDER = ["Discovery & recon", "Scanning & testing", "Checks & audits", "Detection & fingerprinting", "Other"];
 
 function categorize(name) {
   for (const rule of CATEGORY_RULES) {
@@ -33,7 +34,7 @@ function groupByCategory(list) {
     const cat = categorize(name);
     (groups[cat] = groups[cat] || []).push(name);
   }
-  return CATEGORY_ORDER.filter((cat) => groups[cat]).map((cat) => [cat, groups[cat]]);
+  return CATEGORY_ORDER.filter((cat) => groups[cat]).map((cat) => [cat, groups[cat].slice().sort((a, b) => a.localeCompare(b))]);
 }
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
