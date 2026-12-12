@@ -7,13 +7,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     nmap \
     whois \
     dnsutils \
-    nikto \
     sslscan \
+    perl \
     git \
     curl \
     ca-certificates \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
+
+# nikto isn't in Debian's repos anymore - it's just a perl script, so
+# grab it straight from its own repo and wire up a short launcher.
+RUN git clone --depth 1 https://github.com/sullo/nikto /opt/nikto \
+    && printf '#!/bin/sh\nexec perl /opt/nikto/program/nikto.pl "$@"\n' > /usr/local/bin/nikto \
+    && chmod +x /usr/local/bin/nikto
 
 WORKDIR /app
 
