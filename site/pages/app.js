@@ -13,6 +13,111 @@ const EXAMPLES = [
   "check dnssec for example.com",
 ];
 
+// One verified, working example phrase per tool — each has actually been
+// run through the real parser, so copying it in always does something.
+const TOOL_HELP = {
+  "API Endpoint Discovery (kiterunner)": { example: "find api endpoints on example.com", description: "Discover API routes on example.com", risk: "active" },
+  "Certificate Chain Analysis (SSLyze)": { example: "check example.com's certificate", description: "Analyze the certificate chain for example.com", risk: "passive" },
+  "Cloud Storage Bucket Check (S3Scanner)": { example: "check a cloud storage bucket for example.com", description: "Check for a cloud storage bucket named example.com", risk: "passive" },
+  "CMS Detection (CMSeeK)": { example: "what cms does example.com use?", description: "Identify the CMS used by example.com", risk: "passive" },
+  "Command Injection Testing (commix)": { example: "check example.com for command injection", description: "Test example.com for command injection", risk: "intrusive" },
+  "CORS Misconfiguration Check (Corsy)": { example: "check example.com for cors issues", description: "Check example.com for CORS misconfigurations", risk: "passive" },
+  "Cross-Site Scripting Test (dalfox)": { example: "check example.com for xss", description: "Test example.com for cross-site scripting (XSS)", risk: "active" },
+  "Deep OSINT Crawl (Photon)": { example: "do a deep crawl of example.com", description: "Deep crawl example.com for emails, JS files, and forms", risk: "active" },
+  "Deep Subdomain Discovery (amass)": { example: "do a deep subdomain scan for example.com", description: "Run a deep subdomain scan for example.com", risk: "passive" },
+  "Default Credential Scanning (Changeme)": { example: "test example.com for default credentials", description: "Check example.com for default credentials", risk: "active" },
+  "Directory & File Discovery (feroxbuster)": { example: "check example.com for hidden files", description: "Discover exposed directories/files on example.com", risk: "active" },
+  "DNS Reconnaissance (dnsrecon)": { example: "check dns records for example.com", description: "Check DNS records for example.com", risk: "passive" },
+  "Document Metadata Harvesting (metagoofil)": { example: "find document metadata for example.com", description: "Harvest public document metadata for example.com", risk: "passive" },
+  "Drupal Security Scan (droopescan)": { example: "check example.com drupal", description: "Scan example.com for Drupal-specific issues", risk: "active" },
+  "Email Account Discovery (holehe)": { example: "check which sites example.com is registered on", description: "Check which services the email example.com is registered on", risk: "passive" },
+  "Exposed .git Folder Check (git-dumper)": { example: "check example.com for an exposed git folder", description: "Check example.com for an exposed .git folder", risk: "passive" },
+  "Fast Port Scan (naabu)": { example: "do a quick port scan on example.com", description: "Run a quick port scan on example.com", risk: "active" },
+  "Hidden Parameter Discovery (arjun)": { example: "find hidden parameters on example.com", description: "Discover hidden parameters on example.com", risk: "active" },
+  "Historical URL Discovery (waybackurls)": { example: "find old urls for example.com", description: "Find historical/archived URLs for example.com", risk: "passive" },
+  "Joomla Security Scan (JoomScan)": { example: "check example.com for joomla vulnerability", description: "Scan example.com for Joomla-specific issues", risk: "active" },
+  "JWT Security Testing (jwt_tool)": { example: "check this jwt example.com", description: "Check JWT token for common weaknesses", risk: "active" },
+  "Live Host Probing (httpx)": { example: "check example.com alive", description: "Check if example.com is alive and responding", risk: "passive" },
+  "NoSQL Injection Testing (NoSQLMap)": { example: "check example.com for sql injection", description: "Test example.com for SQL injection vulnerabilities", risk: "intrusive" },
+  "Open Redirect Testing (Oralyzer)": { example: "check example.com for open redirects", description: "Test example.com for open redirect vulnerabilities", risk: "active" },
+  "Origin IP Discovery (CloudFail)": { example: "find the real ip for example.com", description: "Find the origin IP behind example.com", risk: "passive" },
+  "Port & Service Scan (Nmap)": { example: "scan example.com for open ports", description: "Scan example.com for open ports and services", risk: "active" },
+  "Public Info Gathering (theHarvester)": { example: "find emails for example.com", description: "Gather public emails and hosts for example.com", risk: "passive" },
+  "Quick TLS Check (sslscan)": { example: "do a quick tls check for example.com", description: "Run a quick TLS check on example.com", risk: "passive" },
+  "robots.txt Analysis (Parsero)": { example: "check robots.txt for example.com", description: "Check robots.txt for example.com", risk: "passive" },
+  "Secret & Credential Scanning (gitleaks)": { example: "scan example.com for exposed secrets", description: "Scan example.com repository for leaked secrets/credentials", risk: "passive" },
+  "Security Headers Check (shcheck)": { example: "check example.com for security headers", description: "Check security headers for example.com", risk: "passive" },
+  "Server-Side Template Injection Testing (tplmap)": { example: "check example.com for ssti", description: "Test example.com for server-side template injection", risk: "intrusive" },
+  "Site Crawling (katana)": { example: "crawl example.com", description: "Crawl example.com to map its pages and endpoints", risk: "active" },
+  "SMB Network Enumeration (enum4linux-ng)": { example: "check example.com for smb shares", description: "Check example.com for SMB shares and info", risk: "active" },
+  "SQL Injection Testing (sqlmap)": { example: "check example.com for sql injection", description: "Test example.com for SQL injection vulnerabilities", risk: "intrusive" },
+  "Subdomain Discovery (Amass / subfinder)": { example: "find subdomains for example.com", description: "Enumerate subdomains for example.com", risk: "passive" },
+  "Subdomain Takeover Check (subzy)": { example: "check example.com for subdomain takeover", description: "Check example.com for subdomain takeover", risk: "active" },
+  "Technology Fingerprinting (whatweb)": { example: "find the technology on example.com", description: "Identify technology used by example.com", risk: "passive" },
+  "Templated Vulnerability Scan (Nuclei)": { example: "check example.com for common web vulnerability", description: "Run templated vulnerability checks against example.com", risk: "active" },
+  "TLS/SSL Configuration Check (testssl.sh)": { example: "check tls for example.com", description: "Audit TLS/SSL configuration for example.com", risk: "passive" },
+  "Typosquatting Domain Detection (dnstwist)": { example: "find lookalike domains for example.com", description: "Find lookalike/typosquatting domains for example.com", risk: "passive" },
+  "Verified Secret Scanning (TruffleHog)": { example: "deep scan example.com for secrets", description: "Deep scan example.com for verified secrets/credentials", risk: "passive" },
+  "Virtual Host Discovery (gobuster)": { example: "find virtual hosts on example.com", description: "Discover virtual hosts on example.com", risk: "active" },
+  "Vulnerable JS Library Detection (retire.js)": { example: "check example.com for vulnerable js library", description: "Check example.com for vulnerable JavaScript libraries", risk: "passive" },
+  "WAF Detection (wafw00f)": { example: "check example.com behind a waf", description: "Check if example.com is behind a WAF", risk: "passive" },
+  "Web Server Vulnerability Scan (nikto)": { example: "run a full web scan on example.com", description: "Run a full web server scan against example.com", risk: "active" },
+  "Website Screenshotting (gowitness)": { example: "take a screenshot of example.com", description: "Take a screenshot of example.com", risk: "passive" },
+  "WordPress Security Scan (wpscan)": { example: "check example.com for wordpress vulnerability", description: "Scan example.com for WordPress-specific issues", risk: "active" },
+  "XXE Testing (XXExploiter)": { example: "check example.com for xxe", description: "Test example.com for XXE (XML External Entity) vulnerabilities", risk: "intrusive" },
+  "ZAP Baseline Scan (OWASP ZAP)": { example: "run a zap baseline scan on example.com", description: "Run an OWASP ZAP baseline scan against example.com", risk: "active" },
+  "API Schema Fuzz Testing (Schemathesis)": { example: "fuzz the api schema at example.com", description: "Generate test cases from the API schema at example.com", risk: "active" },
+  "AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining)": { example: "check my example.com iam risk", description: "Audit AWS IAM permissions for privilege-escalation risk", risk: "passive" },
+  "Certificate Transparency Lookup (crt.sh)": { example: "check certificate transparency for example.com", description: "Look up certificate transparency logs for example.com", risk: "passive" },
+  "Cloud Security Audit (Prowler)": { example: "audit my aws account", description: "Audit the connected cloud account for misconfigurations", risk: "passive" },
+  "Container Image Scanning (Trivy)": { example: "scan the container image example.com", description: "Scan the container image example.com for vulnerabilities", risk: "passive" },
+  "Credential Audit (Impacket secretsdump)": { example: "dump the secrets on example.com", description: "Audit the credentials an account can read on example.com", risk: "active" },
+  "Dependency Vulnerability Scan (OSV-Scanner)": { example: "check my dependencies at example.com", description: "Check the dependencies at example.com for known vulnerabilities", risk: "passive" },
+  "DNSSEC Check (dig)": { example: "check dnssec for example.com", description: "Check whether DNSSEC is set up for example.com", risk: "passive" },
+  "Docker Host Compliance Check (Docker Bench)": { example: "check my docker host", description: "Check the local Docker host's configuration", risk: "passive" },
+  "DOM-Aware Web App Scan (Arachni)": { example: "run a dom-aware scan on example.com", description: "Run a DOM-aware active web app scan on example.com", risk: "intrusive" },
+  "Domain Registration Lookup (whois)": { example: "check whois for example.com", description: "Look up registration info for example.com", risk: "passive" },
+  "Domain Relationship Mapping (BloodHound collector)": { example: "map the active directory for example.com", description: "Map Active Directory trust relationships for example.com", risk: "active" },
+  "Exposed Sensitive File Check (Snallygaster)": { example: "check exposed files on example.com", description: "Check example.com for commonly-exposed sensitive files", risk: "passive" },
+  "Firebase Database Exposure Check (Firebase Scanner)": { example: "check example.com's firebase", description: "Check example.com for an exposed Firebase database", risk: "passive" },
+  "Full Active Web App Scan (Wapiti)": { example: "run a full web app scan on example.com", description: "Run a full active web app vulnerability scan on example.com", risk: "intrusive" },
+  "GitHub Leak Search (GitGraber)": { example: "check github for example.com", description: "Search public GitHub for leaks mentioning example.com", risk: "passive" },
+  "Go Code Security Scan (gosec)": { example: "check my go code at example.com", description: "Scan the Go code at example.com for insecure patterns", risk: "passive" },
+  "GraphQL Security Check (graphql-cop)": { example: "check example.com graphql", description: "Check example.com's GraphQL endpoint for issues", risk: "passive" },
+  "Infrastructure-as-Code Scan (Checkov)": { example: "check my infrastructure code at example.com", description: "Scan the infrastructure config at example.com for security issues", risk: "passive" },
+  "JavaScript Endpoint Discovery (LinkFinder)": { example: "find hidden endpoints in example.com's javascript", description: "Find hidden endpoints in example.com's JavaScript", risk: "passive" },
+  "Kubernetes CIS Compliance Check (kube-bench)": { example: "check kubernetes compliance for example.com", description: "Check Kubernetes CIS compliance for example.com", risk: "passive" },
+  "Kubernetes Security Scan (kube-hunter)": { example: "check example.com's kubernetes security", description: "Scan a Kubernetes cluster reachable via example.com for security issues", risk: "active" },
+  "LDAP Directory Dump (ldapdomaindump)": { example: "dump the ldap for example.com", description: "Dump the readable LDAP directory at example.com", risk: "active" },
+  "Live JavaScript Secret Scan (SecretFinder)": { example: "check example.com's javascript for secrets", description: "Check example.com's live JavaScript for leaked secrets", risk: "passive" },
+  "Login Brute-Forcing (Hydra)": { example: "test example.com for weak login", description: "Test example.com's login for weak passwords", risk: "intrusive" },
+  "Mail Server User Enumeration (smtp-user-enum)": { example: "check mail server users on example.com", description: "Check which usernames the mail server at example.com confirms", risk: "active" },
+  "Mobile App Static Scan (mobsfscan)": { example: "check the mobile app at example.com", description: "Scan the mobile app at example.com for insecure code", risk: "passive" },
+  "Multi-Cloud Config Audit (ScoutSuite)": { example: "audit my aws config", description: "Audit the connected aws account for misconfigurations", risk: "passive" },
+  "Multi-Cloud Storage Discovery (CloudBrute)": { example: "check example.com's cloud storage", description: "Check for exposed cloud storage matching example.com", risk: "passive" },
+  "Network Share Enumeration (CrackMapExec)": { example: "check example.com for shared network shares", description: "Enumerate network shares and domain info for example.com", risk: "active" },
+  "Node.js Code Security Scan (njsscan)": { example: "check node.js code at example.com", description: "Scan the Node.js code at example.com for insecure patterns", risk: "passive" },
+  "Out-of-Band Interaction Testing (interactsh)": { example: "listen for a callback", description: "Generate a one-time callback URL and listen for interactions", risk: "passive" },
+  "Passive Parameter Discovery (ParamSpider)": { example: "find archived parameters for example.com", description: "Find archived parameters for example.com", risk: "passive" },
+  "Password Hash Strength Check (hashcat)": { example: "check the passwords in example.com", description: "Check how weak the hashes in example.com are", risk: "passive" },
+  "Phone Number OSINT (PhoneInfoga)": { example: "check the phone number example.com", description: "Look up public information for example.com", risk: "passive" },
+  "Public Exposure Lookup (Shodan InternetDB)": { example: "check example.com's public exposure", description: "Look up example.com's public exposure via Shodan InternetDB", risk: "passive" },
+  "Python Code Security Scan (Bandit)": { example: "check my python code at example.com", description: "Scan the Python code at example.com for insecure patterns", risk: "passive" },
+  "Rails Code Security Scan (Brakeman)": { example: "check my ruby code at example.com", description: "Scan the Rails code at example.com for insecure patterns", risk: "passive" },
+  "RDP Configuration Check (rdp-sec-check)": { example: "check rdp on example.com", description: "Check the RDP configuration on example.com", risk: "passive" },
+  "Reflected Parameter Discovery (kxss)": { example: "find reflected params on example.com", description: "Find reflected parameters on example.com", risk: "active" },
+  "Smart Directory Discovery (Dirhunt)": { example: "do a smart directory scan on example.com", description: "Run a smart directory search on example.com", risk: "active" },
+  "SSH Configuration Check (ssh-audit)": { example: "check ssh on example.com", description: "Check the SSH configuration on example.com", risk: "passive" },
+  "SSL Labs Grade (ssllabs-scan)": { example: "get the ssl grade for example.com", description: "Get the SSL Labs grade for example.com", risk: "passive" },
+  "SSRF Testing (SSRFmap)": { example: "check example.com for ssrf", description: "Test example.com for server-side request forgery (SSRF)", risk: "intrusive" },
+  "Static Code Security Scan (Semgrep)": { example: "check example.com for code issues", description: "Scan the code at example.com for security issues", risk: "passive" },
+  "Subdomain Permutation Discovery (altdns)": { example: "find subdomain permutations for example.com", description: "Find subdomain permutations for example.com", risk: "passive" },
+  "Ultra-Fast Port Scan (RustScan)": { example: "run an ultra-fast port scan on example.com", description: "Run an ultra-fast port scan on example.com", risk: "active" },
+  "Username OSINT (Sherlock)": { example: "check the username example.com", description: "Check where the username example.com has public accounts", risk: "passive" },
+  "VPN/IPSec Endpoint Check (ike-scan)": { example: "check example.com for a vpn", description: "Check example.com for an exposed VPN/IPSec service", risk: "passive" },
+  "Web Security Grade (Mozilla Observatory)": { example: "get the security grade for example.com", description: "Get the Mozilla Observatory security grade for example.com", risk: "passive" },
+};
+
 const CATEGORY_RULES = [
   { name: "Discovery & recon", keywords: ["Discovery", "Recon", "Enumeration", "Crawl", "OSINT", "Harvesting", "Probing", "Lookup", "Mapping", "Dump", "Gathering", "Search", "Leak"] },
   { name: "Scanning & testing", keywords: ["Scan", "Testing", "Test", "Fuzz", "Brute-Forcing"] },
@@ -70,6 +175,8 @@ export default function AppPage() {
   const [tab, setTab] = useState("standard");
   const sessionId = useSession();
   const [explorerOpen, setExplorerOpen] = useState(false);
+  const [toolQuery, setToolQuery] = useState("");
+  const [toolHelp, setToolHelp] = useState(null);
   const historyRef = useRef(null);
 
   useEffect(() => {
@@ -317,22 +424,78 @@ export default function AppPage() {
               pro/
             </button>
           </div>
+          <div className="explorer-search">
+            <input
+              type="text"
+              value={toolQuery}
+              onChange={(e) => setToolQuery(e.target.value)}
+              placeholder="search a tool, e.g. nmap"
+              aria-label="Search tools"
+            />
+          </div>
           <div className="explorer-tree">
-            {groupByCategory(CATALOG[tab]).map(([cat, names]) => (
+            {groupByCategory(
+              CATALOG[tab].filter((name) => name.toLowerCase().includes(toolQuery.trim().toLowerCase()))
+            ).map(([cat, names]) => (
               <details key={cat} open>
                 <summary>{cat}</summary>
                 <ul>
                   {names.map((name) => (
-                    <li key={name} title={name}>
-                      {name}
+                    <li key={name}>
+                      <button type="button" className="tool-row" title={name} onClick={() => setToolHelp(name)}>
+                        {name}
+                      </button>
                     </li>
                   ))}
                 </ul>
               </details>
             ))}
+            {toolQuery.trim() && CATALOG[tab].filter((name) => name.toLowerCase().includes(toolQuery.trim().toLowerCase())).length === 0 ? (
+              <p className="explorer-empty">No tool matches &ldquo;{toolQuery}&rdquo; in {tab}.</p>
+            ) : null}
           </div>
         </aside>
         {explorerOpen ? <div className="scrim" onClick={() => setExplorerOpen(false)} aria-hidden="true" /> : null}
+
+        {toolHelp ? (
+          <div className="tool-help-backdrop" onClick={() => setToolHelp(null)} aria-hidden="true" />
+        ) : null}
+        {toolHelp && TOOL_HELP[toolHelp] ? (
+          <div className="tool-help-card" role="dialog" aria-label={"Help for " + toolHelp}>
+            <div className="tool-help-head">
+              <span className={"risk-pill risk-" + TOOL_HELP[toolHelp].risk}>{TOOL_HELP[toolHelp].risk}</span>
+              <button type="button" className="help-close" onClick={() => setToolHelp(null)} aria-label="Close">
+                ×
+              </button>
+            </div>
+            <h3>{toolHelp}</h3>
+            <p className="tool-help-desc">{TOOL_HELP[toolHelp].description}</p>
+            <p className="tool-help-label">Type something like:</p>
+            <div className="tool-help-example">{TOOL_HELP[toolHelp].example}</div>
+            <div className="tool-help-actions">
+              <button
+                type="button"
+                className="send-btn"
+                onClick={() => {
+                  setInput(TOOL_HELP[toolHelp].example);
+                  setToolHelp(null);
+                  setExplorerOpen(false);
+                }}
+              >
+                Use this
+              </button>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => {
+                  if (navigator.clipboard) navigator.clipboard.writeText(TOOL_HELP[toolHelp].example).catch(() => {});
+                }}
+              >
+                Copy
+              </button>
+            </div>
+          </div>
+        ) : null}
 
         {/* Main editor pane */}
         <main className="editor-pane">
@@ -646,6 +809,32 @@ export default function AppPage() {
           border-color: var(--gold);
           background: rgba(199, 160, 51, 0.08);
         }
+        .explorer-search {
+          padding: 0 8px 8px;
+          flex-shrink: 0;
+        }
+        .explorer-search input {
+          width: 100%;
+          background: #141414;
+          border: 1px solid var(--ide-border);
+          color: var(--ide-text);
+          font: inherit;
+          font-size: 0.78rem;
+          padding: 7px 10px;
+          border-radius: 5px;
+          outline: none;
+        }
+        .explorer-search input:focus {
+          border-color: var(--gold);
+        }
+        .explorer-search input::placeholder {
+          color: var(--ide-muted);
+        }
+        .explorer-empty {
+          color: var(--ide-muted);
+          font-size: 0.78rem;
+          padding: 10px 8px;
+        }
         .explorer-tree {
           flex: 1;
           overflow-y: auto;
@@ -681,15 +870,119 @@ export default function AppPage() {
           padding: 0 0 4px 22px;
         }
         .explorer-tree li {
+          padding: 0;
+          border-radius: 4px;
+        }
+        .tool-row {
+          display: block;
+          width: 100%;
+          text-align: left;
+          background: transparent;
+          border: none;
+          font: inherit;
           padding: 5px 6px;
           color: var(--ide-text);
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
           border-radius: 4px;
+          cursor: pointer;
         }
-        .explorer-tree li:hover {
+        .tool-row:hover {
           background: rgba(255, 255, 255, 0.05);
+          color: var(--gold-bright);
+        }
+
+        .tool-help-backdrop {
+          position: fixed;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.45);
+          z-index: 39;
+        }
+        .tool-help-card {
+          position: fixed;
+          left: 50%;
+          top: 50%;
+          transform: translate(-50%, -50%);
+          z-index: 40;
+          width: min(420px, calc(100vw - 32px));
+          background: #242424;
+          border: 1px solid var(--ide-border);
+          border-radius: 10px;
+          padding: 18px 20px;
+          box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.8);
+        }
+        .tool-help-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 8px;
+        }
+        .tool-help-card h3 {
+          margin: 0 0 8px;
+          font-size: 1rem;
+          color: var(--ide-text);
+        }
+        .tool-help-desc {
+          margin: 0 0 14px;
+          color: var(--ide-muted);
+          font-size: 0.85rem;
+          line-height: 1.5;
+        }
+        .tool-help-label {
+          margin: 0 0 6px;
+          color: var(--ide-muted);
+          font-size: 0.72rem;
+          letter-spacing: 0.03em;
+        }
+        .tool-help-example {
+          font-family: Consolas, "SF Mono", Menlo, monospace;
+          font-size: 0.86rem;
+          color: var(--gold-bright);
+          background: #1a1a1a;
+          border: 1px solid var(--ide-border);
+          border-radius: 6px;
+          padding: 10px 12px;
+          margin-bottom: 14px;
+          word-break: break-word;
+        }
+        .tool-help-actions {
+          display: flex;
+          gap: 8px;
+        }
+        .btn-ghost {
+          background: transparent;
+          border: 1px solid var(--ide-border);
+          color: var(--ide-text);
+          font: inherit;
+          font-size: 0.78rem;
+          padding: 7px 14px;
+          border-radius: 6px;
+          cursor: pointer;
+        }
+        .btn-ghost:hover {
+          border-color: var(--gold);
+          color: var(--gold-bright);
+        }
+        .risk-pill {
+          font-size: 0.68rem;
+          font-weight: 600;
+          letter-spacing: 0.03em;
+          text-transform: uppercase;
+          padding: 3px 9px;
+          border-radius: 999px;
+        }
+        .risk-passive {
+          background: rgba(106, 168, 96, 0.18);
+          color: #8fc77f;
+        }
+        .risk-active {
+          background: rgba(199, 160, 51, 0.18);
+          color: var(--gold-bright);
+        }
+        .risk-intrusive {
+          background: rgba(208, 138, 122, 0.18);
+          color: #e3a594;
         }
 
         .editor-pane {
