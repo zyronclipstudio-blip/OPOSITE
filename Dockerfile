@@ -67,7 +67,7 @@ RUN go install -v github.com/zricethezav/gitleaks/v8@latest
 # binary or Docker image, not a straight Go build.
 RUN go install -v github.com/0xsha/cloudbrute@latest
 RUN go install -v github.com/aquasecurity/kube-bench@latest
-RUN go install -v github.com/ssllabs/ssllabs-scan/v2@latest
+RUN go install -v github.com/ssllabs/ssllabs-scan@latest
 RUN go install -v github.com/OJ/gobuster/v3@latest
 RUN go install -v github.com/owasp-amass/amass/v4/...@master
 RUN go install -v github.com/sa7mon/S3Scanner@latest
