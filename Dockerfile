@@ -65,7 +65,7 @@ RUN go install -v github.com/zricethezav/gitleaks/v8@latest
 # that isn't included in the published Go module, so "go install" can't
 # build it at all - skipped, this one genuinely needs its own release
 # binary or Docker image, not a straight Go build.
-RUN go install -v github.com/0xsha/CloudBrute@latest
+RUN go install -v github.com/0xsha/cloudbrute@latest
 RUN go install -v github.com/aquasecurity/kube-bench@latest
 RUN go install -v github.com/ssllabs/ssllabs-scan/v2@latest
 RUN go install -v github.com/OJ/gobuster/v3@latest
