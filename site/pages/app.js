@@ -232,12 +232,18 @@ export default function AppPage() {
 
   async function runIntent(text) {
     setBusy(true);
-    pushLine("system", "Running — this may take a moment...");
+    pushLine("system", "Running — some checks can take up to a couple of minutes...");
+    // Safety net: some tools can legitimately take a while, but nothing
+    // should ever hang forever with no feedback. Give up well after the
+    // backend's own longest tool timeout (150s) and say so plainly.
+    const controller = new AbortController();
+    const giveUp = setTimeout(() => controller.abort(), 170000);
     try {
       const resp = await fetch(`${API_BASE}/api/run`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, session_id: sessionId || "" }),
+        signal: controller.signal,
       });
       const data = await resp.json();
       if (!data.ok && data.needs_authorization) {
@@ -248,7 +254,13 @@ export default function AppPage() {
         pushLine("result", data.formatted || "Done, but there was nothing to report back.");
       }
     } catch (e) {
-      pushLine("error", "Couldn't reach the server — it may be waking up. Try again in a moment.");
+      if (e.name === "AbortError") {
+        pushLine("error", "That took too long and OPOSITE gave up waiting. Try again — it may just need a second attempt.");
+      } else {
+        pushLine("error", "Couldn't reach the server — it may be waking up. Try again in a moment.");
+      }
+    } finally {
+      clearTimeout(giveUp);
     }
     setBusy(false);
   }
