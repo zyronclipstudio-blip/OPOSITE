@@ -61,7 +61,7 @@ RUN go install github.com/google/osv-scanner/cmd/osv-scanner@latest
 RUN go install github.com/Emoe/kxss@latest
 RUN go install -v github.com/hahwul/dalfox/v2@latest
 RUN go install -v github.com/zricethezav/gitleaks/v8@latest
-RUN go install -v github.com/sundowndev/phoneinfoga/v2/cmd/phoneinfoga@latest
+RUN go install -v github.com/sundowndev/phoneinfoga/v2@latest
 RUN go install -v github.com/0xsha/CloudBrute@latest
 RUN go install -v github.com/aquasecurity/kube-bench@latest
 RUN go install -v github.com/ssllabs/ssllabs-scan/v2@latest
