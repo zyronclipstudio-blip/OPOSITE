@@ -70,7 +70,7 @@ RUN go install -v github.com/aquasecurity/kube-bench@latest
 RUN go install -v github.com/ssllabs/ssllabs-scan@latest
 RUN go install -v github.com/OJ/gobuster/v3@latest
 RUN go install -v github.com/owasp-amass/amass/v4/...@master
-RUN go install -v github.com/sa7mon/S3Scanner@latest
+RUN go install -v github.com/sa7mon/s3scanner@latest
 
 # Trivy ships its own install script that fetches the right prebuilt binary.
 RUN curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | \
