@@ -61,7 +61,10 @@ RUN go install github.com/google/osv-scanner/cmd/osv-scanner@latest
 RUN go install github.com/Emoe/kxss@latest
 RUN go install -v github.com/hahwul/dalfox/v2@latest
 RUN go install -v github.com/zricethezav/gitleaks/v8@latest
-RUN go install -v github.com/sundowndev/phoneinfoga/v2@latest
+# phoneinfoga: its module embeds a prebuilt web frontend ("client/dist/*")
+# that isn't included in the published Go module, so "go install" can't
+# build it at all - skipped, this one genuinely needs its own release
+# binary or Docker image, not a straight Go build.
 RUN go install -v github.com/0xsha/CloudBrute@latest
 RUN go install -v github.com/aquasecurity/kube-bench@latest
 RUN go install -v github.com/ssllabs/ssllabs-scan/v2@latest
