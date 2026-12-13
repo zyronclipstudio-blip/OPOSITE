@@ -232,12 +232,12 @@ export default function AppPage() {
 
   async function runIntent(text) {
     setBusy(true);
-    pushLine("system", "Running — some checks can take up to a couple of minutes...");
+    pushLine("system", "Running — some checks (like SQL injection tests) can take 2-3 minutes, especially on slower connections. Hang tight...");
     // Safety net: some tools can legitimately take a while, but nothing
     // should ever hang forever with no feedback. Give up well after the
     // backend's own longest tool timeout (150s) and say so plainly.
     const controller = new AbortController();
-    const giveUp = setTimeout(() => controller.abort(), 170000);
+    const giveUp = setTimeout(() => controller.abort(), 240000);
     try {
       const resp = await fetch(`${API_BASE}/api/run`, {
         method: "POST",
