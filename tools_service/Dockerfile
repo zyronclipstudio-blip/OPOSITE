@@ -1,0 +1,320 @@
+FROM python:3.11-slim
+
+# ---------------------------------------------------------------------------
+# 1. System packages (apt) - base OS tools plus a few that only ever come
+#    as native packages (compilers/runtimes the later stages need).
+# ---------------------------------------------------------------------------
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    nmap \
+    whois \
+    dnsutils \
+    sslscan \
+    perl \
+    git \
+    curl \
+    wget \
+    unzip \
+    gnupg \
+    ca-certificates \
+    build-essential \
+    ruby \
+    ruby-dev \
+    rubygems-integration \
+    nodejs \
+    npm \
+    libssl-dev \
+    libffi-dev \
+    smbclient \
+    hydra \
+    ike-scan \
+    hashcat \
+    && rm -rf /var/lib/apt/lists/*
+
+# ---------------------------------------------------------------------------
+# 2. Go toolchain + Go-based tools. Installing Go's own official tarball
+#    instead of Debian's (often ancient) "golang-go" package, since several
+#    of these projects need a modern Go to build at all.
+# ---------------------------------------------------------------------------
+RUN curl -fsSL https://go.dev/dl/go1.22.5.linux-amd64.tar.gz | tar -C /usr/local -xz
+ENV PATH="/usr/local/go/bin:${PATH}"
+ENV GOBIN=/usr/local/bin
+ENV GOFLAGS="-buildvcs=false"
+
+# Each tool installs on its own line (not one giant &&-chain) so a single
+# broken module path fails loudly on its own tool instead of silently
+# taking every tool after it down with it.
+RUN go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
+RUN go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest
+RUN go install -v github.com/ffuf/ffuf/v2@latest
+RUN go install -v github.com/projectdiscovery/katana/cmd/katana@latest
+RUN go install -v github.com/projectdiscovery/naabu/v2/cmd/naabu@latest
+RUN go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest
+RUN go install -v github.com/tomnomnom/waybackurls@latest
+RUN go install -v github.com/PentestPad/subzy@latest
+RUN go install -v github.com/sensepost/gowitness@latest
+RUN go install -v github.com/projectdiscovery/interactsh/cmd/interactsh-client@latest
+RUN go install -v github.com/lc/gau/v2/cmd/gau@latest
+RUN go install -v github.com/jaeles-project/gospider@latest
+RUN go install -v github.com/projectdiscovery/dnsx/cmd/dnsx@latest
+RUN go install github.com/securego/gosec/v2/cmd/gosec@latest
+RUN go install github.com/google/osv-scanner/cmd/osv-scanner@latest
+RUN go install github.com/Emoe/kxss@latest
+RUN go install -v github.com/hahwul/dalfox/v2@latest
+RUN go install -v github.com/zricethezav/gitleaks/v8@latest
+# phoneinfoga: its module embeds a prebuilt web frontend ("client/dist/*")
+# that isn't included in the published Go module, so "go install" can't
+# build it at all - skipped, this one genuinely needs its own release
+# binary or Docker image, not a straight Go build.
+RUN go install -v github.com/0xsha/cloudbrute@latest
+RUN go install -v github.com/aquasecurity/kube-bench@latest
+RUN go install -v github.com/ssllabs/ssllabs-scan@latest
+RUN go install -v github.com/OJ/gobuster/v3@latest
+RUN go install -v github.com/owasp-amass/amass/v4/...@master
+RUN go install -v github.com/sa7mon/s3scanner@latest
+
+# Trivy ships its own install script that fetches the right prebuilt binary.
+RUN curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | \
+    sh -s -- -b /usr/local/bin
+
+# Every "go install" above leaves its downloaded module cache and build cache
+# behind (GOPATH/pkg/mod + GOCACHE) - across ~25 tools, several of which
+# pull in a whole second Go toolchain point release via "go: switching to
+# go1.2x.y", this silently adds multiple GB to the image with nothing using
+# it at runtime (only the compiled /usr/local/bin binaries are needed).
+# Image size is the leading suspect for a build that completes and pushes
+# successfully but then never starts (no deploy logs at all) - clear it all.
+RUN go clean -cache -modcache -fuzzcache -testcache \
+    && rm -rf /root/.cache/go-build /root/go/pkg/mod \
+    && rm -rf /usr/local/go/pkg/mod/cache
+
+WORKDIR /app
+
+# This service only needs FastAPI/uvicorn for its own tiny executor app -
+# none of the public backend's own requirements.txt.
+RUN pip install --no-cache-dir fastapi "uvicorn[standard]"
+
+# ---------------------------------------------------------------------------
+# 3. Python/pip-installable tools - the biggest batch.
+#
+#    IMPORTANT: these all install into their OWN virtualenv (/opt/toolsenv),
+#    never into the system pip used by the app's own requirements.txt above.
+#    Each tool pins its own versions of shared libraries (click, protobuf,
+#    cryptography, jsonschema, boto3, etc.), and letting ~40 of them pip
+#    install into the same environment as FastAPI/Starlette/Pydantic/uvicorn
+#    silently downgrades/upgrades those libraries out from under the app -
+#    the build succeeds (pip doesn't fail on dependency conflicts, just
+#    warns) but the app can then fail to import or crash on startup with no
+#    useful build-time error at all. Isolating into a separate venv means a
+#    tool's pinned deps can never touch the app's own environment.
+#
+#    One RUN per tool, same reasoning as the Go section: an individual
+#    bad/renamed package name fails that line only.
+# ---------------------------------------------------------------------------
+RUN python3 -m venv /opt/toolsenv
+ENV TOOLSENV_PIP=/opt/toolsenv/bin/pip
+ENV TOOLSENV_BIN=/opt/toolsenv/bin
+
+RUN $TOOLSENV_PIP install --no-cache-dir --upgrade pip
+RUN $TOOLSENV_PIP install --no-cache-dir sqlmap \
+    && ln -sf /opt/toolsenv/bin/sqlmap /usr/local/bin/sqlmap
+RUN $TOOLSENV_PIP install --no-cache-dir theHarvester \
+    && ln -sf /opt/toolsenv/bin/theHarvester /usr/local/bin/theHarvester
+RUN $TOOLSENV_PIP install --no-cache-dir wafw00f \
+    && ln -sf /opt/toolsenv/bin/wafw00f /usr/local/bin/wafw00f
+RUN $TOOLSENV_PIP install --no-cache-dir dnsrecon \
+    && ln -sf /opt/toolsenv/bin/dnsrecon /usr/local/bin/dnsrecon
+RUN $TOOLSENV_PIP install --no-cache-dir arjun \
+    && ln -sf /opt/toolsenv/bin/arjun /usr/local/bin/arjun
+RUN $TOOLSENV_PIP install --no-cache-dir sslyze \
+    && ln -sf /opt/toolsenv/bin/sslyze /usr/local/bin/sslyze
+RUN $TOOLSENV_PIP install --no-cache-dir corsy \
+    && ln -sf /opt/toolsenv/bin/corsy /usr/local/bin/corsy
+RUN $TOOLSENV_PIP install --no-cache-dir oralyzer \
+    && ln -sf /opt/toolsenv/bin/oralyzer /usr/local/bin/oralyzer
+RUN $TOOLSENV_PIP install --no-cache-dir shcheck \
+    && ln -sf /opt/toolsenv/bin/shcheck.py /usr/local/bin/shcheck
+RUN $TOOLSENV_PIP install --no-cache-dir droopescan \
+    && ln -sf /opt/toolsenv/bin/droopescan /usr/local/bin/droopescan
+RUN $TOOLSENV_PIP install --no-cache-dir parsero \
+    && ln -sf /opt/toolsenv/bin/parsero /usr/local/bin/parsero
+RUN $TOOLSENV_PIP install --no-cache-dir dnstwist \
+    && ln -sf /opt/toolsenv/bin/dnstwist /usr/local/bin/dnstwist
+RUN $TOOLSENV_PIP install --no-cache-dir holehe \
+    && ln -sf /opt/toolsenv/bin/holehe /usr/local/bin/holehe
+RUN $TOOLSENV_PIP install --no-cache-dir semgrep \
+    && ln -sf /opt/toolsenv/bin/semgrep /usr/local/bin/semgrep
+RUN $TOOLSENV_PIP install --no-cache-dir kube-hunter \
+    && ln -sf /opt/toolsenv/bin/kube-hunter /usr/local/bin/kube-hunter
+RUN $TOOLSENV_PIP install --no-cache-dir prowler \
+    && ln -sf /opt/toolsenv/bin/prowler /usr/local/bin/prowler
+RUN $TOOLSENV_PIP install --no-cache-dir "git+https://github.com/Porchetta-Industries/CrackMapExec.git" \
+    && ln -sf /opt/toolsenv/bin/crackmapexec /usr/local/bin/crackmapexec
+RUN $TOOLSENV_PIP install --no-cache-dir scoutsuite \
+    && ln -sf /opt/toolsenv/bin/scout /usr/local/bin/scoutsuite
+RUN $TOOLSENV_PIP install --no-cache-dir checkov \
+    && ln -sf /opt/toolsenv/bin/checkov /usr/local/bin/checkov
+RUN $TOOLSENV_PIP install --no-cache-dir schemathesis \
+    && ln -sf /opt/toolsenv/bin/schemathesis /usr/local/bin/schemathesis
+RUN $TOOLSENV_PIP install --no-cache-dir mobsfscan \
+    && ln -sf /opt/toolsenv/bin/mobsfscan /usr/local/bin/mobsfscan
+RUN $TOOLSENV_PIP install --no-cache-dir ldapdomaindump \
+    && ln -sf /opt/toolsenv/bin/ldapdomaindump /usr/local/bin/ldapdomaindump
+RUN $TOOLSENV_PIP install --no-cache-dir impacket \
+    && for s in secretsdump.py GetUserSPNs.py GetNPUsers.py psexec.py smbexec.py wmiexec.py ntlmrelayx.py; do \
+         [ -e "/opt/toolsenv/bin/$s" ] && ln -sf "/opt/toolsenv/bin/$s" "/usr/local/bin/$s" || true; \
+       done
+RUN $TOOLSENV_PIP install --no-cache-dir bloodhound \
+    && ln -sf /opt/toolsenv/bin/bloodhound-python /usr/local/bin/bloodhound-python
+RUN $TOOLSENV_PIP install --no-cache-dir sherlock-project \
+    && ln -sf /opt/toolsenv/bin/sherlock /usr/local/bin/sherlock
+RUN $TOOLSENV_PIP install --no-cache-dir bandit \
+    && ln -sf /opt/toolsenv/bin/bandit /usr/local/bin/bandit
+RUN $TOOLSENV_PIP install --no-cache-dir cloudsplaining \
+    && ln -sf /opt/toolsenv/bin/cloudsplaining /usr/local/bin/cloudsplaining
+RUN $TOOLSENV_PIP install --no-cache-dir njsscan \
+    && ln -sf /opt/toolsenv/bin/njsscan /usr/local/bin/njsscan
+RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
+    && ln -sf /opt/toolsenv/bin/snallygaster /usr/local/bin/snallygaster
+RUN $TOOLSENV_PIP install --no-cache-dir py-altdns \
+    && ln -sf /opt/toolsenv/bin/altdns /usr/local/bin/altdns
+RUN $TOOLSENV_PIP install --no-cache-dir dirhunt \
+    && ln -sf /opt/toolsenv/bin/dirhunt /usr/local/bin/dirhunt
+RUN $TOOLSENV_PIP install --no-cache-dir ssh-audit \
+    && ln -sf /opt/toolsenv/bin/ssh-audit /usr/local/bin/ssh-audit
+RUN $TOOLSENV_PIP install --no-cache-dir wapiti3 \
+    && ln -sf /opt/toolsenv/bin/wapiti /usr/local/bin/wapiti
+RUN $TOOLSENV_PIP install --no-cache-dir "git+https://github.com/devanshbatham/ParamSpider.git" \
+    && ln -sf /opt/toolsenv/bin/paramspider /usr/local/bin/paramspider
+RUN $TOOLSENV_PIP install --no-cache-dir git-dumper \
+    && ln -sf /opt/toolsenv/bin/git-dumper /usr/local/bin/git-dumper
+# whatwaf's own setup.py interactively prompts (raw_input) and can't run
+# non-interactively, so skip it and just clone the repo + run the script
+# directly instead of installing it as a package. Deps go into toolsenv too.
+RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
+    && $TOOLSENV_PIP install --no-cache-dir -r /opt/tools/whatwaf/requirements.txt \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf.py "$@"\n' > /usr/local/bin/whatwaf \
+    && chmod +x /usr/local/bin/whatwaf
+
+# ---------------------------------------------------------------------------
+# 4. Ruby gems and Node/npm global tools.
+# ---------------------------------------------------------------------------
+RUN gem install wpscan --no-document
+RUN gem install brakeman --no-document
+RUN npm install -g retire
+RUN npm install -g @mdn/mdn-http-observatory
+
+# ---------------------------------------------------------------------------
+# 5. Tools that are a plain script repo (no PyPI package, no compiled
+#    release) - clone the repo and wire up a tiny launcher under the exact
+#    binary name OPOSITE's registry expects, same as the Nikto fix.
+# ---------------------------------------------------------------------------
+RUN mkdir -p /opt/tools
+
+# nikto (perl)
+RUN git clone --depth 1 https://github.com/sullo/nikto /opt/tools/nikto \
+    && printf '#!/bin/sh\nexec perl /opt/tools/nikto/program/nikto.pl "$@"\n' > /usr/local/bin/nikto \
+    && chmod +x /usr/local/bin/nikto
+
+# testssl.sh (bash script, repo IS the tool)
+RUN git clone --depth 1 https://github.com/drwetter/testssl.sh /opt/tools/testssl \
+    && ln -s /opt/tools/testssl/testssl.sh /usr/local/bin/testssl.sh \
+    && chmod +x /opt/tools/testssl/testssl.sh
+
+# cloudfail (python)
+RUN git clone --depth 1 https://github.com/m0rtem/CloudFail /opt/tools/cloudfail \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/cloudfail/cloudfail.py "$@"\n' > /usr/local/bin/cloudfail \
+    && chmod +x /usr/local/bin/cloudfail
+
+# cmseek (python)
+RUN git clone --depth 1 https://github.com/Tuhinshubhra/CMSeeK /opt/tools/cmseek \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/cmseek/cmseek.py "$@"\n' > /usr/local/bin/cmseek \
+    && chmod +x /usr/local/bin/cmseek
+
+# gitgraber (python)
+RUN git clone --depth 1 https://github.com/hisxo/gitGraber /opt/tools/gitgraber \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/gitgraber/gitGraber.py "$@"\n' > /usr/local/bin/gitgraber \
+    && chmod +x /usr/local/bin/gitgraber
+
+# linkfinder (python)
+RUN git clone --depth 1 https://github.com/GerbenJavado/LinkFinder /opt/tools/linkfinder \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/linkfinder/linkfinder.py "$@"\n' > /usr/local/bin/linkfinder \
+    && chmod +x /usr/local/bin/linkfinder
+
+# secretfinder (python)
+RUN git clone --depth 1 https://github.com/m4ll0k/SecretFinder /opt/tools/secretfinder \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/secretfinder/SecretFinder.py "$@"\n' > /usr/local/bin/secretfinder \
+    && chmod +x /usr/local/bin/secretfinder
+
+# nosqlmap (python)
+RUN git clone --depth 1 https://github.com/codingo/NoSQLMap /opt/tools/nosqlmap \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/nosqlmap/nosqlmap.py "$@"\n' > /usr/local/bin/nosqlmap \
+    && chmod +x /usr/local/bin/nosqlmap
+
+# firebase-scanner (python)
+RUN git clone --depth 1 https://github.com/arxenix/firebase-scanner /opt/tools/firebase-scanner \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/firebase-scanner/scanner.py "$@"\n' > /usr/local/bin/firebase-scanner \
+    && chmod +x /usr/local/bin/firebase-scanner
+
+# xxexploiter (python)
+RUN git clone --depth 1 https://github.com/luisfontes19/xxexploiter /opt/tools/xxexploiter \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/xxexploiter/xxexploiter.py "$@"\n' > /usr/local/bin/xxexploiter \
+    && chmod +x /usr/local/bin/xxexploiter
+
+# metagoofil (python) - not on PyPI
+RUN git clone --depth 1 https://github.com/laramies/metagoofil /opt/tools/metagoofil \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/metagoofil/metagoofil.py "$@"\n' > /usr/local/bin/metagoofil \
+    && chmod +x /usr/local/bin/metagoofil
+
+# graphql-cop (python) - not on PyPI
+RUN git clone --depth 1 https://github.com/dolevf/graphql-cop /opt/tools/graphql-cop \
+    && printf '#!/bin/sh\nexec python3 "/opt/tools/graphql-cop/graphql-cop.py" "$@"\n' > /usr/local/bin/graphql-cop \
+    && chmod +x /usr/local/bin/graphql-cop
+
+# ssrfmap (python) - not on PyPI
+RUN git clone --depth 1 https://github.com/swisskyrepo/SSRFmap /opt/tools/ssrfmap \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/ssrfmap/ssrfmap.py "$@"\n' > /usr/local/bin/ssrfmap \
+    && chmod +x /usr/local/bin/ssrfmap
+
+# jwt_tool (python) - not on PyPI
+RUN git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/tools/jwt_tool \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/jwt_tool/jwt_tool.py "$@"\n' > /usr/local/bin/jwt_tool \
+    && chmod +x /usr/local/bin/jwt_tool
+
+# enum4linux-ng (python) - not on PyPI
+RUN git clone --depth 1 https://github.com/cddmp/enum4linux-ng /opt/tools/enum4linux-ng \
+    && printf '#!/bin/sh\nexec python3 "/opt/tools/enum4linux-ng/enum4linux-ng.py" "$@"\n' > /usr/local/bin/enum4linux-ng \
+    && chmod +x /usr/local/bin/enum4linux-ng
+
+# tplmap (python) - not on PyPI
+RUN git clone --depth 1 https://github.com/epinna/tplmap /opt/tools/tplmap \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/tplmap/tplmap.py "$@"\n' > /usr/local/bin/tplmap \
+    && chmod +x /usr/local/bin/tplmap
+
+# photon (python) - no setup.py/pyproject.toml, not pip-installable from git
+RUN git clone --depth 1 https://github.com/s0md3v/Photon /opt/tools/photon \
+    && $TOOLSENV_PIP install --no-cache-dir -r /opt/tools/photon/requirements.txt \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/photon/photon.py "$@"\n' > /usr/local/bin/photon \
+    && chmod +x /usr/local/bin/photon
+
+# joomscan (perl)
+RUN git clone --depth 1 https://github.com/OWASP/joomscan /opt/tools/joomscan \
+    && printf '#!/bin/sh\nexec perl /opt/tools/joomscan/joomscan.pl "$@"\n' > /usr/local/bin/joomscan \
+    && chmod +x /usr/local/bin/joomscan
+
+# smtp-user-enum (perl)
+RUN git clone --depth 1 https://github.com/pentestmonkey/smtp-user-enum /opt/tools/smtp-user-enum \
+    && printf '#!/bin/sh\nexec perl /opt/tools/smtp-user-enum/smtp-user-enum.pl "$@"\n' > /usr/local/bin/smtp-user-enum \
+    && chmod +x /usr/local/bin/smtp-user-enum
+
+# Drop .git history from every cloned tool repo (clone --depth 1 already
+# keeps it small, but nothing at runtime needs it) and apt/pip caches that
+# slipped through, as further image-size trimming.
+RUN find /opt/tools -maxdepth 2 -type d -name ".git" -exec rm -rf {} + \
+    && rm -rf /var/cache/apt /root/.cache/pip /opt/toolsenv/.cache
+
+COPY tools_service/app.py .
+
+ENV PORT=8080
+EXPOSE 8080
+
+CMD ["python", "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8080"]

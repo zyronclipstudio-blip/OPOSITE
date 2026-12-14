@@ -1079,6 +1079,16 @@ def offer_install(tool: str, confirm_callback) -> bool:
     if shutil.which(tool) is not None:
         return True
 
+    # On the server, a missing tool isn't necessarily missing - it may
+    # just live on the separate tools-service (see engine/adapters/base.py),
+    # which carries the heavier ~90-tool catalog that doesn't fit in this
+    # service's own image. None of the install flows below make sense on
+    # a server anyway (no interactive prompt, no apt/choco at request
+    # time), so skip straight past them whenever that service is configured
+    # and let base.run() forward the actual execution there.
+    if os.environ.get("TOOLS_SERVICE_URL"):
+        return True
+
     already_confirmed = False
 
     if tool in _UNSUPPORTED_RUNTIME_TOOLS:
