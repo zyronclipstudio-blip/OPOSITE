@@ -94,7 +94,6 @@ RUN pip install --no-cache-dir arjun
 RUN pip install --no-cache-dir sslyze
 RUN pip install --no-cache-dir corsy
 RUN pip install --no-cache-dir oralyzer
-RUN pip install --no-cache-dir metagoofil
 RUN pip install --no-cache-dir shcheck \
     && ln -sf "$(command -v shcheck.py)" /usr/local/bin/shcheck
 RUN pip install --no-cache-dir droopescan
