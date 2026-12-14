@@ -76,6 +76,17 @@ RUN go install -v github.com/sa7mon/s3scanner@latest
 RUN curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | \
     sh -s -- -b /usr/local/bin
 
+# Every "go install" above leaves its downloaded module cache and build cache
+# behind (GOPATH/pkg/mod + GOCACHE) - across ~25 tools, several of which
+# pull in a whole second Go toolchain point release via "go: switching to
+# go1.2x.y", this silently adds multiple GB to the image with nothing using
+# it at runtime (only the compiled /usr/local/bin binaries are needed).
+# Image size is the leading suspect for a build that completes and pushes
+# successfully but then never starts (no deploy logs at all) - clear it all.
+RUN go clean -cache -modcache -fuzzcache -testcache \
+    && rm -rf /root/.cache/go-build /root/go/pkg/mod \
+    && rm -rf /usr/local/go/pkg/mod/cache
+
 WORKDIR /app
 
 COPY requirements.txt .
@@ -293,6 +304,12 @@ RUN git clone --depth 1 https://github.com/OWASP/joomscan /opt/tools/joomscan \
 RUN git clone --depth 1 https://github.com/pentestmonkey/smtp-user-enum /opt/tools/smtp-user-enum \
     && printf '#!/bin/sh\nexec perl /opt/tools/smtp-user-enum/smtp-user-enum.pl "$@"\n' > /usr/local/bin/smtp-user-enum \
     && chmod +x /usr/local/bin/smtp-user-enum
+
+# Drop .git history from every cloned tool repo (clone --depth 1 already
+# keeps it small, but nothing at runtime needs it) and apt/pip caches that
+# slipped through, as further image-size trimming.
+RUN find /opt/tools -maxdepth 2 -type d -name ".git" -exec rm -rf {} + \
+    && rm -rf /var/cache/apt /root/.cache/pip /opt/toolsenv/.cache
 
 COPY . .
 
