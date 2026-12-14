@@ -82,52 +82,105 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # ---------------------------------------------------------------------------
-# 3. Python/pip-installable tools - the biggest batch. One RUN per tool,
-#    same reasoning as the Go section: an individual bad/renamed package
-#    name fails that line only.
+# 3. Python/pip-installable tools - the biggest batch.
+#
+#    IMPORTANT: these all install into their OWN virtualenv (/opt/toolsenv),
+#    never into the system pip used by the app's own requirements.txt above.
+#    Each tool pins its own versions of shared libraries (click, protobuf,
+#    cryptography, jsonschema, boto3, etc.), and letting ~40 of them pip
+#    install into the same environment as FastAPI/Starlette/Pydantic/uvicorn
+#    silently downgrades/upgrades those libraries out from under the app -
+#    the build succeeds (pip doesn't fail on dependency conflicts, just
+#    warns) but the app can then fail to import or crash on startup with no
+#    useful build-time error at all. Isolating into a separate venv means a
+#    tool's pinned deps can never touch the app's own environment.
+#
+#    One RUN per tool, same reasoning as the Go section: an individual
+#    bad/renamed package name fails that line only.
 # ---------------------------------------------------------------------------
-RUN pip install --no-cache-dir sqlmap
-RUN pip install --no-cache-dir theHarvester
-RUN pip install --no-cache-dir wafw00f
-RUN pip install --no-cache-dir dnsrecon
-RUN pip install --no-cache-dir arjun
-RUN pip install --no-cache-dir sslyze
-RUN pip install --no-cache-dir corsy
-RUN pip install --no-cache-dir oralyzer
-RUN pip install --no-cache-dir shcheck \
-    && ln -sf "$(command -v shcheck.py)" /usr/local/bin/shcheck
-RUN pip install --no-cache-dir droopescan
-RUN pip install --no-cache-dir parsero
-RUN pip install --no-cache-dir dnstwist
-RUN pip install --no-cache-dir holehe
-RUN pip install --no-cache-dir semgrep
-RUN pip install --no-cache-dir kube-hunter
-RUN pip install --no-cache-dir prowler
-RUN pip install --no-cache-dir "git+https://github.com/Porchetta-Industries/CrackMapExec.git"
-RUN pip install --no-cache-dir scoutsuite
-RUN pip install --no-cache-dir checkov
-RUN pip install --no-cache-dir schemathesis
-RUN pip install --no-cache-dir mobsfscan
-RUN pip install --no-cache-dir ldapdomaindump
-RUN pip install --no-cache-dir impacket
-RUN pip install --no-cache-dir bloodhound
-RUN pip install --no-cache-dir sherlock-project
-RUN pip install --no-cache-dir bandit
-RUN pip install --no-cache-dir cloudsplaining
-RUN pip install --no-cache-dir njsscan
-RUN pip install --no-cache-dir snallygaster
-RUN pip install --no-cache-dir py-altdns
-RUN pip install --no-cache-dir dirhunt
-RUN pip install --no-cache-dir ssh-audit
-RUN pip install --no-cache-dir wapiti3
-RUN pip install --no-cache-dir "git+https://github.com/devanshbatham/ParamSpider.git"
-RUN pip install --no-cache-dir git-dumper
+RUN python3 -m venv /opt/toolsenv
+ENV TOOLSENV_PIP=/opt/toolsenv/bin/pip
+ENV TOOLSENV_BIN=/opt/toolsenv/bin
+
+RUN $TOOLSENV_PIP install --no-cache-dir --upgrade pip
+RUN $TOOLSENV_PIP install --no-cache-dir sqlmap \
+    && ln -sf /opt/toolsenv/bin/sqlmap /usr/local/bin/sqlmap
+RUN $TOOLSENV_PIP install --no-cache-dir theHarvester \
+    && ln -sf /opt/toolsenv/bin/theHarvester /usr/local/bin/theHarvester
+RUN $TOOLSENV_PIP install --no-cache-dir wafw00f \
+    && ln -sf /opt/toolsenv/bin/wafw00f /usr/local/bin/wafw00f
+RUN $TOOLSENV_PIP install --no-cache-dir dnsrecon \
+    && ln -sf /opt/toolsenv/bin/dnsrecon /usr/local/bin/dnsrecon
+RUN $TOOLSENV_PIP install --no-cache-dir arjun \
+    && ln -sf /opt/toolsenv/bin/arjun /usr/local/bin/arjun
+RUN $TOOLSENV_PIP install --no-cache-dir sslyze \
+    && ln -sf /opt/toolsenv/bin/sslyze /usr/local/bin/sslyze
+RUN $TOOLSENV_PIP install --no-cache-dir corsy \
+    && ln -sf /opt/toolsenv/bin/corsy /usr/local/bin/corsy
+RUN $TOOLSENV_PIP install --no-cache-dir oralyzer \
+    && ln -sf /opt/toolsenv/bin/oralyzer /usr/local/bin/oralyzer
+RUN $TOOLSENV_PIP install --no-cache-dir shcheck \
+    && ln -sf /opt/toolsenv/bin/shcheck.py /usr/local/bin/shcheck
+RUN $TOOLSENV_PIP install --no-cache-dir droopescan \
+    && ln -sf /opt/toolsenv/bin/droopescan /usr/local/bin/droopescan
+RUN $TOOLSENV_PIP install --no-cache-dir parsero \
+    && ln -sf /opt/toolsenv/bin/parsero /usr/local/bin/parsero
+RUN $TOOLSENV_PIP install --no-cache-dir dnstwist \
+    && ln -sf /opt/toolsenv/bin/dnstwist /usr/local/bin/dnstwist
+RUN $TOOLSENV_PIP install --no-cache-dir holehe \
+    && ln -sf /opt/toolsenv/bin/holehe /usr/local/bin/holehe
+RUN $TOOLSENV_PIP install --no-cache-dir semgrep \
+    && ln -sf /opt/toolsenv/bin/semgrep /usr/local/bin/semgrep
+RUN $TOOLSENV_PIP install --no-cache-dir kube-hunter \
+    && ln -sf /opt/toolsenv/bin/kube-hunter /usr/local/bin/kube-hunter
+RUN $TOOLSENV_PIP install --no-cache-dir prowler \
+    && ln -sf /opt/toolsenv/bin/prowler /usr/local/bin/prowler
+RUN $TOOLSENV_PIP install --no-cache-dir "git+https://github.com/Porchetta-Industries/CrackMapExec.git" \
+    && ln -sf /opt/toolsenv/bin/crackmapexec /usr/local/bin/crackmapexec
+RUN $TOOLSENV_PIP install --no-cache-dir scoutsuite \
+    && ln -sf /opt/toolsenv/bin/scout /usr/local/bin/scoutsuite
+RUN $TOOLSENV_PIP install --no-cache-dir checkov \
+    && ln -sf /opt/toolsenv/bin/checkov /usr/local/bin/checkov
+RUN $TOOLSENV_PIP install --no-cache-dir schemathesis \
+    && ln -sf /opt/toolsenv/bin/schemathesis /usr/local/bin/schemathesis
+RUN $TOOLSENV_PIP install --no-cache-dir mobsfscan \
+    && ln -sf /opt/toolsenv/bin/mobsfscan /usr/local/bin/mobsfscan
+RUN $TOOLSENV_PIP install --no-cache-dir ldapdomaindump \
+    && ln -sf /opt/toolsenv/bin/ldapdomaindump /usr/local/bin/ldapdomaindump
+RUN $TOOLSENV_PIP install --no-cache-dir impacket \
+    && for s in secretsdump.py GetUserSPNs.py GetNPUsers.py psexec.py smbexec.py wmiexec.py ntlmrelayx.py; do \
+         [ -e "/opt/toolsenv/bin/$s" ] && ln -sf "/opt/toolsenv/bin/$s" "/usr/local/bin/$s" || true; \
+       done
+RUN $TOOLSENV_PIP install --no-cache-dir bloodhound \
+    && ln -sf /opt/toolsenv/bin/bloodhound-python /usr/local/bin/bloodhound-python
+RUN $TOOLSENV_PIP install --no-cache-dir sherlock-project \
+    && ln -sf /opt/toolsenv/bin/sherlock /usr/local/bin/sherlock
+RUN $TOOLSENV_PIP install --no-cache-dir bandit \
+    && ln -sf /opt/toolsenv/bin/bandit /usr/local/bin/bandit
+RUN $TOOLSENV_PIP install --no-cache-dir cloudsplaining \
+    && ln -sf /opt/toolsenv/bin/cloudsplaining /usr/local/bin/cloudsplaining
+RUN $TOOLSENV_PIP install --no-cache-dir njsscan \
+    && ln -sf /opt/toolsenv/bin/njsscan /usr/local/bin/njsscan
+RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
+    && ln -sf /opt/toolsenv/bin/snallygaster /usr/local/bin/snallygaster
+RUN $TOOLSENV_PIP install --no-cache-dir py-altdns \
+    && ln -sf /opt/toolsenv/bin/altdns /usr/local/bin/altdns
+RUN $TOOLSENV_PIP install --no-cache-dir dirhunt \
+    && ln -sf /opt/toolsenv/bin/dirhunt /usr/local/bin/dirhunt
+RUN $TOOLSENV_PIP install --no-cache-dir ssh-audit \
+    && ln -sf /opt/toolsenv/bin/ssh-audit /usr/local/bin/ssh-audit
+RUN $TOOLSENV_PIP install --no-cache-dir wapiti3 \
+    && ln -sf /opt/toolsenv/bin/wapiti /usr/local/bin/wapiti
+RUN $TOOLSENV_PIP install --no-cache-dir "git+https://github.com/devanshbatham/ParamSpider.git" \
+    && ln -sf /opt/toolsenv/bin/paramspider /usr/local/bin/paramspider
+RUN $TOOLSENV_PIP install --no-cache-dir git-dumper \
+    && ln -sf /opt/toolsenv/bin/git-dumper /usr/local/bin/git-dumper
 # whatwaf's own setup.py interactively prompts (raw_input) and can't run
 # non-interactively, so skip it and just clone the repo + run the script
-# directly instead of installing it as a package.
+# directly instead of installing it as a package. Deps go into toolsenv too.
 RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
-    && pip install --no-cache-dir -r /opt/tools/whatwaf/requirements.txt \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/whatwaf/whatwaf.py "$@"\n' > /usr/local/bin/whatwaf \
+    && $TOOLSENV_PIP install --no-cache-dir -r /opt/tools/whatwaf/requirements.txt \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf.py "$@"\n' > /usr/local/bin/whatwaf \
     && chmod +x /usr/local/bin/whatwaf
 
 # ---------------------------------------------------------------------------
@@ -227,8 +280,8 @@ RUN git clone --depth 1 https://github.com/epinna/tplmap /opt/tools/tplmap \
 
 # photon (python) - no setup.py/pyproject.toml, not pip-installable from git
 RUN git clone --depth 1 https://github.com/s0md3v/Photon /opt/tools/photon \
-    && pip install --no-cache-dir -r /opt/tools/photon/requirements.txt \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/photon/photon.py "$@"\n' > /usr/local/bin/photon \
+    && $TOOLSENV_PIP install --no-cache-dir -r /opt/tools/photon/requirements.txt \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/photon/photon.py "$@"\n' > /usr/local/bin/photon \
     && chmod +x /usr/local/bin/photon
 
 # joomscan (perl)
