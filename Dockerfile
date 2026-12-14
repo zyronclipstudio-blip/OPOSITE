@@ -92,21 +92,18 @@ RUN pip install --no-cache-dir wafw00f
 RUN pip install --no-cache-dir dnsrecon
 RUN pip install --no-cache-dir arjun
 RUN pip install --no-cache-dir sslyze
-RUN pip install --no-cache-dir corsy-scanner
+RUN pip install --no-cache-dir corsy
 RUN pip install --no-cache-dir oralyzer
 RUN pip install --no-cache-dir metagoofil
 RUN pip install --no-cache-dir shcheck
 RUN pip install --no-cache-dir droopescan
 RUN pip install --no-cache-dir parsero
-RUN pip install --no-cache-dir changeme
 RUN pip install --no-cache-dir dnstwist
 RUN pip install --no-cache-dir holehe
-RUN pip install --no-cache-dir graphql-cop
-RUN pip install --no-cache-dir ssrfmap
 RUN pip install --no-cache-dir semgrep
 RUN pip install --no-cache-dir kube-hunter
 RUN pip install --no-cache-dir prowler
-RUN pip install --no-cache-dir crackmapexec
+RUN pip install --no-cache-dir "git+https://github.com/Porchetta-Industries/CrackMapExec.git"
 RUN pip install --no-cache-dir scoutsuite
 RUN pip install --no-cache-dir checkov
 RUN pip install --no-cache-dir schemathesis
@@ -123,10 +120,8 @@ RUN pip install --no-cache-dir py-altdns
 RUN pip install --no-cache-dir dirhunt
 RUN pip install --no-cache-dir ssh-audit
 RUN pip install --no-cache-dir wapiti3
-RUN pip install --no-cache-dir paramspider
-RUN pip install --no-cache-dir jwt_tool
+RUN pip install --no-cache-dir "git+https://github.com/devanshbatham/ParamSpider.git"
 RUN pip install --no-cache-dir git-dumper
-RUN pip install --no-cache-dir enum4linux-ng
 RUN pip install --no-cache-dir "git+https://github.com/s0md3v/Photon.git"
 RUN pip install --no-cache-dir "git+https://github.com/Ekultek/WhatWaf.git"
 
@@ -194,6 +189,36 @@ RUN git clone --depth 1 https://github.com/arxenix/firebase-scanner /opt/tools/f
 RUN git clone --depth 1 https://github.com/luisfontes19/xxexploiter /opt/tools/xxexploiter \
     && printf '#!/bin/sh\nexec python3 /opt/tools/xxexploiter/xxexploiter.py "$@"\n' > /usr/local/bin/xxexploiter \
     && chmod +x /usr/local/bin/xxexploiter
+
+# metagoofil (python) - not on PyPI
+RUN git clone --depth 1 https://github.com/laramies/metagoofil /opt/tools/metagoofil \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/metagoofil/metagoofil.py "$@"\n' > /usr/local/bin/metagoofil \
+    && chmod +x /usr/local/bin/metagoofil
+
+# graphql-cop (python) - not on PyPI
+RUN git clone --depth 1 https://github.com/dolevf/graphql-cop /opt/tools/graphql-cop \
+    && printf '#!/bin/sh\nexec python3 "/opt/tools/graphql-cop/graphql-cop.py" "$@"\n' > /usr/local/bin/graphql-cop \
+    && chmod +x /usr/local/bin/graphql-cop
+
+# ssrfmap (python) - not on PyPI
+RUN git clone --depth 1 https://github.com/swisskyrepo/SSRFmap /opt/tools/ssrfmap \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/ssrfmap/ssrfmap.py "$@"\n' > /usr/local/bin/ssrfmap \
+    && chmod +x /usr/local/bin/ssrfmap
+
+# jwt_tool (python) - not on PyPI
+RUN git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/tools/jwt_tool \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/jwt_tool/jwt_tool.py "$@"\n' > /usr/local/bin/jwt_tool \
+    && chmod +x /usr/local/bin/jwt_tool
+
+# enum4linux-ng (python) - not on PyPI
+RUN git clone --depth 1 https://github.com/cddmp/enum4linux-ng /opt/tools/enum4linux-ng \
+    && printf '#!/bin/sh\nexec python3 "/opt/tools/enum4linux-ng/enum4linux-ng.py" "$@"\n' > /usr/local/bin/enum4linux-ng \
+    && chmod +x /usr/local/bin/enum4linux-ng
+
+# tplmap (python) - not on PyPI
+RUN git clone --depth 1 https://github.com/epinna/tplmap /opt/tools/tplmap \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/tplmap/tplmap.py "$@"\n' > /usr/local/bin/tplmap \
+    && chmod +x /usr/local/bin/tplmap
 
 # joomscan (perl)
 RUN git clone --depth 1 https://github.com/OWASP/joomscan /opt/tools/joomscan \
