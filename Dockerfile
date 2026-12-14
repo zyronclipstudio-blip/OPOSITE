@@ -122,7 +122,13 @@ RUN pip install --no-cache-dir ssh-audit
 RUN pip install --no-cache-dir wapiti3
 RUN pip install --no-cache-dir "git+https://github.com/devanshbatham/ParamSpider.git"
 RUN pip install --no-cache-dir git-dumper
-RUN pip install --no-cache-dir "git+https://github.com/Ekultek/WhatWaf.git"
+# whatwaf's own setup.py interactively prompts (raw_input) and can't run
+# non-interactively, so skip it and just clone the repo + run the script
+# directly instead of installing it as a package.
+RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
+    && pip install --no-cache-dir -r /opt/tools/whatwaf/requirements.txt \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/whatwaf/whatwaf.py "$@"\n' > /usr/local/bin/whatwaf \
+    && chmod +x /usr/local/bin/whatwaf
 
 # ---------------------------------------------------------------------------
 # 4. Ruby gems and Node/npm global tools.
