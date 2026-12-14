@@ -122,7 +122,6 @@ RUN pip install --no-cache-dir ssh-audit
 RUN pip install --no-cache-dir wapiti3
 RUN pip install --no-cache-dir "git+https://github.com/devanshbatham/ParamSpider.git"
 RUN pip install --no-cache-dir git-dumper
-RUN pip install --no-cache-dir "git+https://github.com/s0md3v/Photon.git"
 RUN pip install --no-cache-dir "git+https://github.com/Ekultek/WhatWaf.git"
 
 # ---------------------------------------------------------------------------
@@ -219,6 +218,12 @@ RUN git clone --depth 1 https://github.com/cddmp/enum4linux-ng /opt/tools/enum4l
 RUN git clone --depth 1 https://github.com/epinna/tplmap /opt/tools/tplmap \
     && printf '#!/bin/sh\nexec python3 /opt/tools/tplmap/tplmap.py "$@"\n' > /usr/local/bin/tplmap \
     && chmod +x /usr/local/bin/tplmap
+
+# photon (python) - no setup.py/pyproject.toml, not pip-installable from git
+RUN git clone --depth 1 https://github.com/s0md3v/Photon /opt/tools/photon \
+    && pip install --no-cache-dir -r /opt/tools/photon/requirements.txt \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/photon/photon.py "$@"\n' > /usr/local/bin/photon \
+    && chmod +x /usr/local/bin/photon
 
 # joomscan (perl)
 RUN git clone --depth 1 https://github.com/OWASP/joomscan /opt/tools/joomscan \
