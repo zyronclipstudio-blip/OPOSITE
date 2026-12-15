@@ -66,8 +66,12 @@ RUN go install -v github.com/ssllabs/ssllabs-scan@latest
 RUN go install -v github.com/OJ/gobuster/v3@latest
 RUN go install -v github.com/owasp-amass/amass/v4/...@master
 RUN go install -v github.com/sa7mon/s3scanner@latest
-RUN go install -v github.com/trufflesecurity/trufflehog/v3@latest
 RUN go install -v github.com/assetnote/kiterunner/cmd/kr@latest
+# trufflehog's go.mod has "replace" directives, which "go install pkg@ver"
+# refuses to honor (same category of issue as Trivy below) - it ships its
+# own official install script instead.
+RUN curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh | \
+    sh -s -- -b /usr/local/bin
 
 # Trivy ships its own install script that fetches the right prebuilt binary.
 RUN curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | \
