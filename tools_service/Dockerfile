@@ -1,14 +1,15 @@
-FROM python:3.11-slim
+# ---------------------------------------------------------------------------
+# STAGE 1: builder - everything needed to COMPILE/INSTALL the tools, but
+# none of which is needed to RUN them. The entire Go toolchain,
+# build-essential, dev headers, git, curl/wget/unzip/gnupg etc. only exist
+# in this stage and never reach the final image. This is the fix for the
+# tools-service image being too heavy to actually deploy (it built and
+# pushed fine every time, but Railway could never start the container -
+# confirmed by a minimal test image deploying fine on the same service).
+# ---------------------------------------------------------------------------
+FROM python:3.11-slim AS builder
 
-# ---------------------------------------------------------------------------
-# 1. System packages (apt) - base OS tools plus a few that only ever come
-#    as native packages (compilers/runtimes the later stages need).
-# ---------------------------------------------------------------------------
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    nmap \
-    whois \
-    dnsutils \
-    sslscan \
     perl \
     git \
     curl \
@@ -24,25 +25,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     npm \
     libssl-dev \
     libffi-dev \
-    smbclient \
-    hydra \
-    ike-scan \
-    hashcat \
     && rm -rf /var/lib/apt/lists/*
 
-# ---------------------------------------------------------------------------
-# 2. Go toolchain + Go-based tools. Installing Go's own official tarball
-#    instead of Debian's (often ancient) "golang-go" package, since several
-#    of these projects need a modern Go to build at all.
-# ---------------------------------------------------------------------------
+# Go toolchain + Go-based tools. Installing Go's own official tarball
+# instead of Debian's (often ancient) "golang-go" package, since several
+# of these projects need a modern Go to build at all.
 RUN curl -fsSL https://go.dev/dl/go1.22.5.linux-amd64.tar.gz | tar -C /usr/local -xz
 ENV PATH="/usr/local/go/bin:${PATH}"
 ENV GOBIN=/usr/local/bin
 ENV GOFLAGS="-buildvcs=false"
 
-# Each tool installs on its own line (not one giant &&-chain) so a single
-# broken module path fails loudly on its own tool instead of silently
-# taking every tool after it down with it.
+# Each tool installs on its own line so a single broken module path fails
+# loudly on its own tool instead of silently taking every tool after it
+# down with it.
 RUN go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
 RUN go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest
 RUN go install -v github.com/ffuf/ffuf/v2@latest
@@ -76,39 +71,16 @@ RUN go install -v github.com/sa7mon/s3scanner@latest
 RUN curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | \
     sh -s -- -b /usr/local/bin
 
-# Every "go install" above leaves its downloaded module cache and build cache
-# behind (GOPATH/pkg/mod + GOCACHE) - across ~25 tools, several of which
-# pull in a whole second Go toolchain point release via "go: switching to
-# go1.2x.y", this silently adds multiple GB to the image with nothing using
-# it at runtime (only the compiled /usr/local/bin binaries are needed).
-# Image size is the leading suspect for a build that completes and pushes
-# successfully but then never starts (no deploy logs at all) - clear it all.
-RUN go clean -cache -modcache -fuzzcache -testcache \
-    && rm -rf /root/.cache/go-build /root/go/pkg/mod \
-    && rm -rf /usr/local/go/pkg/mod/cache
-
 WORKDIR /app
 
-# This service only needs FastAPI/uvicorn for its own tiny executor app -
-# none of the public backend's own requirements.txt.
-RUN pip install --no-cache-dir fastapi "uvicorn[standard]"
-
 # ---------------------------------------------------------------------------
-# 3. Python/pip-installable tools - the biggest batch.
+# Python/pip-installable tools - the biggest batch.
 #
-#    IMPORTANT: these all install into their OWN virtualenv (/opt/toolsenv),
-#    never into the system pip used by the app's own requirements.txt above.
-#    Each tool pins its own versions of shared libraries (click, protobuf,
-#    cryptography, jsonschema, boto3, etc.), and letting ~40 of them pip
-#    install into the same environment as FastAPI/Starlette/Pydantic/uvicorn
-#    silently downgrades/upgrades those libraries out from under the app -
-#    the build succeeds (pip doesn't fail on dependency conflicts, just
-#    warns) but the app can then fail to import or crash on startup with no
-#    useful build-time error at all. Isolating into a separate venv means a
-#    tool's pinned deps can never touch the app's own environment.
-#
-#    One RUN per tool, same reasoning as the Go section: an individual
-#    bad/renamed package name fails that line only.
+# These all install into their OWN virtualenv (/opt/toolsenv), never into
+# the system pip, so a tool's pinned dependency versions can never
+# conflict with anything else. One RUN per tool, same reasoning as the
+# Go section above: an individual bad/renamed package name fails that
+# line only.
 # ---------------------------------------------------------------------------
 RUN python3 -m venv /opt/toolsenv
 ENV TOOLSENV_PIP=/opt/toolsenv/bin/pip
@@ -196,7 +168,7 @@ RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
     && chmod +x /usr/local/bin/whatwaf
 
 # ---------------------------------------------------------------------------
-# 4. Ruby gems and Node/npm global tools.
+# Ruby gems and Node/npm global tools.
 # ---------------------------------------------------------------------------
 RUN gem install wpscan --no-document
 RUN gem install brakeman --no-document
@@ -204,113 +176,128 @@ RUN npm install -g retire
 RUN npm install -g @mdn/mdn-http-observatory
 
 # ---------------------------------------------------------------------------
-# 5. Tools that are a plain script repo (no PyPI package, no compiled
-#    release) - clone the repo and wire up a tiny launcher under the exact
-#    binary name OPOSITE's registry expects, same as the Nikto fix.
+# Tools that are a plain script repo (no PyPI package, no compiled
+# release) - clone the repo and wire up a tiny launcher under the exact
+# binary name OPOSITE's registry expects.
 # ---------------------------------------------------------------------------
 RUN mkdir -p /opt/tools
 
-# nikto (perl)
 RUN git clone --depth 1 https://github.com/sullo/nikto /opt/tools/nikto \
     && printf '#!/bin/sh\nexec perl /opt/tools/nikto/program/nikto.pl "$@"\n' > /usr/local/bin/nikto \
     && chmod +x /usr/local/bin/nikto
 
-# testssl.sh (bash script, repo IS the tool)
 RUN git clone --depth 1 https://github.com/drwetter/testssl.sh /opt/tools/testssl \
     && ln -s /opt/tools/testssl/testssl.sh /usr/local/bin/testssl.sh \
     && chmod +x /opt/tools/testssl/testssl.sh
 
-# cloudfail (python)
 RUN git clone --depth 1 https://github.com/m0rtem/CloudFail /opt/tools/cloudfail \
     && printf '#!/bin/sh\nexec python3 /opt/tools/cloudfail/cloudfail.py "$@"\n' > /usr/local/bin/cloudfail \
     && chmod +x /usr/local/bin/cloudfail
 
-# cmseek (python)
 RUN git clone --depth 1 https://github.com/Tuhinshubhra/CMSeeK /opt/tools/cmseek \
     && printf '#!/bin/sh\nexec python3 /opt/tools/cmseek/cmseek.py "$@"\n' > /usr/local/bin/cmseek \
     && chmod +x /usr/local/bin/cmseek
 
-# gitgraber (python)
 RUN git clone --depth 1 https://github.com/hisxo/gitGraber /opt/tools/gitgraber \
     && printf '#!/bin/sh\nexec python3 /opt/tools/gitgraber/gitGraber.py "$@"\n' > /usr/local/bin/gitgraber \
     && chmod +x /usr/local/bin/gitgraber
 
-# linkfinder (python)
 RUN git clone --depth 1 https://github.com/GerbenJavado/LinkFinder /opt/tools/linkfinder \
     && printf '#!/bin/sh\nexec python3 /opt/tools/linkfinder/linkfinder.py "$@"\n' > /usr/local/bin/linkfinder \
     && chmod +x /usr/local/bin/linkfinder
 
-# secretfinder (python)
 RUN git clone --depth 1 https://github.com/m4ll0k/SecretFinder /opt/tools/secretfinder \
     && printf '#!/bin/sh\nexec python3 /opt/tools/secretfinder/SecretFinder.py "$@"\n' > /usr/local/bin/secretfinder \
     && chmod +x /usr/local/bin/secretfinder
 
-# nosqlmap (python)
 RUN git clone --depth 1 https://github.com/codingo/NoSQLMap /opt/tools/nosqlmap \
     && printf '#!/bin/sh\nexec python3 /opt/tools/nosqlmap/nosqlmap.py "$@"\n' > /usr/local/bin/nosqlmap \
     && chmod +x /usr/local/bin/nosqlmap
 
-# firebase-scanner (python)
 RUN git clone --depth 1 https://github.com/arxenix/firebase-scanner /opt/tools/firebase-scanner \
     && printf '#!/bin/sh\nexec python3 /opt/tools/firebase-scanner/scanner.py "$@"\n' > /usr/local/bin/firebase-scanner \
     && chmod +x /usr/local/bin/firebase-scanner
 
-# xxexploiter (python)
 RUN git clone --depth 1 https://github.com/luisfontes19/xxexploiter /opt/tools/xxexploiter \
     && printf '#!/bin/sh\nexec python3 /opt/tools/xxexploiter/xxexploiter.py "$@"\n' > /usr/local/bin/xxexploiter \
     && chmod +x /usr/local/bin/xxexploiter
 
-# metagoofil (python) - not on PyPI
 RUN git clone --depth 1 https://github.com/laramies/metagoofil /opt/tools/metagoofil \
     && printf '#!/bin/sh\nexec python3 /opt/tools/metagoofil/metagoofil.py "$@"\n' > /usr/local/bin/metagoofil \
     && chmod +x /usr/local/bin/metagoofil
 
-# graphql-cop (python) - not on PyPI
 RUN git clone --depth 1 https://github.com/dolevf/graphql-cop /opt/tools/graphql-cop \
     && printf '#!/bin/sh\nexec python3 "/opt/tools/graphql-cop/graphql-cop.py" "$@"\n' > /usr/local/bin/graphql-cop \
     && chmod +x /usr/local/bin/graphql-cop
 
-# ssrfmap (python) - not on PyPI
 RUN git clone --depth 1 https://github.com/swisskyrepo/SSRFmap /opt/tools/ssrfmap \
     && printf '#!/bin/sh\nexec python3 /opt/tools/ssrfmap/ssrfmap.py "$@"\n' > /usr/local/bin/ssrfmap \
     && chmod +x /usr/local/bin/ssrfmap
 
-# jwt_tool (python) - not on PyPI
 RUN git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/tools/jwt_tool \
     && printf '#!/bin/sh\nexec python3 /opt/tools/jwt_tool/jwt_tool.py "$@"\n' > /usr/local/bin/jwt_tool \
     && chmod +x /usr/local/bin/jwt_tool
 
-# enum4linux-ng (python) - not on PyPI
 RUN git clone --depth 1 https://github.com/cddmp/enum4linux-ng /opt/tools/enum4linux-ng \
     && printf '#!/bin/sh\nexec python3 "/opt/tools/enum4linux-ng/enum4linux-ng.py" "$@"\n' > /usr/local/bin/enum4linux-ng \
     && chmod +x /usr/local/bin/enum4linux-ng
 
-# tplmap (python) - not on PyPI
 RUN git clone --depth 1 https://github.com/epinna/tplmap /opt/tools/tplmap \
     && printf '#!/bin/sh\nexec python3 /opt/tools/tplmap/tplmap.py "$@"\n' > /usr/local/bin/tplmap \
     && chmod +x /usr/local/bin/tplmap
 
-# photon (python) - no setup.py/pyproject.toml, not pip-installable from git
 RUN git clone --depth 1 https://github.com/s0md3v/Photon /opt/tools/photon \
     && $TOOLSENV_PIP install --no-cache-dir -r /opt/tools/photon/requirements.txt \
     && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/photon/photon.py "$@"\n' > /usr/local/bin/photon \
     && chmod +x /usr/local/bin/photon
 
-# joomscan (perl)
 RUN git clone --depth 1 https://github.com/OWASP/joomscan /opt/tools/joomscan \
     && printf '#!/bin/sh\nexec perl /opt/tools/joomscan/joomscan.pl "$@"\n' > /usr/local/bin/joomscan \
     && chmod +x /usr/local/bin/joomscan
 
-# smtp-user-enum (perl)
 RUN git clone --depth 1 https://github.com/pentestmonkey/smtp-user-enum /opt/tools/smtp-user-enum \
     && printf '#!/bin/sh\nexec perl /opt/tools/smtp-user-enum/smtp-user-enum.pl "$@"\n' > /usr/local/bin/smtp-user-enum \
     && chmod +x /usr/local/bin/smtp-user-enum
 
-# Drop .git history from every cloned tool repo (clone --depth 1 already
-# keeps it small, but nothing at runtime needs it) and apt/pip caches that
-# slipped through, as further image-size trimming.
+# Trim everything in this stage that the FINAL stage won't bother copying
+# anyway (this only shrinks builder-stage layers/cache, not the final
+# image, but keeps the copy step below faster and cleaner).
 RUN find /opt/tools -maxdepth 2 -type d -name ".git" -exec rm -rf {} + \
+    && go clean -cache -modcache -fuzzcache -testcache \
+    && rm -rf /root/.cache/go-build /root/go/pkg/mod /usr/local/go/pkg/mod/cache \
     && rm -rf /var/cache/apt /root/.cache/pip /opt/toolsenv/.cache
+
+# ---------------------------------------------------------------------------
+# STAGE 2: final - a fresh slim image with ONLY what's needed to run the
+# tools: their runtime interpreters/libs (perl, ruby, nodejs - no -dev
+# packages, no build-essential, no Go toolchain, no git/curl/wget/unzip),
+# plus the compiled binaries, the isolated Python venv, and the cloned
+# script repos copied over from the builder stage above.
+# ---------------------------------------------------------------------------
+FROM python:3.11-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    perl \
+    ruby \
+    nodejs \
+    ca-certificates \
+    smbclient \
+    hydra \
+    ike-scan \
+    hashcat \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# This service only needs FastAPI/uvicorn for its own tiny executor app -
+# none of the public backend's own requirements.txt.
+RUN pip install --no-cache-dir fastapi "uvicorn[standard]"
+
+COPY --from=builder /usr/local/bin /usr/local/bin
+COPY --from=builder /opt/toolsenv /opt/toolsenv
+COPY --from=builder /opt/tools /opt/tools
+COPY --from=builder /var/lib/gems /var/lib/gems
+COPY --from=builder /usr/local/lib/node_modules /usr/local/lib/node_modules
 
 COPY tools_service/app.py .
 
