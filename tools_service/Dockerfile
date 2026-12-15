@@ -283,7 +283,7 @@ RUN git clone --depth 1 https://github.com/CiscoCXSecurity/rdp-sec-check /opt/to
     && chmod +x /usr/local/bin/rdp-sec-check
 
 # ppmap - prototype pollution scanner (python)
-RUN git clone --depth 1 https://github.com/kleiton0x7e/ppmap /opt/tools/ppmap \
+RUN git clone --depth 1 https://github.com/kleiton0x00/ppmap /opt/tools/ppmap \
     && printf '#!/bin/sh\nexec python3 /opt/tools/ppmap/ppmap.py "$@"\n' > /usr/local/bin/ppmap \
     && chmod +x /usr/local/bin/ppmap
 
