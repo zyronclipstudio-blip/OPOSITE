@@ -66,6 +66,8 @@ RUN go install -v github.com/ssllabs/ssllabs-scan@latest
 RUN go install -v github.com/OJ/gobuster/v3@latest
 RUN go install -v github.com/owasp-amass/amass/v4/...@master
 RUN go install -v github.com/sa7mon/s3scanner@latest
+RUN go install -v github.com/trufflesecurity/trufflehog/v3@latest
+RUN go install -v github.com/assetnote/kiterunner/cmd/kr@latest
 
 # Trivy ships its own install script that fetches the right prebuilt binary.
 RUN curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | \
@@ -122,7 +124,7 @@ RUN $TOOLSENV_PIP install --no-cache-dir prowler \
 RUN $TOOLSENV_PIP install --no-cache-dir "git+https://github.com/Porchetta-Industries/CrackMapExec.git" \
     && ln -sf /opt/toolsenv/bin/crackmapexec /usr/local/bin/crackmapexec
 RUN $TOOLSENV_PIP install --no-cache-dir scoutsuite \
-    && ln -sf /opt/toolsenv/bin/scout /usr/local/bin/scoutsuite
+    && ln -sf /opt/toolsenv/bin/scout /usr/local/bin/scout
 RUN $TOOLSENV_PIP install --no-cache-dir checkov \
     && ln -sf /opt/toolsenv/bin/checkov /usr/local/bin/checkov
 RUN $TOOLSENV_PIP install --no-cache-dir schemathesis \
@@ -258,6 +260,26 @@ RUN git clone --depth 1 https://github.com/OWASP/joomscan /opt/tools/joomscan \
 RUN git clone --depth 1 https://github.com/pentestmonkey/smtp-user-enum /opt/tools/smtp-user-enum \
     && printf '#!/bin/sh\nexec perl /opt/tools/smtp-user-enum/smtp-user-enum.pl "$@"\n' > /usr/local/bin/smtp-user-enum \
     && chmod +x /usr/local/bin/smtp-user-enum
+
+# whatweb (ruby, repo vendors its own deps - no gem install needed)
+RUN git clone --depth 1 https://github.com/urbanadventurer/WhatWeb /opt/tools/whatweb \
+    && printf '#!/bin/sh\nexec ruby /opt/tools/whatweb/whatweb "$@"\n' > /usr/local/bin/whatweb \
+    && chmod +x /usr/local/bin/whatweb
+
+# commix (python)
+RUN git clone --depth 1 https://github.com/commixproject/commix /opt/tools/commix \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/commix/commix.py "$@"\n' > /usr/local/bin/commix \
+    && chmod +x /usr/local/bin/commix
+
+# rdp-sec-check (perl)
+RUN git clone --depth 1 https://github.com/CiscoCXSecurity/rdp-sec-check /opt/tools/rdp-sec-check \
+    && printf '#!/bin/sh\nexec perl /opt/tools/rdp-sec-check/rdp-sec-check.pl "$@"\n' > /usr/local/bin/rdp-sec-check \
+    && chmod +x /usr/local/bin/rdp-sec-check
+
+# ppmap - prototype pollution scanner (python)
+RUN git clone --depth 1 https://github.com/kleiton0x7e/ppmap /opt/tools/ppmap \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/ppmap/ppmap.py "$@"\n' > /usr/local/bin/ppmap \
+    && chmod +x /usr/local/bin/ppmap
 
 # Trim everything in this stage that the FINAL stage won't bother copying
 # anyway (this only shrinks builder-stage layers/cache, not the final
