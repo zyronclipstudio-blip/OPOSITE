@@ -66,7 +66,9 @@ RUN go install -v github.com/ssllabs/ssllabs-scan@latest
 RUN go install -v github.com/OJ/gobuster/v3@latest
 RUN go install -v github.com/owasp-amass/amass/v4/...@master
 RUN go install -v github.com/sa7mon/s3scanner@latest
-RUN go install -v github.com/assetnote/kiterunner/cmd/kr@latest
+# kr (kiterunner): module doesn't expose a cmd/kr subpackage the way its
+# docs suggest, and its real build needs libpcap/cgo via a Makefile, not
+# a plain "go install" - skipping rather than risk more failed cycles.
 # trufflehog's go.mod has "replace" directives, which "go install pkg@ver"
 # refuses to honor (same category of issue as Trivy below) - it ships its
 # own official install script instead.
