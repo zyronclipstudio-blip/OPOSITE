@@ -301,5 +301,12 @@ def api_run(body: RunIn):
         "target": intent.target,
         "findings": result.findings,
         "error": result.error,
+        # The website only ever reads `message` for a failed run (never
+        # `error`), so without this every real failure reason - a tool
+        # crashing, a bad flag, a missing binary, a timeout - was being
+        # swallowed and shown to visitors as a generic
+        # "Something went wrong running that." This is what made ~20
+        # unrelated tools all look like the same mystery failure.
+        "message": result.error if not result.ok else None,
         "formatted": format_result(result),
     }
