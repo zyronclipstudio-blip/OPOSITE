@@ -167,6 +167,13 @@ RUN $TOOLSENV_PIP install --no-cache-dir "git+https://github.com/devanshbatham/P
     && ln -sf /opt/toolsenv/bin/paramspider /usr/local/bin/paramspider
 RUN $TOOLSENV_PIP install --no-cache-dir git-dumper \
     && ln -sf /opt/toolsenv/bin/git-dumper /usr/local/bin/git-dumper
+# Several of the plain-script tools below (firebase-scanner, graphql-cop,
+# metagoofil, origin-ip lookup, github-leak-scan) assume `requests` is
+# just available, and linkfinder/secretfinder assume `jsbeautifier` is -
+# neither was ever installed on its own, so those tools were crashing
+# with ModuleNotFoundError. Install both once, system-wide in toolsenv,
+# so every script that imports them can find them.
+RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier
 # whatwaf's own setup.py interactively prompts (raw_input) and can't run
 # non-interactively, so skip it and just clone the repo + run the script
 # directly instead of installing it as a package. Deps go into toolsenv too.
@@ -313,6 +320,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     hydra \
     ike-scan \
     hashcat \
+    bsdextrautils \
+    libwww-perl \
+    libconvert-asn1-perl \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
