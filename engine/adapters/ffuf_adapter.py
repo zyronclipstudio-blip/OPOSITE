@@ -77,7 +77,7 @@ def scan(target: str) -> ToolResult:
             ok=proc.returncode == 0,
             raw_output=proc.stdout,
             findings=findings,
-            error=proc.stderr if proc.returncode != 0 else "",
+            error=(proc.stderr.strip() or proc.stdout.strip()[-500:] or f"Exited with code {proc.returncode} and produced no output.") if proc.returncode != 0 else "",
         )
     finally:
         for p in (wordlist_path, wordlist_path + ".json" if wordlist_path else None):

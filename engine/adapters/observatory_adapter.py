@@ -48,5 +48,5 @@ def scan(target: str) -> ToolResult:
     return ToolResult(
         tool="observatory", target=target, ok=proc.returncode == 0,
         raw_output=proc.stdout, findings=findings,
-        error=proc.stderr if proc.returncode != 0 else "",
+        error=(proc.stderr.strip() or proc.stdout.strip()[-500:] or f"Exited with code {proc.returncode} and produced no output.") if proc.returncode != 0 else "",
     )
