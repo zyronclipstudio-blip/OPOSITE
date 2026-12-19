@@ -105,15 +105,32 @@ def _run_remote(
         )
         resp.raise_for_status()
         body = resp.json()
-    except (httpx.HTTPError, ValueError) as exc:
+    except (httpx.HTTPError, ValueError):
         return _RemoteCompletedProcess(
-            returncode=-1, stdout="", stderr=f"Couldn't reach the tools-service: {exc}"
+            returncode=-1, stdout="", stderr="Couldn't reach the tools-service. Please try again."
+        )
+
+    # Treat the remote service as an untrusted boundary: malformed JSON
+    # must become a controlled tool failure, never an exception in an adapter.
+    if not isinstance(body, dict):
+        return _RemoteCompletedProcess(
+            returncode=-1, stdout="", stderr="The tools-service returned an invalid response."
         )
 
     returncode = body.get("returncode", -1)
+    stdout = body.get("stdout", "")
     stderr = body.get("stderr", "")
     returned_workspace = body.get("workspace_zip_b64")
     workspace_error = body.get("workspace_error", "")
+    if (
+        isinstance(returncode, bool) or not isinstance(returncode, int)
+        or not isinstance(stdout, str) or not isinstance(stderr, str)
+        or (returned_workspace is not None and not isinstance(returned_workspace, str))
+        or not isinstance(workspace_error, str)
+    ):
+        return _RemoteCompletedProcess(
+            returncode=-1, stdout="", stderr="The tools-service returned an invalid response."
+        )
 
     if returned_workspace:
         try:
@@ -129,7 +146,7 @@ def _run_remote(
 
     return _RemoteCompletedProcess(
         returncode=returncode,
-        stdout=body.get("stdout", ""),
+        stdout=stdout,
         stderr=stderr,
     )
 
