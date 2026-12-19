@@ -52,6 +52,27 @@ class BackendSafetyTests(unittest.TestCase):
         self.assertNotIn("hunter2", redacted)
         self.assertIn("[REDACTED]", redacted)
 
+    def test_active_authorization_requires_verified_dns_ownership(self):
+        fake_table = Mock()
+        fake_table.select_match.return_value = [{"verified": False}]
+        with patch.object(api, "_session_exists", return_value=True), patch.object(
+            api, "_table", return_value=fake_table
+        ):
+            self.assertFalse(api._is_authorized(
+                "12345678-1234-1234-1234-123456789012", "example.com"
+            ))
+        fake_table.select_match.return_value = [{"verified": True}]
+        with patch.object(api, "_session_exists", return_value=True), patch.object(
+            api, "_table", return_value=fake_table
+        ):
+            self.assertTrue(api._is_authorized(
+                "12345678-1234-1234-1234-123456789012", "example.com"
+            ))
+
+    def test_credential_bearing_targets_are_rejected(self):
+        self.assertTrue(api._has_embedded_credentials("https://user:pass@example.com"))
+        self.assertFalse(api._has_embedded_credentials("https://example.com"))
+
     def test_session_exists_requires_a_persisted_session(self):
         with patch.object(api, "_supabase_configured", True), patch.object(
             api, "_table", return_value=Mock(select_match=Mock(return_value=[{"session_id": "id"}]))
