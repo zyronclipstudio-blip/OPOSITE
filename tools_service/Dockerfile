@@ -380,6 +380,7 @@ COPY --from=builder /opt/tools /opt/tools
 COPY --from=builder /var/lib/gems /var/lib/gems
 COPY --from=builder /usr/local/lib/node_modules /usr/local/lib/node_modules
 
+COPY guardian /app/guardian
 COPY tools_service/app.py .
 
 ENV PORT=8080
