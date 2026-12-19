@@ -30,6 +30,8 @@ class TheHarvesterAdapterTests(unittest.TestCase):
         result = theharvester_adapter.scan("example.com")
 
         self.assertTrue(result.ok)
+        command = mock_run.call_args.args[0]
+        self.assertEqual(command[command.index("-b") + 1], "crtsh,certspotter")
         self.assertIn("hostname: www.example.com (sources: crtsh)", result.findings)
         self.assertEqual(result.raw_output, "scan output")
 
