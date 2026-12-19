@@ -38,7 +38,6 @@ import hashlib
 import os
 import re
 import tempfile
-import traceback
 import uuid
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit, urlunsplit
@@ -495,7 +494,7 @@ def api_run(body: RunIn, request: Request):
     except (ValueError, OSError) as e:
         return {"ok": False, "message": f"Uploaded workspace could not be prepared: {e}"}
     except Exception as e:
-        return {"ok": False, "message": f"The tool crashed: {e}\n{traceback.format_exc(limit=2)}"}
+        return {"ok": False, "message": "The tool failed unexpectedly. No diagnostic details were exposed to the client."}
 
     if _supabase_configured and _is_valid_session(body.session_id):
         try:
