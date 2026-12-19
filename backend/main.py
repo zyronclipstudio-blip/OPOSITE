@@ -51,7 +51,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from parser.dictionary import parse
-from guardian.protected_assets import is_protected_target, protected_target_message
+from guardian.protected_assets import (
+    is_protected_target, protected_target_message, record_blocked_attempt,
+)
 from engine import registry, installer
 from reporting.formatter import format_result
 from .workspace_uploads import (
@@ -383,6 +385,7 @@ def api_authorize(body: AuthorizeIn, request: Request):
         return {"ok": False, "message": "Targets containing embedded usernames or passwords are not accepted. Remove credentials from the URL."}
     target = _target_scope(body.target.strip())
     if is_protected_target(target):
+        record_blocked_attempt(target, "web_authorize")
         return {"ok": False, "blocked": True, "message": protected_target_message()}
     if not target:
         return {"ok": False, "message": "No target given."}
@@ -441,6 +444,7 @@ def api_verify(body: VerifyIn, request: Request):
         return limited
     target = _target_scope(body.target.strip())
     if is_protected_target(target):
+        record_blocked_attempt(target, "web_verify")
         return {"ok": False, "blocked": True, "message": protected_target_message()}
     try:
         rows = _table("oposite_authorized_targets").select_match(
@@ -530,6 +534,7 @@ def api_parse(body: RequestIn, request: Request):
             "message": f"\"{intent.description}\" is recognized, but isn't wired up to a tool yet.",
         }
     if intent.target and is_protected_target(intent.target):
+        record_blocked_attempt(intent.target, "web_parse")
         return {
             "ok": False, "recognized": True, "blocked": True,
             "message": protected_target_message(),
@@ -577,6 +582,7 @@ def api_run(body: RunIn, request: Request):
     if intent is None or not registry.is_registered(intent.tool):
         return {"ok": False, "message": "Nothing to run - re-check with /api/parse first."}
     if intent.target and is_protected_target(intent.target):
+        record_blocked_attempt(intent.target, "web_run")
         return {"ok": False, "blocked": True, "message": protected_target_message()}
     if intent.target and _has_embedded_credentials(intent.target):
         return {"ok": False, "message": "Targets containing embedded usernames or passwords are not accepted. Remove credentials from the URL."}
