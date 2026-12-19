@@ -21,8 +21,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ruby \
     ruby-dev \
     rubygems-integration \
-    nodejs \
-    npm \
+    xz-utils \
     libssl-dev \
     libffi-dev \
     && rm -rf /var/lib/apt/lists/*
@@ -30,8 +29,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Keep Go only for the two tools without published Linux release binaries.
 # All other Go-based tools are installed from upstream, versioned release assets.
 # This removes 22 source builds from the Railway image build.
-RUN curl -fsSL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz | tar -C /usr/local -xz
-ENV PATH="/usr/local/go/bin:${PATH}"
+ARG TARGETARCH
+RUN set -eux; \
+    case "${TARGETARCH:-amd64}" in amd64) NODE_ARCH=x64 ;; arm64) NODE_ARCH=arm64 ;; *) echo "Unsupported Node architecture: ${TARGETARCH}" >&2; exit 1 ;; esac; \
+    NODE_VERSION="$(curl -fsSL https://nodejs.org/dist/index.json | python3 -c 'import json,sys; print(next(x["version"][1:] for x in json.load(sys.stdin) if x["version"].startswith("v24.")))')"; \
+    mkdir -p /opt/node24; \
+    curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.xz" | tar -xJ -C /opt; \
+    mv "/opt/node-v${NODE_VERSION}-linux-${NODE_ARCH}" /opt/node24
+ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+ENV PATH="/root/.local/bin:${PATH}"
 ENV GOBIN=/usr/local/bin
 ENV GOFLAGS="-buildvcs=false"
 
@@ -133,12 +140,14 @@ ENV TOOLSENV_BIN=/opt/toolsenv/bin
 RUN $TOOLSENV_PIP install --no-cache-dir --upgrade pip
 RUN $TOOLSENV_PIP install --no-cache-dir sqlmap \
     && ln -sf /opt/toolsenv/bin/sqlmap /usr/local/bin/sqlmap
-# Current theHarvester releases require Python 3.12+; keep the worker
-# builder/runtime on the same minor version and fail the image build if the
-# expected console entrypoint is not actually installed.
-RUN $TOOLSENV_PIP install --no-cache-dir theHarvester \
-    && test -x /opt/toolsenv/bin/theHarvester \
-    && ln -sf /opt/toolsenv/bin/theHarvester /usr/local/bin/theHarvester
+# Install the real upstream theHarvester project. The similarly named PyPI
+# package is an unrelated 0.0.1 stub and does not contain the security tool.
+RUN mkdir -p /opt/tools \
+    && git clone --depth 1 https://github.com/laramies/theHarvester.git /opt/tools/theHarvester \
+    && UV_PROJECT_ENVIRONMENT=/opt/theharvester-venv uv sync --project /opt/tools/theHarvester --locked --no-dev --no-editable \
+    && test -x /opt/theharvester-venv/bin/theHarvester \
+    && ln -sf /opt/theharvester-venv/bin/theHarvester /usr/local/bin/theHarvester \
+    && /usr/local/bin/theHarvester -h >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir wafw00f \
     && ln -sf /opt/toolsenv/bin/wafw00f /usr/local/bin/wafw00f
 RUN $TOOLSENV_PIP install --no-cache-dir dnsrecon \
@@ -230,11 +239,13 @@ RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
 # ---------------------------------------------------------------------------
 RUN gem install wpscan --no-document
 RUN gem install brakeman --no-document
-RUN npm install -g retire
-# The package's documented executable is mdn-http-observatory-scan.
-# Keep the registry's stable command name as a compatibility symlink.
+RUN npm install -g retire \
+    && test -x /opt/node24/bin/retire
+# MDN's documented CLI requires Node.js 24 or newer.
 RUN npm install -g @mdn/mdn-http-observatory \
-    && ln -sf /usr/local/bin/mdn-http-observatory-scan /usr/local/bin/observatory
+    && test -x /opt/node24/bin/mdn-http-observatory-scan \
+    && ln -sf /opt/node24/bin/mdn-http-observatory-scan /usr/local/bin/observatory \
+    && /usr/local/bin/observatory --help >/dev/null
 
 # ---------------------------------------------------------------------------
 # Tools that are a plain script repo (no PyPI package, no compiled
@@ -360,7 +371,6 @@ FROM python:3.14-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
     perl \
     ruby \
-    nodejs \
     ca-certificates \
     smbclient \
     nmap \
@@ -382,7 +392,9 @@ WORKDIR /app
 RUN pip install --no-cache-dir fastapi "uvicorn[standard]"
 
 COPY --from=builder /usr/local/bin /usr/local/bin
+COPY --from=builder /opt/node24 /opt/node24
 COPY --from=builder /opt/toolsenv /opt/toolsenv
+COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
 COPY --from=builder /opt/tools /opt/tools
 COPY --from=builder /var/lib/gems /var/lib/gems
 COPY --from=builder /usr/local/lib/node_modules /usr/local/lib/node_modules
@@ -390,6 +402,7 @@ COPY --from=builder /usr/local/lib/node_modules /usr/local/lib/node_modules
 COPY guardian /app/guardian
 COPY tools_service/app.py .
 
+ENV PATH="/opt/node24/bin:${PATH}"
 ENV PORT=8080
 EXPOSE 8080
 
