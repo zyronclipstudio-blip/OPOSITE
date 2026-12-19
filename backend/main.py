@@ -34,12 +34,16 @@ This is a hardened milestone, not a finished abuse-proof service.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import os
 import re
+import tempfile
 import traceback
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import PurePosixPath
 from urllib.parse import urlsplit, urlunsplit
 
 import httpx
@@ -267,9 +271,16 @@ class RequestIn(BaseModel):
     text: str = Field(min_length=1, max_length=4096)
 
 
+class WorkspaceFileIn(BaseModel):
+    path: str = Field(min_length=1, max_length=1024)
+    content_base64: str = Field(min_length=1, max_length=28_000_000)
+
+
 class RunIn(BaseModel):
     text: str = Field(min_length=1, max_length=4096)
     session_id: str = Field(default="", max_length=64)
+    files: list[WorkspaceFileIn] = Field(default_factory=list, max_length=500)
+    workspace_path: str | None = Field(default=None, max_length=1024)
 
 
 class AuthorizeIn(BaseModel):
