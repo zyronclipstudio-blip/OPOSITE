@@ -73,7 +73,7 @@ RUN set -eux; \
     install_archive_tool kube-bench "https://github.com/aquasecurity/kube-bench/releases/download/v0.17.0/kube-bench_0.17.0_linux_amd64.tar.gz" tar; \
     install_archive_tool ssllabs-scan "https://github.com/ssllabs/ssllabs-scan/releases/download/v1.4.0/ssllabs-scan_1.4.0-linux64.tgz" tar; \
     install_archive_tool gobuster "https://github.com/OJ/gobuster/releases/download/v3.8.2/gobuster_Linux_x86_64.tar.gz" tar; \
-    install_archive_tool amass "https://github.com/owasp-amass/amass/releases/download/v5.1.3/amass_linux_amd64.tar.gz" tar; \
+    install_archive_tool amass "https://github.com/owasp-amass/amass/releases/download/v4.2.0/amass_Linux_amd64.zip" zip; \
     install_archive_tool s3scanner "https://github.com/sa7mon/S3Scanner/releases/download/v3.1.1/S3Scanner_Linux_x86_64.tar.gz" tar; \
     go install -v github.com/PentestPad/subzy@latest; \
     go install -v github.com/Emoe/kxss@latest
