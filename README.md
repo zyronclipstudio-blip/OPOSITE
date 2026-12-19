@@ -73,8 +73,10 @@ matters.
 - **You stay in control.** OPOSITE never decides something is a
   confirmed vulnerability on your behalf — it runs real, trusted
   tools and shows you their real output, clearly explained.
-- **Runs locally, works offline.** No cloud dependency for the actual
-  security work.
+- **Browser-first execution.** The website sends approved jobs to the
+  private cloud tools service. The desktop app remains a separate local
+  execution path; browser scans require network access and the hosted
+  runner's installed tools.
 
 ## Project structure
 
