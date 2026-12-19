@@ -54,9 +54,9 @@ export default function Legal() {
         <section>
           <h2>What OPOSITE does to help</h2>
           <ul>
-            <li>Every run asks you to confirm the target before anything happens — it never runs silently in the background.</li>
-            <li>A scope check looks at what you entered and flags anything that looks like it's outside what you authorized.</li>
-            <li>Every scan is written to a local audit log on your own machine, so you always have a record of what ran and when.</li>
+            <li>Active web scans require confirmation and a DNS TXT challenge proving control of the target domain.</li>
+            <li>DNS ownership proof does not verify bug-bounty scope or permission to test third-party systems. You must check the program's written rules yourself.</li>
+            <li>Browser scan activity is recorded in OPOSITE's server-side run log; desktop activity uses the local audit log.</li>
           </ul>
           <p>
             None of that is a substitute for actually having permission. It&apos;s there to stop
