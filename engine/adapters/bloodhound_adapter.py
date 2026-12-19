@@ -10,7 +10,9 @@ paths to actually gain access.
 import glob
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 
 from .base import ToolResult, check_binary, run
 
@@ -37,9 +39,14 @@ def scan(target: str) -> ToolResult:
 
     user, password, domain = m.group("user"), m.group("password"), m.group("domain")
 
+    output_dir = tempfile.mkdtemp(prefix="oposite-bloodhound-")
+    output_prefix = os.path.join(output_dir, "bloodhound")
     try:
         proc = run(
-            ["bloodhound-python", "-u", user, "-p", password, "-d", domain, "-c", "All"],
+            [
+                "bloodhound-python", "-u", user, "-p", password, "-d", domain,
+                "-c", "All", "-op", output_prefix,
+            ],
             timeout=180,
         )
     except subprocess.TimeoutExpired:
@@ -50,19 +57,26 @@ def scan(target: str) -> ToolResult:
     except Exception as e:
         return ToolResult(tool="bloodhound", target=target, ok=False, raw_output="", error=str(e))
 
-    output_files = glob.glob(os.path.join(os.getcwd(), "*_bloodhound.json"))
-    findings = [f"Collected: {os.path.basename(f)}" for f in output_files]
+    output_files = glob.glob(output_prefix + "_*.json")
+    findings = [f"Collected: {os.path.basename(path)}" for path in output_files]
     if not findings:
         findings.append(
             "No data files were produced - check the account has permission "
             "to read this domain, or look at the raw output for details."
         )
+    raw_output = proc.stdout
+    error = (
+        (proc.stderr.strip() or proc.stdout.strip()[-500:] or f"Exited with code {proc.returncode} and produced no output.")
+        if proc.returncode != 0 else ""
+    )
+    shutil.rmtree(output_dir, ignore_errors=True)
+
 
     return ToolResult(
         tool="bloodhound",
         target=domain,
         ok=proc.returncode == 0,
-        raw_output=proc.stdout,
+        raw_output=raw_output,
         findings=findings,
-        error=(proc.stderr.strip() or proc.stdout.strip()[-500:] or f"Exited with code {proc.returncode} and produced no output.") if proc.returncode != 0 else "",
+        error=error,
     )
