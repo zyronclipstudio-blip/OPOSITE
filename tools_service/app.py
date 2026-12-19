@@ -34,6 +34,7 @@ from fastapi import FastAPI, Header, HTTPException
 from guardian.protected_assets import (
     command_targets_protected_asset, is_protected_target,
     protected_target_message, record_blocked_attempt,
+    text_targets_protected_asset,
 )
 from pydantic import BaseModel, Field, field_validator
 
@@ -217,7 +218,9 @@ def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
         raise HTTPException(400, "Empty command.")
     if not body.target:
         raise HTTPException(400, "Missing target context. Requests must come through the OPOSITE registry.")
-    if is_protected_target(body.target) or command_targets_protected_asset(body.cmd[1:]):
+    if (is_protected_target(body.target)
+            or command_targets_protected_asset(body.cmd[1:])
+            or text_targets_protected_asset(body.input_text)):
         record_blocked_attempt(body.target, "internal_worker")
         raise HTTPException(403, protected_target_message())
 
