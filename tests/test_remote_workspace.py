@@ -10,6 +10,7 @@ import zipfile
 from engine.adapters.remote_workspace import prepare_workspace, restore_workspace
 from engine.adapters import base as adapter_base
 from tools_service.app import ExecuteIn, _extract_workspace
+from engine import installer
 
 
 class RemoteWorkspaceTests(unittest.TestCase):
@@ -142,6 +143,18 @@ class RemoteWorkspaceTests(unittest.TestCase):
     def test_tools_service_rejects_null_bytes_in_command_arguments(self):
         with self.assertRaises(ValueError):
             ExecuteIn(cmd=["nmap", "example.test\x00--script"])
+
+
+    def test_installer_recognizes_tiered_remote_workers(self):
+        with unittest.mock.patch.dict(
+            os.environ, {"TOOLS_SERVICE_STANDARD_URL": "http://standard.internal"}
+        ):
+            with unittest.mock.patch.object(installer.shutil, "which", return_value=None):
+                prompts = []
+                ready = installer.offer_install("nmap", lambda prompt: prompts.append(prompt) or False)
+
+        self.assertTrue(ready)
+        self.assertEqual(prompts, [])
 
 
 if __name__ == "__main__":
