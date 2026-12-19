@@ -341,7 +341,7 @@ export default function AppPage() {
 
     if (pendingVerification) {
       if (overrideText === undefined) pushLine("user", text);
-      if (/^(cancel|no)$/i.test(text)) {}
+      if (/^(cancel|no)$/i.test(text)) {
         setPendingVerification(null);
         pushLine("system", "Target verification cancelled. No scan was run.");
         return;
