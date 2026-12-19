@@ -11,6 +11,7 @@ from starlette.requests import Request
 
 from backend import main as api
 from backend.workspace_uploads import select_uploaded_target, write_uploaded_workspace
+from engine.adapters import bloodhound_adapter
 
 
 def make_request():
@@ -62,6 +63,25 @@ class BackendSafetyTests(unittest.TestCase):
             api, "_table", return_value=Mock(select_match=Mock(return_value=[]))
         ):
             self.assertFalse(api._session_exists("12345678-1234-1234-1234-123456789012"))
+
+    def test_bloodhound_adapter_collects_files_from_its_output_prefix(self):
+        from types import SimpleNamespace
+        import os
+
+        def fake_run(command, timeout=120, input_text=None):
+            prefix = command[command.index("-op") + 1]
+            with open(prefix + "_20261219000000_users.json", "w", encoding="utf-8") as output:
+                output.write("{}")
+            return SimpleNamespace(returncode=0, stdout="collection complete", stderr="")
+
+        with patch.object(bloodhound_adapter, "check_binary", return_value=True), patch.object(
+            bloodhound_adapter, "run", side_effect=fake_run
+        ):
+            result = bloodhound_adapter.scan("auditor:example-password@corp.example.com")
+
+        self.assertTrue(result.ok)
+        self.assertTrue(any("users.json" in finding for finding in result.findings))
+        self.assertNotIn("example-password", result.target)
 
     def test_rate_limiter_allows_requests_under_limit(self):
         fake_table = Mock()
