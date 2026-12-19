@@ -38,11 +38,16 @@ def scan(target: str) -> ToolResult:
     if not findings:
         findings.append("No issues flagged by ZAP's baseline rule set.")
 
+    completed = proc.returncode in (0, 1, 2)
+    error = "" if completed else (
+        proc.stderr.strip() or proc.stdout.strip()[-500:]
+        or f"ZAP Baseline exited with code {proc.returncode}."
+    )
     return ToolResult(
         tool="zap",
         target=target,
-        ok=True,  # zap-baseline.py exits non-zero when it finds issues - not a tool failure
+        ok=completed,
         raw_output=proc.stdout,
         findings=findings,
-        error="",
+        error=error,
     )

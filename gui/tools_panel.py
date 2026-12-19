@@ -352,10 +352,15 @@ class ToolsPanel(tk.Toplevel):
     def _refresh_row(self, tool_key: str, binary: str | None):
         row = self._rows[tool_key]
         if binary is None:
-            row["status_var"].set("built in")
-            row["status_label"].configure(fg=_MUTED)
             row["install_btn"].pack_forget()
-            row["run_btn"].configure(state=tk.NORMAL)
+            if tool_key == "phone_scan":
+                row["status_var"].set("paused")
+                row["status_label"].configure(fg=_MUTED)
+                row["run_btn"].configure(state=tk.DISABLED)
+            else:
+                row["status_var"].set("built in")
+                row["status_label"].configure(fg=_MUTED)
+                row["run_btn"].configure(state=tk.NORMAL)
             return
 
         # check_binary() (not a raw shutil.which) because a fair number

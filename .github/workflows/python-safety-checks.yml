@@ -80,3 +80,30 @@ jobs:
           tags: oposite-backend:ci
           cache-from: type=gha,scope=oposite-backend
           cache-to: type=gha,mode=max,scope=oposite-backend
+
+  zap-tools-image-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build dedicated ZAP worker image without publishing
+        run: docker build -f tools_service/Dockerfile.zap -t oposite-zap-tools:ci .
+      - name: Verify ZAP packaged scan scripts exist in the final image
+        run: |
+          docker run --rm --entrypoint sh oposite-zap-tools:ci -c 'echo "PATH=$PATH"; ls -l /zap/zap-baseline.py /zap/zap-full-scan.py; command -v zap-baseline.py; command -v zap-full-scan.py'
+      - name: Smoke-test ZAP packaged scan script help
+        run: |
+          docker run --rm --entrypoint sh oposite-zap-tools:ci -c 'zap-baseline.py -h >/dev/null && zap-full-scan.py -h >/dev/null'
+      - name: Smoke-test OPOSITE worker API and executable discovery
+        run: |
+          docker run -d --name oposite-zap-tools -e TOOLS_SERVICE_TOKEN=ci-only -p 18080:8080 oposite-zap-tools:ci
+          trap 'docker rm -f oposite-zap-tools >/dev/null 2>&1 || true' EXIT
+          healthy=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18080/health >/dev/null; then healthy=1; break; fi
+            sleep 2
+          done
+          test "$healthy" = "1"
+          curl -fsS -H 'x-internal-token: ci-only' 'http://127.0.0.1:18080/has-tool?name=zap-full-scan.py' |
+            python -c 'import json,sys; assert json.load(sys.stdin)["available"] is True'
+

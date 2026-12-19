@@ -3,6 +3,7 @@
 import os
 import shutil
 import subprocess
+import time
 from dataclasses import dataclass, field
 
 import httpx
@@ -24,19 +25,39 @@ _TOOLS_SERVICE_URLS = {
 # Backward compatibility during the staged migration: a single existing
 # worker remains usable until all three tier workers are deployed.
 _LEGACY_TOOLS_SERVICE_URL = os.environ.get("TOOLS_SERVICE_URL", "").rstrip("/")
+_ZAP_TOOLS_SERVICE_URL = os.environ.get("TOOLS_SERVICE_ZAP_URL", "").rstrip("/")
+
+# These tools must execute on the user's own machine. Their runtime needs
+# access to a local Docker daemon or user-controlled cloud credentials; a
+# shared OPOSITE cloud worker must never borrow host credentials or sockets.
+LOCAL_ONLY_BINARIES = frozenset({
+    "docker-bench-security.sh",
+    "prowler",
+    "scout",
+    "changeme",
+})
+_ZAP_BINARIES = frozenset({"zap-baseline.py", "zap-full-scan.py"})
 
 
 def _service_url_for_binary(name: str) -> str:
-    """Route a binary to the worker that owns its registered tool tier."""
+    """Route a binary to its dedicated or tier worker, when cloud execution is valid."""
+    if name in LOCAL_ONLY_BINARIES:
+        return ""
+
+    tier_url = ""
     try:
         from engine import registry
         for tool_name, binary_name in registry._BINARY_NAMES.items():
             if binary_name == name:
                 tier = registry.tier_for(tool_name)
-                return _TOOLS_SERVICE_URLS.get(tier, "") or _LEGACY_TOOLS_SERVICE_URL
+                tier_url = _TOOLS_SERVICE_URLS.get(tier, "")
+                break
     except Exception:
         pass
-    return _TOOLS_SERVICE_URLS["standard"] or _LEGACY_TOOLS_SERVICE_URL
+
+    if name in _ZAP_BINARIES:
+        return _ZAP_TOOLS_SERVICE_URL or tier_url or _LEGACY_TOOLS_SERVICE_URL
+    return tier_url or _LEGACY_TOOLS_SERVICE_URL
 
 
 class _RemoteCompletedProcess:
@@ -82,19 +103,30 @@ def _remote_binary_available(name: str) -> bool:
     if not name or name in {".", ".."} or os.path.basename(name) != name:
         return False
 
-    try:
-        resp = httpx.get(
-            f"{service_url}/has-tool",
-            params={"name": name},
-            headers={"x-internal-token": _TOOLS_SERVICE_TOKEN},
-            timeout=5,
-        )
-        resp.raise_for_status()
-        body = resp.json()
-    except (httpx.HTTPError, ValueError):
-        return False
+    # Railway Serverless can return a transient 502 on the first request
+    # while a sleeping private service cold-starts. Retry once before failing
+    # closed; the request itself wakes the worker.
+    for attempt in range(2):
+        try:
+            resp = httpx.get(
+                f"{service_url}/has-tool",
+                params={"name": name},
+                headers={"x-internal-token": _TOOLS_SERVICE_TOKEN},
+                timeout=20,
+            )
+            if resp.status_code in {502, 503, 504} and attempt == 0:
+                time.sleep(1.5)
+                continue
+            resp.raise_for_status()
+            body = resp.json()
+            return isinstance(body, dict) and body.get("available") is True
+        except (httpx.HTTPError, ValueError):
+            if attempt == 0:
+                time.sleep(1.5)
+                continue
+            return False
 
-    return body.get("available") is True
+    return False
 
 
 def check_binary(name: str) -> bool:
@@ -105,6 +137,8 @@ def check_binary(name: str) -> bool:
     """
     if shutil.which(name) is not None or name in _resolved_commands():
         return True
+    if name in LOCAL_ONLY_BINARIES:
+        return False
     return _remote_binary_available(name)
 
 
@@ -187,7 +221,7 @@ def run(cmd: list[str], timeout: int = 120, input_text: str | None = None):
     During migration, TOOLS_SERVICE_URL remains a fallback for the old
     single-worker deployment.
     """
-    if cmd and shutil.which(cmd[0]) is None:
+    if cmd and shutil.which(cmd[0]) is None and cmd[0] not in LOCAL_ONLY_BINARIES:
         resolved = _resolved_commands().get(cmd[0])
         if resolved:
             cmd = resolved + cmd[1:]

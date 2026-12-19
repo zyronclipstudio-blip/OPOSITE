@@ -9,7 +9,7 @@ import zipfile
 
 from engine.adapters.remote_workspace import prepare_workspace, restore_workspace
 from engine.adapters import base as adapter_base
-from tools_service.app import ExecuteIn, _extract_workspace
+from tools_service.app import ExecuteIn, _extract_workspace, _configured_max_timeout
 from engine import installer
 
 
@@ -49,6 +49,7 @@ class RemoteWorkspaceTests(unittest.TestCase):
 
         original = adapter_base._TOOLS_SERVICE_URLS.copy()
         original_legacy = adapter_base._LEGACY_TOOLS_SERVICE_URL
+        original_zap = adapter_base._ZAP_TOOLS_SERVICE_URL
         try:
             adapter_base._TOOLS_SERVICE_URLS.update({
                 "standard": "http://standard.internal",
@@ -56,13 +57,42 @@ class RemoteWorkspaceTests(unittest.TestCase):
                 "pro_max": "http://promax.internal",
             })
             adapter_base._LEGACY_TOOLS_SERVICE_URL = ""
+            adapter_base._ZAP_TOOLS_SERVICE_URL = ""
             self.assertEqual(adapter_base._service_url_for_binary("nmap"), "http://standard.internal")
             self.assertEqual(adapter_base._service_url_for_binary("sherlock"), "http://pro.internal")
-            self.assertEqual(adapter_base._service_url_for_binary("prowler"), "http://promax.internal")
+            self.assertEqual(adapter_base._service_url_for_binary("prowler"), "")
         finally:
             adapter_base._TOOLS_SERVICE_URLS.clear()
             adapter_base._TOOLS_SERVICE_URLS.update(original)
             adapter_base._LEGACY_TOOLS_SERVICE_URL = original_legacy
+            adapter_base._ZAP_TOOLS_SERVICE_URL = original_zap
+
+    def test_local_only_binary_availability_never_queries_cloud_workers(self):
+        with unittest.mock.patch.object(adapter_base.shutil, "which", return_value=None):
+            with unittest.mock.patch.object(adapter_base, "_remote_binary_available") as remote:
+                for binary in ("docker-bench-security.sh", "prowler", "scout", "changeme"):
+                    self.assertFalse(adapter_base.check_binary(binary))
+        remote.assert_not_called()
+
+    def test_zap_worker_falls_back_to_tier_worker_when_not_configured(self):
+        original = adapter_base._TOOLS_SERVICE_URLS.copy()
+        original_legacy = adapter_base._LEGACY_TOOLS_SERVICE_URL
+        original_zap = adapter_base._ZAP_TOOLS_SERVICE_URL
+        try:
+            adapter_base._TOOLS_SERVICE_URLS.update({
+                "standard": "http://standard.internal",
+                "pro": "http://pro.internal",
+                "pro_max": "http://promax.internal",
+            })
+            adapter_base._LEGACY_TOOLS_SERVICE_URL = ""
+            adapter_base._ZAP_TOOLS_SERVICE_URL = ""
+            self.assertEqual(adapter_base._service_url_for_binary("zap-baseline.py"), "http://standard.internal")
+            self.assertEqual(adapter_base._service_url_for_binary("zap-full-scan.py"), "http://pro.internal")
+        finally:
+            adapter_base._TOOLS_SERVICE_URLS.clear()
+            adapter_base._TOOLS_SERVICE_URLS.update(original)
+            adapter_base._LEGACY_TOOLS_SERVICE_URL = original_legacy
+            adapter_base._ZAP_TOOLS_SERVICE_URL = original_zap
 
     def test_prepare_marks_only_referenced_temp_paths(self):
         with tempfile.TemporaryDirectory(prefix="oposite-remote-test-") as root:
@@ -143,6 +173,37 @@ class RemoteWorkspaceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 restore_workspace(base64.b64encode(buffer.getvalue()).decode("ascii"))
 
+    def test_remote_binary_check_retries_a_sleeping_railway_worker(self):
+        class FakeResponse:
+            def __init__(self, status_code, body=None):
+                self.status_code = status_code
+                self.body = body or {}
+            def raise_for_status(self):
+                return None
+            def json(self):
+                return self.body
+
+        original_urls = adapter_base._TOOLS_SERVICE_URLS.copy()
+        original_token = adapter_base._TOOLS_SERVICE_TOKEN
+        try:
+            adapter_base._TOOLS_SERVICE_URLS.update({
+                "standard": "http://standard.internal",
+                "pro": "",
+                "pro_max": "",
+            })
+            adapter_base._TOOLS_SERVICE_TOKEN = "test-only-token"
+            with unittest.mock.patch.object(
+                adapter_base.httpx, "get",
+                side_effect=[FakeResponse(502), FakeResponse(200, {"available": True})],
+            ) as request:
+                with unittest.mock.patch.object(adapter_base.time, "sleep"):
+                    self.assertTrue(adapter_base._remote_binary_available("nmap"))
+            self.assertEqual(request.call_count, 2)
+        finally:
+            adapter_base._TOOLS_SERVICE_URLS.clear()
+            adapter_base._TOOLS_SERVICE_URLS.update(original_urls)
+            adapter_base._TOOLS_SERVICE_TOKEN = original_token
+
     def test_remote_runner_rejects_non_object_json_response(self):
         class FakeResponse:
             def raise_for_status(self):
@@ -170,6 +231,13 @@ class RemoteWorkspaceTests(unittest.TestCase):
         self.assertIn("invalid response", result.stderr)
 
 
+    def test_worker_timeout_is_configurable_but_hard_capped(self):
+        self.assertEqual(_configured_max_timeout("280"), 280)
+        self.assertEqual(_configured_max_timeout("380"), 380)
+        self.assertEqual(_configured_max_timeout("9999"), 380)
+        self.assertEqual(_configured_max_timeout("invalid"), 280)
+        self.assertEqual(_configured_max_timeout("-10"), 1)
+
     def test_tools_service_rejects_null_bytes_in_command_arguments(self):
         with self.assertRaises(ValueError):
             ExecuteIn(cmd=["nmap", "example.test\x00--script"])
@@ -179,9 +247,12 @@ class RemoteWorkspaceTests(unittest.TestCase):
         with unittest.mock.patch.dict(
             os.environ, {"TOOLS_SERVICE_STANDARD_URL": "http://standard.internal"}
         ):
-            with unittest.mock.patch.object(installer.shutil, "which", return_value=None):
-                prompts = []
-                ready = installer.offer_install("nmap", lambda prompt: prompts.append(prompt) or False)
+            with unittest.mock.patch.object(adapter_base, "_TOOLS_SERVICE_URLS", {
+                "standard": "http://standard.internal", "pro": "", "pro_max": ""
+            }):
+                with unittest.mock.patch.object(installer.shutil, "which", return_value=None):
+                    prompts = []
+                    ready = installer.offer_install("nmap", lambda prompt: prompts.append(prompt) or False)
 
         self.assertTrue(ready)
         self.assertEqual(prompts, [])

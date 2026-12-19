@@ -46,7 +46,17 @@ _TOKEN = os.environ.get("TOOLS_SERVICE_TOKEN", "")
 # no human watching it, so a runaway/hung tool must not tie it up
 # forever. Individual adapters already pass their own (usually lower)
 # timeout through; this is just the outer safety limit.
-_MAX_TIMEOUT = 280
+def _configured_max_timeout(raw_value: str | None = None) -> int:
+    """Keep the default worker cap while allowing a dedicated scan worker a bounded increase."""
+    value = os.environ.get("OPOSITE_MAX_TIMEOUT", "280") if raw_value is None else raw_value
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        parsed = 280
+    return max(1, min(parsed, 380))
+
+
+_MAX_TIMEOUT = _configured_max_timeout()
 _MAX_WORKSPACE_BYTES = 20 * 1024 * 1024
 _MAX_WORKSPACE_FILES = 500
 _WORKSPACE_MARKER = "__OPOSITE_TMP__/"

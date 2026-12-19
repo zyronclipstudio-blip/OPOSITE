@@ -1079,19 +1079,19 @@ def offer_install(tool: str, confirm_callback) -> bool:
     if shutil.which(tool) is not None:
         return True
 
-    # On the server, a missing tool isn't necessarily missing - it may
-    # just live on the separate tools-service (see engine/adapters/base.py),
-    # which carries the heavier ~90-tool catalog that doesn't fit in this
-    # service's own image. None of the install flows below make sense on
-    # a server anyway (no interactive prompt, no apt/choco at request
-    # time), so skip straight past them whenever that service is configured
-    # and let base.run() forward the actual execution there.
-    if any(os.environ.get(name) for name in (
-        "TOOLS_SERVICE_URL",
-        "TOOLS_SERVICE_STANDARD_URL",
-        "TOOLS_SERVICE_PRO_URL",
-        "TOOLS_SERVICE_PRO_MAX_URL",
-    )):
+    # On the server, only skip installation when a worker is actually
+    # configured for this exact executable. A ZAP-only worker must not make
+    # Prowler, ScoutSuite, or Docker Bench look remotely installable.
+    from engine.adapters import base as adapter_base
+    if tool in adapter_base.LOCAL_ONLY_BINARIES:
+        return False if any(os.environ.get(name) for name in (
+            "TOOLS_SERVICE_URL",
+            "TOOLS_SERVICE_STANDARD_URL",
+            "TOOLS_SERVICE_PRO_URL",
+            "TOOLS_SERVICE_PRO_MAX_URL",
+            "TOOLS_SERVICE_ZAP_URL",
+        )) else None
+    if adapter_base._service_url_for_binary(tool):
         return True
 
     already_confirmed = False

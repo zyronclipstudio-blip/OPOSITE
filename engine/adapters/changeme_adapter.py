@@ -14,7 +14,9 @@ def scan(target: str) -> ToolResult:
     if not check_binary("changeme"):
         return ToolResult(
             tool="changeme", target=target, ok=False, raw_output="",
-            error="Changeme is not installed. Install from: https://github.com/ztgrace/changeme",
+            error=("Changeme is deferred from OPOSITE cloud workers because its upstream "
+                   "runtime needs a maintenance and isolation review. Do not test credentials "
+                   "unless you own the service or have explicit written permission."),
         )
 
     try:

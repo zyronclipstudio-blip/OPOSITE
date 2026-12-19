@@ -1031,7 +1031,7 @@ _PATTERNS = [
 
     # --- dom_webapp_scan ---
     (
-        r"^(do|run)\s+a\s+(dom|javascript)[\s-]aware\s+scan\s+on\s+(?P<target>\S+)$",
+        r"^(do|run)\s+a\s+(?:(dom|javascript)[\s-]aware|full active web app)\s+scan\s+on\s+(?P<target>\S+)$",
         "dom_webapp_scan",
         "Run a DOM-aware active web app scan on {target}",
         "intrusive",

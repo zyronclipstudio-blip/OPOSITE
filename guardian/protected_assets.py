@@ -22,6 +22,7 @@ _DEFAULT_PROTECTED_DOMAINS = {
     "oposite-site-git-main-zyronclipstudio-blip.vercel.app",
     "oposite-backend-production.up.railway.app",
     "oposite-tools.railway.internal",
+    "oposite-zap-tools.railway.internal",
 }
 
 # The registry sets this while an adapter runs. The remote worker receives
