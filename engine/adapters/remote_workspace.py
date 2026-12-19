@@ -69,10 +69,24 @@ def prepare_workspace(cmd: list[str]) -> tuple[list[str], str | None, str]:
             for local_path, relative in references.items():
                 if os.path.isdir(local_path):
                     for current_root, directories, filenames in os.walk(local_path, followlinks=False):
+                        directory_name = os.path.relpath(current_root, root).replace(os.sep, "/").rstrip("/") + "/"
+                        if directory_name not in seen:
+                            archive.writestr(directory_name, b"")
+                            seen.add(directory_name)
+                            file_count += 1
+                            if file_count > MAX_WORKSPACE_FILES:
+                                raise ValueError("Remote workspace exceeds the 500-entry transfer limit.")
                         for name in directories:
                             child = os.path.join(current_root, name)
                             if os.path.islink(child):
                                 raise ValueError("Symbolic links are not supported in remote workspaces.")
+                            child_name = os.path.relpath(child, root).replace(os.sep, "/").rstrip("/") + "/"
+                            if child_name not in seen:
+                                archive.writestr(child_name, b"")
+                                seen.add(child_name)
+                                file_count += 1
+                                if file_count > MAX_WORKSPACE_FILES:
+                                    raise ValueError("Remote workspace exceeds the 500-entry transfer limit.")
                         for name in filenames:
                             child = os.path.join(current_root, name)
                             if os.path.islink(child):
