@@ -19,9 +19,15 @@ both services - never hardcode it, never log it.
 
 from __future__ import annotations
 
+import base64
+import io
 import os
 import shutil
+import stat
 import subprocess
+import tempfile
+import zipfile
+from pathlib import PurePosixPath
 
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
@@ -35,12 +41,103 @@ _TOKEN = os.environ.get("TOOLS_SERVICE_TOKEN", "")
 # forever. Individual adapters already pass their own (usually lower)
 # timeout through; this is just the outer safety limit.
 _MAX_TIMEOUT = 280
+_MAX_WORKSPACE_BYTES = 20 * 1024 * 1024
+_MAX_WORKSPACE_FILES = 500
+_WORKSPACE_MARKER = "__OPOSITE_TMP__/"
 
 
 class ExecuteIn(BaseModel):
     cmd: list[str]
     timeout: int = 120
     input_text: str | None = None
+    workspace_zip_b64: str | None = None
+
+
+def _safe_relative_path(value: str) -> PurePosixPath:
+    relative = PurePosixPath(value)
+    if relative.is_absolute() or not relative.parts or any(
+        part in ("", ".", "..") for part in relative.parts
+    ):
+        raise ValueError("Unsafe path in remote workspace archive.")
+    return relative
+
+
+def _extract_workspace(archive_b64: str, destination: str) -> None:
+    try:
+        payload = base64.b64decode(archive_b64, validate=True)
+    except (ValueError, base64.binascii.Error) as exc:
+        raise ValueError("Invalid workspace archive encoding.") from exc
+    if len(payload) > _MAX_WORKSPACE_BYTES:
+        raise ValueError("Workspace archive exceeds the 20 MB transfer limit.")
+
+    total_bytes = 0
+    file_count = 0
+    with zipfile.ZipFile(io.BytesIO(payload), "r") as archive:
+        for info in archive.infolist():
+            relative = _safe_relative_path(info.filename)
+            mode = (info.external_attr >> 16) & 0o170000
+            if mode == stat.S_IFLNK:
+                raise ValueError("Symbolic links are not allowed in remote workspaces.")
+            target = os.path.abspath(os.path.join(destination, *relative.parts))
+            if os.path.commonpath((destination, target)) != destination:
+                raise ValueError("Workspace archive path escaped its job directory.")
+            if info.is_dir():
+                os.makedirs(target, exist_ok=True)
+                continue
+
+            total_bytes += info.file_size
+            file_count += 1
+            if total_bytes > _MAX_WORKSPACE_BYTES:
+                raise ValueError("Uncompressed workspace exceeds the 20 MB limit.")
+            if file_count > _MAX_WORKSPACE_FILES:
+                raise ValueError("Workspace exceeds the 500-file limit.")
+
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with archive.open(info, "r") as source, open(target, "wb") as output:
+                shutil.copyfileobj(source, output)
+
+
+def _resolve_workspace_arg(argument: str, workspace: str) -> str:
+    prefix = ""
+    candidate = argument
+    if argument.startswith("--") and "=" in argument:
+        prefix, candidate = argument.split("=", 1)
+        prefix += "="
+
+    if not candidate.startswith(_WORKSPACE_MARKER):
+        return argument
+
+    relative = _safe_relative_path(candidate[len(_WORKSPACE_MARKER):])
+    resolved = os.path.abspath(os.path.join(workspace, *relative.parts))
+    if os.path.commonpath((workspace, resolved)) != workspace:
+        raise ValueError("Command path escaped the remote workspace.")
+    return prefix + resolved
+
+
+def _archive_workspace(workspace: str) -> str:
+    buffer = io.BytesIO()
+    total_bytes = 0
+    file_count = 0
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for root, directories, filenames in os.walk(workspace, followlinks=False):
+            for name in list(directories):
+                if os.path.islink(os.path.join(root, name)):
+                    directories.remove(name)
+            for name in filenames:
+                path = os.path.join(root, name)
+                if os.path.islink(path):
+                    continue
+                size = os.path.getsize(path)
+                total_bytes += size
+                file_count += 1
+                if total_bytes > _MAX_WORKSPACE_BYTES or file_count > _MAX_WORKSPACE_FILES:
+                    raise ValueError("Returned workspace exceeds the transfer limits.")
+                archive.write(path, arcname=os.path.relpath(path, workspace).replace(os.sep, "/"))
+
+    payload = buffer.getvalue()
+    if len(payload) > _MAX_WORKSPACE_BYTES:
+        raise ValueError("Compressed returned workspace exceeds the 20 MB transfer limit.")
+    return base64.b64encode(payload).decode("ascii")
 
 
 @app.get("/health")
@@ -76,34 +173,58 @@ def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
     if not body.cmd:
         raise HTTPException(400, "Empty command.")
 
-    timeout = min(body.timeout, _MAX_TIMEOUT)
+    timeout = min(max(body.timeout, 1), _MAX_TIMEOUT)
+    workspace = None
+    command = list(body.cmd)
+    result = None
+    response = {
+        "ok": False,
+        "returncode": -1,
+        "stdout": "",
+        "stderr": "",
+    }
 
     try:
+        if body.workspace_zip_b64 is not None:
+            workspace = tempfile.mkdtemp(prefix="oposite-job-")
+            _extract_workspace(body.workspace_zip_b64, workspace)
+            command = [_resolve_workspace_arg(arg, workspace) for arg in command]
+
         result = subprocess.run(
-            body.cmd,
+            command,
             capture_output=True,
             text=True,
             timeout=timeout,
             input=body.input_text,
+            cwd=workspace,
         )
+        response.update({
+            "ok": True,
+            "returncode": result.returncode,
+            "stdout": result.stdout,
+            "stderr": result.stderr,
+        })
     except FileNotFoundError:
-        return {
-            "ok": False,
+        response.update({
             "returncode": 127,
-            "stdout": "",
-            "stderr": f"'{body.cmd[0]}' isn't installed on the tools-service either.",
-        }
+            "stderr": f"'{command[0]}' isn't installed on the tools-service.",
+        })
     except subprocess.TimeoutExpired:
-        return {
-            "ok": False,
+        response.update({
             "returncode": -1,
-            "stdout": "",
             "stderr": f"Timed out after {timeout}s.",
-        }
+        })
+    except (OSError, ValueError, zipfile.BadZipFile) as exc:
+        response.update({
+            "returncode": -1,
+            "stderr": f"Remote workspace or execution error: {exc}",
+        })
+    finally:
+        if workspace is not None:
+            try:
+                response["workspace_zip_b64"] = _archive_workspace(workspace)
+            except (OSError, ValueError, zipfile.BadZipFile) as exc:
+                response["workspace_error"] = str(exc)
+            shutil.rmtree(workspace, ignore_errors=True)
 
-    return {
-        "ok": True,
-        "returncode": result.returncode,
-        "stdout": result.stdout,
-        "stderr": result.stderr,
-    }
+    return response
