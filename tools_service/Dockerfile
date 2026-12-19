@@ -31,7 +31,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # All other Go-based tools are installed from upstream, versioned release assets.
 # This removes 22 source builds from the Railway image build.
 RUN curl -fsSL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz | tar -C /usr/local -xz
-ENV PATH="/usr/local/go/bin:\${PATH}"
+ENV PATH="/usr/local/go/bin:${PATH}"
 ENV GOBIN=/usr/local/bin
 ENV GOFLAGS="-buildvcs=false"
 
