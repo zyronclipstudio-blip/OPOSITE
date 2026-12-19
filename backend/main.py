@@ -61,6 +61,27 @@ from .workspace_uploads import (
 )
 
 app = FastAPI(title="OPOSITE backend")
+_MAX_RUN_REQUEST_BYTES = 30 * 1024 * 1024
+
+
+@app.middleware("http")
+async def limit_run_request_size(request: Request, call_next):
+    if request.url.path == "/api/run":
+        content_length = request.headers.get("content-length")
+        if content_length:
+            try:
+                if int(content_length) > _MAX_RUN_REQUEST_BYTES:
+                    return JSONResponse(
+                        status_code=413,
+                        content={"ok": False, "message": "Run request is too large. Uploaded files are limited to 20 MB total."},
+                    )
+            except ValueError:
+                return JSONResponse(
+                    status_code=400,
+                    content={"ok": False, "message": "Invalid Content-Length header."},
+                )
+    return await call_next(request)
+
 
 _SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
 _SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
