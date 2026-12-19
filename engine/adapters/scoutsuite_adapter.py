@@ -29,7 +29,8 @@ def scan(target: str) -> ToolResult:
     if not check_binary("scout"):
         return ToolResult(
             tool="scoutsuite", target=target, ok=False, raw_output="",
-            error="ScoutSuite is not installed. Install with: pip install scoutsuite",
+            error=("ScoutSuite is local-only in OPOSITE because it needs your own AWS, Azure, or GCP credentials. "
+                   "Install it on your computer and configure that provider CLI there; the shared cloud worker will not use personal credentials."),
         )
 
     report_dir = os.path.join(os.getcwd(), f"scoutsuite-report-{provider}")
