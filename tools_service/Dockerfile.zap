@@ -14,6 +14,7 @@ COPY --chown=zap:zap tools_service/app.py /app/app.py
 
 ENV PATH="/zap:${PATH}" \
     PORT=8080 \
+    OPOSITE_MAX_TIMEOUT=380 \
     HOME=/home/zap
 
 # The upstream image's health check targets the ZAP UI port. This service
