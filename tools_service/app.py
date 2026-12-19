@@ -257,17 +257,17 @@ def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
             "returncode": -1,
             "stderr": f"Timed out after {timeout}s.",
         })
-    except (OSError, ValueError, zipfile.BadZipFile) as exc:
+    except (OSError, ValueError, zipfile.BadZipFile):
         response.update({
             "returncode": -1,
-            "stderr": f"Remote workspace or execution error: {exc}",
+            "stderr": "Remote workspace or execution failed. Check the uploaded files and tool arguments.",
         })
     finally:
         if workspace is not None:
             try:
                 response["workspace_zip_b64"] = _archive_workspace(workspace)
-            except (OSError, ValueError, zipfile.BadZipFile) as exc:
-                response["workspace_error"] = str(exc)
+            except (OSError, ValueError, zipfile.BadZipFile):
+                response["workspace_error"] = "The updated workspace could not be returned to the backend."
             shutil.rmtree(workspace, ignore_errors=True)
 
     return response
