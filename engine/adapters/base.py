@@ -34,6 +34,7 @@ LOCAL_ONLY_BINARIES = frozenset({
     "docker-bench-security.sh",
     "prowler",
     "scout",
+    "changeme",
 })
 _ZAP_BINARIES = frozenset({"zap-baseline.py", "zap-full-scan.py"})
 
