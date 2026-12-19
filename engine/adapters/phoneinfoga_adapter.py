@@ -11,7 +11,13 @@ from .base import ToolResult, check_binary, run
 
 
 def scan(target: str) -> ToolResult:
-    """`target` is a phone number in international format, e.g. +15551234567."""
+    """Phone lookups remain disabled until OPOSITE has a number-specific consent flow."""
+    return ToolResult(
+        tool="phoneinfoga", target=target, ok=False, raw_output="",
+        error=("PhoneInfoga is paused. OPOSITE does not yet verify that the "
+               "number belongs to you or that its owner consented to the lookup."),
+    )
+
     if not check_binary("phoneinfoga"):
         return ToolResult(
             tool="phoneinfoga", target=target, ok=False, raw_output="",
