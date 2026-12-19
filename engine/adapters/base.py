@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 
 import httpx
 
+from .remote_workspace import prepare_workspace, restore_workspace
+
 # Set only on the public backend service, pointing at the internal
 # tools-service that carries the ~90 heavier tools which don't fit in
 # this service's own image (see tools_service/ for why). When a tool
@@ -84,25 +86,51 @@ def check_binary(name: str) -> bool:
     return _remote_binary_available(name)
 
 
-def _run_remote(cmd: list[str], timeout: int, input_text: str | None) -> _RemoteCompletedProcess:
+def _run_remote(
+    cmd: list[str],
+    timeout: int,
+    input_text: str | None,
+    workspace_zip_b64: str | None = None,
+) -> _RemoteCompletedProcess:
+    payload = {"cmd": cmd, "timeout": timeout, "input_text": input_text}
+    if workspace_zip_b64 is not None:
+        payload["workspace_zip_b64"] = workspace_zip_b64
+
     try:
         resp = httpx.post(
             f"{_TOOLS_SERVICE_URL}/execute",
-            json={"cmd": cmd, "timeout": timeout, "input_text": input_text},
+            json=payload,
             headers={"x-internal-token": _TOOLS_SERVICE_TOKEN},
-            timeout=timeout + 10,
+            timeout=timeout + 20,
         )
         resp.raise_for_status()
         body = resp.json()
-    except httpx.HTTPError as e:
+    except (httpx.HTTPError, ValueError) as exc:
         return _RemoteCompletedProcess(
-            returncode=-1, stdout="",
-            stderr=f"Couldn't reach the tools-service: {e}",
+            returncode=-1, stdout="", stderr=f"Couldn't reach the tools-service: {exc}"
         )
+
+    returncode = body.get("returncode", -1)
+    stderr = body.get("stderr", "")
+    returned_workspace = body.get("workspace_zip_b64")
+    workspace_error = body.get("workspace_error", "")
+
+    if returned_workspace:
+        try:
+            restore_workspace(returned_workspace)
+        except Exception as exc:
+            returncode = -1
+            stderr = (stderr + "\n" if stderr else "") + f"Could not restore tool files: {exc}"
+    elif workspace_zip_b64 is not None:
+        returncode = -1
+        stderr = (stderr + "\n" if stderr else "") + (
+            workspace_error or "Tools-service did not return the staged workspace."
+        )
+
     return _RemoteCompletedProcess(
-        returncode=body.get("returncode", -1),
+        returncode=returncode,
         stdout=body.get("stdout", ""),
-        stderr=body.get("stderr", ""),
+        stderr=stderr,
     )
 
 
@@ -124,7 +152,10 @@ def run(cmd: list[str], timeout: int = 120, input_text: str | None = None):
         if resolved:
             cmd = resolved + cmd[1:]
         elif _TOOLS_SERVICE_URL:
-            return _run_remote(cmd, timeout, input_text)
+            remote_cmd, workspace_zip_b64, workspace_error = prepare_workspace(cmd)
+            if workspace_error:
+                return _RemoteCompletedProcess(returncode=-1, stdout="", stderr=workspace_error)
+            return _run_remote(remote_cmd, timeout, input_text, workspace_zip_b64)
     return subprocess.run(
         cmd,
         capture_output=True,
