@@ -358,8 +358,12 @@ def run(tool: str, target: str) -> ToolResult:
 
     try:
         return handler(target)
-    except Exception as e:
-        return ToolResult(tool=tool, target=target, ok=False, raw_output="", error=str(e))
+    except Exception:
+        # Keep internal exception details out of user-visible tool output.
+        return ToolResult(
+            tool=tool, target=target, ok=False, raw_output="",
+            error="The tool failed unexpectedly. Check server diagnostics and try again.",
+        )
 
 
 def is_registered(tool: str) -> bool:
