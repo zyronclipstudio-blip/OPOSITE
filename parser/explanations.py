@@ -1433,19 +1433,18 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
     ),
 
     "dom_webapp_scan": ToolExplanation(
-        name="DOM-Aware Web App Scan (Arachni) - Pro",
+        name="Full Active Web App Scan (OWASP ZAP Full Scan) - Pro",
         plain_summary=(
-            "Like the full web app scan, but with real browser/"
-            "JavaScript awareness - follows JS-driven navigation and "
-            "tests dynamically rendered pages."
+            "Runs the OWASP ZAP active scanner after crawling the target, "
+            "sending controlled test requests to identify common web vulnerabilities."
         ),
         why_it_matters=(
-            "Catches issues on modern single-page apps that a "
-            "non-JS-aware crawler simply never sees, since the content "
-            "only exists after JavaScript runs."
+            "Finds issues that passive-only scans miss, but active requests can "
+            "affect the target. Only run it on systems you own or are "
+            "explicitly authorized to test."
         ),
-        example_phrase="do a dom-aware scan on example.com",
-        good_to_know="Slower than the standard web app scan, due to the extra browser rendering.",
+        example_phrase="run a full active web app scan on example.com",
+        good_to_know="This is intrusive and requires explicit permission plus verified domain control.",
     ),
 
     "smart_directory_scan": ToolExplanation(
