@@ -129,7 +129,7 @@ def restore_workspace(archive_b64: str) -> None:
     file_count = 0
     with zipfile.ZipFile(io.BytesIO(payload), "r") as archive:
         for info in archive.infolist():
-            normalized_name = info.filename.replace("\\\\", "/")
+            normalized_name = info.filename.replace(chr(92), "/")
             relative = PurePosixPath(normalized_name)
             if (
                 relative.is_absolute()
