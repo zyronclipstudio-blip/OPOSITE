@@ -127,11 +127,11 @@ def command_targets_protected_asset(command: list[str]) -> bool:
     signed job envelopes or network egress filtering.
     """
     for argument in command:
-        value = str(argument).strip().strip('"\\'')
+                value = str(argument).strip().strip(chr(34) + chr(39))
         candidates = [value]
         for separator in ("=", ",", ";"):
             if separator in value:
-                candidates.extend(part.strip().strip('"\\'') for part in value.split(separator))
+                                candidates.extend(part.strip().strip(chr(34) + chr(39)) for part in value.split(separator))
         for candidate in candidates:
             if is_protected_target(candidate):
                 return True
