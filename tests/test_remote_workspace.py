@@ -1,0 +1,191 @@
+"""Regression tests for remote temporary-workspace transfer and extraction."""
+
+import base64
+import io
+import os
+import tempfile
+import unittest
+import zipfile
+
+from engine.adapters.remote_workspace import prepare_workspace, restore_workspace
+from engine.adapters import base as adapter_base
+from tools_service.app import ExecuteIn, _extract_workspace
+from engine import installer
+
+
+class RemoteWorkspaceTests(unittest.TestCase):
+    def test_root_railway_preview_entrypoint_imports_worker_app(self):
+        import pathlib
+        import subprocess
+        import sys
+
+        repository_root = pathlib.Path(__file__).resolve().parents[1]
+        result = subprocess.run(
+            [sys.executable, "-c", "import main; assert main.app"],
+            cwd=repository_root,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_tools_service_preview_entrypoint_imports_from_service_directory(self):
+        import pathlib
+        import subprocess
+        import sys
+
+        service_dir = pathlib.Path(__file__).resolve().parents[1] / "tools_service"
+        result = subprocess.run(
+            [sys.executable, "-c", "import main; assert main.app"],
+            cwd=service_dir,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_binary_routes_to_registered_tool_tier(self):
+        from engine import registry
+
+        original = adapter_base._TOOLS_SERVICE_URLS.copy()
+        original_legacy = adapter_base._LEGACY_TOOLS_SERVICE_URL
+        try:
+            adapter_base._TOOLS_SERVICE_URLS.update({
+                "standard": "http://standard.internal",
+                "pro": "http://pro.internal",
+                "pro_max": "http://promax.internal",
+            })
+            adapter_base._LEGACY_TOOLS_SERVICE_URL = ""
+            self.assertEqual(adapter_base._service_url_for_binary("nmap"), "http://standard.internal")
+            self.assertEqual(adapter_base._service_url_for_binary("sherlock"), "http://pro.internal")
+            self.assertEqual(adapter_base._service_url_for_binary("prowler"), "http://promax.internal")
+        finally:
+            adapter_base._TOOLS_SERVICE_URLS.clear()
+            adapter_base._TOOLS_SERVICE_URLS.update(original)
+            adapter_base._LEGACY_TOOLS_SERVICE_URL = original_legacy
+
+    def test_prepare_marks_only_referenced_temp_paths(self):
+        with tempfile.TemporaryDirectory(prefix="oposite-remote-test-") as root:
+            project = os.path.join(root, "src")
+            os.makedirs(project)
+            source = os.path.join(project, "main.py")
+            with open(source, "w", encoding="utf-8") as output:
+                output.write("print('hello')")
+
+            command, archive_b64, error = prepare_workspace(["semgrep", "--config=auto", source])
+
+            self.assertEqual(error, "")
+            self.assertTrue(archive_b64)
+            self.assertIn("__OPOSITE_TMP__/", command[-1])
+            self.assertNotIn("__OPOSITE_TMP__", command[1])
+
+    def test_prepare_emits_an_empty_workspace_for_commands_without_file_args(self):
+        command, archive_b64, error = prepare_workspace(["nmap", "-sV", "192.0.2.10"])
+        self.assertEqual(command, ["nmap", "-sV", "192.0.2.10"])
+        self.assertEqual(error, "")
+        self.assertIsNotNone(archive_b64)
+        with zipfile.ZipFile(io.BytesIO(base64.b64decode(archive_b64)), "r") as archive:
+            self.assertEqual(archive.namelist(), [])
+
+    def test_prepare_preserves_empty_directories(self):
+        with tempfile.TemporaryDirectory(prefix="oposite-remote-test-") as root:
+            empty_dir = os.path.join(root, "empty-project")
+            os.makedirs(empty_dir)
+
+            command, archive_b64, error = prepare_workspace(["semgrep", empty_dir])
+
+            self.assertEqual(error, "")
+            self.assertTrue(archive_b64)
+            archive_payload = base64.b64decode(archive_b64)
+            with zipfile.ZipFile(io.BytesIO(archive_payload), "r") as archive:
+                names = archive.namelist()
+            self.assertTrue(any(name.endswith("empty-project/") for name in names))
+
+    def test_restore_round_trips_file_contents(self):
+        with tempfile.TemporaryDirectory(prefix="oposite-remote-test-") as root:
+            target = os.path.join(root, "result.json")
+            with open(target, "w", encoding="utf-8") as output:
+                output.write("before")
+
+            relative = os.path.relpath(target, tempfile.gettempdir()).replace(os.sep, "/")
+            buffer = io.BytesIO()
+            with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                archive.writestr(relative, "after")
+
+            restore_workspace(base64.b64encode(buffer.getvalue()).decode("ascii"))
+            with open(target, encoding="utf-8") as source:
+                self.assertEqual(source.read(), "after")
+
+    def test_restore_rejects_path_traversal(self):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("../outside-oposite-test.txt", "must not be written")
+
+        with self.assertRaises(ValueError):
+            restore_workspace(base64.b64encode(buffer.getvalue()).decode("ascii"))
+
+    def test_tools_service_rejects_path_traversal(self):
+        for unsafe_name in ("../outside-oposite-test.txt", r"..\\outside-oposite-test.txt", "C:/outside-oposite-test.txt"):
+            buffer = io.BytesIO()
+            with zipfile.ZipFile(buffer, "w") as archive:
+                archive.writestr(unsafe_name, "must not be written")
+
+            with tempfile.TemporaryDirectory(prefix="oposite-tools-test-") as root:
+                with self.assertRaises(ValueError):
+                    _extract_workspace(base64.b64encode(buffer.getvalue()).decode("ascii"), root)
+
+    def test_backend_restore_rejects_windows_style_traversal(self):
+        for unsafe_name in (r"..\\outside-oposite-test.txt", "C:/outside-oposite-test.txt"):
+            buffer = io.BytesIO()
+            with zipfile.ZipFile(buffer, "w") as archive:
+                archive.writestr(unsafe_name, "must not be written")
+
+            with self.assertRaises(ValueError):
+                restore_workspace(base64.b64encode(buffer.getvalue()).decode("ascii"))
+
+    def test_remote_runner_rejects_non_object_json_response(self):
+        class FakeResponse:
+            def raise_for_status(self):
+                return None
+            def json(self):
+                return ["not", "an", "object"]
+
+        with unittest.mock.patch.object(adapter_base.httpx, "post", return_value=FakeResponse()):
+            result = adapter_base._run_remote(["nmap", "example.test"], 30, None)
+        self.assertEqual(result.returncode, -1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("invalid response", result.stderr)
+
+    def test_remote_runner_rejects_invalid_output_field_types(self):
+        class FakeResponse:
+            def raise_for_status(self):
+                return None
+            def json(self):
+                return {"returncode": "0", "stdout": {}, "stderr": ""}
+
+        with unittest.mock.patch.object(adapter_base.httpx, "post", return_value=FakeResponse()):
+            result = adapter_base._run_remote(["nmap", "example.test"], 30, None)
+        self.assertEqual(result.returncode, -1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("invalid response", result.stderr)
+
+
+    def test_tools_service_rejects_null_bytes_in_command_arguments(self):
+        with self.assertRaises(ValueError):
+            ExecuteIn(cmd=["nmap", "example.test\x00--script"])
+
+
+    def test_installer_recognizes_tiered_remote_workers(self):
+        with unittest.mock.patch.dict(
+            os.environ, {"TOOLS_SERVICE_STANDARD_URL": "http://standard.internal"}
+        ):
+            with unittest.mock.patch.object(installer.shutil, "which", return_value=None):
+                prompts = []
+                ready = installer.offer_install("nmap", lambda prompt: prompts.append(prompt) or False)
+
+        self.assertTrue(ready)
+        self.assertEqual(prompts, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

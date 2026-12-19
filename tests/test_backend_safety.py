@@ -1,0 +1,260 @@
+"""Regression tests for OPOSITE's web-backend safety helpers."""
+
+import os
+import unittest
+from unittest.mock import Mock, patch
+
+os.environ.setdefault("SUPABASE_URL", "https://unit-test.invalid")
+os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "unit-test-key")
+
+from starlette.requests import Request
+
+from backend import main as api
+from backend.workspace_uploads import select_uploaded_target, write_uploaded_workspace
+from engine.adapters import bloodhound_adapter
+
+
+def make_request():
+    return Request({
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "https",
+        "path": "/api/run",
+        "raw_path": b"/api/run",
+        "query_string": b"",
+        "headers": [],
+        "client": ("192.0.2.10", 12345),
+        "server": ("oposite.test", 443),
+    })
+
+
+class BackendSafetyTests(unittest.TestCase):
+    def test_target_scope_removes_credentials_from_network_target(self):
+        self.assertEqual(
+            api._target_scope("auditor:Secret123@192.0.2.10"),
+            "192.0.2.10",
+        )
+        self.assertEqual(
+            api._target_scope("https://auditor:Secret123@example.test/admin"),
+            "https://example.test/admin",
+        )
+
+    def test_redaction_removes_userinfo_and_sensitive_parameters(self):
+        value = (
+            "scan https://auditor:Secret123@example.test "
+            "with api_key=abc123 and password=hunter2"
+        )
+        redacted = api._redact_sensitive(value)
+        self.assertNotIn("Secret123", redacted)
+        self.assertNotIn("abc123", redacted)
+        self.assertNotIn("hunter2", redacted)
+        self.assertIn("[REDACTED]", redacted)
+
+    def test_active_authorization_requires_verified_dns_ownership(self):
+        fake_table = Mock()
+        fake_table.select_match.return_value = [{"verified": False}]
+        with patch.object(api, "_session_exists", return_value=True), patch.object(
+            api, "_table", return_value=fake_table
+        ):
+            self.assertFalse(api._is_authorized(
+                "12345678-1234-1234-1234-123456789012", "example.com"
+            ))
+        fake_table.select_match.return_value = [{"verified": True}]
+        with patch.object(api, "_session_exists", return_value=True), patch.object(
+            api, "_table", return_value=fake_table
+        ):
+            self.assertTrue(api._is_authorized(
+                "12345678-1234-1234-1234-123456789012", "example.com"
+            ))
+
+    def test_active_api_run_requires_explicit_permission_confirmation(self):
+        from types import SimpleNamespace
+
+        session_id = "12345678-1234-1234-1234-123456789012"
+        intent = SimpleNamespace(tool="nmap", target="example.com", risk="active")
+        body = api.RunIn(
+            text="scan example.com for open ports",
+            session_id=session_id,
+            permission_confirmed=False,
+        )
+        with patch.object(api, "_rate_limit_response", return_value=None), patch.object(
+            api, "_session_exists", return_value=True
+        ), patch.object(api, "parse", return_value=intent), patch.object(
+            api.registry, "is_registered", return_value=True
+        ), patch.object(api, "is_protected_target", return_value=False), patch.object(
+            api, "_has_embedded_credentials", return_value=False
+        ), patch.object(api, "_is_authorized") as authorized, patch.object(
+            api.registry, "run"
+        ) as run:
+            result = api.api_run(body, make_request())
+
+        self.assertFalse(result["ok"])
+        self.assertTrue(result["needs_permission_confirmation"])
+        authorized.assert_not_called()
+        run.assert_not_called()
+
+    def test_active_api_run_still_requires_dns_verification_after_consent(self):
+        from types import SimpleNamespace
+
+        session_id = "12345678-1234-1234-1234-123456789012"
+        intent = SimpleNamespace(tool="nmap", target="example.com", risk="active")
+        body = api.RunIn(
+            text="scan example.com for open ports",
+            session_id=session_id,
+            permission_confirmed=True,
+        )
+        with patch.object(api, "_rate_limit_response", return_value=None), patch.object(
+            api, "_session_exists", return_value=True
+        ), patch.object(api, "parse", return_value=intent), patch.object(
+            api.registry, "is_registered", return_value=True
+        ), patch.object(api, "is_protected_target", return_value=False), patch.object(
+            api, "_has_embedded_credentials", return_value=False
+        ), patch.object(api, "_is_authorized", return_value=False), patch.object(
+            api.registry, "run"
+        ) as run:
+            result = api.api_run(body, make_request())
+
+        self.assertFalse(result["ok"])
+        self.assertTrue(result["needs_authorization"])
+        run.assert_not_called()
+
+    def test_active_api_run_executes_only_after_consent_and_dns_verification(self):
+        from types import SimpleNamespace
+
+        session_id = "12345678-1234-1234-1234-123456789012"
+        intent = SimpleNamespace(tool="nmap", target="example.com", risk="active")
+        body = api.RunIn(
+            text="scan example.com for open ports",
+            session_id=session_id,
+            permission_confirmed=True,
+        )
+        tool_result = SimpleNamespace(ok=True, findings=[], error="")
+        with patch.object(api, "_rate_limit_response", return_value=None), patch.object(
+            api, "_session_exists", return_value=True
+        ), patch.object(api, "parse", return_value=intent), patch.object(
+            api.registry, "is_registered", return_value=True
+        ), patch.object(api, "is_protected_target", return_value=False), patch.object(
+            api, "_has_embedded_credentials", return_value=False
+        ), patch.object(api, "_is_authorized", return_value=True), patch.object(
+            api.registry, "binary_for", return_value=None
+        ), patch.object(api.registry, "run", return_value=tool_result) as run, patch.object(
+            api, "_supabase_configured", False
+        ), patch.object(api, "format_result", return_value="Scan complete"):
+            result = api.api_run(body, make_request())
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["formatted"], "Scan complete")
+        run.assert_called_once_with("nmap", "example.com")
+
+    def test_credential_bearing_targets_are_rejected(self):
+        self.assertTrue(api._has_embedded_credentials("https://user:pass@example.com"))
+        self.assertFalse(api._has_embedded_credentials("https://example.com"))
+
+    def test_session_exists_requires_a_persisted_session(self):
+        with patch.object(api, "_supabase_configured", True), patch.object(
+            api, "_table", return_value=Mock(select_match=Mock(return_value=[{"session_id": "id"}]))
+        ) as table:
+            self.assertTrue(api._session_exists("12345678-1234-1234-1234-123456789012"))
+            table.assert_called_once_with("oposite_web_sessions")
+
+        with patch.object(api, "_supabase_configured", True), patch.object(
+            api, "_table", return_value=Mock(select_match=Mock(return_value=[]))
+        ):
+            self.assertFalse(api._session_exists("12345678-1234-1234-1234-123456789012"))
+
+    def test_bloodhound_adapter_collects_files_from_its_output_prefix(self):
+        from types import SimpleNamespace
+        import os
+
+        def fake_run(command, timeout=120, input_text=None):
+            prefix = command[command.index("-op") + 1]
+            with open(prefix + "_20261219000000_users.json", "w", encoding="utf-8") as output:
+                output.write("{}")
+            return SimpleNamespace(returncode=0, stdout="collection complete", stderr="")
+
+        with patch.object(bloodhound_adapter, "check_binary", return_value=True), patch.object(
+            bloodhound_adapter, "run", side_effect=fake_run
+        ):
+            result = bloodhound_adapter.scan("auditor:example-password@corp.example.com")
+
+        self.assertTrue(result.ok)
+        self.assertTrue(any("users.json" in finding for finding in result.findings))
+        self.assertNotIn("example-password", result.target)
+
+    def test_rate_limiter_allows_requests_under_limit(self):
+        with patch.object(api, "_supabase_configured", True), patch.object(
+            api, "_rate_limit_hit", return_value=True
+        ) as consume:
+            result = api._rate_limit_response(
+                make_request(), "run", limit=2, window_seconds=60,
+                session_id="12345678-1234-1234-1234-123456789012",
+            )
+        self.assertIsNone(result)
+        consume.assert_called_once()
+
+    def test_rate_limiter_rejects_requests_over_limit(self):
+        with patch.object(api, "_supabase_configured", True), patch.object(
+            api, "_rate_limit_hit", return_value=False
+        ) as consume:
+            result = api._rate_limit_response(
+                make_request(), "run", limit=2, window_seconds=60,
+                session_id="12345678-1234-1234-1234-123456789012",
+            )
+        self.assertEqual(result.status_code, 429)
+        consume.assert_called_once()
+
+    def test_uploaded_workspace_is_written_and_target_is_selected(self):
+        import base64
+        import tempfile
+        from pathlib import Path
+
+        upload = api.WorkspaceFileIn(
+            path="project/src/main.py",
+            content_base64=base64.b64encode(b"print('hello')").decode("ascii"),
+        )
+        with tempfile.TemporaryDirectory(prefix="oposite-upload-test-") as root:
+            paths, total = write_uploaded_workspace([upload], root)
+            target = select_uploaded_target("./project", None, root, paths)
+            self.assertEqual(total, len(b"print('hello')"))
+            self.assertEqual(Path(target, "src", "main.py").read_bytes(), b"print('hello')")
+
+    def test_uploaded_workspace_rejects_path_traversal(self):
+        import base64
+        import tempfile
+
+        upload = api.WorkspaceFileIn(
+            path="../outside.txt",
+            content_base64=base64.b64encode(b"nope").decode("ascii"),
+        )
+        with tempfile.TemporaryDirectory(prefix="oposite-upload-test-") as root:
+            with self.assertRaises(ValueError):
+                write_uploaded_workspace([upload], root)
+
+    def test_workspace_path_must_exist_inside_uploaded_tree(self):
+        import base64
+        import tempfile
+
+        upload = api.WorkspaceFileIn(
+            path="main.py",
+            content_base64=base64.b64encode(b"print('hello')").decode("ascii"),
+        )
+        with tempfile.TemporaryDirectory(prefix="oposite-upload-test-") as root:
+            paths, _ = write_uploaded_workspace([upload], root)
+            with self.assertRaises(ValueError):
+                select_uploaded_target(None, "../outside", root, paths)
+
+    def test_rate_limiter_fails_closed_when_storage_fails(self):
+        with patch.object(api, "_supabase_configured", True), patch.object(
+            api, "_table", side_effect=RuntimeError("database unavailable")
+        ):
+            result = api._rate_limit_response(
+                make_request(), "run", limit=2, window_seconds=60,
+                session_id="12345678-1234-1234-1234-123456789012",
+            )
+        self.assertEqual(result.status_code, 503)
+
+
+if __name__ == "__main__":
+    unittest.main()

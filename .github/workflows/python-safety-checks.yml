@@ -1,0 +1,82 @@
+name: Python safety checks
+
+on:
+  push:
+    branches:
+      - repair/security-tool-audit-2026-12
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  python-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install backend dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Compile Python modules
+        run: python -m compileall -q backend engine parser tools_service reporting
+      - name: Run backend safety regression tests
+        run: python -m unittest discover -s tests -v
+
+  web-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Install web dependencies
+        run: npm ci
+      - name: Build responsive web app
+        run: npm run build
+
+  tools-image-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build cloud tools image without publishing
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: tools_service/Dockerfile
+          push: false
+          load: true
+          tags: oposite-tools-service:ci
+          cache-from: type=gha,scope=oposite-tools
+          cache-to: type=gha,mode=max,scope=oposite-tools
+      - name: Audit every registered tool executable in the cloud image
+        run: python tools_service/check_image_inventory.py oposite-tools-service:ci
+
+  backend-image-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build combined website and backend image without publishing
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: false
+          tags: oposite-backend:ci
+          cache-from: type=gha,scope=oposite-backend
+          cache-to: type=gha,mode=max,scope=oposite-backend

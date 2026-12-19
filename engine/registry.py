@@ -39,6 +39,10 @@ from engine.adapters import (
     ppmap_adapter, getuserspns_adapter,
 )
 from engine.adapters.base import ToolResult
+from guardian.protected_assets import (
+    ACTIVE_TARGET, is_protected_target, protected_target_message,
+    record_blocked_attempt,
+)
 
 # tool name (from parser/dictionary.py) -> callable(target) -> ToolResult
 _REGISTRY = {
@@ -356,10 +360,24 @@ def run(tool: str, target: str) -> ToolResult:
             error=f"No adapter registered for '{tool}' yet.",
         )
 
+    if is_protected_target(target):
+        record_blocked_attempt(target, "registry")
+        return ToolResult(
+            tool=tool, target=target, ok=False, raw_output="",
+            error=protected_target_message(),
+        )
+
+    active_target_token = ACTIVE_TARGET.set(target)
     try:
         return handler(target)
-    except Exception as e:
-        return ToolResult(tool=tool, target=target, ok=False, raw_output="", error=str(e))
+    except Exception:
+        # Keep internal exception details out of user-visible tool output.
+        return ToolResult(
+            tool=tool, target=target, ok=False, raw_output="",
+            error="The tool failed unexpectedly. Check server diagnostics and try again.",
+        )
+    finally:
+        ACTIVE_TARGET.reset(active_target_token)
 
 
 def is_registered(tool: str) -> bool:

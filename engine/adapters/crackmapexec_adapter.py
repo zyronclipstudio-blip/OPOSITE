@@ -19,7 +19,7 @@ def scan(target: str) -> ToolResult:
     if binary is None:
         return ToolResult(
             tool="crackmapexec", target=target, ok=False, raw_output="",
-            error="CrackMapExec is not installed. Install with: pip install crackmapexec",
+            error="NetExec (the maintained CrackMapExec successor) is not installed. Install with: pip install git+https://github.com/Pennyw0rth/NetExec.git",
         )
 
     try:

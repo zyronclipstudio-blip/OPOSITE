@@ -7,13 +7,36 @@ from dataclasses import dataclass, field
 
 import httpx
 
+from .remote_workspace import prepare_workspace, restore_workspace
+from guardian.protected_assets import ACTIVE_TARGET
+
 # Set only on the public backend service, pointing at the internal
 # tools-service that carries the ~90 heavier tools which don't fit in
 # this service's own image (see tools_service/ for why). When a tool
 # isn't installed locally and this is set, run() forwards the exact
 # same command list to that service instead of failing.
-_TOOLS_SERVICE_URL = os.environ.get("TOOLS_SERVICE_URL", "").rstrip("/")
 _TOOLS_SERVICE_TOKEN = os.environ.get("TOOLS_SERVICE_TOKEN", "")
+_TOOLS_SERVICE_URLS = {
+    "standard": os.environ.get("TOOLS_SERVICE_STANDARD_URL", "").rstrip("/"),
+    "pro": os.environ.get("TOOLS_SERVICE_PRO_URL", "").rstrip("/"),
+    "pro_max": os.environ.get("TOOLS_SERVICE_PRO_MAX_URL", "").rstrip("/"),
+}
+# Backward compatibility during the staged migration: a single existing
+# worker remains usable until all three tier workers are deployed.
+_LEGACY_TOOLS_SERVICE_URL = os.environ.get("TOOLS_SERVICE_URL", "").rstrip("/")
+
+
+def _service_url_for_binary(name: str) -> str:
+    """Route a binary to the worker that owns its registered tool tier."""
+    try:
+        from engine import registry
+        for tool_name, binary_name in registry._BINARY_NAMES.items():
+            if binary_name == name:
+                tier = registry.tier_for(tool_name)
+                return _TOOLS_SERVICE_URLS.get(tier, "") or _LEGACY_TOOLS_SERVICE_URL
+    except Exception:
+        pass
+    return _TOOLS_SERVICE_URLS["standard"] or _LEGACY_TOOLS_SERVICE_URL
 
 
 class _RemoteCompletedProcess:
@@ -46,37 +69,108 @@ def _resolved_commands() -> dict:
     return RESOLVED_COMMANDS
 
 
-def check_binary(name: str) -> bool:
-    """True if the underlying tool is actually installed on this machine -
-    either as a real command on PATH, or (for a pip package with no
-    usable console-script file) as a "<python> -m <tool>" fallback the
-    installer already confirmed works. If a tools-service is configured,
-    anything not local is assumed to live there instead (confirmed for
-    real only when run() actually calls it)."""
-    if shutil.which(name) is not None or name in _resolved_commands():
-        return True
-    return bool(_TOOLS_SERVICE_URL)
+def _remote_binary_available(name: str) -> bool:
+    """Ask the internal tools-service whether this exact executable exists.
 
+    A configured URL alone is not proof that a particular tool was
+    installed in the remote image. Network/auth failures fail closed so
+    adapters do not advertise a tool that cannot currently be reached.
+    """
+    service_url = _service_url_for_binary(name)
+    if not service_url or not _TOOLS_SERVICE_TOKEN:
+        return False
+    if not name or name in {".", ".."} or os.path.basename(name) != name:
+        return False
 
-def _run_remote(cmd: list[str], timeout: int, input_text: str | None) -> _RemoteCompletedProcess:
     try:
-        resp = httpx.post(
-            f"{_TOOLS_SERVICE_URL}/execute",
-            json={"cmd": cmd, "timeout": timeout, "input_text": input_text},
+        resp = httpx.get(
+            f"{service_url}/has-tool",
+            params={"name": name},
             headers={"x-internal-token": _TOOLS_SERVICE_TOKEN},
-            timeout=timeout + 10,
+            timeout=5,
         )
         resp.raise_for_status()
         body = resp.json()
-    except httpx.HTTPError as e:
-        return _RemoteCompletedProcess(
-            returncode=-1, stdout="",
-            stderr=f"Couldn't reach the tools-service: {e}",
+    except (httpx.HTTPError, ValueError):
+        return False
+
+    return body.get("available") is True
+
+
+def check_binary(name: str) -> bool:
+    """True only when the executable is available locally or remotely.
+
+    A configured tools-service URL is not sufficient: ask that service
+    whether this exact command exists before claiming the adapter is ready.
+    """
+    if shutil.which(name) is not None or name in _resolved_commands():
+        return True
+    return _remote_binary_available(name)
+
+
+def _run_remote(
+    cmd: list[str],
+    timeout: int,
+    input_text: str | None,
+    workspace_zip_b64: str | None = None,
+    service_url: str | None = None,
+) -> _RemoteCompletedProcess:
+    payload = {"cmd": cmd, "timeout": timeout, "input_text": input_text, "target": ACTIVE_TARGET.get()}
+    if workspace_zip_b64 is not None:
+        payload["workspace_zip_b64"] = workspace_zip_b64
+
+    try:
+        resp = httpx.post(
+            f"{(service_url or _LEGACY_TOOLS_SERVICE_URL)}/execute",
+            json=payload,
+            headers={"x-internal-token": _TOOLS_SERVICE_TOKEN},
+            timeout=timeout + 20,
         )
+        resp.raise_for_status()
+        body = resp.json()
+    except (httpx.HTTPError, ValueError):
+        return _RemoteCompletedProcess(
+            returncode=-1, stdout="", stderr="Couldn't reach the tools-service. Please try again."
+        )
+
+    # Treat the remote service as an untrusted boundary: malformed JSON
+    # must become a controlled tool failure, never an exception in an adapter.
+    if not isinstance(body, dict):
+        return _RemoteCompletedProcess(
+            returncode=-1, stdout="", stderr="The tools-service returned an invalid response."
+        )
+
+    returncode = body.get("returncode", -1)
+    stdout = body.get("stdout", "")
+    stderr = body.get("stderr", "")
+    returned_workspace = body.get("workspace_zip_b64")
+    workspace_error = body.get("workspace_error", "")
+    if (
+        isinstance(returncode, bool) or not isinstance(returncode, int)
+        or not isinstance(stdout, str) or not isinstance(stderr, str)
+        or (returned_workspace is not None and not isinstance(returned_workspace, str))
+        or not isinstance(workspace_error, str)
+    ):
+        return _RemoteCompletedProcess(
+            returncode=-1, stdout="", stderr="The tools-service returned an invalid response."
+        )
+
+    if returned_workspace:
+        try:
+            restore_workspace(returned_workspace)
+        except Exception as exc:
+            returncode = -1
+            stderr = (stderr + "\n" if stderr else "") + f"Could not restore tool files: {exc}"
+    elif workspace_zip_b64 is not None:
+        returncode = -1
+        stderr = (stderr + "\n" if stderr else "") + (
+            workspace_error or "Tools-service did not return the staged workspace."
+        )
+
     return _RemoteCompletedProcess(
-        returncode=body.get("returncode", -1),
-        stdout=body.get("stdout", ""),
-        stderr=body.get("stderr", ""),
+        returncode=returncode,
+        stdout=stdout,
+        stderr=stderr,
     )
 
 
@@ -88,17 +182,25 @@ def run(cmd: list[str], timeout: int = 120, input_text: str | None = None):
     tools (like ppmap) that take their target on stdin instead of as
     a command-line argument.
 
-    If the binary isn't installed locally but a tools-service is
-    configured (TOOLS_SERVICE_URL), the exact same command list is
-    sent there instead - this backend's own image only carries a lean
-    core tool set; the rest live on that separate, heavier service.
+    If the binary isn't installed locally, the command is routed to
+    the worker assigned to its registry tier (standard, pro, or pro_max).
+    During migration, TOOLS_SERVICE_URL remains a fallback for the old
+    single-worker deployment.
     """
     if cmd and shutil.which(cmd[0]) is None:
         resolved = _resolved_commands().get(cmd[0])
         if resolved:
             cmd = resolved + cmd[1:]
-        elif _TOOLS_SERVICE_URL:
-            return _run_remote(cmd, timeout, input_text)
+        else:
+            service_url = _service_url_for_binary(cmd[0])
+            if service_url and _TOOLS_SERVICE_TOKEN:
+                remote_cmd, workspace_zip_b64, workspace_error = prepare_workspace(cmd)
+                if workspace_error:
+                    return _RemoteCompletedProcess(returncode=-1, stdout="", stderr=workspace_error)
+                return _run_remote(
+                    remote_cmd, timeout, input_text, workspace_zip_b64,
+                    service_url=service_url,
+                )
     return subprocess.run(
         cmd,
         capture_output=True,

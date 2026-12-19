@@ -24,11 +24,11 @@ def scan(target: str) -> ToolResult:
         # version detection - and that inner nmap call can still skip
         # itself the same way the standalone nmap adapter could, if a
         # ping gets blocked. -Pn keeps that consistent everywhere.
-        proc = run(["rustscan", "-a", target, "--", "-Pn", "-sV"], timeout=60)
+        proc = run(["rustscan", "-a", target, "-b", "500", "--", "-Pn", "-sV"], timeout=120)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="rustscan", target=target, ok=False, raw_output="",
-            error="The fast port scan took longer than 60 seconds and was stopped.",
+            error="The fast port scan took longer than 120 seconds and was stopped.",
         )
     except Exception as e:
         return ToolResult(tool="rustscan", target=target, ok=False, raw_output="", error=str(e))

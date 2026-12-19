@@ -7,7 +7,7 @@
 # pushed fine every time, but Railway could never start the container -
 # confirmed by a minimal test image deploying fine on the same service).
 # ---------------------------------------------------------------------------
-FROM python:3.11-slim AS builder
+FROM python:3.14-slim AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     perl \
@@ -21,54 +21,98 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ruby \
     ruby-dev \
     rubygems-integration \
-    nodejs \
-    npm \
+    xz-utils \
     libssl-dev \
     libffi-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Go toolchain + Go-based tools. Installing Go's own official tarball
-# instead of Debian's (often ancient) "golang-go" package, since several
-# of these projects need a modern Go to build at all.
-RUN curl -fsSL https://go.dev/dl/go1.22.5.linux-amd64.tar.gz | tar -C /usr/local -xz
-ENV PATH="/usr/local/go/bin:${PATH}"
+# Keep Go only for the two tools without published Linux release binaries.
+# All other Go-based tools are installed from upstream, versioned release assets.
+# This removes 22 source builds from the Railway image build.
+ARG TARGETARCH
+RUN set -eux; \
+    case "${TARGETARCH:-amd64}" in amd64) NODE_ARCH=x64 ;; arm64) NODE_ARCH=arm64 ;; *) echo "Unsupported Node architecture: ${TARGETARCH}" >&2; exit 1 ;; esac; \
+    NODE_VERSION="$(curl -fsSL https://nodejs.org/dist/index.json | python3 -c 'import json,sys; print(next(x["version"][1:] for x in json.load(sys.stdin) if x["version"].startswith("v24.")))')"; \
+    mkdir -p /opt/node24; \
+    curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.xz" | tar -xJ -C /opt/node24 --strip-components=1; \
+    /opt/node24/bin/node --version
+RUN curl -fsSL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz | tar -C /usr/local -xz
+ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+ENV PATH="/root/.local/bin:${PATH}"
 ENV GOBIN=/usr/local/bin
 ENV GOFLAGS="-buildvcs=false"
 
-# Each tool installs on its own line so a single broken module path fails
-# loudly on its own tool instead of silently taking every tool after it
-# down with it.
-RUN go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
-RUN go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest
-RUN go install -v github.com/ffuf/ffuf/v2@latest
-RUN go install -v github.com/projectdiscovery/katana/cmd/katana@latest
-RUN go install -v github.com/projectdiscovery/naabu/v2/cmd/naabu@latest
-RUN go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest
-RUN go install -v github.com/tomnomnom/waybackurls@latest
-RUN go install -v github.com/PentestPad/subzy@latest
-RUN go install -v github.com/sensepost/gowitness@latest
-RUN go install -v github.com/projectdiscovery/interactsh/cmd/interactsh-client@latest
-RUN go install -v github.com/lc/gau/v2/cmd/gau@latest
-RUN go install -v github.com/jaeles-project/gospider@latest
-RUN go install -v github.com/projectdiscovery/dnsx/cmd/dnsx@latest
-RUN go install github.com/securego/gosec/v2/cmd/gosec@latest
-RUN go install github.com/google/osv-scanner/cmd/osv-scanner@latest
-RUN go install github.com/Emoe/kxss@latest
-RUN go install -v github.com/hahwul/dalfox/v2@latest
-RUN go install -v github.com/zricethezav/gitleaks/v8@latest
+RUN set -eux; \
+    install_archive_tool() { \
+      tool="$1"; url="$2"; kind="$3"; dir="$(mktemp -d)"; \
+      curl -fsSL "$url" -o "$dir/archive"; \
+      mkdir "$dir/out"; \
+      if [ "$kind" = "zip" ]; then unzip -q "$dir/archive" -d "$dir/out"; \
+      else tar -xzf "$dir/archive" -C "$dir/out"; fi; \
+      binary="$(find "$dir/out" -type f -iname "$tool" | head -n 1)"; \
+      if [ -z "$binary" ]; then binary="$(find "$dir/out" -type f -perm /111 | head -n 1)"; fi; \
+      test -n "$binary"; \
+      install -m 0755 "$binary" "/usr/local/bin/$tool"; \
+      rm -rf "$dir"; \
+    }; \
+    install_binary_tool() { \
+      tool="$1"; url="$2"; \
+      curl -fsSL "$url" -o "/usr/local/bin/$tool"; \
+      chmod 0755 "/usr/local/bin/$tool"; \
+    }; \
+    install_archive_tool subfinder "https://github.com/projectdiscovery/subfinder/releases/download/v2.17.0/subfinder_2.17.0_linux_amd64.zip" zip; \
+    install_archive_tool nuclei "https://github.com/projectdiscovery/nuclei/releases/download/v3.11.1/nuclei_3.11.1_linux_amd64.zip" zip; \
+    install_archive_tool naabu "https://github.com/projectdiscovery/naabu/releases/download/v2.8.0/naabu_2.8.0_linux_amd64.zip" zip; \
+    install_archive_tool httpx "https://github.com/projectdiscovery/httpx/releases/download/v1.13.1/httpx_1.13.1_linux_amd64.zip" zip; \
+    install_archive_tool katana "https://github.com/projectdiscovery/katana/releases/download/v1.9.0/katana_1.9.0_linux_amd64.zip" zip; \
+    install_archive_tool interactsh-client "https://github.com/projectdiscovery/interactsh/releases/download/v1.4.1/interactsh-client_1.4.1_linux_amd64.zip" zip; \
+    install_archive_tool dnsx "https://github.com/projectdiscovery/dnsx/releases/download/v1.3.1/dnsx_1.3.1_linux_amd64.zip" zip; \
+    install_archive_tool ffuf "https://github.com/ffuf/ffuf/releases/download/v2.3.0/ffuf_2.3.0_linux_amd64.tar.gz" tar; \
+    install_archive_tool waybackurls "https://github.com/tomnomnom/waybackurls/releases/download/v0.1.0/waybackurls-linux-amd64-0.1.0.tgz" tar; \
+    install_binary_tool gowitness "https://github.com/sensepost/gowitness/releases/download/3.2.2/gowitness-3.2.2-linux-amd64"; \
+    install_archive_tool gau "https://github.com/lc/gau/releases/download/v2.2.4/gau_2.2.4_linux_amd64.tar.gz" tar; \
+    install_archive_tool gospider "https://github.com/jaeles-project/gospider/releases/download/v1.1.6/gospider_v1.1.6_linux_x86_64.zip" zip; \
+    install_archive_tool gosec "https://github.com/securego/gosec/releases/download/v2.30.0/gosec_2.30.0_linux_amd64.tar.gz" tar; \
+    install_binary_tool osv-scanner "https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64"; \
+    install_archive_tool dalfox "https://github.com/hahwul/dalfox/releases/download/v3.3.0/dalfox-v3.3.0-linux-x86_64.tar.gz" tar; \
+    install_archive_tool gitleaks "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz" tar; \
+    install_archive_tool cloudbrute "https://github.com/0xsha/CloudBrute/releases/download/v1.0.7/cloudbrute_1.0.7_Linux_x86_64.tar.gz" tar; \
+    install_archive_tool kube-bench "https://github.com/aquasecurity/kube-bench/releases/download/v0.17.0/kube-bench_0.17.0_linux_amd64.tar.gz" tar; \
+    install_archive_tool ssllabs-scan "https://github.com/ssllabs/ssllabs-scan/releases/download/v1.4.0/ssllabs-scan_1.4.0-linux64.tgz" tar; \
+    install_archive_tool gobuster "https://github.com/OJ/gobuster/releases/download/v3.8.2/gobuster_Linux_x86_64.tar.gz" tar; \
+    install_archive_tool amass "https://github.com/owasp-amass/amass/releases/download/v4.2.0/amass_Linux_amd64.zip" zip; \
+    install_archive_tool s3scanner "https://github.com/sa7mon/S3Scanner/releases/download/v3.1.1/S3Scanner_Linux_x86_64.tar.gz" tar; \
+    go install -v github.com/PentestPad/subzy@latest; \
+    go install -v github.com/Emoe/kxss@latest
+
 # phoneinfoga: its module embeds a prebuilt web frontend ("client/dist/*")
 # that isn't included in the published Go module, so "go install" can't
 # build it at all - skipped, this one genuinely needs its own release
 # binary or Docker image, not a straight Go build.
-RUN go install -v github.com/0xsha/cloudbrute@latest
-RUN go install -v github.com/aquasecurity/kube-bench@latest
-RUN go install -v github.com/ssllabs/ssllabs-scan@latest
-RUN go install -v github.com/OJ/gobuster/v3@latest
-RUN go install -v github.com/owasp-amass/amass/v4/...@master
-RUN go install -v github.com/sa7mon/s3scanner@latest
-# kr (kiterunner): module doesn't expose a cmd/kr subpackage the way its
-# docs suggest, and its real build needs libpcap/cgo via a Makefile, not
-# a plain "go install" - skipping rather than risk more failed cycles.
+
+
+
+
+
+
+
+# Kiterunner ships versioned Linux release archives. Use the upstream
+# release instead of the invalid "go install .../cmd/kr" module path.
+ARG TARGETARCH
+RUN set -eux; \
+    case "${TARGETARCH:-amd64}" in \
+      amd64) KR_ARCH="amd64" ;; \
+      arm64) KR_ARCH="arm64" ;; \
+      *) echo "Unsupported Kiterunner architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac; \
+    mkdir -p /tmp/kiterunner; \
+    curl -fsSL "https://github.com/assetnote/kiterunner/releases/download/v1.0.2/kiterunner_1.0.2_linux_${KR_ARCH}.tar.gz" -o /tmp/kiterunner.tar.gz; \
+    tar -xzf /tmp/kiterunner.tar.gz -C /tmp/kiterunner; \
+    KR_BIN="$(find /tmp/kiterunner -type f -name kr -perm /111 | head -n 1)"; \
+    test -n "$KR_BIN"; \
+    install -m 0755 "$KR_BIN" /usr/local/bin/kr; \
+    rm -rf /tmp/kiterunner /tmp/kiterunner.tar.gz
 # trufflehog's go.mod has "replace" directives, which "go install pkg@ver"
 # refuses to honor (same category of issue as Trivy below) - it ships its
 # own official install script instead.
@@ -97,8 +141,14 @@ ENV TOOLSENV_BIN=/opt/toolsenv/bin
 RUN $TOOLSENV_PIP install --no-cache-dir --upgrade pip
 RUN $TOOLSENV_PIP install --no-cache-dir sqlmap \
     && ln -sf /opt/toolsenv/bin/sqlmap /usr/local/bin/sqlmap
-RUN $TOOLSENV_PIP install --no-cache-dir theHarvester \
-    && ln -sf /opt/toolsenv/bin/theHarvester /usr/local/bin/theHarvester
+# Install the real upstream theHarvester project. The similarly named PyPI
+# package is an unrelated 0.0.1 stub and does not contain the security tool.
+RUN mkdir -p /opt/tools \
+    && git clone --depth 1 https://github.com/laramies/theHarvester.git /opt/tools/theHarvester \
+    && UV_PROJECT_ENVIRONMENT=/opt/theharvester-venv uv sync --project /opt/tools/theHarvester --locked --no-dev --no-editable \
+    && test -x /opt/theharvester-venv/bin/theHarvester \
+    && ln -sf /opt/theharvester-venv/bin/theHarvester /usr/local/bin/theHarvester \
+    && /usr/local/bin/theHarvester -h >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir wafw00f \
     && ln -sf /opt/toolsenv/bin/wafw00f /usr/local/bin/wafw00f
 RUN $TOOLSENV_PIP install --no-cache-dir dnsrecon \
@@ -125,12 +175,20 @@ RUN $TOOLSENV_PIP install --no-cache-dir semgrep \
     && ln -sf /opt/toolsenv/bin/semgrep /usr/local/bin/semgrep
 RUN $TOOLSENV_PIP install --no-cache-dir kube-hunter \
     && ln -sf /opt/toolsenv/bin/kube-hunter /usr/local/bin/kube-hunter
-RUN $TOOLSENV_PIP install --no-cache-dir prowler \
-    && ln -sf /opt/toolsenv/bin/prowler /usr/local/bin/prowler
-RUN $TOOLSENV_PIP install --no-cache-dir "git+https://github.com/Porchetta-Industries/CrackMapExec.git" \
-    && ln -sf /opt/toolsenv/bin/crackmapexec /usr/local/bin/crackmapexec
-RUN $TOOLSENV_PIP install --no-cache-dir scoutsuite \
-    && ln -sf /opt/toolsenv/bin/scout /usr/local/bin/scout
+# Prowler is intentionally excluded from this base image: its cloud-provider SDK
+# dependency tree exceeds Railway's image-build deadline. The adapter checks
+# binary availability and will report it unavailable rather than pretending it works.
+# Move Prowler to a dedicated worker image/service before re-enabling it.
+RUN python3 -m venv /opt/netexec-venv \
+    && /opt/netexec-venv/bin/pip install --no-cache-dir "git+https://github.com/Pennyw0rth/NetExec.git" \
+    && /opt/netexec-venv/bin/pip check \
+    && test -x /opt/netexec-venv/bin/nxc \
+    && ln -sf /opt/netexec-venv/bin/nxc /usr/local/bin/nxc \
+    && ln -sf /opt/netexec-venv/bin/nxc /usr/local/bin/crackmapexec \
+    && /usr/local/bin/nxc smb -h >/dev/null
+# ScoutSuite is deferred to a dedicated cloud-audit worker image. Its dependency
+# installation currently exceeds the Railway tools-image build budget.
+
 RUN $TOOLSENV_PIP install --no-cache-dir checkov \
     && ln -sf /opt/toolsenv/bin/checkov /usr/local/bin/checkov
 RUN $TOOLSENV_PIP install --no-cache-dir schemathesis \
@@ -187,8 +245,13 @@ RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
 # ---------------------------------------------------------------------------
 RUN gem install wpscan --no-document
 RUN gem install brakeman --no-document
-RUN npm install -g retire
-RUN npm install -g @mdn/mdn-http-observatory
+RUN npm install -g retire \
+    && test -x /opt/node24/bin/retire
+# MDN's documented CLI requires Node.js 24 or newer.
+RUN npm install -g @mdn/mdn-http-observatory \
+    && test -x /opt/node24/bin/mdn-http-observatory-scan \
+    && ln -sf /opt/node24/bin/mdn-http-observatory-scan /usr/local/bin/observatory \
+    && /usr/local/bin/observatory --help >/dev/null
 
 # ---------------------------------------------------------------------------
 # Tools that are a plain script repo (no PyPI package, no compiled
@@ -294,6 +357,17 @@ RUN git clone --depth 1 https://github.com/kleiton0x00/ppmap /opt/tools/ppmap \
     && printf '#!/bin/sh\nexec python3 /opt/tools/ppmap/ppmap.py "$@"\n' > /usr/local/bin/ppmap \
     && chmod +x /usr/local/bin/ppmap
 
+RUN set -eux; \
+    curl -fsSL https://github.com/bee-san/RustScan/releases/download/2.4.1/x86_64-linux-rustscan.tar.gz.zip -o /tmp/rustscan.zip; \
+    unzip -p /tmp/rustscan.zip "*.tar.gz" > /tmp/rustscan.tar.gz; \
+    mkdir -p /tmp/rustscan; \
+    tar -xzf /tmp/rustscan.tar.gz -C /tmp/rustscan; \
+    binary="$(find /tmp/rustscan -type f -name rustscan | head -n 1)"; \
+    test -n "$binary"; \
+    install -m 0755 "$binary" /usr/local/bin/rustscan; \
+    /usr/local/bin/rustscan --version; \
+    rm -rf /tmp/rustscan /tmp/rustscan.zip /tmp/rustscan.tar.gz
+
 # Trim everything in this stage that the FINAL stage won't bother copying
 # anyway (this only shrinks builder-stage layers/cache, not the final
 # image, but keeps the copy step below faster and cleaner).
@@ -309,14 +383,17 @@ RUN find /opt/tools -maxdepth 2 -type d -name ".git" -exec rm -rf {} + \
 # plus the compiled binaries, the isolated Python venv, and the cloned
 # script repos copied over from the builder stage above.
 # ---------------------------------------------------------------------------
-FROM python:3.11-slim
+FROM python:3.14-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     perl \
     ruby \
-    nodejs \
     ca-certificates \
     smbclient \
+    nmap \
+    sslscan \
+    whois \
+    dnsutils \
     hydra \
     ike-scan \
     hashcat \
@@ -332,12 +409,23 @@ WORKDIR /app
 RUN pip install --no-cache-dir fastapi "uvicorn[standard]"
 
 COPY --from=builder /usr/local/bin /usr/local/bin
+COPY --from=builder /opt/node24 /opt/node24
 COPY --from=builder /opt/toolsenv /opt/toolsenv
+COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
+COPY --from=builder /opt/netexec-venv /opt/netexec-venv
 COPY --from=builder /opt/tools /opt/tools
 COPY --from=builder /var/lib/gems /var/lib/gems
-COPY --from=builder /usr/local/lib/node_modules /usr/local/lib/node_modules
 
+COPY guardian /app/guardian
 COPY tools_service/app.py .
+
+ENV PATH="/opt/node24/bin:${PATH}"
+
+# Smoke-test key tools in the FINAL runtime image, not just the builder stage.
+RUN /usr/local/bin/nxc smb -h >/dev/null \
+    && /usr/local/bin/theHarvester -h >/dev/null \
+    && /usr/local/bin/observatory --help >/dev/null \
+    && /usr/local/bin/rustscan --version >/dev/null
 
 ENV PORT=8080
 EXPOSE 8080

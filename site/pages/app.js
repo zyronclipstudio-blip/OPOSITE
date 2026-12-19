@@ -3,8 +3,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 const CATALOG = {
-  standard: ["API Endpoint Discovery (kiterunner)", "Certificate Chain Analysis (SSLyze)", "Cloud Storage Bucket Check (S3Scanner)", "CMS Detection (CMSeeK)", "Command Injection Testing (commix)", "CORS Misconfiguration Check (Corsy)", "Cross-Site Scripting Test (dalfox)", "Deep OSINT Crawl (Photon)", "Deep Subdomain Discovery (amass)", "Default Credential Scanning (Changeme)", "Directory & File Discovery (feroxbuster)", "DNS Reconnaissance (dnsrecon)", "Document Metadata Harvesting (metagoofil)", "Drupal Security Scan (droopescan)", "Email Account Discovery (holehe)", "Exposed .git Folder Check (git-dumper)", "Fast Port Scan (naabu)", "Hidden Parameter Discovery (arjun)", "Historical URL Discovery (waybackurls)", "Joomla Security Scan (JoomScan)", "JWT Security Testing (jwt_tool)", "Live Host Probing (httpx)", "NoSQL Injection Testing (NoSQLMap)", "Open Redirect Testing (Oralyzer)", "Origin IP Discovery (CloudFail)", "Port & Service Scan (Nmap)", "Public Info Gathering (theHarvester)", "Quick TLS Check (sslscan)", "robots.txt Analysis (Parsero)", "Secret & Credential Scanning (gitleaks)", "Security Headers Check (shcheck)", "Server-Side Template Injection Testing (tplmap)", "Site Crawling (katana)", "SMB Network Enumeration (enum4linux-ng)", "SQL Injection Testing (sqlmap)", "Subdomain Discovery (Amass / subfinder)", "Subdomain Takeover Check (subzy)", "Technology Fingerprinting (whatweb)", "Templated Vulnerability Scan (Nuclei)", "TLS/SSL Configuration Check (testssl.sh)", "Typosquatting Domain Detection (dnstwist)", "Verified Secret Scanning (TruffleHog)", "Virtual Host Discovery (gobuster)", "Vulnerable JS Library Detection (retire.js)", "WAF Detection (wafw00f)", "Web Server Vulnerability Scan (nikto)", "Website Screenshotting (gowitness)", "WordPress Security Scan (wpscan)", "XXE Testing (XXExploiter)", "ZAP Baseline Scan (OWASP ZAP)"],
-  pro: ["API Schema Fuzz Testing (Schemathesis)", "AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining)", "Certificate Transparency Lookup (crt.sh)", "Cloud Security Audit (Prowler)", "Container Image Scanning (Trivy)", "Credential Audit (Impacket secretsdump)", "Dependency Vulnerability Scan (OSV-Scanner)", "DNSSEC Check (dig)", "Docker Host Compliance Check (Docker Bench)", "DOM-Aware Web App Scan (Arachni)", "Domain Registration Lookup (whois)", "Domain Relationship Mapping (BloodHound collector)", "Exposed Sensitive File Check (Snallygaster)", "Firebase Database Exposure Check (Firebase Scanner)", "Full Active Web App Scan (Wapiti)", "GitHub Leak Search (GitGraber)", "Go Code Security Scan (gosec)", "GraphQL Security Check (graphql-cop)", "Infrastructure-as-Code Scan (Checkov)", "JavaScript Endpoint Discovery (LinkFinder)", "Kubernetes CIS Compliance Check (kube-bench)", "Kubernetes Security Scan (kube-hunter)", "LDAP Directory Dump (ldapdomaindump)", "Live JavaScript Secret Scan (SecretFinder)", "Login Brute-Forcing (Hydra)", "Mail Server User Enumeration (smtp-user-enum)", "Mobile App Static Scan (mobsfscan)", "Multi-Cloud Config Audit (ScoutSuite)", "Multi-Cloud Storage Discovery (CloudBrute)", "Network Share Enumeration (CrackMapExec)", "Node.js Code Security Scan (njsscan)", "Out-of-Band Interaction Testing (interactsh)", "Passive Parameter Discovery (ParamSpider)", "Password Hash Strength Check (hashcat)", "Phone Number OSINT (PhoneInfoga)", "Public Exposure Lookup (Shodan InternetDB)", "Python Code Security Scan (Bandit)", "Rails Code Security Scan (Brakeman)", "RDP Configuration Check (rdp-sec-check)", "Reflected Parameter Discovery (kxss)", "Smart Directory Discovery (Dirhunt)", "SSH Configuration Check (ssh-audit)", "SSL Labs Grade (ssllabs-scan)", "SSRF Testing (SSRFmap)", "Static Code Security Scan (Semgrep)", "Subdomain Permutation Discovery (altdns)", "Ultra-Fast Port Scan (RustScan)", "Username OSINT (Sherlock)", "VPN/IPSec Endpoint Check (ike-scan)", "Web Security Grade (Mozilla Observatory)"],
+  standard: ["API Endpoint Discovery (kiterunner)", "Certificate Chain Analysis (SSLyze)", "Cloud Storage Bucket Check (S3Scanner)", "CMS Detection (CMSeeK)", "Command Injection Testing (commix)", "CORS Misconfiguration Check (Corsy)", "Cross-Site Scripting Test (dalfox)", "Deep OSINT Crawl (Photon)", "Deep Subdomain Discovery (amass)", "Default Credential Scanning (Changeme)", "Directory & File Discovery (ffuf)", "DNS Reconnaissance (dnsrecon)", "Document Metadata Harvesting (metagoofil)", "Drupal Security Scan (droopescan)", "Email Account Discovery (holehe)", "Exposed .git Folder Check (git-dumper)", "Fast Port Scan (naabu)", "Hidden Parameter Discovery (arjun)", "Historical URL Discovery (waybackurls)", "Joomla Security Scan (JoomScan)", "JWT Security Testing (jwt_tool)", "Live Host Probing (httpx)", "NoSQL Injection Testing (NoSQLMap)", "Open Redirect Testing (Oralyzer)", "Origin IP Discovery (CloudFail)", "Port & Service Scan (Nmap)", "Public Info Gathering (theHarvester)", "Quick TLS Check (sslscan)", "robots.txt Analysis (Parsero)", "Secret & Credential Scanning (gitleaks)", "Security Headers Check (shcheck)", "Server-Side Template Injection Testing (tplmap)", "Site Crawling (katana)", "SMB Network Enumeration (enum4linux-ng)", "SQL Injection Testing (sqlmap)", "Subdomain Discovery (Amass / subfinder)", "Subdomain Takeover Check (subzy)", "Technology Fingerprinting (whatweb)", "Templated Vulnerability Scan (Nuclei)", "TLS/SSL Configuration Check (testssl.sh)", "Typosquatting Domain Detection (dnstwist)", "Verified Secret Scanning (TruffleHog)", "Virtual Host Discovery (gobuster)", "Vulnerable JS Library Detection (retire.js)", "WAF Detection (wafw00f)", "Web Server Vulnerability Scan (nikto)", "Website Screenshotting (gowitness)", "WordPress Security Scan (wpscan)", "XXE Testing (XXExploiter)", "ZAP Baseline Scan (OWASP ZAP)"],
+  pro: ["Certificate Transparency Lookup (crt.sh)","Dependency Vulnerability Scan (OSV-Scanner)","DNSSEC Check (dig)","DOM-Aware Web App Scan (Arachni)","Domain Registration Lookup (whois)","Exposed Sensitive File Check (Snallygaster)","Firebase Database Exposure Check (Firebase Scanner)","Full Active Web App Scan (Wapiti)","GitHub Leak Search (GitGraber)","Go Code Security Scan (gosec)","JavaScript Endpoint Discovery (LinkFinder)","Live JavaScript Secret Scan (SecretFinder)","Mail Server User Enumeration (smtp-user-enum)","Node.js Code Security Scan (njsscan)","Passive Parameter Discovery (ParamSpider)","Phone Number OSINT (PhoneInfoga)","Public Exposure Lookup (Shodan InternetDB)","Python Code Security Scan (Bandit)","Rails Code Security Scan (Brakeman)","RDP Configuration Check (rdp-sec-check)","Reflected Parameter Discovery (kxss)","Smart Directory Discovery (Dirhunt)","SSH Configuration Check (ssh-audit)","SSL Labs Grade (ssllabs-scan)","Subdomain Permutation Discovery (altdns)","Ultra-Fast Port Scan (RustScan)","Username OSINT (Sherlock)","VPN/IPSec Endpoint Check (ike-scan)","Web Security Grade (Mozilla Observatory)"],
+  pro_max: ["API Schema Fuzz Testing (Schemathesis)","AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining)","Cloud Security Audit (Prowler)","Container Image Scanning (Trivy)","Credential Audit (Impacket secretsdump)","Docker Host Compliance Check (Docker Bench)","Domain Relationship Mapping (BloodHound collector)","GraphQL Security Check (graphql-cop)","Infrastructure-as-Code Scan (Checkov)","Kubernetes CIS Compliance Check (kube-bench)","Kubernetes Security Scan (kube-hunter)","LDAP Directory Dump (ldapdomaindump)","Login Brute-Forcing (Hydra)","Mobile App Static Scan (mobsfscan)","Multi-Cloud Config Audit (ScoutSuite)","Multi-Cloud Storage Discovery (CloudBrute)","Network Share Enumeration (CrackMapExec)","Out-of-Band Interaction Testing (interactsh)","Password Hash Strength Check (hashcat)","SSRF Testing (SSRFmap)","Static Code Security Scan (Semgrep)"],
 };
 
 const EXAMPLES = [
@@ -26,7 +27,7 @@ const TOOL_HELP = {
   "Deep OSINT Crawl (Photon)": { example: "do a deep crawl of example.com", description: "Deep crawl example.com for emails, JS files, and forms", risk: "active" },
   "Deep Subdomain Discovery (amass)": { example: "do a deep subdomain scan for example.com", description: "Run a deep subdomain scan for example.com", risk: "passive" },
   "Default Credential Scanning (Changeme)": { example: "test example.com for default credentials", description: "Check example.com for default credentials", risk: "active" },
-  "Directory & File Discovery (feroxbuster)": { example: "check example.com for hidden files", description: "Discover exposed directories/files on example.com", risk: "active" },
+  "Directory & File Discovery (ffuf)": { example: "check example.com for hidden files", description: "Discover exposed directories/files on example.com", risk: "active" },
   "DNS Reconnaissance (dnsrecon)": { example: "check dns records for example.com", description: "Check DNS records for example.com", risk: "passive" },
   "Document Metadata Harvesting (metagoofil)": { example: "find document metadata for example.com", description: "Harvest public document metadata for example.com", risk: "passive" },
   "Drupal Security Scan (droopescan)": { example: "check example.com drupal", description: "Scan example.com for Drupal-specific issues", risk: "active" },
@@ -143,6 +144,23 @@ function groupByCategory(list) {
 }
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+
+async function fileToBase64(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+  return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+}
 
 function useSession() {
   const [sessionId, setSessionId] = useState(null);
@@ -190,13 +208,47 @@ export default function AppPage() {
     { kind: "hint", text: "// " + EXAMPLES[0] },
   ]);
   const [input, setInput] = useState("");
+  const [uploadedFiles, setUploadedFiles] = useState([]);
+  const filePickerRef = useRef(null);
+  const folderPickerRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState(null); // { text, target }
+  const [pendingVerification, setPendingVerification] = useState(null); // DNS proof challenge
   const [preview, setPreview] = useState(null); // { description, risk } while typing
   const [helpOpen, setHelpOpen] = useState(false);
 
   function pushLine(kind, text) {
     setLines((prev) => [...prev, { kind, text }]);
+  }
+
+  function handleAttachmentChange(event) {
+    const selected = Array.from(event.target.files || []);
+    event.target.value = "";
+    if (!selected.length) return;
+
+    const nextByPath = new Map(uploadedFiles.map((item) => [item.path, item]));
+    for (const file of selected) {
+      const path = file.webkitRelativePath || file.name;
+      nextByPath.set(path, { path, file });
+    }
+
+    const next = Array.from(nextByPath.values());
+    const totalBytes = next.reduce((sum, item) => sum + item.file.size, 0);
+    if (next.length > 500) {
+      pushLine("error", "A workspace can contain at most 500 files.");
+      return;
+    }
+    if (totalBytes > MAX_UPLOAD_BYTES) {
+      pushLine("error", "Attachments exceed the 20 MB workspace limit. Remove some files and try again.");
+      return;
+    }
+
+    setUploadedFiles(next);
+    pushLine("system", "Attached " + selected.length + " file(s) (" + formatBytes(totalBytes) + " total).");
+  }
+
+  function removeAttachment(path) {
+    setUploadedFiles((current) => current.filter((item) => item.path !== path));
   }
 
   useEffect(() => {
@@ -230,19 +282,28 @@ export default function AppPage() {
     return () => clearTimeout(timer);
   }, [input, pendingConfirm, busy]);
 
-  async function runIntent(text) {
+  async function runIntent(text, includeAttachments = false, permissionConfirmed = false) {
     setBusy(true);
-    pushLine("system", "Running — some checks (like SQL injection tests) can take 2-3 minutes, especially on slower connections. Hang tight...");
+    pushLine("system", "Running — some checks can take a while. OPOSITE will report the result here.");
     // Safety net: some tools can legitimately take a while, but nothing
     // should ever hang forever with no feedback. Give up well after the
     // backend's own longest tool timeout (150s) and say so plainly.
     const controller = new AbortController();
     const giveUp = setTimeout(() => controller.abort(), 240000);
     try {
+      const requestBody = { text, session_id: sessionId || "", permission_confirmed: Boolean(permissionConfirmed) };
+      if (includeAttachments && uploadedFiles.length) {
+        requestBody.files = await Promise.all(
+          uploadedFiles.map(async (item) => ({
+            path: item.path,
+            content_base64: await fileToBase64(item.file),
+          }))
+        );
+      }
       const resp = await fetch(`${API_BASE}/api/run`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, session_id: sessionId || "" }),
+        body: JSON.stringify(requestBody),
         signal: controller.signal,
       });
       const data = await resp.json();
@@ -252,6 +313,7 @@ export default function AppPage() {
         pushLine("error", data.message || "Something went wrong running that.");
       } else {
         pushLine("result", data.formatted || "Done, but there was nothing to report back.");
+        if (includeAttachments) setUploadedFiles([]);
       }
     } catch (e) {
       if (e.name === "AbortError") {
@@ -271,10 +333,48 @@ export default function AppPage() {
     if (!text || busy) return;
     setInput("");
 
+    if (pendingVerification) {
+      pushLine("user", text);
+      if (/^(cancel|no)$/i.test(text)) {
+        setPendingVerification(null);
+        pushLine("system", "Target verification cancelled. No scan was run.");
+        return;
+      }
+      if (!/^verify$/i.test(text)) {
+        pushLine("system", 'Publish the DNS TXT record shown above, then type "verify". Type "cancel" to stop.');
+        return;
+      }
+      setBusy(true);
+      try {
+        const response = await fetch(`${API_BASE}/api/verify`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId || "", target: pendingVerification.target }),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.ok) {
+          pushLine("error", data.message || "DNS verification has not completed yet.");
+          setBusy(false);
+          return;
+        }
+        const originalText = pendingVerification.text;
+        const requiresUpload = pendingVerification.requiresUpload;
+        setPendingVerification(null);
+        pushLine("system", "Domain ownership verified. Starting the scan now.");
+        setBusy(false);
+        await runIntent(originalText, requiresUpload, true);
+      } catch (error) {
+        pushLine("error", "Could not check the DNS record. Try again shortly.");
+        setBusy(false);
+      }
+      return;
+    }
+
     if (pendingConfirm) {
       const confirmed = /^y(es)?$/i.test(text);
       const target = pendingConfirm.target;
       const originalText = pendingConfirm.text;
+      const requiresUpload = Boolean(pendingConfirm.requiresUpload);
       setPendingConfirm(null);
       pushLine("user", text);
       if (!confirmed) {
@@ -283,18 +383,37 @@ export default function AppPage() {
       }
       setBusy(true);
       try {
-        await fetch(`${API_BASE}/api/authorize`, {
+        const authResponse = await fetch(`${API_BASE}/api/authorize`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ session_id: sessionId || "", target }),
         });
+        const authData = await authResponse.json();
+        if (!authResponse.ok || !authData.ok) {
+          pushLine("error", authData.message || "Couldn't start target verification — try again.");
+          setBusy(false);
+          return;
+        }
+        if (authData.verification_required) {
+          pushLine(
+            "system",
+            `To prove control of ${target}, add a DNS TXT record:\nName: ${authData.verification_host}\nValue: ${authData.verification_value}\nAfter it has propagated, type "verify". Type "cancel" to stop.`
+          );
+          setPendingVerification({
+            text: originalText,
+            target,
+            requiresUpload,
+          });
+          setBusy(false);
+          return;
+        }
       } catch (e) {
         pushLine("error", "Couldn't record that authorization — try again.");
         setBusy(false);
         return;
       }
       setBusy(false);
-      await runIntent(originalText);
+      await runIntent(originalText, requiresUpload, true);
       return;
     }
 
@@ -324,16 +443,28 @@ export default function AppPage() {
         return;
       }
 
+      if (data.requires_upload && uploadedFiles.length === 0) {
+        pushLine(
+          "error",
+          "This tool analyses local files. Attach the project files or select a folder, then run the command again."
+        );
+        return;
+      }
+
+      if (uploadedFiles.length > 0 && !data.requires_upload) {
+        pushLine("system", "The selected attachments are not needed for this command and will not be uploaded.");
+      }
+
       if (data.needs_authorization) {
         pushLine(
           "system",
           `"${data.description}" — this actively checks ${data.target}. Reply "yes" to confirm you own it or have explicit permission to test it.`
         );
-        setPendingConfirm({ text, target: data.target });
+        setPendingConfirm({ text, target: data.target, requiresUpload: data.requires_upload });
         return;
       }
 
-      await runIntent(text);
+      await runIntent(text, Boolean(data.requires_upload));
     } catch (e) {
       setBusy(false);
       pushLine("error", "Couldn't reach the server — it may be waking up. Try again in a moment.");
@@ -435,6 +566,9 @@ export default function AppPage() {
             <button className={"etab" + (tab === "pro" ? " active" : "")} onClick={() => setTab("pro")}>
               pro/
             </button>
+            <button className={"etab" + (tab === "pro_max" ? " active" : "")} onClick={() => setTab("pro_max")}>
+              pro-max/
+            </button>
           </div>
           <div className="explorer-search">
             <input
@@ -519,6 +653,24 @@ export default function AppPage() {
           </div>
 
           <div className="editor-surface">
+            <input
+              ref={filePickerRef}
+              type="file"
+              multiple
+              hidden
+              onChange={handleAttachmentChange}
+              aria-label="Choose project files"
+            />
+            <input
+              ref={folderPickerRef}
+              type="file"
+              multiple
+              webkitdirectory=""
+              hidden
+              onChange={handleAttachmentChange}
+              aria-label="Choose a project folder"
+            />
+
             <form onSubmit={handleSubmit} className="input-row">
               <span className="gutter">&gt;</span>
               <input
@@ -536,6 +688,52 @@ export default function AppPage() {
                 Run
               </button>
             </form>
+
+            <div className="attachment-bar">
+              <button
+                type="button"
+                className="attach-btn"
+                onClick={() => filePickerRef.current && filePickerRef.current.click()}
+                disabled={busy}
+              >
+                + Files
+              </button>
+              <button
+                type="button"
+                className="attach-btn"
+                onClick={() => folderPickerRef.current && folderPickerRef.current.click()}
+                disabled={busy}
+              >
+                + Folder
+              </button>
+              <span className="attachment-hint">For code, dependency, mobile-app and hash-file checks · 20 MB max</span>
+              {uploadedFiles.length > 0 ? (
+                <button type="button" className="clear-attachments" onClick={() => setUploadedFiles([])} disabled={busy}>
+                  Clear
+                </button>
+              ) : null}
+            </div>
+            {uploadedFiles.length > 0 ? (
+              <div className="attachment-list" aria-label="Attached files">
+                <div className="attachment-summary">
+                  {uploadedFiles.length} file(s) · {formatBytes(uploadedFiles.reduce((sum, item) => sum + item.file.size, 0))}
+                </div>
+                {uploadedFiles.map((item) => (
+                  <div className="attachment-item" key={item.path}>
+                    <span className="attachment-name" title={item.path}>{item.path}</span>
+                    <button
+                      type="button"
+                      className="remove-attachment"
+                      onClick={() => removeAttachment(item.path)}
+                      disabled={busy}
+                      aria-label={"Remove " + item.path}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : null}
 
             {preview ? (
               <div className="preview-line">
@@ -571,7 +769,7 @@ export default function AppPage() {
               </div>
               <ol>
                 <li>Type what you want checked, in plain English — tap an example chip to try one.</li>
-                <li>If it&apos;s an active check, confirm with &ldquo;yes&rdquo; that you own or have permission to test it.</li>
+                <li>For active web checks, confirm permission and complete the DNS TXT ownership challenge before the scan runs.</li>
                 <li>Get the answer back in plain language, no raw tool output to decode.</li>
               </ol>
               <p>
@@ -1091,6 +1289,83 @@ export default function AppPage() {
         .send-btn:disabled {
           opacity: 0.4;
           cursor: default;
+        }
+
+        .attachment-bar {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-top: 10px;
+          flex-shrink: 0;
+        }
+        .attach-btn,
+        .clear-attachments {
+          background: transparent;
+          border: 1px solid var(--ide-border);
+          color: var(--ide-muted);
+          border-radius: 6px;
+          padding: 6px 10px;
+          font: inherit;
+          font-size: 0.74rem;
+          cursor: pointer;
+        }
+        .attach-btn:hover:not(:disabled),
+        .clear-attachments:hover:not(:disabled) {
+          border-color: var(--gold);
+          color: var(--gold-bright);
+        }
+        .attach-btn:disabled,
+        .clear-attachments:disabled,
+        .remove-attachment:disabled {
+          opacity: 0.45;
+          cursor: default;
+        }
+        .attachment-hint {
+          color: var(--ide-muted);
+          font-size: 0.7rem;
+          line-height: 1.4;
+          flex: 1 1 220px;
+        }
+        .attachment-list {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          margin-top: 8px;
+          padding: 8px 10px;
+          border: 1px solid var(--ide-border);
+          border-radius: 7px;
+          background: rgba(0, 0, 0, 0.12);
+          flex-shrink: 0;
+        }
+        .attachment-summary {
+          color: var(--gold-bright);
+          font-size: 0.7rem;
+          margin-bottom: 2px;
+        }
+        .attachment-item {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          min-width: 0;
+          color: var(--ide-muted);
+          font-size: 0.72rem;
+        }
+        .attachment-name {
+          flex: 1;
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }
+        .remove-attachment {
+          border: 0;
+          background: transparent;
+          color: var(--ide-muted);
+          font-size: 1rem;
+          cursor: pointer;
+          padding: 0 4px;
+        }
+        .remove-attachment:hover {
+          color: var(--gold-bright);
         }
 
         .preview-line {

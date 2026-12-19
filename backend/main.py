@@ -21,39 +21,71 @@ shared file - each website visitor gets their own random session_id
 (generated client-side, stored in their browser), so one visitor's
 authorized targets are never shared with, or polluted by, another's.
 
-IMPORTANT - deliberately NOT done yet, and the site must not claim
-otherwise until it's true:
-  - No real ownership verification behind "authorize this target" -
-    it's still self-declared (same honor-system model the desktop
-    app already uses), just no longer a single file shared by every
-    visitor. A DNS-record-style ownership check is a real further
-    step, not done yet.
-  - No login/accounts - a session is anonymous and tied to whatever
-    browser generated it.
-  - No abuse/rate limiting beyond each tool's own built-in timeout.
-  - No auth on the API itself. Anyone who can reach this URL can ask
-    it to run a tool (though every active/intrusive one still needs
-    a matching authorized-target record for that session first).
-This is a working milestone to build further hardening on, not a
-finished, abuse-proof public service yet.
+IMPORTANT - deliberately NOT done yet:
+  - Domain control is checked with a DNS TXT challenge. This does not
+    prove permission to test a third-party target or bounty scope.
+  - There are no user accounts; sessions are anonymous.
+  - Rate limiting uses an atomic database RPC, but it is not a substitute
+    for user identity or bot protection.
+  - The API remains publicly reachable; CORS is not authentication.
+This is a hardened milestone, not a finished abuse-proof service.
 """
 
 from __future__ import annotations
 
+import hashlib
 import os
-import traceback
+import re
+import secrets
+import ipaddress
+import tempfile
 import uuid
+from datetime import datetime, timezone
+from urllib.parse import urlsplit, urlunsplit
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from parser.dictionary import parse
+from guardian.protected_assets import (
+    is_protected_target, protected_target_message, record_blocked_attempt,
+)
 from engine import registry, installer
 from reporting.formatter import format_result
+from .workspace_uploads import (
+    FILE_WORKSPACE_TOOLS,
+    REPO_FILE_TOOLS,
+    is_remote_repository_target,
+    select_uploaded_target,
+    write_uploaded_workspace,
+)
 
 app = FastAPI(title="OPOSITE backend")
+_MAX_RUN_REQUEST_BYTES = 30 * 1024 * 1024
+
+
+@app.middleware("http")
+async def limit_run_request_size(request: Request, call_next):
+    if request.url.path == "/api/run":
+        content_length = request.headers.get("content-length")
+        if content_length:
+            try:
+                if int(content_length) > _MAX_RUN_REQUEST_BYTES:
+                    return JSONResponse(
+                        status_code=413,
+                        content={"ok": False, "message": "Run request is too large. Uploaded files are limited to 20 MB total."},
+                    )
+            except ValueError:
+                return JSONResponse(
+                    status_code=400,
+                    content={"ok": False, "message": "Invalid Content-Length header."},
+                )
+    return await call_next(request)
+
 
 _SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
 _SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
@@ -100,13 +132,35 @@ class _SupabaseTable:
         resp.raise_for_status()
         return resp.json()
 
-    def select_match(self, **filters) -> list[dict]:
-        params = {"select": "id", "limit": "1"}
+    def select_match(self, select: str = "id", **filters) -> list[dict]:
+        params = {"select": select, "limit": "1"}
         for key, value in filters.items():
             params[key] = f"eq.{value}"
         resp = httpx.get(self._url, headers=self._headers, params=params, timeout=15)
         resp.raise_for_status()
         return resp.json()
+
+def _rate_limit_hit(key: str, limit: int, window_seconds: int) -> bool:
+    """Atomically consume a rate-limit slot using the database advisory lock."""
+    response = httpx.post(
+        f"{_SUPABASE_URL}/rest/v1/rpc/rate_limit_hit",
+        headers={
+            "apikey": _SUPABASE_KEY,
+            "Authorization": f"Bearer {_SUPABASE_KEY}",
+            "Content-Type": "application/json",
+        },
+        json={
+            "p_key": key,
+            "p_max": limit,
+            "p_window_seconds": window_seconds,
+        },
+        timeout=15,
+    )
+    response.raise_for_status()
+    allowed = response.json()
+    if not isinstance(allowed, bool):
+        raise RuntimeError("Supabase returned an invalid rate-limit result.")
+    return allowed
 
 
 _supabase_configured = bool(_SUPABASE_URL and _SUPABASE_KEY)
@@ -124,20 +178,121 @@ def _is_valid_session(session_id: str) -> bool:
     return True
 
 
+def _session_exists(session_id: str) -> bool:
+    """Require a session that was actually created and stored by this API."""
+    if not _supabase_configured or not _is_valid_session(session_id):
+        return False
+    try:
+        rows = _table("oposite_web_sessions").select_match(
+            select="session_id", session_id=session_id
+        )
+        return len(rows) == 1
+    except Exception:
+        return False
+
+
+_CREDENTIAL_PAIR_RE = re.compile(
+    r"(?i)(?P<scheme>https?://)?(?P<user>[^:/@\s]+):"
+    r"(?P<password>[^@/\s]+)@(?P<host>[^/\s?#]+)"
+)
+_SENSITIVE_VALUE_RE = re.compile(
+    r"(?i)(\b(?:password|passwd|token|api[_-]?key|secret|authorization)\b"
+    r"\s*[=:]\s*)([^\s,;&]+)"
+)
+
+
+def _has_embedded_credentials(target: str) -> bool:
+    """Refuse credential-bearing targets until secure secret handling exists."""
+    if _CREDENTIAL_PAIR_RE.search(target):
+        return True
+    try:
+        parsed = urlsplit(target)
+        return parsed.scheme in ("http", "https") and (
+            parsed.username is not None or parsed.password is not None
+        )
+    except ValueError:
+        return True
+
+
+def _target_scope(target: str) -> str:
+    """Remove embedded credentials before storing or authorizing a target."""
+    match = _CREDENTIAL_PAIR_RE.search(target)
+    if match:
+        return (
+            (match.group("scheme") or "")
+            + match.group("host")
+            + target[match.end("host"):]
+        )
+
+    # Handle URL userinfo with more unusual characters safely.
+    try:
+        parsed = urlsplit(target)
+        if parsed.scheme in ("http", "https") and parsed.hostname and (
+            parsed.username is not None or parsed.password is not None
+        ):
+            host = parsed.hostname
+            if parsed.port:
+                host = f"{host}:{parsed.port}"
+            return urlunsplit((parsed.scheme, host, parsed.path, parsed.query, parsed.fragment))
+    except ValueError:
+        pass
+    return target
+
+
+def _redact_sensitive(value: str) -> str:
+    """Redact credentials and common secret-valued fields from persisted text."""
+    value = _CREDENTIAL_PAIR_RE.sub(
+        lambda m: (m.group("scheme") or "") + m.group("user") + ":[REDACTED]@" + m.group("host"),
+        value,
+    )
+    return _SENSITIVE_VALUE_RE.sub(r"\1[REDACTED]", value)
+
+
 def _is_authorized(session_id: str, target: str) -> bool:
-    """Checks Supabase for a per-session authorized-target record.
-    If Supabase isn't configured (e.g. running locally without the
-    env vars set), fails CLOSED - no silent "everything's allowed"
-    fallback for an active/intrusive check."""
-    if not _supabase_configured or not session_id or not _is_valid_session(session_id):
+    """Require a verified DNS ownership record for this session and target."""
+    if not _session_exists(session_id):
         return False
     try:
         rows = _table("oposite_authorized_targets").select_match(
-            session_id=session_id, target=target
+            select="verified", session_id=session_id, target=_target_scope(target)
         )
-        return len(rows) > 0
+        return len(rows) == 1 and rows[0].get("verified") is True
     except Exception:
         return False
+
+
+def _rate_limit_response(
+    request: Request,
+    action: str,
+    limit: int,
+    window_seconds: int,
+    session_id: str = "",
+):
+    """Consume a shared Supabase rate-limit hit; fail closed if storage fails."""
+    if not _supabase_configured:
+        return JSONResponse(
+            status_code=503,
+            content={"ok": False, "message": "Rate-limit storage is unavailable. Try again later."},
+        )
+
+    client_ip = request.client.host if request.client else "unknown"
+    subject = f"session:{session_id}" if _is_valid_session(session_id) else f"client:{client_ip}"
+    digest = hashlib.sha256(f"{action}:{subject}".encode("utf-8")).hexdigest()
+    key = f"oposite:{action}:{digest}"
+    now = datetime.now(timezone.utc)
+
+    try:
+        if not _rate_limit_hit(key, limit, window_seconds):
+            return JSONResponse(
+                status_code=429,
+                content={"ok": False, "message": "Too many requests. Please slow down and try again."},
+            )
+    except Exception:
+        return JSONResponse(
+            status_code=503,
+            content={"ok": False, "message": "Rate-limit storage could not be reached. No tool was run."},
+        )
+    return None
 
 # Only the real site (and local dev) may call this backend from a
 # browser now that the site is actually wired up to it.
@@ -155,27 +310,35 @@ app.add_middleware(
 
 
 class RequestIn(BaseModel):
-    text: str
+    text: str = Field(min_length=1, max_length=4096)
+
+
+class WorkspaceFileIn(BaseModel):
+    path: str = Field(min_length=1, max_length=1024)
+    content_base64: str = Field(min_length=1, max_length=28_000_000)
 
 
 class RunIn(BaseModel):
-    text: str
-    session_id: str = ""
+    text: str = Field(min_length=1, max_length=4096)
+    session_id: str = Field(default="", max_length=64)
+    permission_confirmed: bool = False
+    files: list[WorkspaceFileIn] = Field(default_factory=list, max_length=500)
+    workspace_path: str | None = Field(default=None, max_length=1024)
 
 
 class AuthorizeIn(BaseModel):
-    session_id: str
-    target: str
+    session_id: str = Field(min_length=1, max_length=64)
+    target: str = Field(min_length=1, max_length=2048)
+
+
+class VerifyIn(BaseModel):
+    session_id: str = Field(min_length=1, max_length=64)
+    target: str = Field(min_length=1, max_length=2048)
 
 
 def _auto_confirm_install(prompt_text: str) -> bool:
-    """
-    There's no human at a terminal on a server - if a tool genuinely
-    needs installing to answer a request, that's a one-time setup
-    cost this server should just absorb, not something to ask a web
-    visitor to approve.
-    """
-    return True
+    """Never install packages automatically in response to a public request."""
+    return False
 
 
 @app.get("/api/health")
@@ -184,44 +347,177 @@ def health():
 
 
 @app.post("/api/session")
-def api_session():
-    """Call once per browser (first visit) - creates a new anonymous
-    session row and hands back its id for the browser to remember."""
+def api_session(request: Request):
+    """Create an anonymous session after applying an IP-scoped creation limit."""
+    limited = _rate_limit_response(request, "session", limit=30, window_seconds=3600)
+    if limited:
+        return limited
     if not _supabase_configured:
         return {"ok": False, "message": "Session storage isn't configured on this server yet."}
     try:
         rows = _table("oposite_web_sessions").insert({})
-    except httpx.HTTPStatusError as e:
-        return {"ok": False, "message": f"Couldn't create a session: {e.response.text}"}
-    return {"ok": True, "session_id": rows[0]["session_id"]}
+        if not isinstance(rows, list) or len(rows) != 1:
+            raise RuntimeError("Supabase returned an invalid session result.")
+        session_id = rows[0].get("session_id")
+        if not _is_valid_session(session_id):
+            raise RuntimeError("Supabase returned an invalid session identifier.")
+    except Exception:
+        return {"ok": False, "message": "Could not create a session. Please try again later."}
+    return {"ok": True, "session_id": session_id}
 
 
 @app.post("/api/authorize")
-def api_authorize(body: AuthorizeIn):
-    """Self-declared: 'I own or have explicit permission to test this
-    target.' Same honor-system model the desktop app already uses -
-    just recorded per-session now instead of in one shared file."""
+def api_authorize(body: AuthorizeIn, request: Request):
+    """Start a per-session DNS TXT challenge to prove control of a domain.
+    DNS control is not proof of permission to test third-party systems."""
+    limited = _rate_limit_response(request, "authorize-ip", limit=30, window_seconds=3600)
+    if limited:
+        return limited
     if not _supabase_configured:
         return {"ok": False, "message": "Session storage isn't configured on this server yet."}
-    if not _is_valid_session(body.session_id):
-        return {"ok": False, "message": "Missing or invalid session - call /api/session first."}
-    target = body.target.strip()
+    if not _session_exists(body.session_id):
+        return {"ok": False, "message": "This session is invalid or expired. Create a new session first."}
+    limited = _rate_limit_response(
+        request, "authorize", limit=10, window_seconds=3600, session_id=body.session_id
+    )
+    if limited:
+        return limited
+    if _has_embedded_credentials(body.target.strip()):
+        return {"ok": False, "message": "Targets containing embedded usernames or passwords are not accepted. Remove credentials from the URL."}
+    target = _target_scope(body.target.strip())
+    if is_protected_target(target):
+        record_blocked_attempt(target, "web_authorize")
+        return {"ok": False, "blocked": True, "message": protected_target_message()}
     if not target:
         return {"ok": False, "message": "No target given."}
+    # Ownership proof is DNS-based. IP literals cannot publish the required
+    # DNS challenge and must not silently fall back to self-declaration.
+    parsed_target = urlsplit(target if "://" in target else f"//{target}")
+    hostname = parsed_target.hostname
+    if not hostname:
+        return {"ok": False, "message": "A domain name is required for target verification."}
+    try:
+        ipaddress.ip_address(hostname)
+        return {"ok": False, "message": "IP-address targets cannot use DNS ownership verification. Use a domain you control."}
+    except ValueError:
+        pass
+    verification_token = secrets.token_urlsafe(24)
+    verification_token_hash = hashlib.sha256(verification_token.encode("utf-8")).hexdigest()
+    verification_host = f"_oposite-verification.{hostname.rstrip('.')}"
     try:
         _table("oposite_authorized_targets").upsert(
-            {"session_id": body.session_id, "target": target},
+            {
+                "session_id": body.session_id,
+                "target": target,
+                "verification_token": verification_token_hash,
+                "verify_method": "dns_txt",
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "verified": False,
+                "verified_at": None,
+            },
             on_conflict="session_id,target",
         )
-    except httpx.HTTPStatusError as e:
-        return {"ok": False, "message": f"Couldn't save authorization: {e.response.text}"}
-    return {"ok": True, "target": target}
+    except Exception:
+        return {"ok": False, "message": "Could not start target verification. Please try again later."}
+    return {
+        "ok": True,
+        "target": target,
+        "verification_required": True,
+        "verification_method": "DNS TXT",
+        "verification_host": verification_host,
+        "verification_value": verification_token,
+        "message": "Publish the supplied DNS TXT record, wait for DNS propagation, then verify it in OPOSITE.",
+    }
+
+
+@app.post("/api/verify")
+def api_verify(body: VerifyIn, request: Request):
+    """Verify control of a target domain using its per-session DNS TXT challenge."""
+    limited = _rate_limit_response(request, "verify-ip", limit=30, window_seconds=3600)
+    if limited:
+        return limited
+    if not _session_exists(body.session_id):
+        return {"ok": False, "message": "This session is invalid or expired. Create a new session first."}
+    limited = _rate_limit_response(
+        request, "verify", limit=10, window_seconds=3600, session_id=body.session_id
+    )
+    if limited:
+        return limited
+    target = _target_scope(body.target.strip())
+    if is_protected_target(target):
+        record_blocked_attempt(target, "web_verify")
+        return {"ok": False, "blocked": True, "message": protected_target_message()}
+    try:
+        rows = _table("oposite_authorized_targets").select_match(
+            select="verification_token,verified,verify_method,created_at",
+            session_id=body.session_id,
+            target=target,
+        )
+    except Exception:
+        return {"ok": False, "message": "Could not load the verification challenge. Please try again."}
+    if len(rows) != 1 or rows[0].get("verify_method") != "dns_txt":
+        return {"ok": False, "message": "No DNS verification challenge exists for this target. Confirm the target again first."}
+    if rows[0].get("verified") is True:
+        return {"ok": True, "verified": True, "message": "This target is already verified."}
+    created_at = rows[0].get("created_at")
+    try:
+        challenge_created = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+    except (AttributeError, ValueError):
+        return {"ok": False, "message": "The verification challenge is invalid. Start again."}
+    if (datetime.now(timezone.utc) - challenge_created).total_seconds() > 3600:
+        return {"ok": False, "message": "This DNS challenge expired. Confirm the target again to create a new one."}
+    token_hash = rows[0].get("verification_token")
+    parsed_target = urlsplit(target if "://" in target else f"//{target}")
+    hostname = parsed_target.hostname
+    if not token_hash or not hostname:
+        return {"ok": False, "message": "The verification challenge is invalid. Start again."}
+    verification_host = f"_oposite-verification.{hostname.rstrip('.')}"
+    try:
+        dns_response = httpx.get(
+            "https://cloudflare-dns.com/dns-query",
+            params={"name": verification_host, "type": "TXT"},
+            headers={"accept": "application/dns-json"},
+            timeout=8,
+        )
+        dns_response.raise_for_status()
+        payload = dns_response.json()
+        answers = payload.get("Answer", []) if isinstance(payload, dict) else []
+        values = []
+        for answer in answers:
+            if answer.get("type") == 16 and isinstance(answer.get("data"), str):
+                values.append(answer["data"].strip().strip('"'))
+    except (httpx.HTTPError, ValueError):
+        return {"ok": False, "message": "DNS verification lookup failed. Try again shortly."}
+    if not any(
+        hashlib.sha256(value.encode("utf-8")).hexdigest() == token_hash
+        for value in values
+    ):
+        return {
+            "ok": False,
+            "verified": False,
+            "message": f"The TXT record was not found yet. Publish {verification_host} with the exact value provided, wait for DNS propagation, then try again.",
+        }
+    try:
+        _table("oposite_authorized_targets").upsert(
+            {
+                "session_id": body.session_id,
+                "target": target,
+                "verified": True,
+                "verified_at": datetime.now(timezone.utc).isoformat(),
+            },
+            on_conflict="session_id,target",
+        )
+    except Exception:
+        return {"ok": False, "message": "DNS was verified, but OPOSITE could not save the result. Try again."}
+    return {"ok": True, "verified": True, "message": "Domain ownership verified for this session."}
 
 
 @app.post("/api/parse")
-def api_parse(body: RequestIn):
-    """Preview only - parses the request and says what it WOULD do.
-    Nothing runs, nothing is installed, no side effects at all."""
+def api_parse(body: RequestIn, request: Request):
+    """Preview only - parsing is rate-limited and has no execution side effects."""
+    limited = _rate_limit_response(request, "parse", limit=40, window_seconds=60)
+    if limited:
+        return limited
     intent = parse(body.text)
 
     if intent is None:
@@ -238,6 +534,18 @@ def api_parse(body: RequestIn):
             "recognized": True,
             "message": f"\"{intent.description}\" is recognized, but isn't wired up to a tool yet.",
         }
+    if intent.target and is_protected_target(intent.target):
+        record_blocked_attempt(intent.target, "web_parse")
+        return {
+            "ok": False, "recognized": True, "blocked": True,
+            "message": protected_target_message(),
+        }
+    if intent.target and _has_embedded_credentials(intent.target):
+        return {
+            "ok": False,
+            "recognized": True,
+            "message": "Targets containing embedded usernames or passwords are not accepted. Remove credentials from the URL.",
+        }
 
     return {
         "ok": True,
@@ -247,26 +555,51 @@ def api_parse(body: RequestIn):
         "description": intent.description,
         "risk": intent.risk,
         "needs_authorization": intent.risk in ("active", "intrusive"),
+        "requires_upload": (
+            intent.tool in FILE_WORKSPACE_TOOLS
+            or (
+                intent.tool in REPO_FILE_TOOLS
+                and not is_remote_repository_target(intent.target or "")
+            )
+        ),
     }
 
 
 @app.post("/api/run")
-def api_run(body: RunIn):
-    """Actually runs the tool - only after the person has seen the
-    preview from /api/parse and explicitly confirmed."""
+def api_run(body: RunIn, request: Request):
+    """Execute a registered tool only for a real session and within its rate limit."""
+    limited = _rate_limit_response(request, "run-ip", limit=30, window_seconds=60)
+    if limited:
+        return limited
+    if not _session_exists(body.session_id):
+        return {"ok": False, "message": "This session is invalid or expired. Create a new session first."}
+    limited = _rate_limit_response(
+        request, "run", limit=6, window_seconds=60, session_id=body.session_id
+    )
+    if limited:
+        return limited
     intent = parse(body.text)
 
     if intent is None or not registry.is_registered(intent.tool):
         return {"ok": False, "message": "Nothing to run - re-check with /api/parse first."}
+    if intent.target and is_protected_target(intent.target):
+        record_blocked_attempt(intent.target, "web_run")
+        return {"ok": False, "blocked": True, "message": protected_target_message()}
+    if intent.target and _has_embedded_credentials(intent.target):
+        return {"ok": False, "message": "Targets containing embedded usernames or passwords are not accepted. Remove credentials from the URL."}
 
     if intent.risk in ("active", "intrusive"):
+        if not body.permission_confirmed:
+            return {
+                "ok": False,
+                "needs_permission_confirmation": True,
+                "message": "Before running an active or intrusive check, confirm that you own this target or have explicit permission to test it. Reply yes in OPOSITE.",
+            }
         if not _is_authorized(body.session_id, intent.target):
             return {
                 "ok": False,
                 "needs_authorization": True,
-                "message": f"This is an active check against {intent.target}. Confirm you own "
-                           f"it or have explicit permission to test it first - "
-                           f"call /api/authorize with this target, then try again.",
+                "message": f"This active check against {intent.target} requires verified DNS control of the domain and your explicit permission to test it. Call /api/authorize to start verification, publish the DNS TXT record, verify it, then retry.",
             }
 
     binary = registry.binary_for(intent.tool)
@@ -274,22 +607,48 @@ def api_run(body: RunIn):
         try:
             installed = installer.offer_install(binary, confirm_callback=_auto_confirm_install)
         except Exception as e:
-            return {"ok": False, "message": f"Install step failed: {e}"}
+            return {"ok": False, "message": "The server could not complete the tool availability check. Please try again later."}
         if not installed:
             return {"ok": False, "message": f"'{binary}' isn't available on this server right now."}
 
     try:
-        result = registry.run(intent.tool, intent.target)
+        if body.files:
+            supported_upload_tools = FILE_WORKSPACE_TOOLS | REPO_FILE_TOOLS
+            if intent.tool not in supported_upload_tools:
+                return {
+                    "ok": False,
+                    "message": "File attachments are supported only for tools that analyze uploaded repositories, source code, dependencies, mobile packages, or hash files.",
+                }
+            with tempfile.TemporaryDirectory(prefix="oposite-upload-") as workspace_root:
+                uploaded_paths, _uploaded_bytes = write_uploaded_workspace(body.files, workspace_root)
+                target = select_uploaded_target(
+                    intent.target, body.workspace_path, workspace_root, uploaded_paths
+                )
+                result = registry.run(intent.tool, target)
+        elif intent.tool in FILE_WORKSPACE_TOOLS:
+            return {
+                "ok": False,
+                "message": "This tool analyzes local files. Attach the project or file to the request, then run it again.",
+            }
+        elif intent.tool in REPO_FILE_TOOLS and not is_remote_repository_target(intent.target or ""):
+            return {
+                "ok": False,
+                "message": "This tool needs either an uploaded local repository or a Git/HTTP repository URL.",
+            }
+        else:
+            result = registry.run(intent.tool, intent.target)
+    except (ValueError, OSError) as e:
+        return {"ok": False, "message": f"Uploaded workspace could not be prepared: {e}"}
     except Exception as e:
-        return {"ok": False, "message": f"The tool crashed: {e}\n{traceback.format_exc(limit=2)}"}
+        return {"ok": False, "message": "The tool failed unexpectedly. No diagnostic details were exposed to the client."}
 
     if _supabase_configured and _is_valid_session(body.session_id):
         try:
             _table("oposite_run_log").insert({
                 "session_id": body.session_id,
                 "tool": intent.tool,
-                "target": intent.target,
-                "raw_text": body.text,
+                "target": _target_scope(intent.target or ""),
+                "raw_text": _redact_sensitive(body.text),
                 "outcome": "completed" if result.ok else "error",
             })
         except Exception:
@@ -310,3 +669,9 @@ def api_run(body: RunIn):
         "message": result.error if not result.ok else None,
         "formatted": format_result(result),
     }
+
+# Serve the statically-exported Next.js website from this same Railway service.
+# API routes above take precedence; all remaining paths/assets are served here.
+_SITE_EXPORT_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "site-out")
+if os.path.isdir(_SITE_EXPORT_DIR):
+    app.mount("/", StaticFiles(directory=_SITE_EXPORT_DIR, html=True), name="site")
