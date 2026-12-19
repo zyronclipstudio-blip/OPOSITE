@@ -69,13 +69,13 @@ def _resolved_commands() -> dict:
 
 
 def _remote_binary_available(name: str) -> bool:
-    service_url = _service_url_for_binary(name)
     """Ask the internal tools-service whether this exact executable exists.
 
     A configured URL alone is not proof that a particular tool was
     installed in the remote image. Network/auth failures fail closed so
     adapters do not advertise a tool that cannot currently be reached.
     """
+    service_url = _service_url_for_binary(name)
     if not service_url or not _TOOLS_SERVICE_TOKEN:
         return False
     if not name or name in {".", ".."} or os.path.basename(name) != name:
