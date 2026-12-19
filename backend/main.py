@@ -573,9 +573,7 @@ def api_run(body: RunIn, request: Request):
             return {
                 "ok": False,
                 "needs_authorization": True,
-                "message": f"This is an active check against {intent.target}. Confirm you own "
-                           f"it or have explicit permission to test it first - "
-                           f"call /api/authorize with this target, then try again.",
+                "message": f"This active check against {intent.target} requires verified DNS control of the domain and your explicit permission to test it. Call /api/authorize to start verification, publish the DNS TXT record, verify it, then retry.",
             }
 
     binary = registry.binary_for(intent.tool)
