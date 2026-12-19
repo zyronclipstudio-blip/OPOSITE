@@ -18,7 +18,8 @@ def scan(target: str) -> ToolResult:
     if not check_binary("prowler"):
         return ToolResult(
             tool="prowler", target=target, ok=False, raw_output="",
-            error="prowler is not installed. Install with: pip install prowler",
+            error=("Prowler is local-only in OPOSITE because it needs your own AWS CLI credentials. "
+                   "Install it on your computer and configure your AWS profile there; the shared cloud worker will not use personal credentials."),
         )
 
     try:
