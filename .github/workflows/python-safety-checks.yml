@@ -88,9 +88,12 @@ jobs:
         uses: actions/checkout@v4
       - name: Build dedicated ZAP worker image without publishing
         run: docker build -f tools_service/Dockerfile.zap -t oposite-zap-tools:ci .
-      - name: Smoke-test ZAP scripts in the final image
+      - name: Verify ZAP packaged scan scripts exist in the final image
         run: |
-          docker run --rm --entrypoint sh oposite-zap-tools:ci -c 'command -v zap-baseline.py && command -v zap-full-scan.py && zap-baseline.py -h >/dev/null && zap-full-scan.py -h >/dev/null'
+          docker run --rm --entrypoint sh oposite-zap-tools:ci -c 'echo "PATH=$PATH"; ls -l /zap/zap-baseline.py /zap/zap-full-scan.py; command -v zap-baseline.py; command -v zap-full-scan.py'
+      - name: Smoke-test ZAP packaged scan script help
+        run: |
+          docker run --rm --entrypoint sh oposite-zap-tools:ci -c 'zap-baseline.py -h >/dev/null && zap-full-scan.py -h >/dev/null'
       - name: Smoke-test OPOSITE worker API and executable discovery
         run: |
           docker run -d --name oposite-zap-tools -e TOOLS_SERVICE_TOKEN=ci-only -p 18080:8080 oposite-zap-tools:ci
