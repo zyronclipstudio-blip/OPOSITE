@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 const CATALOG = {
   standard: ["API Endpoint Discovery (kiterunner)", "Certificate Chain Analysis (SSLyze)", "Cloud Storage Bucket Check (S3Scanner)", "CMS Detection (CMSeeK)", "Command Injection Testing (commix)", "CORS Misconfiguration Check (Corsy)", "Cross-Site Scripting Test (dalfox)", "Deep OSINT Crawl (Photon)", "Deep Subdomain Discovery (amass)", "Default Credential Scanning (Changeme)", "Directory & File Discovery (ffuf)", "DNS Reconnaissance (dnsrecon)", "Document Metadata Harvesting (metagoofil)", "Drupal Security Scan (droopescan)", "Email Account Discovery (holehe)", "Exposed .git Folder Check (git-dumper)", "Fast Port Scan (naabu)", "Hidden Parameter Discovery (arjun)", "Historical URL Discovery (waybackurls)", "Joomla Security Scan (JoomScan)", "JWT Security Testing (jwt_tool)", "Live Host Probing (httpx)", "NoSQL Injection Testing (NoSQLMap)", "Open Redirect Testing (Oralyzer)", "Origin IP Discovery (CloudFail)", "Port & Service Scan (Nmap)", "Public Info Gathering (theHarvester)", "Quick TLS Check (sslscan)", "robots.txt Analysis (Parsero)", "Secret & Credential Scanning (gitleaks)", "Security Headers Check (shcheck)", "Server-Side Template Injection Testing (tplmap)", "Site Crawling (katana)", "SMB Network Enumeration (enum4linux-ng)", "SQL Injection Testing (sqlmap)", "Subdomain Discovery (Amass / subfinder)", "Subdomain Takeover Check (subzy)", "Technology Fingerprinting (whatweb)", "Templated Vulnerability Scan (Nuclei)", "TLS/SSL Configuration Check (testssl.sh)", "Typosquatting Domain Detection (dnstwist)", "Verified Secret Scanning (TruffleHog)", "Virtual Host Discovery (gobuster)", "Vulnerable JS Library Detection (retire.js)", "WAF Detection (wafw00f)", "Web Server Vulnerability Scan (nikto)", "Website Screenshotting (gowitness)", "WordPress Security Scan (wpscan)", "XXE Testing (XXExploiter)", "ZAP Baseline Scan (OWASP ZAP)"],
-  pro: ["Certificate Transparency Lookup (crt.sh)","Dependency Vulnerability Scan (OSV-Scanner)","DNSSEC Check (dig)","DOM-Aware Web App Scan (Arachni)","Domain Registration Lookup (whois)","Exposed Sensitive File Check (Snallygaster)","Firebase Database Exposure Check (Firebase Scanner)","Full Active Web App Scan (Wapiti)","GitHub Leak Search (GitGraber)","Go Code Security Scan (gosec)","JavaScript Endpoint Discovery (LinkFinder)","Live JavaScript Secret Scan (SecretFinder)","Mail Server User Enumeration (smtp-user-enum)","Node.js Code Security Scan (njsscan)","Passive Parameter Discovery (ParamSpider)","Phone Number OSINT (PhoneInfoga)","Public Exposure Lookup (Shodan InternetDB)","Python Code Security Scan (Bandit)","Rails Code Security Scan (Brakeman)","RDP Configuration Check (rdp-sec-check)","Reflected Parameter Discovery (kxss)","Smart Directory Discovery (Dirhunt)","SSH Configuration Check (ssh-audit)","SSL Labs Grade (ssllabs-scan)","Subdomain Permutation Discovery (altdns)","Ultra-Fast Port Scan (RustScan)","Username OSINT (Sherlock)","VPN/IPSec Endpoint Check (ike-scan)","Web Security Grade (Mozilla Observatory)"],
+  pro: ["Certificate Transparency Lookup (crt.sh)","Dependency Vulnerability Scan (OSV-Scanner)","DNSSEC Check (dig)","DOM-Aware Web App Scan (Arachni)","Domain Registration Lookup (whois)","Exposed Sensitive File Check (Snallygaster)","Firebase Database Exposure Check (Firebase Scanner)","Full Active Web App Scan (Wapiti)","GitHub Leak Search (GitGraber)","Go Code Security Scan (gosec)","JavaScript Endpoint Discovery (LinkFinder)","Live JavaScript Secret Scan (SecretFinder)","Mail Server User Enumeration (smtp-user-enum)","Node.js Code Security Scan (njsscan)","Passive Parameter Discovery (ParamSpider)","Phone Number OSINT (PhoneInfoga)","Public Exposure Lookup (Shodan InternetDB)","Python Code Security Scan (Bandit)","Rails Code Security Scan (Brakeman)","RDP Configuration Check (rdp-sec-check)","Reflected Parameter Discovery (kxss)","Smart Directory Discovery (Dirhunt)","SSH Configuration Check (ssh-audit)","SSL Labs Grade (ssllabs-scan)","Subdomain Permutation Discovery (altdns)","Ultra-Fast Port Scan (RustScan)","Username OSINT (Sherlock)","VPN/IPSec Endpoint Check (ike-scan)","Web Security Grade (Mozilla Observatory)", "Archived URL Collection (gau)", "Independent Spider Crawl (GoSpider)", "DNS Toolkit Lookup (dnsx)", "WAF Bypass Assessment (WhatWaf)", "Prototype Pollution Check (PPMap)", "Kerberoasting Audit (GetUserSPNs.py)"],
   pro_max: ["API Schema Fuzz Testing (Schemathesis)","AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining)","Cloud Security Audit (Prowler)","Container Image Scanning (Trivy)","Credential Audit (Impacket secretsdump)","Docker Host Compliance Check (Docker Bench)","Domain Relationship Mapping (BloodHound collector)","GraphQL Security Check (graphql-cop)","Infrastructure-as-Code Scan (Checkov)","Kubernetes CIS Compliance Check (kube-bench)","Kubernetes Security Scan (kube-hunter)","LDAP Directory Dump (ldapdomaindump)","Login Brute-Forcing (Hydra)","Mobile App Static Scan (mobsfscan)","Multi-Cloud Config Audit (ScoutSuite)","Multi-Cloud Storage Discovery (CloudBrute)","Network Share Enumeration (CrackMapExec)","Out-of-Band Interaction Testing (interactsh)","Password Hash Strength Check (hashcat)","SSRF Testing (SSRFmap)","Static Code Security Scan (Semgrep)"],
 };
 
@@ -327,9 +327,9 @@ export default function AppPage() {
     setBusy(false);
   }
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e, overrideText) {
     e.preventDefault();
-    const text = input.trim();
+    const text = (overrideText === undefined ? input : overrideText).trim();
     if (!text || busy) return;
     setInput("");
 
@@ -397,7 +397,7 @@ export default function AppPage() {
         if (authData.verification_required) {
           pushLine(
             "system",
-            `To prove control of ${target}, add a DNS TXT record:\nName: ${authData.verification_host}\nValue: ${authData.verification_value}\nAfter it has propagated, type "verify". Type "cancel" to stop.`
+            `To prove control of ${target}, add this DNS TXT record:\nName: ${authData.verification_host}\nValue: ${authData.verification_value}\nAfter it has propagated, tap "Verify DNS record" below. No scan runs until verification succeeds.`
           );
           setPendingVerification({
             text: originalText,
@@ -458,7 +458,7 @@ export default function AppPage() {
       if (data.needs_authorization) {
         pushLine(
           "system",
-          `"${data.description}" — this actively checks ${data.target}. Reply "yes" to confirm you own it or have explicit permission to test it.`
+          `"${data.description}" — this actively checks ${data.target}. Before continuing, confirm that you own this target or have explicit permission to test it. Use the authorization button below.`
         );
         setPendingConfirm({ text, target: data.target, requiresUpload: data.requires_upload });
         return;
@@ -588,9 +588,12 @@ export default function AppPage() {
                 <ul>
                   {names.map((name) => (
                     <li key={name}>
-                      <button type="button" className="tool-row" title={name} onClick={() => setToolHelp(name)}>
-                        {name}
-                      </button>
+                      <div className="tool-entry">
+                        <button type="button" className="tool-row" title={"Use " + name} onClick={() => setInput(TOOL_HELP[name]?.example || name)}>
+                          {name}
+                        </button>
+                        <button type="button" className="tool-help-trigger" title={"Help for " + name} aria-label={"Help for " + name} onClick={() => setToolHelp(name)}>?</button>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -677,7 +680,7 @@ export default function AppPage() {
                 className="terminal-input"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={pendingConfirm ? "yes / no" : "e.g. " + EXAMPLES[1]}
+                placeholder={pendingVerification ? "Use Verify DNS record below" : pendingConfirm ? "Use the authorization buttons below" : "e.g. " + EXAMPLES[1]}
                 disabled={busy}
                 autoComplete="off"
                 spellCheck="false"
@@ -688,6 +691,25 @@ export default function AppPage() {
                 Run
               </button>
             </form>
+
+            {pendingConfirm ? (
+              <div className="authorization-card" role="group" aria-label="Target authorization">
+                <div><strong>Permission required</strong><span>Confirm that you own {pendingConfirm.target} or have explicit permission to test it.</span></div>
+                <div className="authorization-actions">
+                  <button type="button" className="send-btn" disabled={busy} onClick={(e) => handleSubmit(e, "yes")}>I have permission · Continue</button>
+                  <button type="button" className="btn-ghost" disabled={busy} onClick={(e) => handleSubmit(e, "no")}>Cancel</button>
+                </div>
+              </div>
+            ) : null}
+            {pendingVerification ? (
+              <div className="authorization-card" role="group" aria-label="DNS ownership verification">
+                <div><strong>Verify domain ownership</strong><span>Add the DNS TXT record shown in the terminal above. Verification is required before the scan can run.</span></div>
+                <div className="authorization-actions">
+                  <button type="button" className="send-btn" disabled={busy} onClick={(e) => handleSubmit(e, "verify")}>Verify DNS record</button>
+                  <button type="button" className="btn-ghost" disabled={busy} onClick={(e) => handleSubmit(e, "cancel")}>Cancel</button>
+                </div>
+              </div>
+            ) : null}
 
             <div className="attachment-bar">
               <button
@@ -1083,6 +1105,12 @@ export default function AppPage() {
           padding: 0;
           border-radius: 4px;
         }
+        .tool-entry {
+          display: flex;
+          align-items: center;
+          gap: 3px;
+          min-width: 0;
+        }
         .tool-row {
           display: block;
           width: 100%;
@@ -1101,6 +1129,55 @@ export default function AppPage() {
         .tool-row:hover {
           background: rgba(255, 255, 255, 0.05);
           color: var(--gold-bright);
+        }
+        .tool-help-trigger {
+          width: 22px;
+          height: 22px;
+          flex: 0 0 22px;
+          border: 1px solid var(--ide-border);
+          border-radius: 50%;
+          background: transparent;
+          color: var(--ide-muted);
+          font: 600 0.72rem inherit;
+          cursor: pointer;
+          line-height: 1;
+        }
+        .tool-help-trigger:hover {
+          border-color: var(--gold);
+          color: var(--gold-bright);
+        }
+        .authorization-card {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          margin-top: 10px;
+          padding: 12px;
+          border: 1px solid rgba(199, 160, 51, 0.35);
+          border-radius: 8px;
+          background: rgba(199, 160, 51, 0.06);
+          font-family: "Work Sans", sans-serif;
+          flex-shrink: 0;
+        }
+        .authorization-card strong,
+        .authorization-card span {
+          display: block;
+        }
+        .authorization-card strong {
+          margin-bottom: 3px;
+          color: var(--gold-bright);
+          font-size: 0.8rem;
+        }
+        .authorization-card span {
+          color: var(--ide-muted);
+          font-size: 0.75rem;
+          line-height: 1.4;
+        }
+        .authorization-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 7px;
         }
 
         .tool-help-backdrop {
