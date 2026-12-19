@@ -10,6 +10,7 @@ os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "unit-test-key")
 from starlette.requests import Request
 
 from backend import main as api
+from backend.workspace_uploads import select_uploaded_target, write_uploaded_workspace
 
 
 def make_request():
@@ -86,6 +87,46 @@ class BackendSafetyTests(unittest.TestCase):
                 session_id="12345678-1234-1234-1234-123456789012",
             )
         self.assertEqual(result.status_code, 429)
+
+    def test_uploaded_workspace_is_written_and_target_is_selected(self):
+        import base64
+        import tempfile
+        from pathlib import Path
+
+        upload = api.WorkspaceFileIn(
+            path="project/src/main.py",
+            content_base64=base64.b64encode(b"print('hello')").decode("ascii"),
+        )
+        with tempfile.TemporaryDirectory(prefix="oposite-upload-test-") as root:
+            paths, total = write_uploaded_workspace([upload], root)
+            target = select_uploaded_target("./project", None, root, paths)
+            self.assertEqual(total, len(b"print('hello')"))
+            self.assertEqual(Path(target, "src", "main.py").read_bytes(), b"print('hello')")
+
+    def test_uploaded_workspace_rejects_path_traversal(self):
+        import base64
+        import tempfile
+
+        upload = api.WorkspaceFileIn(
+            path="../outside.txt",
+            content_base64=base64.b64encode(b"nope").decode("ascii"),
+        )
+        with tempfile.TemporaryDirectory(prefix="oposite-upload-test-") as root:
+            with self.assertRaises(ValueError):
+                write_uploaded_workspace([upload], root)
+
+    def test_workspace_path_must_exist_inside_uploaded_tree(self):
+        import base64
+        import tempfile
+
+        upload = api.WorkspaceFileIn(
+            path="main.py",
+            content_base64=base64.b64encode(b"print('hello')").decode("ascii"),
+        )
+        with tempfile.TemporaryDirectory(prefix="oposite-upload-test-") as root:
+            paths, _ = write_uploaded_workspace([upload], root)
+            with self.assertRaises(ValueError):
+                select_uploaded_target(None, "../outside", root, paths)
 
     def test_rate_limiter_fails_closed_when_storage_fails(self):
         with patch.object(api, "_supabase_configured", True), patch.object(
