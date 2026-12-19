@@ -47,6 +47,7 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from parser.dictionary import parse
@@ -643,3 +644,9 @@ def api_run(body: RunIn, request: Request):
         "message": result.error if not result.ok else None,
         "formatted": format_result(result),
     }
+
+# Serve the statically-exported Next.js website from this same Railway service.
+# API routes above take precedence; all remaining paths/assets are served here.
+_SITE_EXPORT_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "site-out")
+if os.path.isdir(_SITE_EXPORT_DIR):
+    app.mount("/", StaticFiles(directory=_SITE_EXPORT_DIR, html=True), name="site")
