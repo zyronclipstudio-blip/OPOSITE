@@ -418,13 +418,14 @@ COPY --from=builder /var/lib/gems /var/lib/gems
 COPY guardian /app/guardian
 COPY tools_service/app.py .
 
+ENV PATH="/opt/node24/bin:${PATH}"
+
 # Smoke-test key tools in the FINAL runtime image, not just the builder stage.
 RUN /usr/local/bin/nxc smb -h >/dev/null \
     && /usr/local/bin/theHarvester -h >/dev/null \
     && /usr/local/bin/observatory --help >/dev/null \
     && /usr/local/bin/rustscan --version >/dev/null
 
-ENV PATH="/opt/node24/bin:${PATH}"
 ENV PORT=8080
 EXPOSE 8080
 
