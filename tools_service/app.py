@@ -55,6 +55,9 @@ class ExecuteIn(BaseModel):
 
 def _safe_relative_path(value: str) -> PurePosixPath:
     normalized = value.replace(chr(92), "/")
+    # ZIP directory entries end in one slash; discard only that marker.
+    if normalized.endswith("/"):
+        normalized = normalized[:-1]
     relative = PurePosixPath(normalized)
     if (
         relative.is_absolute()
