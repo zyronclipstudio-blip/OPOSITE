@@ -84,29 +84,26 @@ class BackendSafetyTests(unittest.TestCase):
         self.assertNotIn("example-password", result.target)
 
     def test_rate_limiter_allows_requests_under_limit(self):
-        fake_table = Mock()
-        fake_table.count_recent.return_value = 1
         with patch.object(api, "_supabase_configured", True), patch.object(
-            api, "_table", return_value=fake_table
-        ):
+            api, "_rate_limit_hit", return_value=True
+        ) as consume:
             result = api._rate_limit_response(
                 make_request(), "run", limit=2, window_seconds=60,
                 session_id="12345678-1234-1234-1234-123456789012",
             )
         self.assertIsNone(result)
-        fake_table.insert.assert_called_once()
+        consume.assert_called_once()
 
     def test_rate_limiter_rejects_requests_over_limit(self):
-        fake_table = Mock()
-        fake_table.count_recent.return_value = 3
         with patch.object(api, "_supabase_configured", True), patch.object(
-            api, "_table", return_value=fake_table
-        ):
+            api, "_rate_limit_hit", return_value=False
+        ) as consume:
             result = api._rate_limit_response(
                 make_request(), "run", limit=2, window_seconds=60,
                 session_id="12345678-1234-1234-1234-123456789012",
             )
         self.assertEqual(result.status_code, 429)
+        consume.assert_called_once()
 
     def test_uploaded_workspace_is_written_and_target_is_selected(self):
         import base64
