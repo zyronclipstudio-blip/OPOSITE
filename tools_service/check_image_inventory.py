@@ -19,6 +19,9 @@ INTENTIONALLY_DEFERRED = {
     "scout",
     "arachni",
     "rustscan",
+    # Phone-number OSINT stays disabled until the product enforces per-scan
+    # ownership/authorization confirmation for the number being investigated.
+    "phoneinfoga",
 }
 
 
