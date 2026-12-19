@@ -8,6 +8,7 @@ import unittest
 import zipfile
 
 from engine.adapters.remote_workspace import prepare_workspace, restore_workspace
+from engine.adapters import base as adapter_base
 from tools_service.app import _extract_workspace
 
 
@@ -90,6 +91,32 @@ class RemoteWorkspaceTests(unittest.TestCase):
 
             with self.assertRaises(ValueError):
                 restore_workspace(base64.b64encode(buffer.getvalue()).decode("ascii"))
+
+    def test_remote_runner_rejects_non_object_json_response(self):
+        class FakeResponse:
+            def raise_for_status(self):
+                return None
+            def json(self):
+                return ["not", "an", "object"]
+
+        with unittest.mock.patch.object(adapter_base.httpx, "post", return_value=FakeResponse()):
+            result = adapter_base._run_remote(["nmap", "example.test"], 30, None)
+        self.assertEqual(result.returncode, -1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("invalid response", result.stderr)
+
+    def test_remote_runner_rejects_invalid_output_field_types(self):
+        class FakeResponse:
+            def raise_for_status(self):
+                return None
+            def json(self):
+                return {"returncode": "0", "stdout": {}, "stderr": ""}
+
+        with unittest.mock.patch.object(adapter_base.httpx, "post", return_value=FakeResponse()):
+            result = adapter_base._run_remote(["nmap", "example.test"], 30, None)
+        self.assertEqual(result.returncode, -1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("invalid response", result.stderr)
 
 
 if __name__ == "__main__":
