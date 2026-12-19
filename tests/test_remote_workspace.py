@@ -14,6 +14,21 @@ from engine import installer
 
 
 class RemoteWorkspaceTests(unittest.TestCase):
+    def test_root_railway_preview_entrypoint_imports_worker_app(self):
+        import pathlib
+        import subprocess
+        import sys
+
+        repository_root = pathlib.Path(__file__).resolve().parents[1]
+        result = subprocess.run(
+            [sys.executable, "-c", "import main; assert main.app"],
+            cwd=repository_root,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_tools_service_preview_entrypoint_imports_from_service_directory(self):
         import pathlib
         import subprocess
