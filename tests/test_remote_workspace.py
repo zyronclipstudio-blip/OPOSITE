@@ -1,0 +1,64 @@
+"""Regression tests for remote temporary-workspace transfer and extraction."""
+
+import base64
+import io
+import os
+import tempfile
+import unittest
+import zipfile
+
+from engine.adapters.remote_workspace import prepare_workspace, restore_workspace
+from tools_service.app import _extract_workspace
+
+
+class RemoteWorkspaceTests(unittest.TestCase):
+    def test_prepare_marks_only_referenced_temp_paths(self):
+        with tempfile.TemporaryDirectory(prefix="oposite-remote-test-") as root:
+            project = os.path.join(root, "src")
+            os.makedirs(project)
+            source = os.path.join(project, "main.py")
+            with open(source, "w", encoding="utf-8") as output:
+                output.write("print('hello')")
+
+            command, archive_b64, error = prepare_workspace(["semgrep", "--config=auto", source])
+
+            self.assertEqual(error, "")
+            self.assertTrue(archive_b64)
+            self.assertIn("__OPOSITE_TMP__/", command[-1])
+            self.assertNotIn("__OPOSITE_TMP__", command[1])
+
+    def test_restore_round_trips_file_contents(self):
+        with tempfile.TemporaryDirectory(prefix="oposite-remote-test-") as root:
+            target = os.path.join(root, "result.json")
+            with open(target, "w", encoding="utf-8") as output:
+                output.write("before")
+
+            relative = os.path.relpath(target, tempfile.gettempdir()).replace(os.sep, "/")
+            buffer = io.BytesIO()
+            with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                archive.writestr(relative, "after")
+
+            restore_workspace(base64.b64encode(buffer.getvalue()).decode("ascii"))
+            with open(target, encoding="utf-8") as source:
+                self.assertEqual(source.read(), "after")
+
+    def test_restore_rejects_path_traversal(self):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("../outside-oposite-test.txt", "must not be written")
+
+        with self.assertRaises(ValueError):
+            restore_workspace(base64.b64encode(buffer.getvalue()).decode("ascii"))
+
+    def test_tools_service_rejects_path_traversal(self):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("../outside-oposite-test.txt", "must not be written")
+
+        with tempfile.TemporaryDirectory(prefix="oposite-tools-test-") as root:
+            with self.assertRaises(ValueError):
+                _extract_workspace(base64.b64encode(buffer.getvalue()).decode("ascii"), root)
+
+
+if __name__ == "__main__":
+    unittest.main()
