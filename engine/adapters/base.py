@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 import httpx
 
 from .remote_workspace import prepare_workspace, restore_workspace
+from guardian.protected_assets import ACTIVE_TARGET
 
 # Set only on the public backend service, pointing at the internal
 # tools-service that carries the ~90 heavier tools which don't fit in
@@ -114,7 +115,7 @@ def _run_remote(
     workspace_zip_b64: str | None = None,
     service_url: str | None = None,
 ) -> _RemoteCompletedProcess:
-    payload = {"cmd": cmd, "timeout": timeout, "input_text": input_text}
+    payload = {"cmd": cmd, "timeout": timeout, "input_text": input_text, "target": ACTIVE_TARGET.get()}
     if workspace_zip_b64 is not None:
         payload["workspace_zip_b64"] = workspace_zip_b64
 
