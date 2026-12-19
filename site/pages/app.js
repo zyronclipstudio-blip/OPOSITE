@@ -278,7 +278,7 @@ export default function AppPage() {
         .then((r) => r.json())
         .then((data) => {
           if (data.ok && data.recognized) {
-            setPreview({ description: data.description, risk: data.risk });
+            setPreview({ tool: data.tool, description: data.description, risk: data.risk });
           } else {
             setPreview(null);
           }
@@ -765,7 +765,7 @@ export default function AppPage() {
 
             {preview ? (
               <div className="preview-line">
-                Looks like: <strong>{preview.description}</strong> ({preview.risk})
+                Looks like: <strong>{preview.tool}</strong> · {preview.description} ({preview.risk})
               </div>
             ) : null}
 
@@ -1144,7 +1144,9 @@ export default function AppPage() {
           border-radius: 50%;
           background: transparent;
           color: var(--ide-muted);
-          font: 600 0.72rem inherit;
+          font: inherit;
+          font-size: 0.72rem;
+          font-weight: 600;
           cursor: pointer;
           line-height: 1;
         }
