@@ -353,7 +353,7 @@ def api_session(request: Request):
     try:
         rows = _table("oposite_web_sessions").insert({})
     except httpx.HTTPStatusError as e:
-        return {"ok": False, "message": f"Couldn't create a session: {e.response.text}"}
+        return {"ok": False, "message": "Could not create a session. Please try again later."}
     return {"ok": True, "session_id": rows[0]["session_id"]}
 
 
@@ -383,7 +383,7 @@ def api_authorize(body: AuthorizeIn, request: Request):
             on_conflict="session_id,target",
         )
     except httpx.HTTPStatusError as e:
-        return {"ok": False, "message": f"Couldn't save authorization: {e.response.text}"}
+        return {"ok": False, "message": "Could not save authorization. Please try again later."}
     return {"ok": True, "target": target}
 
 
@@ -461,7 +461,7 @@ def api_run(body: RunIn, request: Request):
         try:
             installed = installer.offer_install(binary, confirm_callback=_auto_confirm_install)
         except Exception as e:
-            return {"ok": False, "message": f"Install step failed: {e}"}
+            return {"ok": False, "message": "The server could not complete the tool availability check. Please try again later."}
         if not installed:
             return {"ok": False, "message": f"'{binary}' isn't available on this server right now."}
 
