@@ -208,9 +208,9 @@ _INSTALL_COMMANDS = {
     "dalfox": {
         "go": ["go", "install", "-v", "github.com/hahwul/dalfox/v2@latest"],
     },
-    "kr": {
-        "go": ["go", "install", "-v", "github.com/assetnote/kiterunner/cmd/kr@latest"],
-    },
+    # Kiterunner does not expose the cmd/kr Go module path. Leave it
+    # as a manual release install on desktop; the cloud runner installs
+    # the pinned upstream Linux release in its Docker image.
     "wafw00f": {
         "apt": ["pip", "install", "--break-system-packages", "wafw00f"],
         "brew": ["pip3", "install", "wafw00f"],
