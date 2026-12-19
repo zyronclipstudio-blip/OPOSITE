@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 
 const CATALOG = {
   standard: ["API Endpoint Discovery (kiterunner)", "Certificate Chain Analysis (SSLyze)", "Cloud Storage Bucket Check (S3Scanner)", "CMS Detection (CMSeeK)", "Command Injection Testing (commix)", "CORS Misconfiguration Check (Corsy)", "Cross-Site Scripting Test (dalfox)", "Deep OSINT Crawl (Photon)", "Deep Subdomain Discovery (amass)", "Default Credential Scanning (Changeme)", "Directory & File Discovery (feroxbuster)", "DNS Reconnaissance (dnsrecon)", "Document Metadata Harvesting (metagoofil)", "Drupal Security Scan (droopescan)", "Email Account Discovery (holehe)", "Exposed .git Folder Check (git-dumper)", "Fast Port Scan (naabu)", "Hidden Parameter Discovery (arjun)", "Historical URL Discovery (waybackurls)", "Joomla Security Scan (JoomScan)", "JWT Security Testing (jwt_tool)", "Live Host Probing (httpx)", "NoSQL Injection Testing (NoSQLMap)", "Open Redirect Testing (Oralyzer)", "Origin IP Discovery (CloudFail)", "Port & Service Scan (Nmap)", "Public Info Gathering (theHarvester)", "Quick TLS Check (sslscan)", "robots.txt Analysis (Parsero)", "Secret & Credential Scanning (gitleaks)", "Security Headers Check (shcheck)", "Server-Side Template Injection Testing (tplmap)", "Site Crawling (katana)", "SMB Network Enumeration (enum4linux-ng)", "SQL Injection Testing (sqlmap)", "Subdomain Discovery (Amass / subfinder)", "Subdomain Takeover Check (subzy)", "Technology Fingerprinting (whatweb)", "Templated Vulnerability Scan (Nuclei)", "TLS/SSL Configuration Check (testssl.sh)", "Typosquatting Domain Detection (dnstwist)", "Verified Secret Scanning (TruffleHog)", "Virtual Host Discovery (gobuster)", "Vulnerable JS Library Detection (retire.js)", "WAF Detection (wafw00f)", "Web Server Vulnerability Scan (nikto)", "Website Screenshotting (gowitness)", "WordPress Security Scan (wpscan)", "XXE Testing (XXExploiter)", "ZAP Baseline Scan (OWASP ZAP)"],
-  pro: ["API Schema Fuzz Testing (Schemathesis)", "AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining)", "Certificate Transparency Lookup (crt.sh)", "Cloud Security Audit (Prowler)", "Container Image Scanning (Trivy)", "Credential Audit (Impacket secretsdump)", "Dependency Vulnerability Scan (OSV-Scanner)", "DNSSEC Check (dig)", "Docker Host Compliance Check (Docker Bench)", "DOM-Aware Web App Scan (Arachni)", "Domain Registration Lookup (whois)", "Domain Relationship Mapping (BloodHound collector)", "Exposed Sensitive File Check (Snallygaster)", "Firebase Database Exposure Check (Firebase Scanner)", "Full Active Web App Scan (Wapiti)", "GitHub Leak Search (GitGraber)", "Go Code Security Scan (gosec)", "GraphQL Security Check (graphql-cop)", "Infrastructure-as-Code Scan (Checkov)", "JavaScript Endpoint Discovery (LinkFinder)", "Kubernetes CIS Compliance Check (kube-bench)", "Kubernetes Security Scan (kube-hunter)", "LDAP Directory Dump (ldapdomaindump)", "Live JavaScript Secret Scan (SecretFinder)", "Login Brute-Forcing (Hydra)", "Mail Server User Enumeration (smtp-user-enum)", "Mobile App Static Scan (mobsfscan)", "Multi-Cloud Config Audit (ScoutSuite)", "Multi-Cloud Storage Discovery (CloudBrute)", "Network Share Enumeration (CrackMapExec)", "Node.js Code Security Scan (njsscan)", "Out-of-Band Interaction Testing (interactsh)", "Passive Parameter Discovery (ParamSpider)", "Password Hash Strength Check (hashcat)", "Phone Number OSINT (PhoneInfoga)", "Public Exposure Lookup (Shodan InternetDB)", "Python Code Security Scan (Bandit)", "Rails Code Security Scan (Brakeman)", "RDP Configuration Check (rdp-sec-check)", "Reflected Parameter Discovery (kxss)", "Smart Directory Discovery (Dirhunt)", "SSH Configuration Check (ssh-audit)", "SSL Labs Grade (ssllabs-scan)", "SSRF Testing (SSRFmap)", "Static Code Security Scan (Semgrep)", "Subdomain Permutation Discovery (altdns)", "Ultra-Fast Port Scan (RustScan)", "Username OSINT (Sherlock)", "VPN/IPSec Endpoint Check (ike-scan)", "Web Security Grade (Mozilla Observatory)"],
+  pro: ["Certificate Transparency Lookup (crt.sh)","Dependency Vulnerability Scan (OSV-Scanner)","DNSSEC Check (dig)","DOM-Aware Web App Scan (Arachni)","Domain Registration Lookup (whois)","Exposed Sensitive File Check (Snallygaster)","Firebase Database Exposure Check (Firebase Scanner)","Full Active Web App Scan (Wapiti)","GitHub Leak Search (GitGraber)","Go Code Security Scan (gosec)","JavaScript Endpoint Discovery (LinkFinder)","Live JavaScript Secret Scan (SecretFinder)","Mail Server User Enumeration (smtp-user-enum)","Node.js Code Security Scan (njsscan)","Passive Parameter Discovery (ParamSpider)","Phone Number OSINT (PhoneInfoga)","Public Exposure Lookup (Shodan InternetDB)","Python Code Security Scan (Bandit)","Rails Code Security Scan (Brakeman)","RDP Configuration Check (rdp-sec-check)","Reflected Parameter Discovery (kxss)","Smart Directory Discovery (Dirhunt)","SSH Configuration Check (ssh-audit)","SSL Labs Grade (ssllabs-scan)","Subdomain Permutation Discovery (altdns)","Ultra-Fast Port Scan (RustScan)","Username OSINT (Sherlock)","VPN/IPSec Endpoint Check (ike-scan)","Web Security Grade (Mozilla Observatory)"],
+  pro_max: ["API Schema Fuzz Testing (Schemathesis)","AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining)","Cloud Security Audit (Prowler)","Container Image Scanning (Trivy)","Credential Audit (Impacket secretsdump)","Docker Host Compliance Check (Docker Bench)","Domain Relationship Mapping (BloodHound collector)","GraphQL Security Check (graphql-cop)","Infrastructure-as-Code Scan (Checkov)","Kubernetes CIS Compliance Check (kube-bench)","Kubernetes Security Scan (kube-hunter)","LDAP Directory Dump (ldapdomaindump)","Login Brute-Forcing (Hydra)","Mobile App Static Scan (mobsfscan)","Multi-Cloud Config Audit (ScoutSuite)","Multi-Cloud Storage Discovery (CloudBrute)","Network Share Enumeration (CrackMapExec)","Out-of-Band Interaction Testing (interactsh)","Password Hash Strength Check (hashcat)","SSRF Testing (SSRFmap)","Static Code Security Scan (Semgrep)"],
 };
 
 const EXAMPLES = [
@@ -182,8 +183,8 @@ export default function Home() {
                   this list.
                 </p>
                 <p className="note">
-                  Both tiers are free to use right now — Pro has no paywall yet while billing
-                  is being built.
+                  Standard stays free. Pro and Pro Max are planned paid tiers; checkout is not
+                  enabled yet, so nobody is charged at this stage.
                 </p>
               </div>
               <div className="tool-tabs">
@@ -191,7 +192,10 @@ export default function Home() {
                   Standard, free
                 </button>
                 <button className={"tool-tab" + (tab === "pro" ? " active" : "")} onClick={() => setTab("pro")}>
-                  Pro, free for now
+                  Pro
+                </button>
+                <button className={"tool-tab" + (tab === "pro_max" ? " active" : "")} onClick={() => setTab("pro_max")}>
+                  Pro Max
                 </button>
               </div>
               <div className={"tool-pane" + (tab === "standard" ? " active" : "")}>
@@ -208,6 +212,18 @@ export default function Home() {
               </div>
               <div className={"tool-pane" + (tab === "pro" ? " active" : "")}>
                 {groupByCategory(CATALOG.pro).map(([cat, names]) => (
+                  <div key={cat} className="tool-category">
+                    <h3>{cat}</h3>
+                    <div className="tool-grid">
+                      {names.map((name) => (
+                        <div key={name}>{name}</div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className={"tool-pane" + (tab === "pro_max" ? " active" : "")}>
+                {groupByCategory(CATALOG.pro_max).map(([cat, names]) => (
                   <div key={cat} className="tool-category">
                     <h3>{cat}</h3>
                     <div className="tool-grid">
