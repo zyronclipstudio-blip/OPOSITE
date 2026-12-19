@@ -3,6 +3,7 @@
 import os
 import shutil
 import subprocess
+import time
 from dataclasses import dataclass, field
 
 import httpx
@@ -101,19 +102,30 @@ def _remote_binary_available(name: str) -> bool:
     if not name or name in {".", ".."} or os.path.basename(name) != name:
         return False
 
-    try:
-        resp = httpx.get(
-            f"{service_url}/has-tool",
-            params={"name": name},
-            headers={"x-internal-token": _TOOLS_SERVICE_TOKEN},
-            timeout=5,
-        )
-        resp.raise_for_status()
-        body = resp.json()
-    except (httpx.HTTPError, ValueError):
-        return False
+    # Railway Serverless can return a transient 502 on the first request
+    # while a sleeping private service cold-starts. Retry once before failing
+    # closed; the request itself wakes the worker.
+    for attempt in range(2):
+        try:
+            resp = httpx.get(
+                f"{service_url}/has-tool",
+                params={"name": name},
+                headers={"x-internal-token": _TOOLS_SERVICE_TOKEN},
+                timeout=20,
+            )
+            if resp.status_code in {502, 503, 504} and attempt == 0:
+                time.sleep(1.5)
+                continue
+            resp.raise_for_status()
+            body = resp.json()
+            return isinstance(body, dict) and body.get("available") is True
+        except (httpx.HTTPError, ValueError):
+            if attempt == 0:
+                time.sleep(1.5)
+                continue
+            return False
 
-    return body.get("available") is True
+    return False
 
 
 def check_binary(name: str) -> bool:
