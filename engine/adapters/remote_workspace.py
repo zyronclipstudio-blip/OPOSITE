@@ -56,9 +56,9 @@ def prepare_workspace(cmd: list[str]) -> tuple[list[str], str | None, str]:
         references[local_path] = relative
         rewritten[index] = prefix + REMOTE_PATH_MARKER + relative
 
-    if not references:
-        return rewritten, None, ""
-
+    # Even a command with no explicit file arguments gets a private remote
+    # working directory. This prevents outputs from one remote run being
+    # visible to a later user's command in the shared service container.
     buffer = io.BytesIO()
     seen: set[str] = set()
     total_bytes = 0
