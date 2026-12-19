@@ -49,6 +49,7 @@ class RemoteWorkspaceTests(unittest.TestCase):
 
         original = adapter_base._TOOLS_SERVICE_URLS.copy()
         original_legacy = adapter_base._LEGACY_TOOLS_SERVICE_URL
+        original_zap = adapter_base._ZAP_TOOLS_SERVICE_URL
         try:
             adapter_base._TOOLS_SERVICE_URLS.update({
                 "standard": "http://standard.internal",
@@ -56,13 +57,15 @@ class RemoteWorkspaceTests(unittest.TestCase):
                 "pro_max": "http://promax.internal",
             })
             adapter_base._LEGACY_TOOLS_SERVICE_URL = ""
+            adapter_base._ZAP_TOOLS_SERVICE_URL = ""
             self.assertEqual(adapter_base._service_url_for_binary("nmap"), "http://standard.internal")
             self.assertEqual(adapter_base._service_url_for_binary("sherlock"), "http://pro.internal")
-            self.assertEqual(adapter_base._service_url_for_binary("prowler"), "http://promax.internal")
+            self.assertEqual(adapter_base._service_url_for_binary("prowler"), "")
         finally:
             adapter_base._TOOLS_SERVICE_URLS.clear()
             adapter_base._TOOLS_SERVICE_URLS.update(original)
             adapter_base._LEGACY_TOOLS_SERVICE_URL = original_legacy
+            adapter_base._ZAP_TOOLS_SERVICE_URL = original_zap
 
     def test_local_only_binary_availability_never_queries_cloud_workers(self):
         with unittest.mock.patch.object(adapter_base.shutil, "which", return_value=None):
@@ -83,7 +86,7 @@ class RemoteWorkspaceTests(unittest.TestCase):
             })
             adapter_base._LEGACY_TOOLS_SERVICE_URL = ""
             adapter_base._ZAP_TOOLS_SERVICE_URL = ""
-            self.assertEqual(adapter_base._service_url_for_binary("zap-baseline.py"), "http://pro.internal")
+            self.assertEqual(adapter_base._service_url_for_binary("zap-baseline.py"), "http://standard.internal")
             self.assertEqual(adapter_base._service_url_for_binary("zap-full-scan.py"), "http://pro.internal")
         finally:
             adapter_base._TOOLS_SERVICE_URLS.clear()
@@ -206,9 +209,12 @@ class RemoteWorkspaceTests(unittest.TestCase):
         with unittest.mock.patch.dict(
             os.environ, {"TOOLS_SERVICE_STANDARD_URL": "http://standard.internal"}
         ):
-            with unittest.mock.patch.object(installer.shutil, "which", return_value=None):
-                prompts = []
-                ready = installer.offer_install("nmap", lambda prompt: prompts.append(prompt) or False)
+            with unittest.mock.patch.object(adapter_base, "_TOOLS_SERVICE_URLS", {
+                "standard": "http://standard.internal", "pro": "", "pro_max": ""
+            }):
+                with unittest.mock.patch.object(installer.shutil, "which", return_value=None):
+                    prompts = []
+                    ready = installer.offer_install("nmap", lambda prompt: prompts.append(prompt) or False)
 
         self.assertTrue(ready)
         self.assertEqual(prompts, [])
