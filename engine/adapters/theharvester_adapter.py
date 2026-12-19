@@ -90,7 +90,7 @@ def scan(target: str) -> ToolResult:
         if report_missing:
             findings.append("TheHarvester did not produce its expected JSONL report.")
 
-        complete = evidence_status in (None, "complete") and not source_failures and not report_missing
+        complete = evidence_status == "complete" and not source_failures and not report_missing
         error = ""
         if proc.returncode != 0:
             error = proc.stderr.strip() or proc.stdout.strip()[-500:] or f"Exited with code {proc.returncode}."
@@ -106,7 +106,7 @@ def scan(target: str) -> ToolResult:
             error=error,
         )
     finally:
-        for suffix in (".csv", ".xml", ".json"):
+        for suffix in (".csv", ".jsonl", ".xml", ".json"):
             path = (output_path[:-4] if output_path and output_path.endswith(".csv") else output_path or "") + suffix
             if path and os.path.exists(path):
                 try:
