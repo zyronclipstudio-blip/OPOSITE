@@ -38,7 +38,9 @@ def scan(target: str) -> ToolResult:
 
         try:
             proc = run(
-                # Start with free passive providers so a default scan does not\n                # require API keys or fan out to dozens of third parties.\n                [binary, "-d", target, "-b", "crtsh,certspotter", "-f", base_path],
+                # Start with free passive providers so a default scan does not
+                # require API keys or fan out to dozens of third parties.
+                [binary, "-d", target, "-b", "crtsh,certspotter", "-f", base_path],
                 timeout=120,
             )
         except subprocess.TimeoutExpired:
