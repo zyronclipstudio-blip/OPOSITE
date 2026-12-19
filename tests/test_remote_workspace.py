@@ -13,6 +13,26 @@ from tools_service.app import _extract_workspace
 
 
 class RemoteWorkspaceTests(unittest.TestCase):
+    def test_binary_routes_to_registered_tool_tier(self):
+        from engine import registry
+
+        original = adapter_base._TOOLS_SERVICE_URLS.copy()
+        original_legacy = adapter_base._LEGACY_TOOLS_SERVICE_URL
+        try:
+            adapter_base._TOOLS_SERVICE_URLS.update({
+                "standard": "http://standard.internal",
+                "pro": "http://pro.internal",
+                "pro_max": "http://promax.internal",
+            })
+            adapter_base._LEGACY_TOOLS_SERVICE_URL = ""
+            self.assertEqual(adapter_base._service_url_for_binary("nmap"), "http://standard.internal")
+            self.assertEqual(adapter_base._service_url_for_binary("sherlock"), "http://pro.internal")
+            self.assertEqual(adapter_base._service_url_for_binary("prowler"), "http://promax.internal")
+        finally:
+            adapter_base._TOOLS_SERVICE_URLS.clear()
+            adapter_base._TOOLS_SERVICE_URLS.update(original)
+            adapter_base._LEGACY_TOOLS_SERVICE_URL = original_legacy
+
     def test_prepare_marks_only_referenced_temp_paths(self):
         with tempfile.TemporaryDirectory(prefix="oposite-remote-test-") as root:
             project = os.path.join(root, "src")
