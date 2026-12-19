@@ -139,8 +139,10 @@ RUN $TOOLSENV_PIP install --no-cache-dir semgrep \
     && ln -sf /opt/toolsenv/bin/semgrep /usr/local/bin/semgrep
 RUN $TOOLSENV_PIP install --no-cache-dir kube-hunter \
     && ln -sf /opt/toolsenv/bin/kube-hunter /usr/local/bin/kube-hunter
-RUN $TOOLSENV_PIP install --no-cache-dir prowler \
-    && ln -sf /opt/toolsenv/bin/prowler /usr/local/bin/prowler
+# Prowler is intentionally excluded from this base image: its cloud-provider SDK
+# dependency tree exceeds Railway's image-build deadline. The adapter checks
+# binary availability and will report it unavailable rather than pretending it works.
+# Move Prowler to a dedicated worker image/service before re-enabling it.
 RUN $TOOLSENV_PIP install --no-cache-dir "git+https://github.com/Porchetta-Industries/CrackMapExec.git" \
     && ln -sf /opt/toolsenv/bin/crackmapexec /usr/local/bin/crackmapexec
 RUN $TOOLSENV_PIP install --no-cache-dir scoutsuite \
