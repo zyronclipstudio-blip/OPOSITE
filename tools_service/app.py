@@ -128,8 +128,15 @@ def _archive_workspace(workspace: str) -> str:
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for root, directories, filenames in os.walk(workspace, followlinks=False):
             for name in list(directories):
-                if os.path.islink(os.path.join(root, name)):
+                directory_path = os.path.join(root, name)
+                if os.path.islink(directory_path):
                     directories.remove(name)
+                    continue
+                directory_name = os.path.relpath(directory_path, workspace).replace(os.sep, "/").rstrip("/") + "/"
+                archive.writestr(directory_name, b"")
+                file_count += 1
+                if file_count > _MAX_WORKSPACE_FILES:
+                    raise ValueError("Returned workspace exceeds the 500-entry transfer limit.")
             for name in filenames:
                 path = os.path.join(root, name)
                 if os.path.islink(path):
@@ -138,7 +145,7 @@ def _archive_workspace(workspace: str) -> str:
                 total_bytes += size
                 file_count += 1
                 if total_bytes > _MAX_WORKSPACE_BYTES or file_count > _MAX_WORKSPACE_FILES:
-                    raise ValueError("Returned workspace exceeds the transfer limits.")
+                    raise ValueError("Returned workspace exceeds the size or 500-file transfer limit.")
                 archive.write(path, arcname=os.path.relpath(path, workspace).replace(os.sep, "/"))
 
     payload = buffer.getvalue()
