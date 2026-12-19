@@ -397,7 +397,7 @@ export default function AppPage() {
         if (authData.verification_required) {
           pushLine(
             "system",
-            `To prove control of ${target}, add a DNS TXT record:\\nName: ${authData.verification_host}\\nValue: ${authData.verification_value}\\nAfter it has propagated, type "verify". Type "cancel" to stop.`
+            `To prove control of ${target}, add a DNS TXT record:\nName: ${authData.verification_host}\nValue: ${authData.verification_value}\nAfter it has propagated, type "verify". Type "cancel" to stop.`
           );
           setPendingVerification({
             text: originalText,
