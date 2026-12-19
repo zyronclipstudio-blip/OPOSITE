@@ -57,7 +57,10 @@ jobs:
           context: .
           file: tools_service/Dockerfile
           push: false
+          load: true
           tags: oposite-tools-service:ci
+      - name: Audit every registered tool executable in the cloud image
+        run: python tools_service/check_image_inventory.py oposite-tools-service:ci
 
   backend-image-build:
     runs-on: ubuntu-latest
