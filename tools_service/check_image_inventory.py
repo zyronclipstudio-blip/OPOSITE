@@ -18,7 +18,6 @@ INTENTIONALLY_DEFERRED = {
     "docker-bench-security.sh": "Local-only: requires the user's own Docker daemon/socket and is never mounted into Railway.",
     "prowler": "Local-only: requires each user's own cloud-provider credentials; shared cloud execution is not supported.",
     "scout": "Local-only: requires each user's own cloud-provider credentials; shared cloud execution is not supported.",
-    "phoneinfoga": "Disabled until number-specific ownership/consent controls exist.",
 }
 
 
