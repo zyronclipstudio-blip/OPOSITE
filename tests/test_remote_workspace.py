@@ -14,6 +14,21 @@ from engine import installer
 
 
 class RemoteWorkspaceTests(unittest.TestCase):
+    def test_tools_service_preview_entrypoint_imports_from_service_directory(self):
+        import pathlib
+        import subprocess
+        import sys
+
+        service_dir = pathlib.Path(__file__).resolve().parents[1] / "tools_service"
+        result = subprocess.run(
+            [sys.executable, "-c", "import main; assert main.app"],
+            cwd=service_dir,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_binary_routes_to_registered_tool_tier(self):
         from engine import registry
 
