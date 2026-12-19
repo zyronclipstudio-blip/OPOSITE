@@ -165,6 +165,29 @@ class _SupabaseTable:
         resp.raise_for_status()
 
 
+def _rate_limit_hit(key: str, limit: int, window_seconds: int) -> bool:
+    """Atomically consume a rate-limit slot using the database advisory lock."""
+    response = httpx.post(
+        f"{_SUPABASE_URL}/rest/v1/rpc/rate_limit_hit",
+        headers={
+            "apikey": _SUPABASE_KEY,
+            "Authorization": f"Bearer {_SUPABASE_KEY}",
+            "Content-Type": "application/json",
+        },
+        json={
+            "p_key": key,
+            "p_max": limit,
+            "p_window_seconds": window_seconds,
+        },
+        timeout=15,
+    )
+    response.raise_for_status()
+    allowed = response.json()
+    if not isinstance(allowed, bool):
+        raise RuntimeError("Supabase returned an invalid rate-limit result.")
+    return allowed
+
+
 _supabase_configured = bool(_SUPABASE_URL and _SUPABASE_KEY)
 
 
@@ -263,9 +286,6 @@ def _is_authorized(session_id: str, target: str) -> bool:
         return False
 
 
-_RATE_HITS_SINCE_CLEANUP = 0
-
-
 def _rate_limit_response(
     request: Request,
     action: str,
@@ -287,21 +307,11 @@ def _rate_limit_response(
     now = datetime.now(timezone.utc)
 
     try:
-        rates = _table("rate_hits")
-        recent = rates.count_recent(key, now - timedelta(seconds=window_seconds))
-        if recent >= limit:
+        if not _rate_limit_hit(key, limit, window_seconds):
             return JSONResponse(
                 status_code=429,
                 content={"ok": False, "message": "Too many requests. Please slow down and try again."},
             )
-        rates.insert({"key": key})
-
-        # Clean old rows periodically, scoped to this backend's key prefix.
-        global _RATE_HITS_SINCE_CLEANUP
-        _RATE_HITS_SINCE_CLEANUP += 1
-        if _RATE_HITS_SINCE_CLEANUP >= 100:
-            rates.delete_old_rate_hits(now - timedelta(hours=24))
-            _RATE_HITS_SINCE_CLEANUP = 0
     except Exception:
         return JSONResponse(
             status_code=503,
