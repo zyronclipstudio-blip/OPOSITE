@@ -54,7 +54,7 @@ class ExecuteIn(BaseModel):
 
 
 def _safe_relative_path(value: str) -> PurePosixPath:
-    normalized = value.replace("\\\\", "/")
+    normalized = value.replace(chr(92), "/")
     relative = PurePosixPath(normalized)
     if (
         relative.is_absolute()
