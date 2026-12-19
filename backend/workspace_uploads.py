@@ -34,6 +34,7 @@ def _safe_relative_path(value: str) -> PurePosixPath:
     if (
         not normalized
         or normalized.startswith("/")
+        or ":" in parts[0]
         or any(part in ("", ".", "..") for part in parts)
         or relative.is_absolute()
     ):
