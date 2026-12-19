@@ -128,10 +128,21 @@ class _SupabaseTable:
         rows = resp.json()
         if not isinstance(rows, list):
             raise RuntimeError("Supabase returned an invalid rate-limit result.")
-        # The limit is intentionally capped at 100 returned rows; every
-        # configured route limit is much lower, so a full page is already
-        # enough to reject the request without relying on Content-Range.
+        # The cap is higher than every route's limit, so a full page is enough.
         return len(rows)
+
+    def delete_old_rate_hits(self, cutoff: datetime) -> None:
+        """Prune only this backend's rate-limit keys; leave other app data intact."""
+        resp = httpx.delete(
+            self._url,
+            headers={**self._headers, "Prefer": "return=minimal"},
+            params={
+                "key": "like.oposite:*",
+                "at": f"lt.{cutoff.isoformat()}",
+            },
+            timeout=15,
+        )
+        resp.raise_for_status()
 
 
 _supabase_configured = bool(_SUPABASE_URL and _SUPABASE_KEY)
@@ -219,6 +230,9 @@ def _is_authorized(session_id: str, target: str) -> bool:
         return False
 
 
+_RATE_HITS_SINCE_CLEANUP = 0
+
+
 def _rate_limit_response(
     request: Request,
     action: str,
@@ -235,24 +249,30 @@ def _rate_limit_response(
 
     client_ip = request.client.host if request.client else "unknown"
     subject = f"session:{session_id}" if _is_valid_session(session_id) else f"client:{client_ip}"
-    key = hashlib.sha256(f"oposite:{action}:{subject}".encode("utf-8")).hexdigest()
+    digest = hashlib.sha256(f"{action}:{subject}".encode("utf-8")).hexdigest()
+    key = f"oposite:{action}:{digest}"
     now = datetime.now(timezone.utc)
 
     try:
         rates = _table("rate_hits")
-        # Insert first so each request counts itself before checking the window.
-        rates.insert({"key": key})
         recent = rates.count_recent(key, now - timedelta(seconds=window_seconds))
+        if recent >= limit:
+            return JSONResponse(
+                status_code=429,
+                content={"ok": False, "message": "Too many requests. Please slow down and try again."},
+            )
+        rates.insert({"key": key})
+
+        # Clean old rows periodically, scoped to this backend's key prefix.
+        global _RATE_HITS_SINCE_CLEANUP
+        _RATE_HITS_SINCE_CLEANUP += 1
+        if _RATE_HITS_SINCE_CLEANUP >= 100:
+            rates.delete_old_rate_hits(now - timedelta(hours=24))
+            _RATE_HITS_SINCE_CLEANUP = 0
     except Exception:
         return JSONResponse(
             status_code=503,
             content={"ok": False, "message": "Rate-limit storage could not be reached. No tool was run."},
-        )
-
-    if recent > limit:
-        return JSONResponse(
-            status_code=429,
-            content={"ok": False, "message": "Too many requests. Please slow down and try again."},
         )
     return None
 
