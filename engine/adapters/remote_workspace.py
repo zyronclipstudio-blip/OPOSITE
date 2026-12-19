@@ -129,8 +129,14 @@ def restore_workspace(archive_b64: str) -> None:
     file_count = 0
     with zipfile.ZipFile(io.BytesIO(payload), "r") as archive:
         for info in archive.infolist():
-            relative = PurePosixPath(info.filename)
-            if relative.is_absolute() or not relative.parts or any(part in ("", ".", "..") for part in relative.parts):
+            normalized_name = info.filename.replace("\\\\", "/")
+            relative = PurePosixPath(normalized_name)
+            if (
+                relative.is_absolute()
+                or not relative.parts
+                or ":" in relative.parts[0]
+                or any(part in ("", ".", "..") for part in normalized_name.split("/"))
+            ):
                 raise ValueError("Tools-service returned an unsafe workspace path.")
             mode = (info.external_attr >> 16) & 0o170000
             if mode == stat.S_IFLNK:
@@ -139,6 +145,11 @@ def restore_workspace(archive_b64: str) -> None:
             destination = os.path.abspath(os.path.join(root, *relative.parts))
             if os.path.commonpath((root, destination)) != root:
                 raise ValueError("Tools-service returned a path outside the temporary workspace.")
+            ancestor = destination
+            while ancestor != root:
+                if os.path.islink(ancestor):
+                    raise ValueError("Tools-service output would overwrite a path through a local symbolic link.")
+                ancestor = os.path.dirname(ancestor)
             if info.is_dir():
                 os.makedirs(destination, exist_ok=True)
                 continue
