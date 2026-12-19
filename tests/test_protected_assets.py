@@ -22,6 +22,7 @@ class ProtectedAssetsTests(unittest.TestCase):
     def test_known_oposite_deployments_are_blocked(self):
         self.assertTrue(is_protected_target("oposite-site.vercel.app"))
         self.assertTrue(is_protected_target("oposite-backend-production.up.railway.app"))
+        self.assertTrue(is_protected_target("oposite-zap-tools.railway.internal"))
         self.assertTrue(is_protected_target("api.oposite-site.vercel.app"))
 
     def test_configured_domain_alias_is_blocked(self):
