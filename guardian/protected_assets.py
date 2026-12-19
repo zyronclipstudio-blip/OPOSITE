@@ -116,3 +116,23 @@ def record_blocked_attempt(target: str | None, source: str) -> None:
         str(source or "unknown")[:64],
         fingerprint,
     )
+
+
+def command_targets_protected_asset(command: list[str]) -> bool:
+    """Reject protected assets even when a caller lies about ExecuteIn.target.
+
+    Scanner arguments commonly embed destinations as --url=https://host,
+    host:port, or a bare hostname. Check each argument and its value after
+    common flag separators; this is a second guard, not a replacement for
+    signed job envelopes or network egress filtering.
+    """
+    for argument in command:
+        value = str(argument).strip().strip('"\\'')
+        candidates = [value]
+        for separator in ("=", ",", ";"):
+            if separator in value:
+                candidates.extend(part.strip().strip('"\\'') for part in value.split(separator))
+        for candidate in candidates:
+            if is_protected_target(candidate):
+                return True
+    return False
