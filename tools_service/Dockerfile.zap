@@ -12,7 +12,7 @@ WORKDIR /app
 COPY --chown=zap:zap guardian/ /app/guardian/
 COPY --chown=zap:zap tools_service/app.py /app/app.py
 
-ENV PATH="/opt/oposite-venv/bin:/zap:${PATH}" \
+ENV PATH="/zap:${PATH}" \
     PORT=8080 \
     HOME=/home/zap
 
@@ -22,4 +22,4 @@ HEALTHCHECK NONE
 
 USER zap
 EXPOSE 8080
-CMD ["python3", "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["/opt/oposite-venv/bin/python3", "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8080"]
