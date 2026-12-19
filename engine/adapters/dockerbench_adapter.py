@@ -25,8 +25,10 @@ def scan(target: str) -> ToolResult:
     if not check_binary("docker-bench-security.sh"):
         return ToolResult(
             tool="docker-bench", target=target, ok=False, raw_output="",
-            error="Docker Bench for Security is not installed. Install from: "
-                  "https://github.com/docker/docker-bench-security",
+            error=("Docker Bench is local-only. OPOSITE's cloud worker cannot access "
+                   "your Docker daemon or socket. Install Docker Bench on the "
+                   "same machine as your Docker Engine: "
+                   "https://github.com/docker/docker-bench-security"),
         )
 
     try:
