@@ -12,16 +12,13 @@ import sys
 from pathlib import Path
 
 INTENTIONALLY_DEFERRED = {
-    "zap-baseline.py",
-    "changeme",
-    "docker-bench-security.sh",
-    "prowler",
-    "scout",
-    "arachni",
-    "rustscan",
-    # Phone-number OSINT stays disabled until the product enforces per-scan
-    # ownership/authorization confirmation for the number being investigated.
-    "phoneinfoga",
+    "zap-baseline.py": "Requires Java and a dedicated memory budget; move to a separate worker.",
+    "changeme": "Legacy default-credential scanner with an outdated dependency stack; needs an isolated runtime and explicit authorization controls.",
+    "docker-bench-security.sh": "Requires host Docker daemon/socket access, which the Railway worker intentionally does not receive.",
+    "prowler": "Large cloud-audit dependency tree; move to a dedicated worker.",
+    "scout": "Large cloud-audit dependency tree; move to a dedicated worker.",
+    "arachni": "Legacy Ruby scanner; requires a maintained replacement or isolated legacy runtime.",
+    "phoneinfoga": "Phone-number OSINT remains disabled until number-specific consent and privacy safeguards exist.",
 }
 
 
@@ -80,7 +77,7 @@ print(json.dumps({"available": available, "missing": missing}, sort_keys=True))
     )
     print(f"Intentionally deferred: {len(deferred)}")
     for item in deferred:
-        print(f"DEFERRED {item['tool']}: {item['binary']}")
+        print(f"DEFERRED {item['tool']}: {item['binary']} - {INTENTIONALLY_DEFERRED[item['binary']]}")
     for item in unexpected:
         print(f"MISSING {item['tool']}: {item['binary']}")
 
