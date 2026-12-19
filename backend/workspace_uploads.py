@@ -94,8 +94,8 @@ def select_uploaded_target(
         if candidate and os.path.commonpath((workspace_root, candidate)) == workspace_root:
             if os.path.exists(candidate):
                 return candidate
-        if workspace_path:
-            raise ValueError("The selected workspace_path was not found in the uploaded files.")
+        if workspace_path or parsed_target:
+            raise ValueError("The selected target path was not found in the uploaded files.")
 
     if len(uploaded_paths) == 1:
         relative = _safe_relative_path(uploaded_paths[0])
