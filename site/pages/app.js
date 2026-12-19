@@ -769,7 +769,7 @@ export default function AppPage() {
               </div>
               <ol>
                 <li>Type what you want checked, in plain English — tap an example chip to try one.</li>
-                <li>If it&apos;s an active check, confirm with &ldquo;yes&rdquo; that you own or have permission to test it.</li>
+                <li>For active web checks, confirm permission and complete the DNS TXT ownership challenge before the scan runs.</li>
                 <li>Get the answer back in plain language, no raw tool output to decode.</li>
               </ol>
               <p>
