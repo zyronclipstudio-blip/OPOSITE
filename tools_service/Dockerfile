@@ -179,11 +179,13 @@ RUN $TOOLSENV_PIP install --no-cache-dir kube-hunter \
 # dependency tree exceeds Railway's image-build deadline. The adapter checks
 # binary availability and will report it unavailable rather than pretending it works.
 # Move Prowler to a dedicated worker image/service before re-enabling it.
-RUN $TOOLSENV_PIP install --no-cache-dir "git+https://github.com/Pennyw0rth/NetExec.git" \
-    && test -x /opt/toolsenv/bin/nxc \
-    && ln -sf /opt/toolsenv/bin/nxc /usr/local/bin/nxc \
-    && ln -sf /opt/toolsenv/bin/nxc /usr/local/bin/crackmapexec \
-    && /usr/local/bin/nxc --version
+RUN python3 -m venv /opt/netexec-venv \
+    && /opt/netexec-venv/bin/pip install --no-cache-dir "git+https://github.com/Pennyw0rth/NetExec.git" \
+    && /opt/netexec-venv/bin/pip check \
+    && test -x /opt/netexec-venv/bin/nxc \
+    && ln -sf /opt/netexec-venv/bin/nxc /usr/local/bin/nxc \
+    && ln -sf /opt/netexec-venv/bin/nxc /usr/local/bin/crackmapexec \
+    && /usr/local/bin/nxc smb -h >/dev/null
 # ScoutSuite is deferred to a dedicated cloud-audit worker image. Its dependency
 # installation currently exceeds the Railway tools-image build budget.
 
@@ -399,6 +401,7 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 COPY --from=builder /opt/node24 /opt/node24
 COPY --from=builder /opt/toolsenv /opt/toolsenv
 COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
+COPY --from=builder /opt/netexec-venv /opt/netexec-venv
 COPY --from=builder /opt/tools /opt/tools
 COPY --from=builder /var/lib/gems /var/lib/gems
 
