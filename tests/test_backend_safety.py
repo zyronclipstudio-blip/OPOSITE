@@ -255,6 +255,32 @@ class BackendSafetyTests(unittest.TestCase):
             )
         self.assertEqual(result.status_code, 503)
 
+    def test_fallback_parser_ignores_negated_tool_topics(self):
+        command = (
+            "Run a basic Nmap port scan of scanme.nmap.org only. "
+            "Use conservative default timing and only the hostname. "
+            "Do not run vulnerability scripts, service/version detection, "
+            "OS detection, exploits, brute force, fuzzing, or denial-of-service tests."
+        )
+        intent = api.parse(command)
+        self.assertIsNotNone(intent)
+        self.assertEqual(intent.tool, "port_scan")
+        self.assertEqual(intent.target, "scanme.nmap.org")
+        self.assertEqual(intent.risk, "active")
+
+    def test_positive_brute_force_request_still_resolves(self):
+        intent = api.parse("test example.com for weak login")
+        self.assertIsNotNone(intent)
+        self.assertEqual(intent.tool, "bruteforce_scan")
+
+    def test_fallback_parser_rejects_multiple_positive_tool_intents(self):
+        intent = api.parse("scan example.com for open ports and test for sql injection")
+        self.assertIsNone(intent)
+    def test_target_hostname_cannot_select_a_different_tool(self):
+        intent = api.parse("check hydra.example for open ports")
+        self.assertIsNotNone(intent)
+        self.assertEqual(intent.tool, "port_scan")
+        self.assertEqual(intent.target, "hydra.example")
 
 if __name__ == "__main__":
     unittest.main()

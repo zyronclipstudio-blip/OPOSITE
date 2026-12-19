@@ -8,9 +8,22 @@ someone's exact wording doesn't match one of the strict phrase
 patterns there.
 """
 
+
+import re
+
+
+_NEGATION_RE = re.compile(
+    r"\b(?:do\s+not|must\s+not|don't|don’t|cannot|can't|can’t|"
+    r"never|without|avoid|exclude|no|not(?!\s+only\b))\b",
+    re.IGNORECASE,
+)
+_CONTRAST_RE = re.compile(r"\b(?:but|however|instead|rather|except)\b", re.IGNORECASE)
+_CLAUSE_BOUNDARY_RE = re.compile(r"[.!?;\n]")
+
+
 TOPIC_TO_TOOL = {
     "subdomain": "subdomain_scan", "subdomains": "subdomain_scan", "subdomain scan": "subdomain_scan",
-    "port scan": "port_scan", "port": "port_scan", "ports": "port_scan", "open ports": "port_scan",
+    "nmap": "port_scan", "port scan": "port_scan", "port": "port_scan", "ports": "port_scan", "open ports": "port_scan",
     "directory scan": "directory_scan", "directories": "directory_scan", "hidden files": "directory_scan",
     "vulnerability scan": "vuln_scan", "vuln scan": "vuln_scan", "vulnerabilities": "vuln_scan",
     "sql injection": "sqli_scan", "sqli": "sqli_scan",
@@ -132,19 +145,36 @@ def resolve_topic(topic: str) -> str | None:
     return None
 
 
+def _topic_is_negated(text: str, start: int) -> bool:
+    """Ignore topic words inside a clause that explicitly rules them out."""
+    boundaries = [match.end() for match in _CLAUSE_BOUNDARY_RE.finditer(text, 0, start)]
+    clause_start = boundaries[-1] if boundaries else 0
+    prefix = text[clause_start:start]
+    negations = list(_NEGATION_RE.finditer(prefix))
+    if not negations:
+        return False
+    # A contrast such as "but use Nmap instead" starts a new positive intent.
+    return _CONTRAST_RE.search(prefix, negations[-1].end()) is None
+
+
 def find_tool_in_text(text: str) -> str | None:
     """
-    Same idea as resolve_topic, but for a whole free-form sentence
-    rather than an isolated topic word - picks the LONGEST matching
-    keyword so "check example.com for sql injection" matches
-    "sql injection" (-> sqli_scan) rather than something shorter and
-    less specific that happens to also appear in the sentence.
+    Resolve one positive tool topic in a free-form sentence.
+
+    Negated topics are ignored, and requests that positively name multiple
+    different tools are rejected rather than silently choosing one. Among
+    aliases for the same tool, the longest phrase remains the best match.
     """
-    text = text.lower()
-    best_tool = None
-    best_len = 0
+    normalized = text.lower()
+    matches = []
     for key, tool in TOPIC_TO_TOOL.items():
-        if key in text and len(key) > best_len:
-            best_tool = tool
-            best_len = len(key)
-    return best_tool
+        start = normalized.find(key)
+        while start != -1:
+            if not _topic_is_negated(normalized, start):
+                matches.append((len(key), tool))
+            start = normalized.find(key, start + 1)
+
+    matched_tools = {tool for _length, tool in matches}
+    if len(matched_tools) != 1:
+        return None
+    return max(matches, key=lambda item: item[0])[1] if matches else None
