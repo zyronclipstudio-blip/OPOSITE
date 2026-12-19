@@ -226,7 +226,7 @@ _BINARY_NAMES = {
     "js_endpoint_scan": "linkfinder",
     "js_secret_scan": "secretfinder",
     "username_scan": "sherlock",
-    "phone_scan": "phoneinfoga",
+    "phone_scan": None,  # paused pending number-specific consent; no installer should offer it
     "cloud_bucket_scan": "cloudbrute",
     "dependency_scan": "osv-scanner",
     "python_code_scan": "bandit",
