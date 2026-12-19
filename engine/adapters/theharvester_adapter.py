@@ -26,7 +26,7 @@ def scan(target: str) -> ToolResult:
     if binary is None:
         return ToolResult(
             tool="theharvester", target=target, ok=False, raw_output="",
-            error="theHarvester is not installed. Install with: pip install theHarvester",
+            error="theHarvester is not installed. Install from https://github.com/laramies/theHarvester.",
         )
 
     output_path = None
@@ -38,7 +38,7 @@ def scan(target: str) -> ToolResult:
 
         try:
             proc = run(
-                [binary, "-d", target, "-b", "all", "-f", base_path],
+                # Start with free passive providers so a default scan does not\n                # require API keys or fan out to dozens of third parties.\n                [binary, "-d", target, "-b", "crtsh,certspotter", "-f", base_path],
                 timeout=120,
             )
         except subprocess.TimeoutExpired:
