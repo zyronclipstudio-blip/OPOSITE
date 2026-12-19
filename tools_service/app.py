@@ -30,6 +30,8 @@ import zipfile
 from pathlib import PurePosixPath
 
 from fastapi import FastAPI, Header, HTTPException
+
+from guardian.protected_assets import is_protected_target, protected_target_message
 from pydantic import BaseModel, Field, field_validator
 
 app = FastAPI(title="OPOSITE tools-service (internal)")
@@ -57,6 +59,7 @@ class ExecuteIn(BaseModel):
     timeout: int = Field(default=120, ge=1, le=_MAX_TIMEOUT)
     input_text: str | None = Field(default=None, max_length=_MAX_INPUT_CHARS)
     workspace_zip_b64: str | None = Field(default=None, max_length=_MAX_ARCHIVE_BASE64_CHARS)
+    target: str | None = Field(default=None, max_length=2048)
 
     @field_validator("cmd")
     @classmethod
@@ -209,6 +212,8 @@ def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
         raise HTTPException(401, "Invalid or missing internal token.")
     if not body.cmd:
         raise HTTPException(400, "Empty command.")
+    if is_protected_target(body.target):
+        raise HTTPException(403, protected_target_message())
 
     timeout = min(max(body.timeout, 1), _MAX_TIMEOUT)
     workspace = None
