@@ -1086,7 +1086,12 @@ def offer_install(tool: str, confirm_callback) -> bool:
     # a server anyway (no interactive prompt, no apt/choco at request
     # time), so skip straight past them whenever that service is configured
     # and let base.run() forward the actual execution there.
-    if os.environ.get("TOOLS_SERVICE_URL"):
+    if any(os.environ.get(name) for name in (
+        "TOOLS_SERVICE_URL",
+        "TOOLS_SERVICE_STANDARD_URL",
+        "TOOLS_SERVICE_PRO_URL",
+        "TOOLS_SERVICE_PRO_MAX_URL",
+    )):
         return True
 
     already_confirmed = False
