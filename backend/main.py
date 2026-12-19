@@ -203,6 +203,19 @@ _SENSITIVE_VALUE_RE = re.compile(
 )
 
 
+def _has_embedded_credentials(target: str) -> bool:
+    """Refuse credential-bearing targets until secure secret handling exists."""
+    if _CREDENTIAL_PAIR_RE.search(target):
+        return True
+    try:
+        parsed = urlsplit(target)
+        return parsed.scheme in ("http", "https") and (
+            parsed.username is not None or parsed.password is not None
+        )
+    except ValueError:
+        return True
+
+
 def _target_scope(target: str) -> str:
     """Remove embedded credentials before storing or authorizing a target."""
     match = _CREDENTIAL_PAIR_RE.search(target)
@@ -374,6 +387,8 @@ def api_authorize(body: AuthorizeIn, request: Request):
     )
     if limited:
         return limited
+    if _has_embedded_credentials(body.target.strip()):
+        return {"ok": False, "message": "Targets containing embedded usernames or passwords are not accepted. Remove credentials from the URL."}
     target = _target_scope(body.target.strip())
     if not target:
         return {"ok": False, "message": "No target given."}
@@ -408,6 +423,12 @@ def api_parse(body: RequestIn, request: Request):
             "ok": False,
             "recognized": True,
             "message": f"\"{intent.description}\" is recognized, but isn't wired up to a tool yet.",
+        }
+    if intent.target and _has_embedded_credentials(intent.target):
+        return {
+            "ok": False,
+            "recognized": True,
+            "message": "Targets containing embedded usernames or passwords are not accepted. Remove credentials from the URL.",
         }
 
     return {
@@ -445,6 +466,8 @@ def api_run(body: RunIn, request: Request):
 
     if intent is None or not registry.is_registered(intent.tool):
         return {"ok": False, "message": "Nothing to run - re-check with /api/parse first."}
+    if intent.target and _has_embedded_credentials(intent.target):
+        return {"ok": False, "message": "Targets containing embedded usernames or passwords are not accepted. Remove credentials from the URL."}
 
     if intent.risk in ("active", "intrusive"):
         if not _is_authorized(body.session_id, intent.target):
