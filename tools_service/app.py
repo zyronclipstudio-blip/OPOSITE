@@ -63,7 +63,7 @@ class ExecuteIn(BaseModel):
     def validate_command(cls, command: list[str]) -> list[str]:
         if not command or not command[0].strip():
             raise ValueError("Command must start with a non-empty executable name.")
-        if any("\\x00" in arg or len(arg) > _MAX_ARGUMENT_CHARS for arg in command):
+        if any("\x00" in arg or len(arg) > _MAX_ARGUMENT_CHARS for arg in command):
             raise ValueError("Command arguments contain invalid or oversized values.")
         if sum(len(arg) for arg in command) > _MAX_COMMAND_CHARS:
             raise ValueError("Command arguments exceed the total size limit.")
