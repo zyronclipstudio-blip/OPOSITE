@@ -21,33 +21,32 @@ shared file - each website visitor gets their own random session_id
 (generated client-side, stored in their browser), so one visitor's
 authorized targets are never shared with, or polluted by, another's.
 
-IMPORTANT - deliberately NOT done yet, and the site must not claim
-otherwise until it's true:
-  - No real ownership verification behind "authorize this target" -
-    it's still self-declared (same honor-system model the desktop
-    app already uses), just no longer a single file shared by every
-    visitor. A DNS-record-style ownership check is a real further
-    step, not done yet.
-  - No login/accounts - a session is anonymous and tied to whatever
-    browser generated it.
-  - No abuse/rate limiting beyond each tool's own built-in timeout.
-  - No auth on the API itself. Anyone who can reach this URL can ask
-    it to run a tool (though every active/intrusive one still needs
-    a matching authorized-target record for that session first).
-This is a working milestone to build further hardening on, not a
-finished, abuse-proof public service yet.
+IMPORTANT - deliberately NOT done yet:
+  - Target authorization is still self-declared; DNS/HTTP ownership
+    verification is not implemented.
+  - There are no user accounts; sessions are anonymous.
+  - Rate limiting is enforced using the shared rate_hits table, but
+    it is not a substitute for user identity, bot protection, or a
+    database-atomic quota.
+  - The API remains publicly reachable; CORS is not authentication.
+This is a hardened milestone, not a finished abuse-proof service.
 """
 
 from __future__ import annotations
 
+import hashlib
 import os
+import re
 import traceback
 import uuid
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit, urlunsplit
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 
 from parser.dictionary import parse
 from engine import registry, installer
@@ -100,13 +99,29 @@ class _SupabaseTable:
         resp.raise_for_status()
         return resp.json()
 
-    def select_match(self, **filters) -> list[dict]:
-        params = {"select": "id", "limit": "1"}
+    def select_match(self, select: str = "id", **filters) -> list[dict]:
+        params = {"select": select, "limit": "1"}
         for key, value in filters.items():
             params[key] = f"eq.{value}"
         resp = httpx.get(self._url, headers=self._headers, params=params, timeout=15)
         resp.raise_for_status()
         return resp.json()
+
+    def count_recent(self, key: str, since: datetime) -> int:
+        """Count recent rate-limit hits for one opaque key."""
+        headers = {**self._headers, "Prefer": "count=exact", "Range": "0-0"}
+        params = {
+            "select": "id",
+            "key": f"eq.{key}",
+            "at": f"gte.{since.isoformat()}",
+        }
+        resp = httpx.get(self._url, headers=headers, params=params, timeout=15)
+        resp.raise_for_status()
+        content_range = resp.headers.get("content-range", "")
+        match = re.search(r"/(\d+)$", content_range)
+        if not match:
+            raise RuntimeError("Supabase did not return an exact rate-limit count.")
+        return int(match.group(1))
 
 
 _supabase_configured = bool(_SUPABASE_URL and _SUPABASE_KEY)
@@ -124,20 +139,112 @@ def _is_valid_session(session_id: str) -> bool:
     return True
 
 
+def _session_exists(session_id: str) -> bool:
+    """Require a session that was actually created and stored by this API."""
+    if not _supabase_configured or not _is_valid_session(session_id):
+        return False
+    try:
+        rows = _table("oposite_web_sessions").select_match(
+            select="session_id", session_id=session_id
+        )
+        return len(rows) == 1
+    except Exception:
+        return False
+
+
+_CREDENTIAL_PAIR_RE = re.compile(
+    r"(?i)(?P<scheme>https?://)?(?P<user>[^:/@\s]+):"
+    r"(?P<password>[^@/\s]+)@(?P<host>[^/\s?#]+)"
+)
+_SENSITIVE_VALUE_RE = re.compile(
+    r"(?i)(\b(?:password|passwd|token|api[_-]?key|secret|authorization)\b"
+    r"\s*[=:]\s*)([^\s,;&]+)"
+)
+
+
+def _target_scope(target: str) -> str:
+    """Remove embedded credentials before storing or authorizing a target."""
+    match = _CREDENTIAL_PAIR_RE.search(target)
+    if match:
+        return (
+            (match.group("scheme") or "")
+            + match.group("host")
+            + target[match.end("host"):]
+        )
+
+    # Handle URL userinfo with more unusual characters safely.
+    try:
+        parsed = urlsplit(target)
+        if parsed.scheme in ("http", "https") and parsed.hostname and (
+            parsed.username is not None or parsed.password is not None
+        ):
+            host = parsed.hostname
+            if parsed.port:
+                host = f"{host}:{parsed.port}"
+            return urlunsplit((parsed.scheme, host, parsed.path, parsed.query, parsed.fragment))
+    except ValueError:
+        pass
+    return target
+
+
+def _redact_sensitive(value: str) -> str:
+    """Redact credentials and common secret-valued fields from persisted text."""
+    value = _CREDENTIAL_PAIR_RE.sub(
+        lambda m: (m.group("scheme") or "") + m.group("user") + ":[REDACTED]@" + m.group("host"),
+        value,
+    )
+    return _SENSITIVE_VALUE_RE.sub(r"\1[REDACTED]", value)
+
+
 def _is_authorized(session_id: str, target: str) -> bool:
-    """Checks Supabase for a per-session authorized-target record.
-    If Supabase isn't configured (e.g. running locally without the
-    env vars set), fails CLOSED - no silent "everything's allowed"
-    fallback for an active/intrusive check."""
-    if not _supabase_configured or not session_id or not _is_valid_session(session_id):
+    """Check the self-declared authorization record for the credential-free target."""
+    if not _session_exists(session_id):
         return False
     try:
         rows = _table("oposite_authorized_targets").select_match(
-            session_id=session_id, target=target
+            session_id=session_id, target=_target_scope(target)
         )
         return len(rows) > 0
     except Exception:
         return False
+
+
+def _rate_limit_response(
+    request: Request,
+    action: str,
+    limit: int,
+    window_seconds: int,
+    session_id: str = "",
+):
+    """Consume a shared Supabase rate-limit hit; fail closed if storage fails."""
+    if not _supabase_configured:
+        return JSONResponse(
+            status_code=503,
+            content={"ok": False, "message": "Rate-limit storage is unavailable. Try again later."},
+        )
+
+    client_ip = request.client.host if request.client else "unknown"
+    subject = f"session:{session_id}" if _is_valid_session(session_id) else f"client:{client_ip}"
+    key = hashlib.sha256(f"oposite:{action}:{subject}".encode("utf-8")).hexdigest()
+    now = datetime.now(timezone.utc)
+
+    try:
+        rates = _table("rate_hits")
+        # Insert first so each request counts itself before checking the window.
+        rates.insert({"key": key})
+        recent = rates.count_recent(key, now - timedelta(seconds=window_seconds))
+    except Exception:
+        return JSONResponse(
+            status_code=503,
+            content={"ok": False, "message": "Rate-limit storage could not be reached. No tool was run."},
+        )
+
+    if recent > limit:
+        return JSONResponse(
+            status_code=429,
+            content={"ok": False, "message": "Too many requests. Please slow down and try again."},
+        )
+    return None
 
 # Only the real site (and local dev) may call this backend from a
 # browser now that the site is actually wired up to it.
@@ -155,27 +262,22 @@ app.add_middleware(
 
 
 class RequestIn(BaseModel):
-    text: str
+    text: str = Field(min_length=1, max_length=4096)
 
 
 class RunIn(BaseModel):
-    text: str
-    session_id: str = ""
+    text: str = Field(min_length=1, max_length=4096)
+    session_id: str = Field(default="", max_length=64)
 
 
 class AuthorizeIn(BaseModel):
-    session_id: str
-    target: str
+    session_id: str = Field(min_length=1, max_length=64)
+    target: str = Field(min_length=1, max_length=2048)
 
 
 def _auto_confirm_install(prompt_text: str) -> bool:
-    """
-    There's no human at a terminal on a server - if a tool genuinely
-    needs installing to answer a request, that's a one-time setup
-    cost this server should just absorb, not something to ask a web
-    visitor to approve.
-    """
-    return True
+    """Never install packages automatically in response to a public request."""
+    return False
 
 
 @app.get("/api/health")
@@ -184,9 +286,11 @@ def health():
 
 
 @app.post("/api/session")
-def api_session():
-    """Call once per browser (first visit) - creates a new anonymous
-    session row and hands back its id for the browser to remember."""
+def api_session(request: Request):
+    """Create an anonymous session after applying an IP-scoped creation limit."""
+    limited = _rate_limit_response(request, "session", limit=30, window_seconds=3600)
+    if limited:
+        return limited
     if not _supabase_configured:
         return {"ok": False, "message": "Session storage isn't configured on this server yet."}
     try:
@@ -197,15 +301,20 @@ def api_session():
 
 
 @app.post("/api/authorize")
-def api_authorize(body: AuthorizeIn):
+def api_authorize(body: AuthorizeIn, request: Request):
     """Self-declared: 'I own or have explicit permission to test this
     target.' Same honor-system model the desktop app already uses -
     just recorded per-session now instead of in one shared file."""
     if not _supabase_configured:
         return {"ok": False, "message": "Session storage isn't configured on this server yet."}
-    if not _is_valid_session(body.session_id):
-        return {"ok": False, "message": "Missing or invalid session - call /api/session first."}
-    target = body.target.strip()
+    if not _session_exists(body.session_id):
+        return {"ok": False, "message": "This session is invalid or expired. Create a new session first."}
+    limited = _rate_limit_response(
+        request, "authorize", limit=10, window_seconds=3600, session_id=body.session_id
+    )
+    if limited:
+        return limited
+    target = _target_scope(body.target.strip())
     if not target:
         return {"ok": False, "message": "No target given."}
     try:
@@ -219,9 +328,11 @@ def api_authorize(body: AuthorizeIn):
 
 
 @app.post("/api/parse")
-def api_parse(body: RequestIn):
-    """Preview only - parses the request and says what it WOULD do.
-    Nothing runs, nothing is installed, no side effects at all."""
+def api_parse(body: RequestIn, request: Request):
+    """Preview only - parsing is rate-limited and has no execution side effects."""
+    limited = _rate_limit_response(request, "parse", limit=40, window_seconds=60)
+    if limited:
+        return limited
     intent = parse(body.text)
 
     if intent is None:
@@ -251,9 +362,15 @@ def api_parse(body: RequestIn):
 
 
 @app.post("/api/run")
-def api_run(body: RunIn):
-    """Actually runs the tool - only after the person has seen the
-    preview from /api/parse and explicitly confirmed."""
+def api_run(body: RunIn, request: Request):
+    """Execute a registered tool only for a real session and within its rate limit."""
+    if not _session_exists(body.session_id):
+        return {"ok": False, "message": "This session is invalid or expired. Create a new session first."}
+    limited = _rate_limit_response(
+        request, "run", limit=6, window_seconds=60, session_id=body.session_id
+    )
+    if limited:
+        return limited
     intent = parse(body.text)
 
     if intent is None or not registry.is_registered(intent.tool):
@@ -288,8 +405,8 @@ def api_run(body: RunIn):
             _table("oposite_run_log").insert({
                 "session_id": body.session_id,
                 "tool": intent.tool,
-                "target": intent.target,
-                "raw_text": body.text,
+                "target": _target_scope(intent.target or ""),
+                "raw_text": _redact_sensitive(body.text),
                 "outcome": "completed" if result.ok else "error",
             })
         except Exception:
