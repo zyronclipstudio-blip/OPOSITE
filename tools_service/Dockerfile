@@ -42,29 +42,29 @@ ENV GOFLAGS="-buildvcs=false"
 # one-RUN-per-tool sequence made the Railway image build exceed its time budget.
 RUN set -eux; \
     printf '%s\n' \
-      'github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest' ' \
-      'github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest' ' \
-      'github.com/ffuf/ffuf/v2@latest' ' \
-      'github.com/projectdiscovery/katana/cmd/katana@latest' ' \
-      'github.com/projectdiscovery/naabu/v2/cmd/naabu@latest' ' \
-      'github.com/projectdiscovery/httpx/cmd/httpx@latest' ' \
-      'github.com/tomnomnom/waybackurls@latest' ' \
-      'github.com/PentestPad/subzy@latest' ' \
-      'github.com/sensepost/gowitness@latest' ' \
-      'github.com/projectdiscovery/interactsh/cmd/interactsh-client@latest' ' \
-      'github.com/lc/gau/v2/cmd/gau@latest' ' \
-      'github.com/jaeles-project/gospider@latest' ' \
-      'github.com/projectdiscovery/dnsx/cmd/dnsx@latest' ' \
-      'github.com/securego/gosec/v2/cmd/gosec@latest' ' \
-      'github.com/google/osv-scanner/cmd/osv-scanner@latest' ' \
-      'github.com/Emoe/kxss@latest' ' \
-      'github.com/hahwul/dalfox/v2@latest' ' \
-      'github.com/zricethezav/gitleaks/v8@latest' ' \
-      'github.com/0xsha/cloudbrute@latest' ' \
-      'github.com/aquasecurity/kube-bench@latest' ' \
-      'github.com/ssllabs/ssllabs-scan@latest' ' \
-      'github.com/OJ/gobuster/v3@latest' ' \
-      'github.com/owasp-amass/amass/v4/...@master' ' \
+      'github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest' \
+      'github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest' \
+      'github.com/ffuf/ffuf/v2@latest' \
+      'github.com/projectdiscovery/katana/cmd/katana@latest' \
+      'github.com/projectdiscovery/naabu/v2/cmd/naabu@latest' \
+      'github.com/projectdiscovery/httpx/cmd/httpx@latest' \
+      'github.com/tomnomnom/waybackurls@latest' \
+      'github.com/PentestPad/subzy@latest' \
+      'github.com/sensepost/gowitness@latest' \
+      'github.com/projectdiscovery/interactsh/cmd/interactsh-client@latest' \
+      'github.com/lc/gau/v2/cmd/gau@latest' \
+      'github.com/jaeles-project/gospider@latest' \
+      'github.com/projectdiscovery/dnsx/cmd/dnsx@latest' \
+      'github.com/securego/gosec/v2/cmd/gosec@latest' \
+      'github.com/google/osv-scanner/cmd/osv-scanner@latest' \
+      'github.com/Emoe/kxss@latest' \
+      'github.com/hahwul/dalfox/v2@latest' \
+      'github.com/zricethezav/gitleaks/v8@latest' \
+      'github.com/0xsha/cloudbrute@latest' \
+      'github.com/aquasecurity/kube-bench@latest' \
+      'github.com/ssllabs/ssllabs-scan@latest' \
+      'github.com/OJ/gobuster/v3@latest' \
+      'github.com/owasp-amass/amass/v4/...@master' \
       'github.com/sa7mon/s3scanner@latest' \
     | xargs -r -P 2 -I '{}' sh -c 'go install -v "$1"' _ '{}'
 
