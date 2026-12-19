@@ -117,6 +117,12 @@ const TOOL_HELP = {
   "Username OSINT (Sherlock)": { example: "check the username example.com", description: "Check where the username example.com has public accounts", risk: "passive" },
   "VPN/IPSec Endpoint Check (ike-scan)": { example: "check example.com for a vpn", description: "Check example.com for an exposed VPN/IPSec service", risk: "passive" },
   "Web Security Grade (Mozilla Observatory)": { example: "get the security grade for example.com", description: "Get the Mozilla Observatory security grade for example.com", risk: "passive" },
+  "Archived URL Collection (gau)": { example: "collect archived urls for example.com from multiple sources", description: "Collect archived URLs for example.com from multiple sources", risk: "passive" },
+  "Independent Spider Crawl (GoSpider)": { example: "run a spider on example.com", description: "Crawl example.com with an independent crawler", risk: "active" },
+  "DNS Toolkit Lookup (dnsx)": { example: "look up all dns records for example.com", description: "Look up DNS records for example.com", risk: "passive" },
+  "WAF Bypass Assessment (WhatWaf)": { example: "test example.com for waf bypass", description: "Test whether example.com’s WAF can be bypassed", risk: "active" },
+  "Prototype Pollution Check (PPMap)": { example: "check example.com for prototype pollution", description: "Check example.com for prototype pollution", risk: "active" },
+  "Kerberoasting Audit (GetUserSPNs.py)": { example: "run a kerberoasting check against example.com", description: "Run a Kerberoasting audit against example.com", risk: "active" },
 };
 
 const CATEGORY_RULES = [
@@ -972,7 +978,7 @@ export default function AppPage() {
         }
         @media (min-width: 980px) {
           .explorer {
-            width: 280px;
+            width: 0;
             position: static;
           }
           .scrim {
