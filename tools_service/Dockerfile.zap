@@ -3,13 +3,16 @@
 FROM ghcr.io/zaproxy/zaproxy:stable
 
 USER root
-RUN python3 -m pip install --no-cache-dir --break-system-packages fastapi "uvicorn[standard]"
+RUN apt-get update && apt-get install -y --no-install-recommends python3-venv \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3 -m venv /opt/oposite-venv \
+    && /opt/oposite-venv/bin/pip install --no-cache-dir fastapi "uvicorn[standard]"
 
 WORKDIR /app
 COPY --chown=zap:zap guardian/ /app/guardian/
 COPY --chown=zap:zap tools_service/app.py /app/app.py
 
-ENV PATH="/zap:${PATH}" \
+ENV PATH="/opt/oposite-venv/bin:/zap:${PATH}" \
     PORT=8080 \
     HOME=/home/zap
 
