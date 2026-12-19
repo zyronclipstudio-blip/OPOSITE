@@ -1234,7 +1234,9 @@ def _fallback_parse(raw_input: str) -> Optional[Intent]:
         return None
     target = target_match.group(0)
 
-    # Do not let tool names embedded in a target hostname/URL influence intent.\n    topic_text = _TARGET_TOKEN_RE.sub(" ", raw_input)\n    tool = find_tool_in_text(topic_text)
+    # Do not let tool names embedded in a target hostname/URL influence intent.
+    topic_text = _TARGET_TOKEN_RE.sub(" ", raw_input)
+    tool = find_tool_in_text(topic_text)
     if not tool:
         return None
 
