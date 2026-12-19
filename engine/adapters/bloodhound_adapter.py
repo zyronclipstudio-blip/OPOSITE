@@ -39,44 +39,42 @@ def scan(target: str) -> ToolResult:
 
     user, password, domain = m.group("user"), m.group("password"), m.group("domain")
 
-    output_dir = tempfile.mkdtemp(prefix="oposite-bloodhound-")
-    output_prefix = os.path.join(output_dir, "bloodhound")
-    try:
-        proc = run(
-            [
-                "bloodhound-python", "-u", user, "-p", password, "-d", domain,
-                "-c", "All", "-op", output_prefix,
-            ],
-            timeout=180,
+    with tempfile.TemporaryDirectory(prefix="oposite-bloodhound-") as output_dir:
+        output_prefix = os.path.join(output_dir, "bloodhound")
+        try:
+            proc = run(
+                [
+                    "bloodhound-python", "-u", user, "-p", password, "-d", domain,
+                    "-c", "All", "-op", output_prefix,
+                ],
+                timeout=180,
+            )
+        except subprocess.TimeoutExpired:
+            return ToolResult(
+                tool="bloodhound", target=target, ok=False, raw_output="",
+                error="The domain data collection took longer than 3 minutes and was stopped.",
+            )
+        except Exception as e:
+            return ToolResult(tool="bloodhound", target=target, ok=False, raw_output="", error=str(e))
+
+        output_files = glob.glob(output_prefix + "_*.json")
+        findings = [f"Collected: {os.path.basename(path)}" for path in output_files]
+        if not findings:
+            findings.append(
+                "No data files were produced - check the account has permission "
+                "to read this domain, or look at the raw output for details."
+            )
+        raw_output = proc.stdout
+        error = (
+            (proc.stderr.strip() or proc.stdout.strip()[-500:] or f"Exited with code {proc.returncode} and produced no output.")
+            if proc.returncode != 0 else ""
         )
-    except subprocess.TimeoutExpired:
         return ToolResult(
-            tool="bloodhound", target=target, ok=False, raw_output="",
-            error="The domain data collection took longer than 3 minutes and was stopped.",
+            tool="bloodhound",
+            target=domain,
+            ok=proc.returncode == 0,
+            raw_output=raw_output,
+            findings=findings,
+            error=error,
         )
-    except Exception as e:
-        return ToolResult(tool="bloodhound", target=target, ok=False, raw_output="", error=str(e))
 
-    output_files = glob.glob(output_prefix + "_*.json")
-    findings = [f"Collected: {os.path.basename(path)}" for path in output_files]
-    if not findings:
-        findings.append(
-            "No data files were produced - check the account has permission "
-            "to read this domain, or look at the raw output for details."
-        )
-    raw_output = proc.stdout
-    error = (
-        (proc.stderr.strip() or proc.stdout.strip()[-500:] or f"Exited with code {proc.returncode} and produced no output.")
-        if proc.returncode != 0 else ""
-    )
-    shutil.rmtree(output_dir, ignore_errors=True)
-
-
-    return ToolResult(
-        tool="bloodhound",
-        target=domain,
-        ok=proc.returncode == 0,
-        raw_output=raw_output,
-        findings=findings,
-        error=error,
-    )
