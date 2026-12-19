@@ -55,7 +55,7 @@ for tool, binary in expected.items():
 print(json.dumps({"available": available, "missing": missing}, sort_keys=True))
 """
     result = subprocess.run(
-        ["docker", "run", "--rm", "--entrypoint", "python3", image, "-c", probe],
+        ["docker", "run", "--rm", "-i", "--entrypoint", "python3", image, "-c", probe],
         input=json.dumps(expected),
         capture_output=True,
         text=True,
