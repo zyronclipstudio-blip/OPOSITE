@@ -389,13 +389,14 @@ def api_authorize(body: AuthorizeIn, request: Request):
     except ValueError:
         pass
     verification_token = secrets.token_urlsafe(24)
+    verification_token_hash = hashlib.sha256(verification_token.encode("utf-8")).hexdigest()
     verification_host = f"_oposite-verification.{hostname.rstrip('.')}"
     try:
         _table("oposite_authorized_targets").upsert(
             {
                 "session_id": body.session_id,
                 "target": target,
-                "verification_token": verification_token,
+                "verification_token": verification_token_hash,
                 "verify_method": "dns_txt",
                 "created_at": datetime.now(timezone.utc).isoformat(),
                 "verified": False,
@@ -449,10 +450,10 @@ def api_verify(body: VerifyIn, request: Request):
         return {"ok": False, "message": "The verification challenge is invalid. Start again."}
     if (datetime.now(timezone.utc) - challenge_created).total_seconds() > 3600:
         return {"ok": False, "message": "This DNS challenge expired. Confirm the target again to create a new one."}
-    token = rows[0].get("verification_token")
+    token_hash = rows[0].get("verification_token")
     parsed_target = urlsplit(target if "://" in target else f"//{target}")
     hostname = parsed_target.hostname
-    if not token or not hostname:
+    if not token_hash or not hostname:
         return {"ok": False, "message": "The verification challenge is invalid. Start again."}
     verification_host = f"_oposite-verification.{hostname.rstrip('.')}"
     try:
@@ -471,7 +472,10 @@ def api_verify(body: VerifyIn, request: Request):
                 values.append(answer["data"].strip().strip('"'))
     except (httpx.HTTPError, ValueError):
         return {"ok": False, "message": "DNS verification lookup failed. Try again shortly."}
-    if token not in values:
+    if hashlib.sha256(values[0].encode("utf-8")).hexdigest() not in {
+        token_hash,
+        *[hashlib.sha256(value.encode("utf-8")).hexdigest() for value in values[1:]],
+    }:
         return {
             "ok": False,
             "verified": False,
