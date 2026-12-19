@@ -12,13 +12,13 @@ import sys
 from pathlib import Path
 
 INTENTIONALLY_DEFERRED = {
-    "zap-baseline.py": "Requires Java and a dedicated memory budget; move to a separate worker.",
-    "changeme": "Legacy default-credential scanner with an outdated dependency stack; needs an isolated runtime and explicit authorization controls.",
-    "docker-bench-security.sh": "Requires host Docker daemon/socket access, which the Railway worker intentionally does not receive.",
-    "prowler": "Large cloud-audit dependency tree; move to a dedicated worker.",
-    "scout": "Large cloud-audit dependency tree; move to a dedicated worker.",
-    "arachni": "Legacy Ruby scanner; requires a maintained replacement or isolated legacy runtime.",
-    "phoneinfoga": "Phone-number OSINT remains disabled until number-specific consent and privacy safeguards exist.",
+    "zap-baseline.py": "Runs in the dedicated Java/ZAP worker built from tools_service/Dockerfile.zap.",
+    "zap-full-scan.py": "Runs in the dedicated Java/ZAP worker built from tools_service/Dockerfile.zap.",
+    "changeme": "Legacy default-credential scanner remains deferred pending a maintained, isolated runtime review.",
+    "docker-bench-security.sh": "Local-only: requires the user's own Docker daemon/socket and is never mounted into Railway.",
+    "prowler": "Local-only: requires each user's own cloud-provider credentials; shared cloud execution is not supported.",
+    "scout": "Local-only: requires each user's own cloud-provider credentials; shared cloud execution is not supported.",
+    "phoneinfoga": "Disabled until number-specific ownership/consent controls exist.",
 }
 
 
