@@ -100,3 +100,19 @@ def is_protected_target(target: str | None) -> bool:
 
 def protected_target_message() -> str:
     return "This target belongs to OPOSITE infrastructure and is permanently blocked.";
+
+
+
+def record_blocked_attempt(target: str | None, source: str) -> None:
+    """Record a blocked attempt without writing the raw target to logs.
+
+    A stable one-way fingerprint supports correlation while avoiding disclosure
+    of potentially sensitive URLs, hostnames, or IP addresses.
+    """
+    value = str(target or "").strip()
+    fingerprint = hashlib.sha256(value.encode("utf-8")).hexdigest()[:16]
+    logging.getLogger("oposite.guardian").warning(
+        "Protected target blocked source=%s target_fingerprint=%s",
+        str(source or "unknown")[:64],
+        fingerprint,
+    )
