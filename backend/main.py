@@ -109,7 +109,7 @@ class _SupabaseTable:
 
     def count_recent(self, key: str, since: datetime) -> int:
         """Count recent rate-limit hits for one opaque key."""
-        headers = {**self._headers, "Prefer": "count=exact", "Range": "0-0"}
+        headers = {**self._headers, "Range-Unit": "items", "Range": "0-100"}
         params = {
             "select": "id",
             "key": f"eq.{key}",
@@ -117,11 +117,13 @@ class _SupabaseTable:
         }
         resp = httpx.get(self._url, headers=headers, params=params, timeout=15)
         resp.raise_for_status()
-        content_range = resp.headers.get("content-range", "")
-        match = re.search(r"/(\d+)$", content_range)
-        if not match:
-            raise RuntimeError("Supabase did not return an exact rate-limit count.")
-        return int(match.group(1))
+        rows = resp.json()
+        if not isinstance(rows, list):
+            raise RuntimeError("Supabase returned an invalid rate-limit result.")
+        # The limit is intentionally capped at 100 returned rows; every
+        # configured route limit is much lower, so a full page is already
+        # enough to reject the request without relying on Content-Range.
+        return len(rows)
 
 
 _supabase_configured = bool(_SUPABASE_URL and _SUPABASE_KEY)
