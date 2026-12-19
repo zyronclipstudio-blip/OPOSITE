@@ -114,3 +114,19 @@ class ProtectedAssetsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ProtectedStdinTests(unittest.TestCase):
+    def test_worker_rejects_protected_target_in_stdin(self):
+        body = worker.ExecuteIn(
+            cmd=["ppmap", "-"],
+            target="https://example.org",
+            input_text="https://oposite-site.vercel.app/path",
+        )
+        with patch.object(worker, "_TOKEN", "internal-secret"), patch.object(
+            worker.subprocess, "run"
+        ) as run_process:
+            with self.assertRaises(HTTPException) as raised:
+                worker.execute(body, x_internal_token="internal-secret")
+        self.assertEqual(raised.exception.status_code, 403)
+        run_process.assert_not_called()
