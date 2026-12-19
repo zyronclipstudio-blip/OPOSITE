@@ -143,6 +143,23 @@ function groupByCategory(list) {
 }
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+
+async function fileToBase64(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+  return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+}
 
 function useSession() {
   const [sessionId, setSessionId] = useState(null);
@@ -190,6 +207,9 @@ export default function AppPage() {
     { kind: "hint", text: "// " + EXAMPLES[0] },
   ]);
   const [input, setInput] = useState("");
+  const [uploadedFiles, setUploadedFiles] = useState([]);
+  const filePickerRef = useRef(null);
+  const folderPickerRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState(null); // { text, target }
   const [preview, setPreview] = useState(null); // { description, risk } while typing
@@ -197,6 +217,36 @@ export default function AppPage() {
 
   function pushLine(kind, text) {
     setLines((prev) => [...prev, { kind, text }]);
+  }
+
+  function handleAttachmentChange(event) {
+    const selected = Array.from(event.target.files || []);
+    event.target.value = "";
+    if (!selected.length) return;
+
+    const nextByPath = new Map(uploadedFiles.map((item) => [item.path, item]));
+    for (const file of selected) {
+      const path = file.webkitRelativePath || file.name;
+      nextByPath.set(path, { path, file });
+    }
+
+    const next = Array.from(nextByPath.values());
+    const totalBytes = next.reduce((sum, item) => sum + item.file.size, 0);
+    if (next.length > 500) {
+      pushLine("error", "A workspace can contain at most 500 files.");
+      return;
+    }
+    if (totalBytes > MAX_UPLOAD_BYTES) {
+      pushLine("error", "Attachments exceed the 20 MB workspace limit. Remove some files and try again.");
+      return;
+    }
+
+    setUploadedFiles(next);
+    pushLine("system", "Attached " + selected.length + " file(s) (" + formatBytes(totalBytes) + " total).");
+  }
+
+  function removeAttachment(path) {
+    setUploadedFiles((current) => current.filter((item) => item.path !== path));
   }
 
   useEffect(() => {
@@ -230,19 +280,28 @@ export default function AppPage() {
     return () => clearTimeout(timer);
   }, [input, pendingConfirm, busy]);
 
-  async function runIntent(text) {
+  async function runIntent(text, includeAttachments = false) {
     setBusy(true);
-    pushLine("system", "Running — some checks (like SQL injection tests) can take 2-3 minutes, especially on slower connections. Hang tight...");
+    pushLine("system", "Running — some checks can take a while. OPOSITE will report the result here.");
     // Safety net: some tools can legitimately take a while, but nothing
     // should ever hang forever with no feedback. Give up well after the
     // backend's own longest tool timeout (150s) and say so plainly.
     const controller = new AbortController();
     const giveUp = setTimeout(() => controller.abort(), 240000);
     try {
+      const requestBody = { text, session_id: sessionId || "" };
+      if (includeAttachments && uploadedFiles.length) {
+        requestBody.files = await Promise.all(
+          uploadedFiles.map(async (item) => ({
+            path: item.path,
+            content_base64: await fileToBase64(item.file),
+          }))
+        );
+      }
       const resp = await fetch(`${API_BASE}/api/run`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, session_id: sessionId || "" }),
+        body: JSON.stringify(requestBody),
         signal: controller.signal,
       });
       const data = await resp.json();
@@ -252,6 +311,7 @@ export default function AppPage() {
         pushLine("error", data.message || "Something went wrong running that.");
       } else {
         pushLine("result", data.formatted || "Done, but there was nothing to report back.");
+        if (includeAttachments) setUploadedFiles([]);
       }
     } catch (e) {
       if (e.name === "AbortError") {
@@ -275,6 +335,7 @@ export default function AppPage() {
       const confirmed = /^y(es)?$/i.test(text);
       const target = pendingConfirm.target;
       const originalText = pendingConfirm.text;
+      const requiresUpload = Boolean(pendingConfirm.requiresUpload);
       setPendingConfirm(null);
       pushLine("user", text);
       if (!confirmed) {
@@ -283,18 +344,24 @@ export default function AppPage() {
       }
       setBusy(true);
       try {
-        await fetch(`${API_BASE}/api/authorize`, {
+        const authResponse = await fetch(`${API_BASE}/api/authorize`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ session_id: sessionId || "", target }),
         });
+        const authData = await authResponse.json();
+        if (!authResponse.ok || !authData.ok) {
+          pushLine("error", authData.message || "Couldn't record that authorization — try again.");
+          setBusy(false);
+          return;
+        }
       } catch (e) {
         pushLine("error", "Couldn't record that authorization — try again.");
         setBusy(false);
         return;
       }
       setBusy(false);
-      await runIntent(originalText);
+      await runIntent(originalText, requiresUpload);
       return;
     }
 
@@ -324,16 +391,28 @@ export default function AppPage() {
         return;
       }
 
+      if (data.requires_upload && uploadedFiles.length === 0) {
+        pushLine(
+          "error",
+          "This tool analyses local files. Attach the project files or select a folder, then run the command again."
+        );
+        return;
+      }
+
+      if (uploadedFiles.length > 0 && !data.requires_upload) {
+        pushLine("system", "The selected attachments are not needed for this command and will not be uploaded.");
+      }
+
       if (data.needs_authorization) {
         pushLine(
           "system",
           `"${data.description}" — this actively checks ${data.target}. Reply "yes" to confirm you own it or have explicit permission to test it.`
         );
-        setPendingConfirm({ text, target: data.target });
+        setPendingConfirm({ text, target: data.target, requiresUpload: data.requires_upload });
         return;
       }
 
-      await runIntent(text);
+      await runIntent(text, Boolean(data.requires_upload));
     } catch (e) {
       setBusy(false);
       pushLine("error", "Couldn't reach the server — it may be waking up. Try again in a moment.");
@@ -519,6 +598,24 @@ export default function AppPage() {
           </div>
 
           <div className="editor-surface">
+            <input
+              ref={filePickerRef}
+              type="file"
+              multiple
+              hidden
+              onChange={handleAttachmentChange}
+              aria-label="Choose project files"
+            />
+            <input
+              ref={folderPickerRef}
+              type="file"
+              multiple
+              webkitdirectory=""
+              hidden
+              onChange={handleAttachmentChange}
+              aria-label="Choose a project folder"
+            />
+
             <form onSubmit={handleSubmit} className="input-row">
               <span className="gutter">&gt;</span>
               <input
@@ -536,6 +633,52 @@ export default function AppPage() {
                 Run
               </button>
             </form>
+
+            <div className="attachment-bar">
+              <button
+                type="button"
+                className="attach-btn"
+                onClick={() => filePickerRef.current && filePickerRef.current.click()}
+                disabled={busy}
+              >
+                + Files
+              </button>
+              <button
+                type="button"
+                className="attach-btn"
+                onClick={() => folderPickerRef.current && folderPickerRef.current.click()}
+                disabled={busy}
+              >
+                + Folder
+              </button>
+              <span className="attachment-hint">For code, dependency, mobile-app and hash-file checks · 20 MB max</span>
+              {uploadedFiles.length > 0 ? (
+                <button type="button" className="clear-attachments" onClick={() => setUploadedFiles([])} disabled={busy}>
+                  Clear
+                </button>
+              ) : null}
+            </div>
+            {uploadedFiles.length > 0 ? (
+              <div className="attachment-list" aria-label="Attached files">
+                <div className="attachment-summary">
+                  {uploadedFiles.length} file(s) · {formatBytes(uploadedFiles.reduce((sum, item) => sum + item.file.size, 0))}
+                </div>
+                {uploadedFiles.map((item) => (
+                  <div className="attachment-item" key={item.path}>
+                    <span className="attachment-name" title={item.path}>{item.path}</span>
+                    <button
+                      type="button"
+                      className="remove-attachment"
+                      onClick={() => removeAttachment(item.path)}
+                      disabled={busy}
+                      aria-label={"Remove " + item.path}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : null}
 
             {preview ? (
               <div className="preview-line">
@@ -1091,6 +1234,83 @@ export default function AppPage() {
         .send-btn:disabled {
           opacity: 0.4;
           cursor: default;
+        }
+
+        .attachment-bar {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-top: 10px;
+          flex-shrink: 0;
+        }
+        .attach-btn,
+        .clear-attachments {
+          background: transparent;
+          border: 1px solid var(--ide-border);
+          color: var(--ide-muted);
+          border-radius: 6px;
+          padding: 6px 10px;
+          font: inherit;
+          font-size: 0.74rem;
+          cursor: pointer;
+        }
+        .attach-btn:hover:not(:disabled),
+        .clear-attachments:hover:not(:disabled) {
+          border-color: var(--gold);
+          color: var(--gold-bright);
+        }
+        .attach-btn:disabled,
+        .clear-attachments:disabled,
+        .remove-attachment:disabled {
+          opacity: 0.45;
+          cursor: default;
+        }
+        .attachment-hint {
+          color: var(--ide-muted);
+          font-size: 0.7rem;
+          line-height: 1.4;
+          flex: 1 1 220px;
+        }
+        .attachment-list {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          margin-top: 8px;
+          padding: 8px 10px;
+          border: 1px solid var(--ide-border);
+          border-radius: 7px;
+          background: rgba(0, 0, 0, 0.12);
+          flex-shrink: 0;
+        }
+        .attachment-summary {
+          color: var(--gold-bright);
+          font-size: 0.7rem;
+          margin-bottom: 2px;
+        }
+        .attachment-item {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          min-width: 0;
+          color: var(--ide-muted);
+          font-size: 0.72rem;
+        }
+        .attachment-name {
+          flex: 1;
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }
+        .remove-attachment {
+          border: 0;
+          background: transparent;
+          color: var(--ide-muted);
+          font-size: 1rem;
+          cursor: pointer;
+          padding: 0 4px;
+        }
+        .remove-attachment:hover {
+          color: var(--gold-bright);
         }
 
         .preview-line {
