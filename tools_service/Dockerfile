@@ -38,34 +38,62 @@ ENV GOFLAGS="-buildvcs=false"
 # Each tool installs on its own line so a single broken module path fails
 # loudly on its own tool instead of silently taking every tool after it
 # down with it.
-RUN go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
-RUN go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest
-RUN go install -v github.com/ffuf/ffuf/v2@latest
-RUN go install -v github.com/projectdiscovery/katana/cmd/katana@latest
-RUN go install -v github.com/projectdiscovery/naabu/v2/cmd/naabu@latest
-RUN go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest
-RUN go install -v github.com/tomnomnom/waybackurls@latest
-RUN go install -v github.com/PentestPad/subzy@latest
-RUN go install -v github.com/sensepost/gowitness@latest
-RUN go install -v github.com/projectdiscovery/interactsh/cmd/interactsh-client@latest
-RUN go install -v github.com/lc/gau/v2/cmd/gau@latest
-RUN go install -v github.com/jaeles-project/gospider@latest
-RUN go install -v github.com/projectdiscovery/dnsx/cmd/dnsx@latest
-RUN go install github.com/securego/gosec/v2/cmd/gosec@latest
-RUN go install github.com/google/osv-scanner/cmd/osv-scanner@latest
-RUN go install github.com/Emoe/kxss@latest
-RUN go install -v github.com/hahwul/dalfox/v2@latest
-RUN go install -v github.com/zricethezav/gitleaks/v8@latest
+# Build Go tools concurrently with a conservative two-job limit. The old
+# one-RUN-per-tool sequence made the Railway image build exceed its time budget.
+RUN set -eux; \
+    printf '%s\n' \
+      'github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest' \\
+      'github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest' \\
+      'github.com/ffuf/ffuf/v2@latest' \\
+      'github.com/projectdiscovery/katana/cmd/katana@latest' \\
+      'github.com/projectdiscovery/naabu/v2/cmd/naabu@latest' \\
+      'github.com/projectdiscovery/httpx/cmd/httpx@latest' \\
+      'github.com/tomnomnom/waybackurls@latest' \\
+      'github.com/PentestPad/subzy@latest' \\
+      'github.com/sensepost/gowitness@latest' \\
+      'github.com/projectdiscovery/interactsh/cmd/interactsh-client@latest' \\
+      'github.com/lc/gau/v2/cmd/gau@latest' \\
+      'github.com/jaeles-project/gospider@latest' \\
+      'github.com/projectdiscovery/dnsx/cmd/dnsx@latest' \\
+      'github.com/securego/gosec/v2/cmd/gosec@latest' \\
+      'github.com/google/osv-scanner/cmd/osv-scanner@latest' \\
+      'github.com/Emoe/kxss@latest' \\
+      'github.com/hahwul/dalfox/v2@latest' \\
+      'github.com/zricethezav/gitleaks/v8@latest' \\
+      'github.com/0xsha/cloudbrute@latest' \\
+      'github.com/aquasecurity/kube-bench@latest' \\
+      'github.com/ssllabs/ssllabs-scan@latest' \\
+      'github.com/OJ/gobuster/v3@latest' \\
+      'github.com/owasp-amass/amass/v4/...@master' \\
+      'github.com/sa7mon/s3scanner@latest'
+    | xargs -r -P 2 -I '{}' sh -c 'go install -v "$1"' _ '{}'
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 # phoneinfoga: its module embeds a prebuilt web frontend ("client/dist/*")
 # that isn't included in the published Go module, so "go install" can't
 # build it at all - skipped, this one genuinely needs its own release
 # binary or Docker image, not a straight Go build.
-RUN go install -v github.com/0xsha/cloudbrute@latest
-RUN go install -v github.com/aquasecurity/kube-bench@latest
-RUN go install -v github.com/ssllabs/ssllabs-scan@latest
-RUN go install -v github.com/OJ/gobuster/v3@latest
-RUN go install -v github.com/owasp-amass/amass/v4/...@master
-RUN go install -v github.com/sa7mon/s3scanner@latest
+
+
+
+
+
+
 
 # Kiterunner ships versioned Linux release archives. Use the upstream
 # release instead of the invalid "go install .../cmd/kr" module path.
