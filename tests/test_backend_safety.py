@@ -276,6 +276,11 @@ class BackendSafetyTests(unittest.TestCase):
     def test_fallback_parser_rejects_multiple_positive_tool_intents(self):
         intent = api.parse("scan example.com for open ports and test for sql injection")
         self.assertIsNone(intent)
+    def test_target_hostname_cannot_select_a_different_tool(self):
+        intent = api.parse("check hydra.example for open ports")
+        self.assertIsNotNone(intent)
+        self.assertEqual(intent.tool, "port_scan")
+        self.assertEqual(intent.target, "hydra.example")
 
 if __name__ == "__main__":
     unittest.main()
