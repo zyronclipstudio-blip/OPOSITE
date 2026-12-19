@@ -27,6 +27,20 @@ class RemoteWorkspaceTests(unittest.TestCase):
             self.assertIn("__OPOSITE_TMP__/", command[-1])
             self.assertNotIn("__OPOSITE_TMP__", command[1])
 
+    def test_prepare_preserves_empty_directories(self):
+        with tempfile.TemporaryDirectory(prefix="oposite-remote-test-") as root:
+            empty_dir = os.path.join(root, "empty-project")
+            os.makedirs(empty_dir)
+
+            command, archive_b64, error = prepare_workspace(["semgrep", empty_dir])
+
+            self.assertEqual(error, "")
+            self.assertTrue(archive_b64)
+            archive_payload = base64.b64decode(archive_b64)
+            with zipfile.ZipFile(io.BytesIO(archive_payload), "r") as archive:
+                names = archive.namelist()
+            self.assertTrue(any(name.endswith("empty-project/") for name in names))
+
     def test_restore_round_trips_file_contents(self):
         with tempfile.TemporaryDirectory(prefix="oposite-remote-test-") as root:
             target = os.path.join(root, "result.json")
