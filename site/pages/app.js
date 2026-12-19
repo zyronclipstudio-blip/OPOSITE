@@ -282,7 +282,7 @@ export default function AppPage() {
     return () => clearTimeout(timer);
   }, [input, pendingConfirm, busy]);
 
-  async function runIntent(text, includeAttachments = false) {
+  async function runIntent(text, includeAttachments = false, permissionConfirmed = false) {
     setBusy(true);
     pushLine("system", "Running — some checks can take a while. OPOSITE will report the result here.");
     // Safety net: some tools can legitimately take a while, but nothing
@@ -291,7 +291,7 @@ export default function AppPage() {
     const controller = new AbortController();
     const giveUp = setTimeout(() => controller.abort(), 240000);
     try {
-      const requestBody = { text, session_id: sessionId || "" };
+      const requestBody = { text, session_id: sessionId || "", permission_confirmed: Boolean(permissionConfirmed) };
       if (includeAttachments && uploadedFiles.length) {
         requestBody.files = await Promise.all(
           uploadedFiles.map(async (item) => ({
@@ -362,7 +362,7 @@ export default function AppPage() {
         setPendingVerification(null);
         pushLine("system", "Domain ownership verified. Starting the scan now.");
         setBusy(false);
-        await runIntent(originalText, requiresUpload);
+        await runIntent(originalText, requiresUpload, true);
       } catch (error) {
         pushLine("error", "Could not check the DNS record. Try again shortly.");
         setBusy(false);
@@ -413,7 +413,7 @@ export default function AppPage() {
         return;
       }
       setBusy(false);
-      await runIntent(originalText, requiresUpload);
+      await runIntent(originalText, requiresUpload, true);
       return;
     }
 

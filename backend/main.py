@@ -321,6 +321,7 @@ class WorkspaceFileIn(BaseModel):
 class RunIn(BaseModel):
     text: str = Field(min_length=1, max_length=4096)
     session_id: str = Field(default="", max_length=64)
+    permission_confirmed: bool = False
     files: list[WorkspaceFileIn] = Field(default_factory=list, max_length=500)
     workspace_path: str | None = Field(default=None, max_length=1024)
 
@@ -588,6 +589,12 @@ def api_run(body: RunIn, request: Request):
         return {"ok": False, "message": "Targets containing embedded usernames or passwords are not accepted. Remove credentials from the URL."}
 
     if intent.risk in ("active", "intrusive"):
+        if not body.permission_confirmed:
+            return {
+                "ok": False,
+                "needs_permission_confirmation": True,
+                "message": "Before running an active or intrusive check, confirm that you own this target or have explicit permission to test it. Reply yes in OPOSITE.",
+            }
         if not _is_authorized(body.session_id, intent.target):
             return {
                 "ok": False,
