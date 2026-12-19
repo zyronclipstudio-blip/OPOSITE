@@ -30,7 +30,7 @@ import zipfile
 from pathlib import PurePosixPath
 
 from fastapi import FastAPI, Header, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 app = FastAPI(title="OPOSITE tools-service (internal)")
 
@@ -44,13 +44,36 @@ _MAX_TIMEOUT = 280
 _MAX_WORKSPACE_BYTES = 20 * 1024 * 1024
 _MAX_WORKSPACE_FILES = 500
 _WORKSPACE_MARKER = "__OPOSITE_TMP__/"
+_MAX_COMMAND_ARGS = 128
+_MAX_ARGUMENT_CHARS = 8192
+_MAX_COMMAND_CHARS = 64 * 1024
+_MAX_INPUT_CHARS = 1_000_000
+_MAX_ARCHIVE_BASE64_CHARS = 28_000_000
+_MAX_OUTPUT_CHARS = 1_000_000
 
 
 class ExecuteIn(BaseModel):
-    cmd: list[str]
-    timeout: int = 120
-    input_text: str | None = None
-    workspace_zip_b64: str | None = None
+    cmd: list[str] = Field(min_length=1, max_length=_MAX_COMMAND_ARGS)
+    timeout: int = Field(default=120, ge=1, le=_MAX_TIMEOUT)
+    input_text: str | None = Field(default=None, max_length=_MAX_INPUT_CHARS)
+    workspace_zip_b64: str | None = Field(default=None, max_length=_MAX_ARCHIVE_BASE64_CHARS)
+
+    @field_validator("cmd")
+    @classmethod
+    def validate_command(cls, command: list[str]) -> list[str]:
+        if not command or not command[0].strip():
+            raise ValueError("Command must start with a non-empty executable name.")
+        if any("\\x00" in arg or len(arg) > _MAX_ARGUMENT_CHARS for arg in command):
+            raise ValueError("Command arguments contain invalid or oversized values.")
+        if sum(len(arg) for arg in command) > _MAX_COMMAND_CHARS:
+            raise ValueError("Command arguments exceed the total size limit.")
+        return command
+
+
+def _bounded_output(value: str) -> str:
+    if len(value) <= _MAX_OUTPUT_CHARS:
+        return value
+    return value[:_MAX_OUTPUT_CHARS] + "\\n[output truncated by OPOSITE: 1 MB limit]"
 
 
 def _safe_relative_path(value: str) -> PurePosixPath:
@@ -204,6 +227,11 @@ def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
             _extract_workspace(body.workspace_zip_b64, workspace)
             command = [_resolve_workspace_arg(arg, workspace) for arg in command]
 
+        # Never expose the internal service credential to third-party
+        # scanner processes. A compromised tool must not be able to read
+        # TOOLS_SERVICE_TOKEN from its inherited environment.
+        child_env = os.environ.copy()
+        child_env.pop("TOOLS_SERVICE_TOKEN", None)
         result = subprocess.run(
             command,
             capture_output=True,
@@ -211,12 +239,13 @@ def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
             timeout=timeout,
             input=body.input_text,
             cwd=workspace,
+            env=child_env,
         )
         response.update({
             "ok": True,
             "returncode": result.returncode,
-            "stdout": result.stdout,
-            "stderr": result.stderr,
+            "stdout": _bounded_output(result.stdout),
+            "stderr": _bounded_output(result.stderr),
         })
     except FileNotFoundError:
         response.update({
