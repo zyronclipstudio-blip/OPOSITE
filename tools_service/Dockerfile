@@ -331,6 +331,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     nodejs \
     ca-certificates \
     smbclient \
+    nmap \
+    sslscan \
+    whois \
+    dnsutils \
     hydra \
     ike-scan \
     hashcat \
