@@ -15,12 +15,20 @@ class RegistryCatalogTests(unittest.TestCase):
             with self.subTest(tool=name):
                 self.assertTrue(callable(handler), f"{name} has no callable adapter")
 
-    def test_every_binary_name_is_nonempty_and_not_a_tier_placeholder(self):
+    def test_binary_backed_and_pure_python_tools_are_explicit(self):
+        pure_python = {"exposure_scan", "cert_transparency_scan"}
+        actual_pure_python = {
+            name for name, binary in registry._BINARY_NAMES.items()
+            if binary is None
+        }
+        self.assertEqual(actual_pure_python, pure_python)
+
         for name, binary in registry._BINARY_NAMES.items():
             with self.subTest(tool=name):
-                self.assertIsInstance(binary, str)
-                self.assertTrue(binary.strip())
-                self.assertNotIn(binary, {"standard", "pro", "pro_max"})
+                if binary is not None:
+                    self.assertIsInstance(binary, str)
+                    self.assertTrue(binary.strip())
+                    self.assertNotIn(binary, {"standard", "pro", "pro_max"})
 
     def test_all_explicit_tiers_are_supported(self):
         for name, tier in registry._TIERS.items():
