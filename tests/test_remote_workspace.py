@@ -173,6 +173,37 @@ class RemoteWorkspaceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 restore_workspace(base64.b64encode(buffer.getvalue()).decode("ascii"))
 
+    def test_remote_binary_check_retries_a_sleeping_railway_worker(self):
+        class FakeResponse:
+            def __init__(self, status_code, body=None):
+                self.status_code = status_code
+                self.body = body or {}
+            def raise_for_status(self):
+                return None
+            def json(self):
+                return self.body
+
+        original_urls = adapter_base._TOOLS_SERVICE_URLS.copy()
+        original_token = adapter_base._TOOLS_SERVICE_TOKEN
+        try:
+            adapter_base._TOOLS_SERVICE_URLS.update({
+                "standard": "http://standard.internal",
+                "pro": "",
+                "pro_max": "",
+            })
+            adapter_base._TOOLS_SERVICE_TOKEN = "test-only-token"
+            with unittest.mock.patch.object(
+                adapter_base.httpx, "get",
+                side_effect=[FakeResponse(502), FakeResponse(200, {"available": True})],
+            ) as request:
+                with unittest.mock.patch.object(adapter_base.time, "sleep"):
+                    self.assertTrue(adapter_base._remote_binary_available("nmap"))
+            self.assertEqual(request.call_count, 2)
+        finally:
+            adapter_base._TOOLS_SERVICE_URLS.clear()
+            adapter_base._TOOLS_SERVICE_URLS.update(original_urls)
+            adapter_base._TOOLS_SERVICE_TOKEN = original_token
+
     def test_remote_runner_rejects_non_object_json_response(self):
         class FakeResponse:
             def raise_for_status(self):
