@@ -39,7 +39,7 @@ import os
 import re
 import tempfile
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from urllib.parse import urlsplit, urlunsplit
 
 import httpx
@@ -134,36 +134,6 @@ class _SupabaseTable:
         resp = httpx.get(self._url, headers=self._headers, params=params, timeout=15)
         resp.raise_for_status()
         return resp.json()
-
-    def count_recent(self, key: str, since: datetime) -> int:
-        """Count recent rate-limit hits for one opaque key."""
-        headers = {**self._headers, "Range-Unit": "items", "Range": "0-100"}
-        params = {
-            "select": "id",
-            "key": f"eq.{key}",
-            "at": f"gte.{since.isoformat()}",
-        }
-        resp = httpx.get(self._url, headers=headers, params=params, timeout=15)
-        resp.raise_for_status()
-        rows = resp.json()
-        if not isinstance(rows, list):
-            raise RuntimeError("Supabase returned an invalid rate-limit result.")
-        # The cap is higher than every route's limit, so a full page is enough.
-        return len(rows)
-
-    def delete_old_rate_hits(self, cutoff: datetime) -> None:
-        """Prune only this backend's rate-limit keys; leave other app data intact."""
-        resp = httpx.delete(
-            self._url,
-            headers={**self._headers, "Prefer": "return=minimal"},
-            params={
-                "key": "like.oposite:*",
-                "at": f"lt.{cutoff.isoformat()}",
-            },
-            timeout=15,
-        )
-        resp.raise_for_status()
-
 
 def _rate_limit_hit(key: str, limit: int, window_seconds: int) -> bool:
     """Atomically consume a rate-limit slot using the database advisory lock."""
