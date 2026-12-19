@@ -51,13 +51,23 @@ class RemoteWorkspaceTests(unittest.TestCase):
             restore_workspace(base64.b64encode(buffer.getvalue()).decode("ascii"))
 
     def test_tools_service_rejects_path_traversal(self):
-        buffer = io.BytesIO()
-        with zipfile.ZipFile(buffer, "w") as archive:
-            archive.writestr("../outside-oposite-test.txt", "must not be written")
+        for unsafe_name in ("../outside-oposite-test.txt", r"..\\outside-oposite-test.txt", "C:/outside-oposite-test.txt"):
+            buffer = io.BytesIO()
+            with zipfile.ZipFile(buffer, "w") as archive:
+                archive.writestr(unsafe_name, "must not be written")
 
-        with tempfile.TemporaryDirectory(prefix="oposite-tools-test-") as root:
+            with tempfile.TemporaryDirectory(prefix="oposite-tools-test-") as root:
+                with self.assertRaises(ValueError):
+                    _extract_workspace(base64.b64encode(buffer.getvalue()).decode("ascii"), root)
+
+    def test_backend_restore_rejects_windows_style_traversal(self):
+        for unsafe_name in (r"..\\outside-oposite-test.txt", "C:/outside-oposite-test.txt"):
+            buffer = io.BytesIO()
+            with zipfile.ZipFile(buffer, "w") as archive:
+                archive.writestr(unsafe_name, "must not be written")
+
             with self.assertRaises(ValueError):
-                _extract_workspace(base64.b64encode(buffer.getvalue()).decode("ascii"), root)
+                restore_workspace(base64.b64encode(buffer.getvalue()).decode("ascii"))
 
 
 if __name__ == "__main__":
