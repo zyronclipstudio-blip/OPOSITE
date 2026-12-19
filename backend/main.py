@@ -245,7 +245,7 @@ def _redact_sensitive(value: str) -> str:
 
 
 def _is_authorized(session_id: str, target: str) -> bool:
-    """Check the self-declared authorization record for the credential-free target."""
+    """Require a verified DNS ownership record for this session and target."""
     if not _session_exists(session_id):
         return False
     try:
