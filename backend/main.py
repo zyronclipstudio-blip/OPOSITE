@@ -34,8 +34,6 @@ This is a hardened milestone, not a finished abuse-proof service.
 
 from __future__ import annotations
 
-import base64
-import binascii
 import hashlib
 import os
 import re
@@ -43,7 +41,6 @@ import tempfile
 import traceback
 import uuid
 from datetime import datetime, timedelta, timezone
-from pathlib import PurePosixPath
 from urllib.parse import urlsplit, urlunsplit
 
 import httpx
@@ -55,6 +52,13 @@ from pydantic import BaseModel, Field
 from parser.dictionary import parse
 from engine import registry, installer
 from reporting.formatter import format_result
+from .workspace_uploads import (
+    FILE_WORKSPACE_TOOLS,
+    REPO_FILE_TOOLS,
+    is_remote_repository_target,
+    select_uploaded_target,
+    write_uploaded_workspace,
+)
 
 app = FastAPI(title="OPOSITE backend")
 
@@ -371,6 +375,13 @@ def api_parse(body: RequestIn, request: Request):
         "description": intent.description,
         "risk": intent.risk,
         "needs_authorization": intent.risk in ("active", "intrusive"),
+        "requires_upload": (
+            intent.tool in FILE_WORKSPACE_TOOLS
+            or (
+                intent.tool in REPO_FILE_TOOLS
+                and not is_remote_repository_target(intent.target or "")
+            )
+        ),
     }
 
 
@@ -409,7 +420,33 @@ def api_run(body: RunIn, request: Request):
             return {"ok": False, "message": f"'{binary}' isn't available on this server right now."}
 
     try:
-        result = registry.run(intent.tool, intent.target)
+        if body.files:
+            supported_upload_tools = FILE_WORKSPACE_TOOLS | REPO_FILE_TOOLS
+            if intent.tool not in supported_upload_tools:
+                return {
+                    "ok": False,
+                    "message": "File attachments are supported only for tools that analyze uploaded repositories, source code, dependencies, mobile packages, or hash files.",
+                }
+            with tempfile.TemporaryDirectory(prefix="oposite-upload-") as workspace_root:
+                uploaded_paths, _uploaded_bytes = write_uploaded_workspace(body.files, workspace_root)
+                target = select_uploaded_target(
+                    intent.target, body.workspace_path, workspace_root, uploaded_paths
+                )
+                result = registry.run(intent.tool, target)
+        elif intent.tool in FILE_WORKSPACE_TOOLS:
+            return {
+                "ok": False,
+                "message": "This tool analyzes local files. Attach the project or file to the request, then run it again.",
+            }
+        elif intent.tool in REPO_FILE_TOOLS and not is_remote_repository_target(intent.target or ""):
+            return {
+                "ok": False,
+                "message": "This tool needs either an uploaded local repository or a Git/HTTP repository URL.",
+            }
+        else:
+            result = registry.run(intent.tool, intent.target)
+    except (ValueError, OSError) as e:
+        return {"ok": False, "message": f"Uploaded workspace could not be prepared: {e}"}
     except Exception as e:
         return {"ok": False, "message": f"The tool crashed: {e}\n{traceback.format_exc(limit=2)}"}
 
