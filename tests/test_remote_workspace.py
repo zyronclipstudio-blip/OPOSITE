@@ -64,6 +64,33 @@ class RemoteWorkspaceTests(unittest.TestCase):
             adapter_base._TOOLS_SERVICE_URLS.update(original)
             adapter_base._LEGACY_TOOLS_SERVICE_URL = original_legacy
 
+    def test_local_only_binary_availability_never_queries_cloud_workers(self):
+        with unittest.mock.patch.object(adapter_base.shutil, "which", return_value=None):
+            with unittest.mock.patch.object(adapter_base, "_remote_binary_available") as remote:
+                for binary in ("docker-bench-security.sh", "prowler", "scout"):
+                    self.assertFalse(adapter_base.check_binary(binary))
+        remote.assert_not_called()
+
+    def test_zap_worker_falls_back_to_tier_worker_when_not_configured(self):
+        original = adapter_base._TOOLS_SERVICE_URLS.copy()
+        original_legacy = adapter_base._LEGACY_TOOLS_SERVICE_URL
+        original_zap = adapter_base._ZAP_TOOLS_SERVICE_URL
+        try:
+            adapter_base._TOOLS_SERVICE_URLS.update({
+                "standard": "http://standard.internal",
+                "pro": "http://pro.internal",
+                "pro_max": "http://promax.internal",
+            })
+            adapter_base._LEGACY_TOOLS_SERVICE_URL = ""
+            adapter_base._ZAP_TOOLS_SERVICE_URL = ""
+            self.assertEqual(adapter_base._service_url_for_binary("zap-baseline.py"), "http://pro.internal")
+            self.assertEqual(adapter_base._service_url_for_binary("zap-full-scan.py"), "http://pro.internal")
+        finally:
+            adapter_base._TOOLS_SERVICE_URLS.clear()
+            adapter_base._TOOLS_SERVICE_URLS.update(original)
+            adapter_base._LEGACY_TOOLS_SERVICE_URL = original_legacy
+            adapter_base._ZAP_TOOLS_SERVICE_URL = original_zap
+
     def test_prepare_marks_only_referenced_temp_paths(self):
         with tempfile.TemporaryDirectory(prefix="oposite-remote-test-") as root:
             project = os.path.join(root, "src")
