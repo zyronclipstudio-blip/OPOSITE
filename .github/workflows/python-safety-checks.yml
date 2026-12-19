@@ -59,6 +59,8 @@ jobs:
           push: false
           load: true
           tags: oposite-tools-service:ci
+          cache-from: type=gha,scope=oposite-tools
+          cache-to: type=gha,mode=max,scope=oposite-tools
       - name: Audit every registered tool executable in the cloud image
         run: python tools_service/check_image_inventory.py oposite-tools-service:ci
 
@@ -76,3 +78,5 @@ jobs:
           file: Dockerfile
           push: false
           tags: oposite-backend:ci
+          cache-from: type=gha,scope=oposite-backend
+          cache-to: type=gha,mode=max,scope=oposite-backend
