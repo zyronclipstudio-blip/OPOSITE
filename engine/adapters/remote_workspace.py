@@ -140,9 +140,12 @@ def restore_workspace(archive_b64: str) -> None:
 
     root = os.path.realpath(tempfile.gettempdir())
     total_bytes = 0
-    file_count = 0
+    entry_count = 0
     with zipfile.ZipFile(io.BytesIO(payload), "r") as archive:
         for info in archive.infolist():
+            entry_count += 1
+            if entry_count > MAX_WORKSPACE_FILES:
+                raise ValueError("Tools-service returned more than 500 workspace entries.")
             normalized_name = info.filename.replace(chr(92), "/")
             if info.is_dir():
                 normalized_name = normalized_name.rstrip("/")
@@ -173,9 +176,8 @@ def restore_workspace(archive_b64: str) -> None:
                 continue
 
             total_bytes += info.file_size
-            file_count += 1
-            if total_bytes > MAX_WORKSPACE_BYTES or file_count > MAX_WORKSPACE_FILES:
-                raise ValueError("Tools-service returned a workspace larger than allowed.")
+            if total_bytes > MAX_WORKSPACE_BYTES:
+                raise ValueError("Tools-service returned a workspace larger than the 20 MB limit.")
             os.makedirs(os.path.dirname(destination), exist_ok=True)
             with archive.open(info, "r") as source, open(destination, "wb") as target:
                 shutil.copyfileobj(source, target)
