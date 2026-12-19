@@ -70,7 +70,7 @@ class RemoteWorkspaceTests(unittest.TestCase):
     def test_local_only_binary_availability_never_queries_cloud_workers(self):
         with unittest.mock.patch.object(adapter_base.shutil, "which", return_value=None):
             with unittest.mock.patch.object(adapter_base, "_remote_binary_available") as remote:
-                for binary in ("docker-bench-security.sh", "prowler", "scout"):
+                for binary in ("docker-bench-security.sh", "prowler", "scout", "changeme"):
                     self.assertFalse(adapter_base.check_binary(binary))
         remote.assert_not_called()
 
