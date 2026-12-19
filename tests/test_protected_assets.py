@@ -11,7 +11,7 @@ from fastapi import HTTPException
 
 from backend import main as api
 from engine import registry
-from guardian.protected_assets import ACTIVE_TARGET, is_protected_target
+from guardian.protected_assets import ACTIVE_TARGET, command_targets_protected_asset, is_protected_target
 from tools_service import app as worker
 
 
@@ -92,6 +92,24 @@ class ProtectedAssetsTests(unittest.TestCase):
             self.assertEqual(payload["target"], "https://example.org")
         finally:
             ACTIVE_TARGET.reset(token)
+
+    def test_command_arguments_cannot_hide_protected_target_behind_flag(self):
+        self.assertTrue(command_targets_protected_asset([
+            "--url=https://oposite-backend-production.up.railway.app/health"
+        ]))
+
+    def test_worker_rejects_target_mismatch_before_spawning_process(self):
+        body = worker.ExecuteIn(
+            cmd=["nmap", "--script-args", "url=https://oposite-site.vercel.app"],
+            target="https://example.org",
+        )
+        with patch.object(worker, "_TOKEN", "internal-secret"), patch.object(
+            worker.subprocess, "run"
+        ) as run_process:
+            with self.assertRaises(HTTPException) as raised:
+                worker.execute(body, x_internal_token="internal-secret")
+        self.assertEqual(raised.exception.status_code, 403)
+        run_process.assert_not_called()
 
 
 if __name__ == "__main__":
