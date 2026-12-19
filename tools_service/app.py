@@ -78,9 +78,12 @@ def _extract_workspace(archive_b64: str, destination: str) -> None:
         raise ValueError("Workspace archive exceeds the 20 MB transfer limit.")
 
     total_bytes = 0
-    file_count = 0
+    entry_count = 0
     with zipfile.ZipFile(io.BytesIO(payload), "r") as archive:
         for info in archive.infolist():
+            entry_count += 1
+            if entry_count > _MAX_WORKSPACE_FILES:
+                raise ValueError("Workspace exceeds the 500-entry transfer limit.")
             relative = _safe_relative_path(info.filename)
             mode = (info.external_attr >> 16) & 0o170000
             if mode == stat.S_IFLNK:
@@ -93,11 +96,8 @@ def _extract_workspace(archive_b64: str, destination: str) -> None:
                 continue
 
             total_bytes += info.file_size
-            file_count += 1
             if total_bytes > _MAX_WORKSPACE_BYTES:
                 raise ValueError("Uncompressed workspace exceeds the 20 MB limit.")
-            if file_count > _MAX_WORKSPACE_FILES:
-                raise ValueError("Workspace exceeds the 500-file limit.")
 
             os.makedirs(os.path.dirname(target), exist_ok=True)
             with archive.open(info, "r") as source, open(target, "wb") as output:
