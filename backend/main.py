@@ -22,12 +22,11 @@ shared file - each website visitor gets their own random session_id
 authorized targets are never shared with, or polluted by, another's.
 
 IMPORTANT - deliberately NOT done yet:
-  - Target authorization is still self-declared; DNS/HTTP ownership
-    verification is not implemented.
+  - Domain control is checked with a DNS TXT challenge. This does not
+    prove permission to test a third-party target or bounty scope.
   - There are no user accounts; sessions are anonymous.
-  - Rate limiting is enforced using the shared rate_hits table, but
-    it is not a substitute for user identity, bot protection, or a
-    database-atomic quota.
+  - Rate limiting uses an atomic database RPC, but it is not a substitute
+    for user identity or bot protection.
   - The API remains publicly reachable; CORS is not authentication.
 This is a hardened milestone, not a finished abuse-proof service.
 """
@@ -359,9 +358,8 @@ def api_session(request: Request):
 
 @app.post("/api/authorize")
 def api_authorize(body: AuthorizeIn, request: Request):
-    """Self-declared: 'I own or have explicit permission to test this
-    target.' Same honor-system model the desktop app already uses -
-    just recorded per-session now instead of in one shared file."""
+    """Start a per-session DNS TXT challenge to prove control of a domain.
+    DNS control is not proof of permission to test third-party systems."""
     limited = _rate_limit_response(request, "authorize-ip", limit=30, window_seconds=3600)
     if limited:
         return limited
@@ -399,6 +397,7 @@ def api_authorize(body: AuthorizeIn, request: Request):
                 "target": target,
                 "verification_token": verification_token,
                 "verify_method": "dns_txt",
+                "created_at": datetime.now(timezone.utc).isoformat(),
                 "verified": False,
                 "verified_at": None,
             },
@@ -433,7 +432,7 @@ def api_verify(body: VerifyIn, request: Request):
     target = _target_scope(body.target.strip())
     try:
         rows = _table("oposite_authorized_targets").select_match(
-            select="verification_token,verified,verify_method",
+            select="verification_token,verified,verify_method,created_at",
             session_id=body.session_id,
             target=target,
         )
@@ -443,6 +442,13 @@ def api_verify(body: VerifyIn, request: Request):
         return {"ok": False, "message": "No DNS verification challenge exists for this target. Confirm the target again first."}
     if rows[0].get("verified") is True:
         return {"ok": True, "verified": True, "message": "This target is already verified."}
+    created_at = rows[0].get("created_at")
+    try:
+        challenge_created = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+    except (AttributeError, ValueError):
+        return {"ok": False, "message": "The verification challenge is invalid. Start again."}
+    if (datetime.now(timezone.utc) - challenge_created).total_seconds() > 3600:
+        return {"ok": False, "message": "This DNS challenge expired. Confirm the target again to create a new one."}
     token = rows[0].get("verification_token")
     parsed_target = urlsplit(target if "://" in target else f"//{target}")
     hostname = parsed_target.hostname
