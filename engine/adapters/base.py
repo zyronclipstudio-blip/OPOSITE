@@ -46,16 +46,42 @@ def _resolved_commands() -> dict:
     return RESOLVED_COMMANDS
 
 
+def _remote_binary_available(name: str) -> bool:
+    """Ask the internal tools-service whether this exact executable exists.
+
+    A configured URL alone is not proof that a particular tool was
+    installed in the remote image. Network/auth failures fail closed so
+    adapters do not advertise a tool that cannot currently be reached.
+    """
+    if not _TOOLS_SERVICE_URL or not _TOOLS_SERVICE_TOKEN:
+        return False
+    if not name or name in {".", ".."} or os.path.basename(name) != name:
+        return False
+
+    try:
+        resp = httpx.get(
+            f"{_TOOLS_SERVICE_URL}/has-tool",
+            params={"name": name},
+            headers={"x-internal-token": _TOOLS_SERVICE_TOKEN},
+            timeout=5,
+        )
+        resp.raise_for_status()
+        body = resp.json()
+    except (httpx.HTTPError, ValueError):
+        return False
+
+    return body.get("available") is True
+
+
 def check_binary(name: str) -> bool:
-    """True if the underlying tool is actually installed on this machine -
-    either as a real command on PATH, or (for a pip package with no
-    usable console-script file) as a "<python> -m <tool>" fallback the
-    installer already confirmed works. If a tools-service is configured,
-    anything not local is assumed to live there instead (confirmed for
-    real only when run() actually calls it)."""
+    """True only when the executable is available locally or remotely.
+
+    A configured tools-service URL is not sufficient: ask that service
+    whether this exact command exists before claiming the adapter is ready.
+    """
     if shutil.which(name) is not None or name in _resolved_commands():
         return True
-    return bool(_TOOLS_SERVICE_URL)
+    return _remote_binary_available(name)
 
 
 def _run_remote(cmd: list[str], timeout: int, input_text: str | None) -> _RemoteCompletedProcess:
