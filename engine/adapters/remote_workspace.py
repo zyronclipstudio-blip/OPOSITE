@@ -144,9 +144,13 @@ def restore_workspace(archive_b64: str) -> None:
     with zipfile.ZipFile(io.BytesIO(payload), "r") as archive:
         for info in archive.infolist():
             normalized_name = info.filename.replace(chr(92), "/")
+            if info.is_dir():
+                normalized_name = normalized_name.rstrip("/")
             relative = PurePosixPath(normalized_name)
             if (
-                relative.is_absolute()
+                not normalized_name
+                or normalized_name.startswith("/")
+                or relative.is_absolute()
                 or not relative.parts
                 or ":" in relative.parts[0]
                 or any(part in ("", ".", "..") for part in normalized_name.split("/"))
