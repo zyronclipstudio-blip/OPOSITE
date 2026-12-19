@@ -145,8 +145,9 @@ RUN $TOOLSENV_PIP install --no-cache-dir kube-hunter \
 # Move Prowler to a dedicated worker image/service before re-enabling it.
 RUN $TOOLSENV_PIP install --no-cache-dir "git+https://github.com/Porchetta-Industries/CrackMapExec.git" \
     && ln -sf /opt/toolsenv/bin/crackmapexec /usr/local/bin/crackmapexec
-RUN $TOOLSENV_PIP install --no-cache-dir scoutsuite \
-    && ln -sf /opt/toolsenv/bin/scout /usr/local/bin/scout
+# ScoutSuite is deferred to a dedicated cloud-audit worker image. Its dependency
+# installation currently exceeds the Railway tools-image build budget.
+
 RUN $TOOLSENV_PIP install --no-cache-dir checkov \
     && ln -sf /opt/toolsenv/bin/checkov /usr/local/bin/checkov
 RUN $TOOLSENV_PIP install --no-cache-dir schemathesis \
