@@ -20,6 +20,7 @@ both services - never hardcode it, never log it.
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 
 from fastapi import FastAPI, Header, HTTPException
@@ -45,6 +46,25 @@ class ExecuteIn(BaseModel):
 @app.get("/health")
 def health():
     return {"ok": True, "configured": bool(_TOKEN)}
+
+
+@app.get("/has-tool")
+def has_tool(name: str, x_internal_token: str = Header(default="")):
+    """Check whether one named executable is actually installed.
+
+    The backend uses this before presenting a tool as available. Keep
+    this endpoint behind the same internal token as /execute, and only
+    accept a bare executable name (never a caller-supplied filesystem
+    path).
+    """
+    if not _TOKEN:
+        raise HTTPException(503, "This service has no TOOLS_SERVICE_TOKEN configured yet.")
+    if x_internal_token != _TOKEN:
+        raise HTTPException(401, "Invalid or missing internal token.")
+    if not name or name in {".", ".."} or os.path.basename(name) != name:
+        raise HTTPException(400, "Provide a bare executable name, not a path.")
+
+    return {"name": name, "available": shutil.which(name) is not None}
 
 
 @app.post("/execute")
