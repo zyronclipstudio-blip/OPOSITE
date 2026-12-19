@@ -36,6 +36,7 @@ RUN set -eux; \
     mkdir -p /opt/node24; \
     curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.xz" | tar -xJ -C /opt; \
     mv "/opt/node-v${NODE_VERSION}-linux-${NODE_ARCH}" /opt/node24
+RUN curl -fsSL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz | tar -C /usr/local -xz
 ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh
 ENV PATH="/root/.local/bin:${PATH}"
