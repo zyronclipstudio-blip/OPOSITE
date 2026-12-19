@@ -37,16 +37,6 @@ RUN set -eux; \
     curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.xz" | tar -xJ -C /opt/node24 --strip-components=1; \
     /opt/node24/bin/node --version
 RUN curl -fsSL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz | tar -C /usr/local -xz
-RUN set -eux; \
-    curl -fsSL https://github.com/bee-san/RustScan/releases/download/2.4.1/x86_64-linux-rustscan.tar.gz.zip -o /tmp/rustscan.zip; \
-    unzip -p /tmp/rustscan.zip "*.tar.gz" > /tmp/rustscan.tar.gz; \
-    mkdir -p /tmp/rustscan; \
-    tar -xzf /tmp/rustscan.tar.gz -C /tmp/rustscan; \
-    binary="$(find /tmp/rustscan -type f -name rustscan | head -n 1)"; \
-    test -n "$binary"; \
-    install -m 0755 "$binary" /usr/local/bin/rustscan; \
-    /usr/local/bin/rustscan --version; \
-    rm -rf /tmp/rustscan /tmp/rustscan.zip /tmp/rustscan.tar.gz
 ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh
 ENV PATH="/root/.local/bin:${PATH}"
@@ -366,6 +356,17 @@ RUN git clone --depth 1 https://github.com/CiscoCXSecurity/rdp-sec-check /opt/to
 RUN git clone --depth 1 https://github.com/kleiton0x00/ppmap /opt/tools/ppmap \
     && printf '#!/bin/sh\nexec python3 /opt/tools/ppmap/ppmap.py "$@"\n' > /usr/local/bin/ppmap \
     && chmod +x /usr/local/bin/ppmap
+
+RUN set -eux; \
+    curl -fsSL https://github.com/bee-san/RustScan/releases/download/2.4.1/x86_64-linux-rustscan.tar.gz.zip -o /tmp/rustscan.zip; \
+    unzip -p /tmp/rustscan.zip "*.tar.gz" > /tmp/rustscan.tar.gz; \
+    mkdir -p /tmp/rustscan; \
+    tar -xzf /tmp/rustscan.tar.gz -C /tmp/rustscan; \
+    binary="$(find /tmp/rustscan -type f -name rustscan | head -n 1)"; \
+    test -n "$binary"; \
+    install -m 0755 "$binary" /usr/local/bin/rustscan; \
+    /usr/local/bin/rustscan --version; \
+    rm -rf /tmp/rustscan /tmp/rustscan.zip /tmp/rustscan.tar.gz
 
 # Trim everything in this stage that the FINAL stage won't bother copying
 # anyway (this only shrinks builder-stage layers/cache, not the final
