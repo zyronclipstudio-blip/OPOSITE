@@ -66,9 +66,23 @@ RUN go install -v github.com/ssllabs/ssllabs-scan@latest
 RUN go install -v github.com/OJ/gobuster/v3@latest
 RUN go install -v github.com/owasp-amass/amass/v4/...@master
 RUN go install -v github.com/sa7mon/s3scanner@latest
-# kr (kiterunner): module doesn't expose a cmd/kr subpackage the way its
-# docs suggest, and its real build needs libpcap/cgo via a Makefile, not
-# a plain "go install" - skipping rather than risk more failed cycles.
+
+# Kiterunner ships versioned Linux release archives. Use the upstream
+# release instead of the invalid "go install .../cmd/kr" module path.
+ARG TARGETARCH
+RUN set -eux; \
+    case "${TARGETARCH:-amd64}" in \
+      amd64) KR_ARCH="amd64" ;; \
+      arm64) KR_ARCH="arm64" ;; \
+      *) echo "Unsupported Kiterunner architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac; \
+    mkdir -p /tmp/kiterunner; \
+    curl -fsSL "https://github.com/assetnote/kiterunner/releases/download/v1.0.2/kiterunner_1.0.2_linux_${KR_ARCH}.tar.gz" -o /tmp/kiterunner.tar.gz; \
+    tar -xzf /tmp/kiterunner.tar.gz -C /tmp/kiterunner; \
+    KR_BIN="$(find /tmp/kiterunner -type f -name kr -perm /111 | head -n 1)"; \
+    test -n "$KR_BIN"; \
+    install -m 0755 "$KR_BIN" /usr/local/bin/kr; \
+    rm -rf /tmp/kiterunner /tmp/kiterunner.tar.gz
 # trufflehog's go.mod has "replace" directives, which "go install pkg@ver"
 # refuses to honor (same category of issue as Trivy below) - it ships its
 # own official install script instead.
