@@ -340,8 +340,8 @@ export default function AppPage() {
     setInput("");
 
     if (pendingVerification) {
-      pushLine("user", text);
-      if (/^(cancel|no)$/i.test(text)) {
+      if (overrideText === undefined) pushLine("user", text);
+      if (/^(cancel|no)$/i.test(text)) {}
         setPendingVerification(null);
         pushLine("system", "Target verification cancelled. No scan was run.");
         return;
@@ -350,6 +350,7 @@ export default function AppPage() {
         pushLine("system", 'Publish the DNS TXT record shown above, then type "verify". Type "cancel" to stop.');
         return;
       }
+      if (overrideText !== undefined) pushLine("system", "Checking the DNS record…");
       setBusy(true);
       try {
         const response = await fetch(`${API_BASE}/api/verify`, {
@@ -360,6 +361,7 @@ export default function AppPage() {
         const data = await response.json();
         if (!response.ok || !data.ok) {
           pushLine("error", data.message || "DNS verification has not completed yet.");
+          pushLine("system", 'Not found yet. Once the record has propagated, tap "Verify DNS record" again, or tap Cancel.');
           setBusy(false);
           return;
         }
@@ -382,7 +384,11 @@ export default function AppPage() {
       const originalText = pendingConfirm.text;
       const requiresUpload = Boolean(pendingConfirm.requiresUpload);
       setPendingConfirm(null);
-      pushLine("user", text);
+      if (overrideText === undefined) {
+        pushLine("user", text);
+      } else if (confirmed) {
+        pushLine("system", "Permission confirmed.");
+      }
       if (!confirmed) {
         pushLine("system", "Okay, not running that.");
         return;
@@ -401,10 +407,10 @@ export default function AppPage() {
           return;
         }
         if (authData.verification_required) {
-          pushLine(
-            "system",
-            `To prove control of ${target}, add this DNS TXT record:\nName: ${authData.verification_host}\nValue: ${authData.verification_value}\nAfter it has propagated, tap "Verify DNS record" below. No scan runs until verification succeeds.`
-          );
+          pushLine("system", `To prove control of ${target}, add this DNS TXT record:`);
+          pushLine("system", `Name: ${authData.verification_host}`);
+          pushLine("system", `Value: ${authData.verification_value}`);
+          pushLine("system", 'After it has propagated, tap "Verify DNS record" below. No scan runs until verification succeeds.');
           setPendingVerification({
             text: originalText,
             target,
