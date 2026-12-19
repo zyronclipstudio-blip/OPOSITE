@@ -351,9 +351,14 @@ def api_session(request: Request):
         return {"ok": False, "message": "Session storage isn't configured on this server yet."}
     try:
         rows = _table("oposite_web_sessions").insert({})
-    except httpx.HTTPStatusError as e:
+        if not isinstance(rows, list) or len(rows) != 1:
+            raise RuntimeError("Supabase returned an invalid session result.")
+        session_id = rows[0].get("session_id")
+        if not _is_valid_session(session_id):
+            raise RuntimeError("Supabase returned an invalid session identifier.")
+    except Exception:
         return {"ok": False, "message": "Could not create a session. Please try again later."}
-    return {"ok": True, "session_id": rows[0]["session_id"]}
+    return {"ok": True, "session_id": session_id}
 
 
 @app.post("/api/authorize")
@@ -404,7 +409,7 @@ def api_authorize(body: AuthorizeIn, request: Request):
             },
             on_conflict="session_id,target",
         )
-    except httpx.HTTPStatusError:
+    except Exception:
         return {"ok": False, "message": "Could not start target verification. Please try again later."}
     return {
         "ok": True,
@@ -491,7 +496,7 @@ def api_verify(body: VerifyIn, request: Request):
             },
             on_conflict="session_id,target",
         )
-    except httpx.HTTPStatusError:
+    except Exception:
         return {"ok": False, "message": "DNS was verified, but OPOSITE could not save the result. Try again."}
     return {"ok": True, "verified": True, "message": "Domain ownership verified for this session."}
 
