@@ -112,10 +112,6 @@ class ProtectedAssetsTests(unittest.TestCase):
         run_process.assert_not_called()
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ProtectedStdinTests(unittest.TestCase):
     def test_worker_rejects_protected_target_in_stdin(self):
         body = worker.ExecuteIn(
@@ -130,3 +126,6 @@ class ProtectedStdinTests(unittest.TestCase):
                 worker.execute(body, x_internal_token="internal-secret")
         self.assertEqual(raised.exception.status_code, 403)
         run_process.assert_not_called()
+
+if __name__ == "__main__":
+    unittest.main()
