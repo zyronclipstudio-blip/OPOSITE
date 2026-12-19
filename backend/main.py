@@ -472,10 +472,10 @@ def api_verify(body: VerifyIn, request: Request):
                 values.append(answer["data"].strip().strip('"'))
     except (httpx.HTTPError, ValueError):
         return {"ok": False, "message": "DNS verification lookup failed. Try again shortly."}
-    if hashlib.sha256(values[0].encode("utf-8")).hexdigest() not in {
-        token_hash,
-        *[hashlib.sha256(value.encode("utf-8")).hexdigest() for value in values[1:]],
-    }:
+    if not any(
+        hashlib.sha256(value.encode("utf-8")).hexdigest() == token_hash
+        for value in values
+    ):
         return {
             "ok": False,
             "verified": False,
