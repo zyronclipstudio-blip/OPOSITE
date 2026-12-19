@@ -7,7 +7,7 @@
 # pushed fine every time, but Railway could never start the container -
 # confirmed by a minimal test image deploying fine on the same service).
 # ---------------------------------------------------------------------------
-FROM python:3.12-slim AS builder
+FROM python:3.14-slim AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     perl \
@@ -355,7 +355,7 @@ RUN find /opt/tools -maxdepth 2 -type d -name ".git" -exec rm -rf {} + \
 # plus the compiled binaries, the isolated Python venv, and the cloned
 # script repos copied over from the builder stage above.
 # ---------------------------------------------------------------------------
-FROM python:3.12-slim
+FROM python:3.14-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     perl \
