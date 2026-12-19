@@ -54,9 +54,13 @@ class ExecuteIn(BaseModel):
 
 
 def _safe_relative_path(value: str) -> PurePosixPath:
-    relative = PurePosixPath(value)
-    if relative.is_absolute() or not relative.parts or any(
-        part in ("", ".", "..") for part in relative.parts
+    normalized = value.replace("\\\\", "/")
+    relative = PurePosixPath(normalized)
+    if (
+        relative.is_absolute()
+        or not relative.parts
+        or ":" in relative.parts[0]
+        or any(part in ("", ".", "..") for part in normalized.split("/"))
     ):
         raise ValueError("Unsafe path in remote workspace archive.")
     return relative
