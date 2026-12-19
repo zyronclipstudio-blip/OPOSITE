@@ -9,7 +9,7 @@ import zipfile
 
 from engine.adapters.remote_workspace import prepare_workspace, restore_workspace
 from engine.adapters import base as adapter_base
-from tools_service.app import ExecuteIn, _extract_workspace
+from tools_service.app import ExecuteIn, _extract_workspace, _configured_max_timeout
 from engine import installer
 
 
@@ -230,6 +230,13 @@ class RemoteWorkspaceTests(unittest.TestCase):
         self.assertEqual(result.stdout, "")
         self.assertIn("invalid response", result.stderr)
 
+
+    def test_worker_timeout_is_configurable_but_hard_capped(self):
+        self.assertEqual(_configured_max_timeout("280"), 280)
+        self.assertEqual(_configured_max_timeout("380"), 380)
+        self.assertEqual(_configured_max_timeout("9999"), 380)
+        self.assertEqual(_configured_max_timeout("invalid"), 280)
+        self.assertEqual(_configured_max_timeout("-10"), 1)
 
     def test_tools_service_rejects_null_bytes_in_command_arguments(self):
         with self.assertRaises(ValueError):
