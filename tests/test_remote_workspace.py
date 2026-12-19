@@ -27,6 +27,14 @@ class RemoteWorkspaceTests(unittest.TestCase):
             self.assertIn("__OPOSITE_TMP__/", command[-1])
             self.assertNotIn("__OPOSITE_TMP__", command[1])
 
+    def test_prepare_emits_an_empty_workspace_for_commands_without_file_args(self):
+        command, archive_b64, error = prepare_workspace(["nmap", "-sV", "192.0.2.10"])
+        self.assertEqual(command, ["nmap", "-sV", "192.0.2.10"])
+        self.assertEqual(error, "")
+        self.assertIsNotNone(archive_b64)
+        with zipfile.ZipFile(io.BytesIO(base64.b64decode(archive_b64)), "r") as archive:
+            self.assertEqual(archive.namelist(), [])
+
     def test_prepare_preserves_empty_directories(self):
         with tempfile.TemporaryDirectory(prefix="oposite-remote-test-") as root:
             empty_dir = os.path.join(root, "empty-project")
