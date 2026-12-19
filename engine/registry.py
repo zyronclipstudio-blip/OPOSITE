@@ -39,7 +39,10 @@ from engine.adapters import (
     ppmap_adapter, getuserspns_adapter,
 )
 from engine.adapters.base import ToolResult
-from guardian.protected_assets import ACTIVE_TARGET, is_protected_target, protected_target_message
+from guardian.protected_assets import (
+    ACTIVE_TARGET, is_protected_target, protected_target_message,
+    record_blocked_attempt,
+)
 
 # tool name (from parser/dictionary.py) -> callable(target) -> ToolResult
 _REGISTRY = {
@@ -358,6 +361,7 @@ def run(tool: str, target: str) -> ToolResult:
         )
 
     if is_protected_target(target):
+        record_blocked_attempt(target, "registry")
         return ToolResult(
             tool=tool, target=target, ok=False, raw_output="",
             error=protected_target_message(),
