@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # Nikto is a Perl script; install it and expose a stable command.
 RUN git clone --depth 1 https://github.com/sullo/nikto /opt/nikto \
-    && printf '#!/bin/sh\\nexec perl /opt/nikto/program/nikto.pl \"$@\"\\n' > /usr/local/bin/nikto \
+    && printf '#!/bin/sh\nexec perl /opt/nikto/program/nikto.pl "$@"\n' > /usr/local/bin/nikto \
     && chmod +x /usr/local/bin/nikto
 
 WORKDIR /app
