@@ -37,6 +37,8 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import secrets
+import ipaddress
 import tempfile
 import uuid
 from datetime import datetime, timezone
@@ -249,9 +251,9 @@ def _is_authorized(session_id: str, target: str) -> bool:
         return False
     try:
         rows = _table("oposite_authorized_targets").select_match(
-            session_id=session_id, target=_target_scope(target)
+            select="verified", session_id=session_id, target=_target_scope(target)
         )
-        return len(rows) > 0
+        return len(rows) == 1 and rows[0].get("verified") is True
     except Exception:
         return False
 
@@ -325,6 +327,11 @@ class AuthorizeIn(BaseModel):
     target: str = Field(min_length=1, max_length=2048)
 
 
+class VerifyIn(BaseModel):
+    session_id: str = Field(min_length=1, max_length=64)
+    target: str = Field(min_length=1, max_length=2048)
+
+
 def _auto_confirm_install(prompt_text: str) -> bool:
     """Never install packages automatically in response to a public request."""
     return False
@@ -372,14 +379,111 @@ def api_authorize(body: AuthorizeIn, request: Request):
     target = _target_scope(body.target.strip())
     if not target:
         return {"ok": False, "message": "No target given."}
+    # Ownership proof is DNS-based. IP literals cannot publish the required
+    # DNS challenge and must not silently fall back to self-declaration.
+    parsed_target = urlsplit(target if "://" in target else f"//{target}")
+    hostname = parsed_target.hostname
+    if not hostname:
+        return {"ok": False, "message": "A domain name is required for target verification."}
+    try:
+        ipaddress.ip_address(hostname)
+        return {"ok": False, "message": "IP-address targets cannot use DNS ownership verification. Use a domain you control."}
+    except ValueError:
+        pass
+    verification_token = secrets.token_urlsafe(24)
+    verification_host = f"_oposite-verification.{hostname.rstrip('.')}"
     try:
         _table("oposite_authorized_targets").upsert(
-            {"session_id": body.session_id, "target": target},
+            {
+                "session_id": body.session_id,
+                "target": target,
+                "verification_token": verification_token,
+                "verify_method": "dns_txt",
+                "verified": False,
+                "verified_at": None,
+            },
             on_conflict="session_id,target",
         )
-    except httpx.HTTPStatusError as e:
-        return {"ok": False, "message": "Could not save authorization. Please try again later."}
-    return {"ok": True, "target": target}
+    except httpx.HTTPStatusError:
+        return {"ok": False, "message": "Could not start target verification. Please try again later."}
+    return {
+        "ok": True,
+        "target": target,
+        "verification_required": True,
+        "verification_method": "DNS TXT",
+        "verification_host": verification_host,
+        "verification_value": verification_token,
+        "message": "Publish the supplied DNS TXT record, wait for DNS propagation, then verify it in OPOSITE.",
+    }
+
+
+@app.post("/api/verify")
+def api_verify(body: VerifyIn, request: Request):
+    """Verify control of a target domain using its per-session DNS TXT challenge."""
+    limited = _rate_limit_response(request, "verify-ip", limit=30, window_seconds=3600)
+    if limited:
+        return limited
+    if not _session_exists(body.session_id):
+        return {"ok": False, "message": "This session is invalid or expired. Create a new session first."}
+    limited = _rate_limit_response(
+        request, "verify", limit=10, window_seconds=3600, session_id=body.session_id
+    )
+    if limited:
+        return limited
+    target = _target_scope(body.target.strip())
+    try:
+        rows = _table("oposite_authorized_targets").select_match(
+            select="verification_token,verified,verify_method",
+            session_id=body.session_id,
+            target=target,
+        )
+    except Exception:
+        return {"ok": False, "message": "Could not load the verification challenge. Please try again."}
+    if len(rows) != 1 or rows[0].get("verify_method") != "dns_txt":
+        return {"ok": False, "message": "No DNS verification challenge exists for this target. Confirm the target again first."}
+    if rows[0].get("verified") is True:
+        return {"ok": True, "verified": True, "message": "This target is already verified."}
+    token = rows[0].get("verification_token")
+    parsed_target = urlsplit(target if "://" in target else f"//{target}")
+    hostname = parsed_target.hostname
+    if not token or not hostname:
+        return {"ok": False, "message": "The verification challenge is invalid. Start again."}
+    verification_host = f"_oposite-verification.{hostname.rstrip('.')}"
+    try:
+        dns_response = httpx.get(
+            "https://cloudflare-dns.com/dns-query",
+            params={"name": verification_host, "type": "TXT"},
+            headers={"accept": "application/dns-json"},
+            timeout=8,
+        )
+        dns_response.raise_for_status()
+        payload = dns_response.json()
+        answers = payload.get("Answer", []) if isinstance(payload, dict) else []
+        values = []
+        for answer in answers:
+            if answer.get("type") == 16 and isinstance(answer.get("data"), str):
+                values.append(answer["data"].strip().strip('"'))
+    except (httpx.HTTPError, ValueError):
+        return {"ok": False, "message": "DNS verification lookup failed. Try again shortly."}
+    if token not in values:
+        return {
+            "ok": False,
+            "verified": False,
+            "message": f"The TXT record was not found yet. Publish {verification_host} with the exact value provided, wait for DNS propagation, then try again.",
+        }
+    try:
+        _table("oposite_authorized_targets").upsert(
+            {
+                "session_id": body.session_id,
+                "target": target,
+                "verified": True,
+                "verified_at": datetime.now(timezone.utc).isoformat(),
+            },
+            on_conflict="session_id,target",
+        )
+    except httpx.HTTPStatusError:
+        return {"ok": False, "message": "DNS was verified, but OPOSITE could not save the result. Try again."}
+    return {"ok": True, "verified": True, "message": "Domain ownership verified for this session."}
 
 
 @app.post("/api/parse")
