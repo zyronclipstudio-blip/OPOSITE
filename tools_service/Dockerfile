@@ -7,7 +7,7 @@
 # pushed fine every time, but Railway could never start the container -
 # confirmed by a minimal test image deploying fine on the same service).
 # ---------------------------------------------------------------------------
-FROM python:3.11-slim AS builder
+FROM python:3.12-slim AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     perl \
@@ -133,7 +133,11 @@ ENV TOOLSENV_BIN=/opt/toolsenv/bin
 RUN $TOOLSENV_PIP install --no-cache-dir --upgrade pip
 RUN $TOOLSENV_PIP install --no-cache-dir sqlmap \
     && ln -sf /opt/toolsenv/bin/sqlmap /usr/local/bin/sqlmap
+# Current theHarvester releases require Python 3.12+; keep the worker
+# builder/runtime on the same minor version and fail the image build if the
+# expected console entrypoint is not actually installed.
 RUN $TOOLSENV_PIP install --no-cache-dir theHarvester \
+    && test -x /opt/toolsenv/bin/theHarvester \
     && ln -sf /opt/toolsenv/bin/theHarvester /usr/local/bin/theHarvester
 RUN $TOOLSENV_PIP install --no-cache-dir wafw00f \
     && ln -sf /opt/toolsenv/bin/wafw00f /usr/local/bin/wafw00f
@@ -227,7 +231,10 @@ RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
 RUN gem install wpscan --no-document
 RUN gem install brakeman --no-document
 RUN npm install -g retire
-RUN npm install -g @mdn/mdn-http-observatory
+# The package's documented executable is mdn-http-observatory-scan.
+# Keep the registry's stable command name as a compatibility symlink.
+RUN npm install -g @mdn/mdn-http-observatory \
+    && ln -sf /usr/local/bin/mdn-http-observatory-scan /usr/local/bin/observatory
 
 # ---------------------------------------------------------------------------
 # Tools that are a plain script repo (no PyPI package, no compiled
@@ -348,7 +355,7 @@ RUN find /opt/tools -maxdepth 2 -type d -name ".git" -exec rm -rf {} + \
 # plus the compiled binaries, the isolated Python venv, and the cloned
 # script repos copied over from the builder stage above.
 # ---------------------------------------------------------------------------
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     perl \
