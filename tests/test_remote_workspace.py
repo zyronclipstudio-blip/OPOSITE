@@ -9,7 +9,7 @@ import zipfile
 
 from engine.adapters.remote_workspace import prepare_workspace, restore_workspace
 from engine.adapters import base as adapter_base
-from tools_service.app import _extract_workspace
+from tools_service.app import ExecuteIn, _extract_workspace
 
 
 class RemoteWorkspaceTests(unittest.TestCase):
@@ -137,6 +137,11 @@ class RemoteWorkspaceTests(unittest.TestCase):
         self.assertEqual(result.returncode, -1)
         self.assertEqual(result.stdout, "")
         self.assertIn("invalid response", result.stderr)
+
+
+    def test_tools_service_rejects_null_bytes_in_command_arguments(self):
+        with self.assertRaises(ValueError):
+            ExecuteIn(cmd=["nmap", "example.test\x00--script"])
 
 
 if __name__ == "__main__":
