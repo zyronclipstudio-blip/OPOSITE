@@ -8,6 +8,19 @@ someone's exact wording doesn't match one of the strict phrase
 patterns there.
 """
 
+
+import re
+
+
+_NEGATION_RE = re.compile(
+    r"\b(?:do\s+not|must\s+not|don't|don’t|cannot|can't|can’t|"
+    r"never|without|avoid|exclude|no|not(?!\s+only\b))\b",
+    re.IGNORECASE,
+)
+_CONTRAST_RE = re.compile(r"\b(?:but|however|instead|rather|except)\b", re.IGNORECASE)
+_CLAUSE_BOUNDARY_RE = re.compile(r"[.!?;\n]")
+
+
 TOPIC_TO_TOOL = {
     "subdomain": "subdomain_scan", "subdomains": "subdomain_scan", "subdomain scan": "subdomain_scan",
     "nmap": "port_scan", "port scan": "port_scan", "port": "port_scan", "ports": "port_scan", "open ports": "port_scan",
