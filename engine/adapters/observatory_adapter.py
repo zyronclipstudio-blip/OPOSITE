@@ -21,7 +21,7 @@ def scan(target: str) -> ToolResult:
         )
 
     try:
-        proc = run(["observatory", target, "--format", "json"], timeout=60)
+        proc = run(["observatory", target], timeout=60)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="observatory", target=target, ok=False, raw_output="",
@@ -33,8 +33,11 @@ def scan(target: str) -> ToolResult:
     findings = []
     try:
         data = json.loads(proc.stdout)
-        grade = data.get("grade", "unknown")
-        score = data.get("score", "?")
+        # Current MDN CLI nests grade/score under "scan"; retain support
+        # for older flat responses so stored worker images remain compatible.
+        scan = data.get("scan", data)
+        grade = scan.get("grade", "unknown")
+        score = scan.get("score", "?")
         findings.append(f"Grade: {grade} (score: {score})")
         for test_name, test_data in data.get("tests", {}).items():
             if isinstance(test_data, dict) and not test_data.get("pass", True):
