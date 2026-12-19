@@ -136,3 +136,10 @@ def command_targets_protected_asset(command: list[str]) -> bool:
             if is_protected_target(candidate):
                 return True
     return False
+
+
+def text_targets_protected_asset(value: str | None) -> bool:
+    """Inspect newline/whitespace-delimited stdin payloads for protected hosts."""
+    if not value:
+        return False
+    return command_targets_protected_asset(str(value).split())
