@@ -363,6 +363,9 @@ def api_authorize(body: AuthorizeIn, request: Request):
     """Self-declared: 'I own or have explicit permission to test this
     target.' Same honor-system model the desktop app already uses -
     just recorded per-session now instead of in one shared file."""
+    limited = _rate_limit_response(request, "authorize-ip", limit=30, window_seconds=3600)
+    if limited:
+        return limited
     if not _supabase_configured:
         return {"ok": False, "message": "Session storage isn't configured on this server yet."}
     if not _session_exists(body.session_id):
@@ -429,6 +432,9 @@ def api_parse(body: RequestIn, request: Request):
 @app.post("/api/run")
 def api_run(body: RunIn, request: Request):
     """Execute a registered tool only for a real session and within its rate limit."""
+    limited = _rate_limit_response(request, "run-ip", limit=30, window_seconds=60)
+    if limited:
+        return limited
     if not _session_exists(body.session_id):
         return {"ok": False, "message": "This session is invalid or expired. Create a new session first."}
     limited = _rate_limit_response(
