@@ -52,7 +52,7 @@ class BackendSafetyTests(unittest.TestCase):
         self.assertNotIn("hunter2", redacted)
         self.assertIn("[REDACTED]", redacted)
 
-    def test_active_authorization_requires_verified_dns_ownership(self):
+    def test_active_authorization_requires_permission_attestation(self):
         fake_table = Mock()
         fake_table.select_match.return_value = [{"verified": False}]
         with patch.object(api, "_session_exists", return_value=True), patch.object(
@@ -61,7 +61,7 @@ class BackendSafetyTests(unittest.TestCase):
             self.assertFalse(api._is_authorized(
                 "12345678-1234-1234-1234-123456789012", "example.com"
             ))
-        fake_table.select_match.return_value = [{"verified": True}]
+        fake_table.select_match.return_value = [{"verified": True, "authorization_type": "bug_bounty", "authorization_attested_at": "2026-12-20T00:00:00+00:00"}]
         with patch.object(api, "_session_exists", return_value=True), patch.object(
             api, "_table", return_value=fake_table
         ):
@@ -95,7 +95,7 @@ class BackendSafetyTests(unittest.TestCase):
         authorized.assert_not_called()
         run.assert_not_called()
 
-    def test_active_api_run_still_requires_dns_verification_after_consent(self):
+    def test_active_api_run_still_requires_authorization_after_consent(self):
         from types import SimpleNamespace
 
         session_id = "12345678-1234-1234-1234-123456789012"
@@ -120,7 +120,7 @@ class BackendSafetyTests(unittest.TestCase):
         self.assertTrue(result["needs_authorization"])
         run.assert_not_called()
 
-    def test_active_api_run_executes_only_after_consent_and_dns_verification(self):
+    def test_active_api_run_executes_only_after_consent_and_permission_attestation(self):
         from types import SimpleNamespace
 
         session_id = "12345678-1234-1234-1234-123456789012"
