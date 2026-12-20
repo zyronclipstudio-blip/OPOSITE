@@ -1776,9 +1776,9 @@ function buildToolHelpExamples(toolName, info, commands) {
   return getToolTargetExamples(toolName).map((example) => ({
     label: example.label,
     explanation: example.explanation,
-    command: template
-      .replace(/<target>/g, example.target)
-      .replace(/example\.com/gi, example.target),
+    command: template.includes("<target>")
+      ? template.replace(/<target>/g, example.target)
+      : template.replace(/example\.com/gi, example.target),
   }));
 }
 
@@ -2336,7 +2336,7 @@ export default function AppPage() {
                         </div>
                       )) : <p className="tool-help-empty">No examples match “{toolCommandQuery}”.</p>}
                     </div>
-                    <p className="tool-help-note">These examples all run the same supported check. Change the sample target to one you are authorized to test. Choosing Use only fills the terminal; nothing runs until you press Run.</p>
+                    <p className="tool-help-note">These examples all run the same supported check. Replace sample targets or files with ones you are authorized to assess. Choosing Use only fills the terminal; nothing runs until you press Run.</p>
                   </>
                 )}
               </section>
