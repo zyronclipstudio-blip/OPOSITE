@@ -1666,6 +1666,129 @@ const TOOL_COMMANDS = {
   ]
 };
 
+
+
+function normalizeHelpPhrase(value) {
+  return String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function findToolHelpRequest(value) {
+  const query = normalizeHelpPhrase(value);
+  const asksForHelp =
+    /\b(help|commands?|usage|examples?|guide)\b/.test(query) ||
+    /^how (to|do|can|should) .+ use /.test(query) ||
+    /\bwhat can .+ do\b/.test(query);
+  if (!asksForHelp) return null;
+
+  let bestMatch = null;
+  let bestLength = 0;
+  for (const tier of ["standard", "pro", "pro_max"]) {
+    for (const name of CATALOG[tier]) {
+      const parenthetical = (name.match(/\(([^)]+)\)/) || [])[1] || "";
+      const aliases = [
+        ...parenthetical.split(/[\/,]/),
+        name.replace(/\([^)]*\)/g, ""),
+        name,
+      ].map(normalizeHelpPhrase).filter(Boolean);
+      for (const alias of new Set(aliases)) {
+        if (alias.length > bestLength && (" " + query + " ").includes(" " + alias + " ")) {
+          bestMatch = name;
+          bestLength = alias.length;
+        }
+      }
+    }
+  }
+  return bestMatch;
+}
+
+function getToolTargetExamples(toolName) {
+  const name = toolName.toLowerCase();
+  if (/email account discovery/.test(name)) {
+    return [
+      { label: "Check one email address", target: "someone@example.com", explanation: "Use this to see which supported services may be linked to that email address." },
+      { label: "Check a second address", target: "analyst@example.org", explanation: "Run the same lookup for another email address you are allowed to investigate." },
+      { label: "Check a work-style address", target: "contact@example.net", explanation: "Repeat the same check for a different address. The tool does not search for a different kind of account." },
+    ];
+  }
+  if (/username osint/.test(name)) {
+    return [
+      { label: "Look up one username", target: "example_user", explanation: "Search for public profiles that use this username." },
+      { label: "Check another username", target: "alex_dev", explanation: "Run the same public-profile lookup for a second username." },
+      { label: "Check a project username", target: "oposite_test", explanation: "Use the same lookup for a username connected to a project or test account." },
+    ];
+  }
+  if (/password hash/.test(name)) {
+    return [
+      { label: "Audit a hash file", target: "hashes.txt", explanation: "Use a file containing password hashes you own or are explicitly allowed to audit." },
+      { label: "Audit a sample file", target: "sample-hashes.txt", explanation: "Run the same hash audit against a separate test file." },
+      { label: "Audit another approved file", target: "audit-hashes.txt", explanation: "Repeat the check on another approved hash file." },
+    ];
+  }
+  if (/container image/.test(name)) {
+    return [
+      { label: "Scan an Nginx image", target: "nginx:latest", explanation: "Check this container image for known vulnerabilities and configuration risks." },
+      { label: "Scan an Alpine image", target: "alpine:latest", explanation: "Run the same image check against a different container image." },
+      { label: "Scan a Node.js image", target: "node:20", explanation: "Use the same check to review another image before deployment." },
+    ];
+  }
+  if (/mobile app/.test(name)) {
+    return [
+      { label: "Check an Android app", target: "app.apk", explanation: "Analyze an APK file that you provide." },
+      { label: "Check a debug build", target: "debug-build.apk", explanation: "Run the same static code check against a debug build." },
+      { label: "Check a release build", target: "release-build.apk", explanation: "Repeat the check against the release APK before publishing." },
+    ];
+  }
+  if (/code security|infrastructure-as-code|dependency vulnerability/.test(name)) {
+    return [
+      { label: "Check a whole project", target: "./project", explanation: "Use this when you want to review the project as a whole." },
+      { label: "Check the frontend", target: "./frontend", explanation: "Run the same analysis against the frontend folder." },
+      { label: "Check the backend", target: "./backend", explanation: "Run the same analysis against the backend folder." },
+    ];
+  }
+  if (/jwt security/.test(name)) {
+    return [
+      { label: "Check a test JWT", target: "YOUR_TEST_JWT", explanation: "Replace this sample with a JWT from an account or test environment you are authorized to assess." },
+    ];
+  }
+  return [
+    { label: "Check the main domain", target: "example.com", explanation: "Run the tool's check against the main domain." },
+    { label: "Check a subdomain", target: "api.example.com", explanation: "Run the same check against a specific subdomain, such as an API or app host." },
+    { label: "Check a staging host", target: "staging.example.com", explanation: "Use the same check on a staging environment before release." },
+  ];
+}
+
+function buildToolHelpExamples(toolName, info, commands) {
+  const sourceCommands = Array.isArray(commands) ? commands : [];
+  const template = sourceCommands.find((command) => command.includes("<target>"))
+    || sourceCommands.find((command) => /example\.com/i.test(command))
+    || info.example;
+  if (!template) return [];
+
+  const hasTarget = /<target>|example\.com/i.test(template);
+  if (!hasTarget) {
+    return [{
+      label: "Run the supported check",
+      explanation: "This request starts the one operation currently connected to this tool. It does not need a target in the command.",
+      command: template,
+    }];
+  }
+
+  return getToolTargetExamples(toolName).map((example) => ({
+    label: example.label,
+    explanation: example.explanation,
+    command: template.includes("<target>")
+      ? template.replace(/<target>/g, example.target)
+      : template.replace(/example\.com/gi, example.target),
+  }));
+}
+
+function getToolHelpDescription(toolName, info) {
+  if (toolName === "Port & Service Scan (Nmap)") {
+    return "Runs a quick scan of the 20 most common TCP ports on the target and reports which ones are open. It is not a full scan of every port, and it does not perform detailed service-version detection.";
+  }
+  return info.description;
+}
+
 const CATEGORY_RULES = [
   { name: "Discovery & recon", keywords: ["Discovery", "Recon", "Enumeration", "Crawl", "OSINT", "Harvesting", "Probing", "Lookup", "Mapping", "Dump", "Gathering", "Search", "Leak"] },
   { name: "Scanning & testing", keywords: ["Scan", "Testing", "Test", "Fuzz", "Brute-Forcing"] },
@@ -1950,6 +2073,14 @@ export default function AppPage() {
 
     pushLine("user", text);
 
+    const requestedToolHelp = findToolHelpRequest(text);
+    if (requestedToolHelp) {
+      setToolCommandQuery("");
+      setToolHelp(requestedToolHelp);
+      pushLine("system", "Opening help for " + requestedToolHelp + ". No tool was run.");
+      return;
+    }
+
     if (!API_BASE) {
       pushLine("error", "The backend isn't configured on this deployment yet.");
       return;
@@ -2146,61 +2277,66 @@ export default function AppPage() {
           const info = TOOL_HELP[toolHelp];
           const paused = toolHelp.startsWith("Phone Number OSINT");
           const commands = paused ? [] : (TOOL_COMMANDS[toolHelp] || [info.example]);
-          const visibleCommands = commands.filter((command) => command.toLowerCase().includes(toolCommandQuery.trim().toLowerCase()));
-          const sampleTarget = /email account/i.test(toolHelp) ? "someone@example.com"
-            : /username osint/i.test(toolHelp) ? "example_user"
-            : /password hash/i.test(toolHelp) ? "hashes.txt"
-            : /container image/i.test(toolHelp) ? "nginx:latest"
-            : /mobile app/i.test(toolHelp) ? "app.apk"
-            : /(code security|infrastructure-as-code|dependency vulnerability)/i.test(toolHelp) ? "./project"
-            : "example.com";
+          const examples = paused ? [] : buildToolHelpExamples(toolHelp, info, commands);
+          const visibleExamples = examples.filter((example) =>
+            (example.label + " " + example.explanation + " " + example.command)
+              .toLowerCase().includes(toolCommandQuery.trim().toLowerCase())
+          );
+          const helpDescription = getToolHelpDescription(toolHelp, info);
           return (
             <div className="tool-help-backdrop" onClick={() => { setToolHelp(null); setToolCommandQuery(""); }}>
               <section className="tool-help-card" role="dialog" aria-modal="true" aria-label={"Commands for " + toolHelp} onClick={(event) => event.stopPropagation()}>
                 <div className="tool-help-head">
                   <div className="tool-help-status">
                     <span className={"risk-pill " + (paused ? "" : "risk-" + info.risk)}>{paused ? "PAUSED" : info.risk}</span>
-                    <span className="tool-help-count">{paused ? "Not executable" : commands.length + " command forms"}</span>
+                    <span className="tool-help-count">{paused ? "Not executable" : "One supported check"}</span>
                   </div>
                   <button type="button" className="help-close" onClick={() => { setToolHelp(null); setToolCommandQuery(""); }} aria-label="Close">×</button>
                 </div>
                 <h3>{toolHelp}</h3>
-                <p className="tool-help-desc">{info.description}</p>
+                <div className="tool-help-overview">
+                  <p className="tool-help-label">What this tool does</p>
+                  <p className="tool-help-desc">{helpDescription}</p>
+                  <p className="tool-help-scope">
+                    OPOSITE currently connects this tool to one check. The examples below show practical situations for using that same check, not separate commands or scan modes.
+                  </p>
+                </div>
                 {paused ? (
-                  <p className="tool-help-paused">This tool is paused and cannot currently be run. No executable commands are offered.</p>
+                  <p className="tool-help-paused">This tool is paused and cannot currently be run. No executable examples are offered.</p>
                 ) : (
                   <>
-                    <p className="tool-help-label">Supported commands for this tool</p>
+                    <p className="tool-help-label">Examples of when to use it</p>
                     <input
                       className="tool-help-command-search"
                       type="search"
                       value={toolCommandQuery}
                       onChange={(event) => setToolCommandQuery(event.target.value)}
-                      placeholder="Filter this tool’s commands…"
-                      aria-label={"Filter commands for " + toolHelp}
+                      placeholder="Search examples or use cases…"
+                      aria-label={"Search examples for " + toolHelp}
                     />
                     <div className="tool-help-command-list">
-                      {visibleCommands.length ? visibleCommands.map((command, index) => {
-                        const readyCommand = command.replace(/<target>/g, sampleTarget);
-                        return (
-                          <div className="tool-help-command-item" key={toolHelp + "-" + index}>
-                            <code>{command}</code>
-                            <div className="tool-help-command-actions">
-                              <button type="button" className="send-btn" onClick={() => {
-                                setInput(readyCommand);
-                                setToolHelp(null);
-                                setToolCommandQuery("");
-                                setExplorerOpen(false);
-                              }}>Use</button>
-                              <button type="button" className="btn-ghost" onClick={() => {
-                                if (navigator.clipboard?.writeText) navigator.clipboard.writeText(readyCommand).catch(() => {});
-                              }}>Copy</button>
-                            </div>
+                      {visibleExamples.length ? visibleExamples.map((example, index) => (
+                        <div className="tool-help-command-item tool-help-use-case" key={toolHelp + "-example-" + index}>
+                          <div className="tool-help-example-copy">
+                            <strong>{example.label}</strong>
+                            <p>{example.explanation}</p>
+                            <code>{example.command}</code>
                           </div>
-                        );
-                      }) : <p className="tool-help-empty">No command forms match “{toolCommandQuery}”.</p>}
+                          <div className="tool-help-command-actions">
+                            <button type="button" className="send-btn" onClick={() => {
+                              setInput(example.command);
+                              setToolHelp(null);
+                              setToolCommandQuery("");
+                              setExplorerOpen(false);
+                            }}>Use</button>
+                            <button type="button" className="btn-ghost" onClick={() => {
+                              if (navigator.clipboard?.writeText) navigator.clipboard.writeText(example.command).catch(() => {});
+                            }}>Copy</button>
+                          </div>
+                        </div>
+                      )) : <p className="tool-help-empty">No examples match “{toolCommandQuery}”.</p>}
                     </div>
-                    <p className="tool-help-note">Replace the sample value with your own authorized target or file before running. Choosing a command only fills the terminal; nothing runs until you press Run.</p>
+                    <p className="tool-help-note">These examples all run the same supported check. Replace sample targets or files with ones you are authorized to assess. Choosing Use only fills the terminal; nothing runs until you press Run.</p>
                   </>
                 )}
               </section>
@@ -2822,6 +2958,25 @@ export default function AppPage() {
           font-size: 0.72rem;
           letter-spacing: 0.03em;
         }
+        .tool-help-overview {
+          flex-shrink: 0;
+          margin-bottom: 12px;
+          padding: 10px 11px;
+          border: 1px solid var(--ide-border);
+          border-radius: 7px;
+          background: #1b1b1b;
+        }
+        .tool-help-overview .tool-help-label { color: var(--gold-bright); }
+        .tool-help-overview .tool-help-desc { margin-bottom: 7px; }
+        .tool-help-scope, .tool-help-example-copy p {
+          margin: 0;
+          color: var(--ide-muted);
+          font-size: 0.75rem;
+          line-height: 1.45;
+        }
+        .tool-help-example-copy { min-width: 0; flex: 1; display: grid; gap: 5px; }
+        .tool-help-example-copy strong { color: var(--ide-text); font-size: 0.78rem; }
+        .tool-help-example-copy code { display: block; margin-top: 2px; }
         .tool-help-example {
           font-family: Consolas, "SF Mono", Menlo, monospace;
           font-size: 0.86rem;
