@@ -1616,7 +1616,6 @@ export default function AppPage() {
             display: none;
           }
         }
-      `}
         .help-command-library {
           display: flex;
           flex-direction: column;
@@ -1646,7 +1645,8 @@ export default function AppPage() {
         .help-tool .help-edit-hint { margin: 7px 0 2px; font-size: .68rem; }
         .help-policy-note { flex-shrink: 0; margin: 10px 0 0; padding-top: 9px; border-top: 1px solid var(--ide-border); font-size: .72rem; color: var(--ide-muted); }
         @media (max-width: 640px) { .help-command-library { max-height: 88vh; } .help-command { align-items: flex-start; flex-direction: column; } .help-command div { align-self: flex-end; } }
-</style>
+
+      `}</style>
     </div>
   );
 }
