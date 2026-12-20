@@ -393,32 +393,48 @@ export default function AppPage() {
         pushLine("system", "Okay, not running that.");
         return;
       }
+      const authorizationChoice = window.prompt(
+        "Authorization basis: enter asset, bug_bounty, client, or lab.",
+        "bug_bounty"
+      );
+      if (!authorizationChoice) {
+        pushLine("system", "Authorization cancelled. No scan was run.");
+        return;
+      }
+      const authorizationType = authorizationChoice.trim().toLowerCase();
+      if (!["asset", "bug_bounty", "client", "lab"].includes(authorizationType)) {
+        pushLine("error", "Choose asset, bug_bounty, client, or lab. No scan was run.");
+        return;
+      }
+      const authorizationReference = window.prompt(
+        authorizationType === "bug_bounty"
+          ? "Paste the bug-bounty programme URL. Make sure this exact target is listed in scope."
+          : "Optional: add a programme, contract, ticket, or lab reference.",
+        ""
+      );
+      if (authorizationReference === null) {
+        pushLine("system", "Authorization cancelled. No scan was run.");
+        return;
+      }
       setBusy(true);
       try {
         const authResponse = await fetch(`${API_BASE}/api/authorize`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ session_id: sessionId || "", target }),
+          body: JSON.stringify({
+            session_id: sessionId || "",
+            target,
+            authorization_type: authorizationType,
+            authorization_reference: authorizationReference.trim() || null,
+          }),
         });
         const authData = await authResponse.json();
         if (!authResponse.ok || !authData.ok) {
-          pushLine("error", authData.message || "Couldn't start target verification — try again.");
+          pushLine("error", authData.message || "Couldn't record authorization — try again.");
           setBusy(false);
           return;
         }
-        if (authData.verification_required) {
-          pushLine("system", `To prove control of ${target}, add this DNS TXT record:`);
-          pushLine("system", `Name: ${authData.verification_host}`);
-          pushLine("system", `Value: ${authData.verification_value}`);
-          pushLine("system", 'After it has propagated, tap "Verify DNS record" below. No scan runs until verification succeeds.');
-          setPendingVerification({
-            text: originalText,
-            target,
-            requiresUpload,
-          });
-          setBusy(false);
-          return;
-        }
+        pushLine("system", `Authorization basis recorded for ${target}. OPOSITE has not independently verified the programme scope. Check the programme rules and target scope before proceeding.`);
       } catch (e) {
         pushLine("error", "Couldn't record that authorization — try again.");
         setBusy(false);
@@ -470,7 +486,7 @@ export default function AppPage() {
       if (data.needs_authorization) {
         pushLine(
           "system",
-          `"${data.description}" — this actively checks ${data.target}. Before continuing, confirm that you own this target or have explicit permission to test it. Use the authorization button below.`
+          `"${data.description}" — this actively checks ${data.target}. Before continuing, confirm that this exact target is authorized. You can use your own asset, a bug-bounty programme, an authorized client, or a local lab.`
         );
         setPendingConfirm({ text, target: data.target, requiresUpload: data.requires_upload });
         return;
@@ -706,7 +722,7 @@ export default function AppPage() {
 
             {pendingConfirm ? (
               <div className="authorization-card" role="group" aria-label="Target authorization">
-                <div><strong>Permission required</strong><span>Confirm that you own {pendingConfirm.target} or have explicit permission to test it.</span></div>
+                <div><strong>Permission required</strong><span>Confirm that {pendingConfirm.target} is explicitly in your authorized scope. DNS ownership is not required.</span></div>
                 <div className="authorization-actions">
                   <button type="button" className="send-btn" disabled={busy} onClick={(e) => handleSubmit(e, "yes")}>I have permission · Continue</button>
                   <button type="button" className="btn-ghost" disabled={busy} onClick={(e) => handleSubmit(e, "no")}>Cancel</button>
@@ -715,7 +731,7 @@ export default function AppPage() {
             ) : null}
             {pendingVerification ? (
               <div className="authorization-card" role="group" aria-label="DNS ownership verification">
-                <div><strong>Verify domain ownership</strong><span>Add the DNS TXT record shown in the terminal above. Verification is required before the scan can run.</span></div>
+                <div><strong>Legacy DNS verification</strong><span>This step is no longer required for bug-bounty or other explicitly authorized testing.</span></div>
                 <div className="authorization-actions">
                   <button type="button" className="send-btn" disabled={busy} onClick={(e) => handleSubmit(e, "verify")}>Verify DNS record</button>
                   <button type="button" className="btn-ghost" disabled={busy} onClick={(e) => handleSubmit(e, "cancel")}>Cancel</button>
@@ -803,7 +819,7 @@ export default function AppPage() {
               </div>
               <ol>
                 <li>Type what you want checked, in plain English — tap an example chip to try one.</li>
-                <li>For active web checks, confirm permission and complete the DNS TXT ownership challenge before the scan runs.</li>
+                <li>For active checks, record an authorization basis (asset, bug bounty, client, or lab) and confirm each run. DNS ownership is not required.</li>
                 <li>Get the answer back in plain language, no raw tool output to decode.</li>
               </ol>
               <p>
