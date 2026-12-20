@@ -40,18 +40,18 @@ class TLSCertificatePhraseTests(unittest.TestCase):
         ]
         for source in sources:
             for label in (
-            "Archive URL Discovery (gau)",
-            "Second Independent Crawler (GoSpider)",
-            "DNS Toolkit (dnsx)",
-            "WAF Bypass Testing (WhatWaf)",
-            "Prototype Pollution Testing (ppmap)",
+                "Archive URL Discovery (gau)",
+                "Second Independent Crawler (GoSpider)",
+                "DNS Toolkit (dnsx)",
+                "WAF Bypass Testing (WhatWaf)",
+                "Prototype Pollution Testing (ppmap)",
             ):
                 with self.subTest(label=label):
                     self.assertIn(label, source)
 
             # These adapters require passwords in target strings or process arguments.
-        # The public API deliberately rejects embedded credentials until a safer
-        # dedicated credential-entry flow exists, so don't advertise them as runnable.
+            # The public API deliberately rejects embedded credentials until a safer
+            # dedicated credential-entry flow exists, so don't advertise them as runnable.
             for label in (
                 "Credential Audit (Impacket secretsdump)",
                 "Domain Relationship Mapping (BloodHound collector)",
