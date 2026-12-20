@@ -1,6 +1,7 @@
 """Regression tests for explicit TLS certificate phrases and help examples."""
 
 import unittest
+from pathlib import Path
 
 from parser.dictionary import list_supported_phrases, parse
 
@@ -30,6 +31,30 @@ class TLSCertificatePhraseTests(unittest.TestCase):
                 intent = parse(phrase)
                 self.assertIsNotNone(intent)
                 self.assertEqual(intent.tool, tool)
+
+    def test_web_catalog_only_advertises_tools_with_safe_input_flows(self):
+        source = (Path(__file__).resolve().parents[1] / "site" / "pages" / "app.js").read_text(encoding="utf-8")
+        for label in (
+            "Archive URL Discovery (gau)",
+            "Second Independent Crawler (GoSpider)",
+            "DNS Toolkit (dnsx)",
+            "WAF Bypass Testing (WhatWaf)",
+            "Prototype Pollution Testing (ppmap)",
+        ):
+            with self.subTest(label=label):
+                self.assertIn(label, source)
+
+        # These adapters require passwords in target strings or process arguments.
+        # The public API deliberately rejects embedded credentials until a safer
+        # dedicated credential-entry flow exists, so don't advertise them as runnable.
+        for label in (
+            "Credential Audit (Impacket secretsdump)",
+            "Domain Relationship Mapping (BloodHound collector)",
+            "LDAP Directory Dump (ldapdomaindump)",
+            "Kerberoasting Audit",
+        ):
+            with self.subTest(label=label):
+                self.assertNotIn(label, source)
 
     def test_all_existing_supported_phrases_keep_their_tool_mapping(self):
         expected = {
