@@ -2,7 +2,7 @@
 
 import unittest
 
-from engine.adapters.process_env import scanner_environment
+from guardian.process_env import scanner_environment
 
 
 class ScannerEnvironmentTests(unittest.TestCase):
