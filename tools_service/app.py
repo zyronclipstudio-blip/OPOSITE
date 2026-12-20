@@ -21,11 +21,14 @@ from __future__ import annotations
 
 import base64
 import io
+import hmac
 import os
+import signal
 import shutil
 import stat
 import subprocess
 import tempfile
+import threading
 import zipfile
 from pathlib import PurePosixPath
 
@@ -66,6 +69,57 @@ _MAX_COMMAND_CHARS = 64 * 1024
 _MAX_INPUT_CHARS = 1_000_000
 _MAX_ARCHIVE_BASE64_CHARS = 28_000_000
 _MAX_OUTPUT_CHARS = 1_000_000
+_MAX_CONCURRENT_EXECUTIONS = max(1, min(int(os.environ.get("OPOSITE_MAX_CONCURRENT_EXECUTIONS", "3")), 8))
+_QUEUE_WAIT_SECONDS = 2
+_EXECUTION_SLOTS = threading.BoundedSemaphore(_MAX_CONCURRENT_EXECUTIONS)
+_CHILD_ENV_ALLOWLIST = {
+    "PATH", "HOME", "TMPDIR", "TEMP", "TMP", "LANG", "LC_ALL",
+    "SSL_CERT_FILE", "SSL_CERT_DIR", "SYSTEMROOT", "WINDIR", "PATHEXT", "COMSPEC",
+}
+
+
+def _tokens_match(provided: str, expected: str) -> bool:
+    """Compare worker credentials without data-dependent string comparison."""
+    return bool(expected) and hmac.compare_digest(str(provided), str(expected))
+
+
+def _child_environment() -> dict[str, str]:
+    """Give scanner processes runtime essentials and explicit tool-scoped secrets."""
+    return {
+        key: value for key, value in os.environ.items()
+        if key in _CHILD_ENV_ALLOWLIST or key.startswith("OPOSITE_TOOL_")
+    }
+
+
+def _run_process(command: list[str], timeout: int, input_text: str | None,
+                 workspace: str | None, child_env: dict[str, str]):
+    """Run a tool in its own process group so timeouts kill descendants too."""
+    options = {
+        "stdout": subprocess.PIPE,
+        "stderr": subprocess.PIPE,
+        "text": True,
+        "cwd": workspace,
+        "env": child_env,
+    }
+    if os.name == "nt":
+        options["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+    else:
+        options["start_new_session"] = True
+
+    process = subprocess.Popen(command, **options)
+    try:
+        stdout, stderr = process.communicate(input=input_text, timeout=timeout)
+        return process.returncode, stdout, stderr
+    except subprocess.TimeoutExpired:
+        try:
+            if os.name == "nt":
+                process.kill()
+            else:
+                os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        process.communicate()
+        raise
 
 
 class ExecuteIn(BaseModel):
@@ -210,7 +264,7 @@ def has_tool(name: str, x_internal_token: str = Header(default="")):
     """
     if not _TOKEN:
         raise HTTPException(503, "This service has no TOOLS_SERVICE_TOKEN configured yet.")
-    if x_internal_token != _TOKEN:
+    if not _tokens_match(x_internal_token, _TOKEN):
         raise HTTPException(401, "Invalid or missing internal token.")
     if not name or name in {".", ".."} or os.path.basename(name) != name:
         raise HTTPException(400, "Provide a bare executable name, not a path.")
@@ -234,10 +288,12 @@ def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
         record_blocked_attempt(body.target, "internal_worker")
         raise HTTPException(403, protected_target_message())
 
+    if not _EXECUTION_SLOTS.acquire(timeout=_QUEUE_WAIT_SECONDS):
+        raise HTTPException(429, "Worker is busy. Retry after an active job finishes.")
+
     timeout = min(max(body.timeout, 1), _MAX_TIMEOUT)
     workspace = None
     command = list(body.cmd)
-    result = None
     response = {
         "ok": False,
         "returncode": -1,
@@ -251,25 +307,14 @@ def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
             _extract_workspace(body.workspace_zip_b64, workspace)
             command = [_resolve_workspace_arg(arg, workspace) for arg in command]
 
-        # Never expose the internal service credential to third-party
-        # scanner processes. A compromised tool must not be able to read
-        # TOOLS_SERVICE_TOKEN from its inherited environment.
-        child_env = os.environ.copy()
-        child_env.pop("TOOLS_SERVICE_TOKEN", None)
-        result = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            input=body.input_text,
-            cwd=workspace,
-            env=child_env,
+        returncode, stdout, stderr = _run_process(
+            command, timeout, body.input_text, workspace, _child_environment()
         )
         response.update({
             "ok": True,
-            "returncode": result.returncode,
-            "stdout": _bounded_output(result.stdout),
-            "stderr": _bounded_output(result.stderr),
+            "returncode": returncode,
+            "stdout": _bounded_output(stdout),
+            "stderr": _bounded_output(stderr),
         })
     except FileNotFoundError:
         response.update({
@@ -293,5 +338,6 @@ def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
             except (OSError, ValueError, zipfile.BadZipFile):
                 response["workspace_error"] = "The updated workspace could not be returned to the backend."
             shutil.rmtree(workspace, ignore_errors=True)
+        _EXECUTION_SLOTS.release()
 
     return response
