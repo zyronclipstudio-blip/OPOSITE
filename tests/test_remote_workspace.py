@@ -4,12 +4,15 @@ import base64
 import io
 import os
 import tempfile
+import subprocess
+import sys
 import unittest
 import zipfile
 
 from engine.adapters.remote_workspace import prepare_workspace, restore_workspace
 from engine.adapters import base as adapter_base
-from tools_service.app import ExecuteIn, _extract_workspace, _configured_max_timeout
+from tools_service.app import (ExecuteIn, _extract_workspace, _configured_max_timeout,
+                                _tokens_match, _child_environment, _run_process)
 from engine import installer
 
 
@@ -256,6 +259,35 @@ class RemoteWorkspaceTests(unittest.TestCase):
 
         self.assertTrue(ready)
         self.assertEqual(prompts, [])
+
+
+    def test_worker_token_comparison_rejects_empty_and_wrong_tokens(self):
+        self.assertTrue(_tokens_match("same-secret", "same-secret"))
+        self.assertFalse(_tokens_match("", "same-secret"))
+        self.assertFalse(_tokens_match("wrong", "same-secret"))
+
+    def test_worker_child_environment_excludes_backend_secrets(self):
+        with unittest.mock.patch.dict(os.environ, {
+            "TOOLS_SERVICE_TOKEN": "internal-secret",
+            "SUPABASE_SERVICE_ROLE_KEY": "database-secret",
+            "RANDOM_PASSWORD": "password-secret",
+            "PATH": os.environ.get("PATH", ""),
+            "OPOSITE_TOOL_DEMO_KEY": "explicit-tool-secret",
+        }, clear=True):
+            child_env = _child_environment()
+        self.assertNotIn("TOOLS_SERVICE_TOKEN", child_env)
+        self.assertNotIn("SUPABASE_SERVICE_ROLE_KEY", child_env)
+        self.assertNotIn("RANDOM_PASSWORD", child_env)
+        self.assertIn("PATH", child_env)
+        self.assertEqual(child_env["OPOSITE_TOOL_DEMO_KEY"], "explicit-tool-secret")
+
+    def test_worker_timeout_raises_after_killing_process_group(self):
+        with self.assertRaises(subprocess.TimeoutExpired):
+            _run_process(
+                [sys.executable, "-c", "import time; time.sleep(5)"],
+                1, None, None, {"PATH": os.environ.get("PATH", "")},
+            )
+
 
 
 if __name__ == "__main__":
