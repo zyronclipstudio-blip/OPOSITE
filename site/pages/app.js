@@ -220,7 +220,8 @@ export default function AppPage() {
   const [busy, setBusy] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState(null); // { text, target }
   const [preview, setPreview] = useState(null); // { description, risk } while typing
-  const [helpOpen, setHelpOpen] = useState(false);\n  const [helpQuery, setHelpQuery] = useState("");
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [helpQuery, setHelpQuery] = useState("");
 
   function pushLine(kind, text) {
     setLines((prev) => [...prev, { kind, text }]);
