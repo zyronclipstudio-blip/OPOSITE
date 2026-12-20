@@ -1,0 +1,85 @@
+"""Regression tests for explicit TLS certificate phrases and help examples."""
+
+import unittest
+
+from parser.dictionary import list_supported_phrases, parse
+
+
+class TLSCertificatePhraseTests(unittest.TestCase):
+    def test_tls_certificate_phrases_map_to_certificate_scanner(self):
+        for phrase in (
+            "check tls certificate for example.com",
+            "check ssl certificate for example.com",
+        ):
+            with self.subTest(phrase=phrase):
+                intent = parse(phrase)
+                self.assertIsNotNone(intent)
+                self.assertEqual(intent.tool, "cert_scan")
+                self.assertEqual(intent.target, "example.com")
+
+    def test_all_existing_supported_phrases_keep_their_tool_mapping(self):
+        expected = {
+            "find subdomains for example.com": "subdomain_scan",
+            "scan example.com for open ports": "port_scan",
+            "find exposed directories on example.com": "directory_scan",
+            "check example.com for web vulnerabilities": "vuln_scan",
+            "test example.com for sql injection": "sqli_scan",
+            "check tls for example.com": "tls_scan",
+            "scan example.com for exposed secrets": "secret_scan",
+            "crawl example.com": "crawl_scan",
+            "find hidden parameters on example.com": "param_scan",
+            "check the technology on example.com": "tech_scan",
+            "find emails for example.com": "osint_scan",
+            "check example.com for wordpress issues": "wordpress_scan",
+            "do a deep subdomain scan on example.com": "deep_subdomain_scan",
+            "check example.com for xss": "xss_scan",
+            "check if example.com is behind a waf": "waf_scan",
+            "check dns records for example.com": "dns_scan",
+            "check example.com for command injection": "cmdi_scan",
+            "run a full web scan on example.com": "web_scan",
+            "do a quick port scan on example.com": "fast_port_scan",
+            "check if example.com is alive": "probe_scan",
+            "find old urls for example.com": "history_scan",
+            "check example.com for subdomain takeover": "takeover_scan",
+            "check example.com for cors issues": "cors_scan",
+            "take a screenshot of example.com": "screenshot_scan",
+            "check example.com for ssti": "ssti_scan",
+            "find api routes on example.com": "api_scan",
+            "check example.com for exposed git": "git_scan",
+            "check the cms on example.com": "cms_scan",
+            "check example.com for open redirects": "redirect_scan",
+            "check example.com for open buckets": "bucket_scan",
+            "find document metadata for example.com": "metadata_scan",
+            "check example.com joomla": "joomla_scan",
+            "check example.com security headers": "headers_scan",
+            "check example.com drupal": "drupal_scan",
+            "check example.com for vulnerable js libraries": "jslib_scan",
+            "do a quick tls check on example.com": "quick_tls_scan",
+            "check example.com for nosql injection": "nosqli_scan",
+            "check robots.txt for example.com": "robots_scan",
+            "check example.com for xxe": "xxe_scan",
+            "check email someone@example.com": "email_scan",
+            "run a zap scan on example.com": "zap_scan",
+            "deep scan example.com for secrets": "secret_scan",
+            "check example.com for default credentials": "default_creds_scan",
+            "find lookalike domains for example.com": "typosquat_scan",
+            "do a deep crawl of example.com": "deep_crawl_scan",
+            "find the origin ip for example.com": "origin_ip_scan",
+            "find virtual hosts on example.com": "vhost_scan",
+            "check example.com for smb shares": "smb_scan",
+            "check certificate for example.com": "cert_scan",
+        }
+        phrases = list_supported_phrases()
+        self.assertEqual(set(phrases), set(expected) | {
+            "show me the findings", "generate my report"
+        })
+        for phrase in phrases:
+            with self.subTest(phrase=phrase):
+                intent = parse(phrase)
+                self.assertIsNotNone(intent)
+                if phrase in expected:
+                    self.assertEqual(intent.tool, expected[phrase])
+
+
+if __name__ == "__main__":
+    unittest.main()

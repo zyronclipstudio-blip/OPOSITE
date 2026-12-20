@@ -130,6 +130,19 @@ _PATTERNS = [
         "intrusive",
     ),
 
+    # Certificate inspection is distinct from a general TLS configuration audit.
+    (
+        r"^check\\s+tls\\s+certificate\\s+for\\s+(?P<target>\\S+)$",
+        "cert_scan",
+        "Check the TLS certificate for {target}",
+        "passive",
+    ),
+    (
+        r"^check\\s+ssl\\s+certificate\\s+for\\s+(?P<target>\\S+)$",
+        "cert_scan",
+        "Check the TLS certificate for {target}",
+        "passive",
+    ),
     # --- tls_scan ---
     # Simple forms first - plain "check tls for X" / "scan X for tls issues"
     # rather than requiring possessive grammar ("X's tls configuration").
