@@ -11,7 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-INTENTIONALLY_DEFERRED = {
+MAX_IMAGE_SIZE_BYTES = 4_000_000_000  # Railway image limit: 4 GB (decimal bytes).\n\n\nINTENTIONALLY_DEFERRED = {
     "zap-baseline.py": "Requires Java and a dedicated memory budget; move to a separate worker.",
     "changeme": "Legacy default-credential scanner with an outdated dependency stack; needs an isolated runtime and explicit authorization controls.",
     "docker-bench-security.sh": "Requires host Docker daemon/socket access, which the Railway worker intentionally does not receive.",
@@ -39,8 +39,38 @@ def registered_binaries() -> dict[str, str]:
     raise RuntimeError("_BINARY_NAMES mapping was not found in engine/registry.py")
 
 
+
+def image_size_bytes(image: str) -> int:
+    """Return the local Docker image size in bytes."""
+    result = subprocess.run(
+        ["docker", "image", "inspect", "--format", "{{.Size}}", image],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip() or "Docker could not inspect the built image.")
+    try:
+        return int(result.stdout.strip())
+    except ValueError as exc:
+        raise RuntimeError(f"Docker returned an invalid image size: {result.stdout!r}") from exc
+
+
 def main() -> int:
     image = sys.argv[1] if len(sys.argv) > 1 else "oposite-tools-service:ci"
+    try:
+        size_bytes = image_size_bytes(image)
+    except (RuntimeError, subprocess.TimeoutExpired) as exc:
+        print(f"FAIL: could not verify Docker image size: {exc}", file=sys.stderr)
+        return 1
+
+    size_gb = size_bytes / 1_000_000_000
+    print(f"Cloud worker image size: {size_gb:.2f} GB (limit 4.00 GB).")
+    if size_bytes > MAX_IMAGE_SIZE_BYTES:
+        print("FAIL: cloud worker image exceeds Railway's 4 GB image limit.", file=sys.stderr)
+        return 1
+
     expected = registered_binaries()
     probe = r"""
 import json, shutil, sys
