@@ -282,5 +282,35 @@ class BackendSafetyTests(unittest.TestCase):
         self.assertEqual(intent.tool, "port_scan")
         self.assertEqual(intent.target, "hydra.example")
 
+    def test_project_vercel_preview_origin_is_allowed_by_cors(self):
+        from fastapi.testclient import TestClient
+
+        origin = "https://oposite-site-kbomrf00o-zyronclipstudio-blip.vercel.app"
+        response = TestClient(api.app).options(
+            "/api/session",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers.get("access-control-allow-origin"), origin)
+
+    def test_unrelated_vercel_preview_origin_is_rejected_by_cors(self):
+        from fastapi.testclient import TestClient
+
+        origin = "https://oposite-site-attacker.example"
+        response = TestClient(api.app).options(
+            "/api/session",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertNotIn("access-control-allow-origin", response.headers)
+
 if __name__ == "__main__":
     unittest.main()

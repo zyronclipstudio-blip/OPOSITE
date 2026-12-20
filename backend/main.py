@@ -304,6 +304,9 @@ app.add_middleware(
         "https://oposite-site-git-main-zyronclipstudio-blip.vercel.app",
         "http://localhost:3000",
     ],
+    # Permit deployment-specific previews for this Vercel project only.
+    # CORS is not authentication; API session and authorization checks remain required.
+    allow_origin_regex=r"^https://oposite-site-[a-z0-9-]+-zyronclipstudio-blip\.vercel\.app$",
     allow_methods=["*"],
     allow_headers=["*"],
 )
