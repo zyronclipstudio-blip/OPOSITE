@@ -31,6 +31,8 @@ from pathlib import PurePosixPath
 
 from fastapi import FastAPI, Header, HTTPException
 
+from engine.adapters.process_env import scanner_environment
+
 from guardian.protected_assets import (
     command_targets_protected_asset, is_protected_target,
     protected_target_message, record_blocked_attempt,
@@ -244,8 +246,7 @@ def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
         # Never expose the internal service credential to third-party
         # scanner processes. A compromised tool must not be able to read
         # TOOLS_SERVICE_TOKEN from its inherited environment.
-        child_env = os.environ.copy()
-        child_env.pop("TOOLS_SERVICE_TOKEN", None)
+        child_env = scanner_environment()
         result = subprocess.run(
             command,
             capture_output=True,
