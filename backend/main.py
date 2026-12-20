@@ -22,8 +22,9 @@ shared file - each website visitor gets their own random session_id
 authorized targets are never shared with, or polluted by, another's.
 
 IMPORTANT - deliberately NOT done yet:
-  - Domain control is checked with a DNS TXT challenge. This does not
-    prove permission to test a third-party target or bounty scope.
+  - Active testing requires a session-bound permission attestation and
+    a separate per-run confirmation. Bug-bounty scope is user-declared,
+    not independently verified by OPOSITE.
   - There are no user accounts; sessions are anonymous.
   - Rate limiting uses an atomic database RPC, but it is not a substitute
     for user identity or bot protection.
@@ -249,14 +250,16 @@ def _redact_sensitive(value: str) -> str:
 
 
 def _is_authorized(session_id: str, target: str) -> bool:
-    """Require a verified DNS ownership record for this session and target."""
+    """Require a session-bound authorization attestation for this exact target."""
     if not _session_exists(session_id):
         return False
     try:
         rows = _table("oposite_authorized_targets").select_match(
-            select="verified", session_id=session_id, target=_target_scope(target)
+            select="verified,authorization_type,authorization_attested_at", session_id=session_id, target=_target_scope(target)
         )
-        return len(rows) == 1 and rows[0].get("verified") is True
+        return (len(rows) == 1 and rows[0].get("verified") is True
+                and rows[0].get("authorization_type") in {"asset", "bug_bounty", "client", "lab"}
+                and bool(rows[0].get("authorization_attested_at")))
     except Exception:
         return False
 
@@ -332,6 +335,8 @@ class RunIn(BaseModel):
 class AuthorizeIn(BaseModel):
     session_id: str = Field(min_length=1, max_length=64)
     target: str = Field(min_length=1, max_length=2048)
+    authorization_type: str = Field(min_length=1, max_length=32)
+    authorization_reference: str | None = Field(default=None, max_length=2048)
 
 
 class VerifyIn(BaseModel):
@@ -371,8 +376,12 @@ def api_session(request: Request):
 
 @app.post("/api/authorize")
 def api_authorize(body: AuthorizeIn, request: Request):
-    """Start a per-session DNS TXT challenge to prove control of a domain.
-    DNS control is not proof of permission to test third-party systems."""
+    """Record an explicit, session-bound permission attestation for a target.
+
+    DNS control is no longer required: bug-bounty researchers often cannot
+    edit a programme asset's DNS. The user must identify the authorization
+    basis and affirm that this exact target is in scope.
+    """
     limited = _rate_limit_response(request, "authorize-ip", limit=30, window_seconds=3600)
     if limited:
         return limited
@@ -388,48 +397,52 @@ def api_authorize(body: AuthorizeIn, request: Request):
     if _has_embedded_credentials(body.target.strip()):
         return {"ok": False, "message": "Targets containing embedded usernames or passwords are not accepted. Remove credentials from the URL."}
     target = _target_scope(body.target.strip())
+    if not target:
+        return {"ok": False, "message": "No target given."}
     if is_protected_target(target):
         record_blocked_attempt(target, "web_authorize")
         return {"ok": False, "blocked": True, "message": protected_target_message()}
-    if not target:
-        return {"ok": False, "message": "No target given."}
-    # Ownership proof is DNS-based. IP literals cannot publish the required
-    # DNS challenge and must not silently fall back to self-declaration.
-    parsed_target = urlsplit(target if "://" in target else f"//{target}")
-    hostname = parsed_target.hostname
-    if not hostname:
-        return {"ok": False, "message": "A domain name is required for target verification."}
-    try:
-        ipaddress.ip_address(hostname)
-        return {"ok": False, "message": "IP-address targets cannot use DNS ownership verification. Use a domain you control."}
-    except ValueError:
-        pass
-    verification_token = secrets.token_urlsafe(24)
-    verification_token_hash = hashlib.sha256(verification_token.encode("utf-8")).hexdigest()
-    verification_host = f"_oposite-verification.{hostname.rstrip('.')}"
+
+    auth_type = body.authorization_type.strip().lower()
+    if auth_type not in {"asset", "bug_bounty", "client", "lab"}:
+        return {"ok": False, "message": "Choose your authorization basis: own asset, bug bounty, authorized client, or local lab."}
+    reference = (body.authorization_reference or "").strip()
+    if auth_type == "bug_bounty":
+        if not reference:
+            return {"ok": False, "message": "A bug-bounty programme URL or scope reference is required."}
+        parsed_reference = urlsplit(reference)
+        if parsed_reference.scheme not in {"http", "https"} or not parsed_reference.netloc:
+            return {"ok": False, "message": "Enter a valid HTTPS or HTTP bug-bounty programme URL."}
+    elif reference and len(reference) > 2048:
+        return {"ok": False, "message": "Authorization reference is too long."}
+
+    # This records the user's explicit permission claim, not independent
+    # proof from the programme. Active tools still require a separate
+    # per-run confirmation and all tool-specific safety checks remain.
     try:
         _table("oposite_authorized_targets").upsert(
             {
                 "session_id": body.session_id,
                 "target": target,
-                "verification_token": verification_token_hash,
-                "verify_method": "dns_txt",
+                "verification_token": None,
+                "verify_method": "permission_attestation",
+                "authorization_type": auth_type,
+                "authorization_reference": reference or None,
+                "authorization_attested_at": datetime.now(timezone.utc).isoformat(),
                 "created_at": datetime.now(timezone.utc).isoformat(),
-                "verified": False,
-                "verified_at": None,
+                "verified": True,
+                "verified_at": datetime.now(timezone.utc).isoformat(),
             },
             on_conflict="session_id,target",
         )
     except Exception:
-        return {"ok": False, "message": "Could not start target verification. Please try again later."}
+        return {"ok": False, "message": "Could not save the authorization record. Apply the authorization database migration and try again."}
     return {
         "ok": True,
+        "authorized": True,
         "target": target,
-        "verification_required": True,
-        "verification_method": "DNS TXT",
-        "verification_host": verification_host,
-        "verification_value": verification_token,
-        "message": "Publish the supplied DNS TXT record, wait for DNS propagation, then verify it in OPOSITE.",
+        "authorization_type": auth_type,
+        "message": "Authorization recorded for this session and target. Confirm each active scan before it runs.",
     }
 
 
@@ -602,7 +615,7 @@ def api_run(body: RunIn, request: Request):
             return {
                 "ok": False,
                 "needs_authorization": True,
-                "message": f"This active check against {intent.target} requires verified DNS control of the domain and your explicit permission to test it. Call /api/authorize to start verification, publish the DNS TXT record, verify it, then retry.",
+                "message": f"This active check against {intent.target} requires a recorded authorization basis and your explicit permission. Choose your asset, bug-bounty programme, authorized client, or local lab, then retry.",
             }
 
     binary = registry.binary_for(intent.tool)
