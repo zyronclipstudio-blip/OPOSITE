@@ -789,7 +789,7 @@ export default function AppPage() {
                       {tierNames.map((name) => {
                         const info = TOOL_HELP[name];
                         if (!info) return null;
-                        const targetBased = /(?:https?:\/\/)?(?:[\w-]+\.)+[a-z]{2,}/i.test(info.example);
+                        const paused = name.startsWith("Phone Number OSINT");
                         const commands = paused ? [] : [info.example];
                         return (
                           <details className="help-tool" key={name}>
