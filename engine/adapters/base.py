@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 import httpx
 
 from .remote_workspace import prepare_workspace, restore_workspace
+from .process_env import scanner_environment
 from guardian.protected_assets import ACTIVE_TARGET
 
 # Set only on the public backend service, pointing at the internal
@@ -207,4 +208,5 @@ def run(cmd: list[str], timeout: int = 120, input_text: str | None = None):
         text=True,
         timeout=timeout,
         input=input_text,
+        env=scanner_environment(),
     )
