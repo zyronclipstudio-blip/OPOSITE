@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 import httpx
 
 from .remote_workspace import prepare_workspace, restore_workspace
-from .process_env import scanner_environment
+from guardian.process_env import scanner_environment
 from guardian.protected_assets import ACTIVE_TARGET
 
 # Set only on the public backend service, pointing at the internal
