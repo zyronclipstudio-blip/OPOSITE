@@ -219,7 +219,6 @@ export default function AppPage() {
   const folderPickerRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState(null); // { text, target }
-  const [pendingVerification, setPendingVerification] = useState(null); // DNS proof challenge
   const [preview, setPreview] = useState(null); // { description, risk } while typing
   const [helpOpen, setHelpOpen] = useState(false);
 
@@ -338,45 +337,6 @@ export default function AppPage() {
     const text = (overrideText === undefined ? input : overrideText).trim();
     if (!text || busy) return;
     setInput("");
-
-    if (pendingVerification) {
-      if (overrideText === undefined) pushLine("user", text);
-      if (/^(cancel|no)$/i.test(text)) {
-        setPendingVerification(null);
-        pushLine("system", "Target verification cancelled. No scan was run.");
-        return;
-      }
-      if (!/^verify$/i.test(text)) {
-        pushLine("system", 'Publish the DNS TXT record shown above, then type "verify". Type "cancel" to stop.');
-        return;
-      }
-      if (overrideText !== undefined) pushLine("system", "Checking the DNS record…");
-      setBusy(true);
-      try {
-        const response = await fetch(`${API_BASE}/api/verify`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ session_id: sessionId || "", target: pendingVerification.target }),
-        });
-        const data = await response.json();
-        if (!response.ok || !data.ok) {
-          pushLine("error", data.message || "DNS verification has not completed yet.");
-          pushLine("system", 'Not found yet. Once the record has propagated, tap "Verify DNS record" again, or tap Cancel.');
-          setBusy(false);
-          return;
-        }
-        const originalText = pendingVerification.text;
-        const requiresUpload = pendingVerification.requiresUpload;
-        setPendingVerification(null);
-        pushLine("system", "Domain ownership verified. Starting the scan now.");
-        setBusy(false);
-        await runIntent(originalText, requiresUpload, true);
-      } catch (error) {
-        pushLine("error", "Could not check the DNS record. Try again shortly.");
-        setBusy(false);
-      }
-      return;
-    }
 
     if (pendingConfirm) {
       const confirmed = /^y(es)?$/i.test(text);
@@ -708,7 +668,7 @@ export default function AppPage() {
                 className="terminal-input"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={pendingVerification ? "Use Verify DNS record below" : pendingConfirm ? "Use the authorization buttons below" : "e.g. " + EXAMPLES[1]}
+                placeholder={pendingConfirm ? "Use the authorization buttons below" : "e.g. " + EXAMPLES[1]}
                 disabled={busy}
                 autoComplete="off"
                 spellCheck="false"
@@ -729,16 +689,6 @@ export default function AppPage() {
                 </div>
               </div>
             ) : null}
-            {pendingVerification ? (
-              <div className="authorization-card" role="group" aria-label="DNS ownership verification">
-                <div><strong>Legacy DNS verification</strong><span>This step is no longer required for bug-bounty or other explicitly authorized testing.</span></div>
-                <div className="authorization-actions">
-                  <button type="button" className="send-btn" disabled={busy} onClick={(e) => handleSubmit(e, "verify")}>Verify DNS record</button>
-                  <button type="button" className="btn-ghost" disabled={busy} onClick={(e) => handleSubmit(e, "cancel")}>Cancel</button>
-                </div>
-              </div>
-            ) : null}
-
             <div className="attachment-bar">
               <button
                 type="button"
