@@ -11,7 +11,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-MAX_IMAGE_SIZE_BYTES = 4_000_000_000  # Railway image limit: 4 GB (decimal bytes).\n\n\nINTENTIONALLY_DEFERRED = {
+MAX_IMAGE_SIZE_BYTES = 4_000_000_000  # Railway image limit: 4 GB (decimal bytes).
+
+
+INTENTIONALLY_DEFERRED = {
     "zap-baseline.py": "Requires Java and a dedicated memory budget; move to a separate worker.",
     "changeme": "Legacy default-credential scanner with an outdated dependency stack; needs an isolated runtime and explicit authorization controls.",
     "docker-bench-security.sh": "Requires host Docker daemon/socket access, which the Railway worker intentionally does not receive.",
