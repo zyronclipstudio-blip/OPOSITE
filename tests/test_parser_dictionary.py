@@ -17,6 +17,20 @@ class TLSCertificatePhraseTests(unittest.TestCase):
                 self.assertEqual(intent.tool, "cert_scan")
                 self.assertEqual(intent.target, "example.com")
 
+    def test_newly_exposed_tool_examples_reach_their_registered_adapters(self):
+        expected = {
+            "find archived urls for example.com from all sources": "archive_url_scan",
+            "run a second spider on example.com": "spider_scan",
+            "look up all dns records for example.com": "dns_toolkit_scan",
+            "test example.com for a waf bypass": "waf_bypass_scan",
+            "scan example.com for prototype pollution": "proto_pollution_scan",
+        }
+        for phrase, tool in expected.items():
+            with self.subTest(phrase=phrase):
+                intent = parse(phrase)
+                self.assertIsNotNone(intent)
+                self.assertEqual(intent.tool, tool)
+
     def test_all_existing_supported_phrases_keep_their_tool_mapping(self):
         expected = {
             "find subdomains for example.com": "subdomain_scan",
