@@ -13,9 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     perl \
     git \
     curl \
-    wget \
     unzip \
-    gnupg \
     ca-certificates \
     build-essential \
     ruby \
@@ -134,39 +132,45 @@ ENV TOOLSENV_PIP=/opt/toolsenv/bin/pip
 ENV TOOLSENV_BIN=/opt/toolsenv/bin
 
 RUN set -eux; \
-    $TOOLSENV_PIP install --no-cache-dir --upgrade pip; \
-    $TOOLSENV_PIP install --no-cache-dir sqlmap  && ln -sf /opt/toolsenv/bin/sqlmap /usr/local/bin/sqlmap; \
-    $TOOLSENV_PIP install --no-cache-dir wafw00f  && ln -sf /opt/toolsenv/bin/wafw00f /usr/local/bin/wafw00f; \
-    $TOOLSENV_PIP install --no-cache-dir dnsrecon  && ln -sf /opt/toolsenv/bin/dnsrecon /usr/local/bin/dnsrecon; \
-    $TOOLSENV_PIP install --no-cache-dir arjun  && ln -sf /opt/toolsenv/bin/arjun /usr/local/bin/arjun; \
-    $TOOLSENV_PIP install --no-cache-dir sslyze  && ln -sf /opt/toolsenv/bin/sslyze /usr/local/bin/sslyze; \
-    $TOOLSENV_PIP install --no-cache-dir corsy  && ln -sf /opt/toolsenv/bin/corsy /usr/local/bin/corsy; \
-    $TOOLSENV_PIP install --no-cache-dir oralyzer  && ln -sf /opt/toolsenv/bin/oralyzer /usr/local/bin/oralyzer; \
-    $TOOLSENV_PIP install --no-cache-dir shcheck  && ln -sf /opt/toolsenv/bin/shcheck.py /usr/local/bin/shcheck; \
-    $TOOLSENV_PIP install --no-cache-dir droopescan  && ln -sf /opt/toolsenv/bin/droopescan /usr/local/bin/droopescan; \
-    $TOOLSENV_PIP install --no-cache-dir parsero  && ln -sf /opt/toolsenv/bin/parsero /usr/local/bin/parsero; \
-    $TOOLSENV_PIP install --no-cache-dir dnstwist  && ln -sf /opt/toolsenv/bin/dnstwist /usr/local/bin/dnstwist; \
-    $TOOLSENV_PIP install --no-cache-dir holehe  && ln -sf /opt/toolsenv/bin/holehe /usr/local/bin/holehe; \
-    $TOOLSENV_PIP install --no-cache-dir semgrep  && ln -sf /opt/toolsenv/bin/semgrep /usr/local/bin/semgrep; \
-    $TOOLSENV_PIP install --no-cache-dir kube-hunter  && ln -sf /opt/toolsenv/bin/kube-hunter /usr/local/bin/kube-hunter; \
-    $TOOLSENV_PIP install --no-cache-dir checkov  && ln -sf /opt/toolsenv/bin/checkov /usr/local/bin/checkov; \
-    $TOOLSENV_PIP install --no-cache-dir schemathesis  && ln -sf /opt/toolsenv/bin/schemathesis /usr/local/bin/schemathesis; \
-    $TOOLSENV_PIP install --no-cache-dir mobsfscan  && ln -sf /opt/toolsenv/bin/mobsfscan /usr/local/bin/mobsfscan; \
-    $TOOLSENV_PIP install --no-cache-dir ldapdomaindump  && ln -sf /opt/toolsenv/bin/ldapdomaindump /usr/local/bin/ldapdomaindump; \
-    $TOOLSENV_PIP install --no-cache-dir impacket  && for s in secretsdump.py GetUserSPNs.py GetNPUsers.py psexec.py smbexec.py wmiexec.py ntlmrelayx.py; do  [ -e "/opt/toolsenv/bin/$s" ] && ln -sf "/opt/toolsenv/bin/$s" "/usr/local/bin/$s" || true;  done; \
-    $TOOLSENV_PIP install --no-cache-dir bloodhound  && ln -sf /opt/toolsenv/bin/bloodhound-python /usr/local/bin/bloodhound-python; \
-    $TOOLSENV_PIP install --no-cache-dir sherlock-project  && ln -sf /opt/toolsenv/bin/sherlock /usr/local/bin/sherlock; \
-    $TOOLSENV_PIP install --no-cache-dir bandit  && ln -sf /opt/toolsenv/bin/bandit /usr/local/bin/bandit; \
-    $TOOLSENV_PIP install --no-cache-dir cloudsplaining  && ln -sf /opt/toolsenv/bin/cloudsplaining /usr/local/bin/cloudsplaining; \
-    $TOOLSENV_PIP install --no-cache-dir njsscan  && ln -sf /opt/toolsenv/bin/njsscan /usr/local/bin/njsscan; \
-    $TOOLSENV_PIP install --no-cache-dir snallygaster  && ln -sf /opt/toolsenv/bin/snallygaster /usr/local/bin/snallygaster; \
-    $TOOLSENV_PIP install --no-cache-dir py-altdns  && ln -sf /opt/toolsenv/bin/altdns /usr/local/bin/altdns; \
-    $TOOLSENV_PIP install --no-cache-dir dirhunt  && ln -sf /opt/toolsenv/bin/dirhunt /usr/local/bin/dirhunt; \
-    $TOOLSENV_PIP install --no-cache-dir ssh-audit  && ln -sf /opt/toolsenv/bin/ssh-audit /usr/local/bin/ssh-audit; \
-    $TOOLSENV_PIP install --no-cache-dir wapiti3  && ln -sf /opt/toolsenv/bin/wapiti /usr/local/bin/wapiti; \
-    $TOOLSENV_PIP install --no-cache-dir "git+https://github.com/devanshbatham/ParamSpider.git"  && ln -sf /opt/toolsenv/bin/paramspider /usr/local/bin/paramspider; \
-    $TOOLSENV_PIP install --no-cache-dir git-dumper  && ln -sf /opt/toolsenv/bin/git-dumper /usr/local/bin/git-dumper; \
-    $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier
+    uv pip install --python /opt/toolsenv/bin/python --no-cache \
+      sqlmap wafw00f dnsrecon arjun sslyze corsy oralyzer shcheck droopescan parsero \
+      dnstwist holehe semgrep kube-hunter checkov schemathesis mobsfscan ldapdomaindump \
+      impacket bloodhound sherlock-project bandit cloudsplaining njsscan snallygaster \
+      py-altdns dirhunt ssh-audit wapiti3 \
+      "git+https://github.com/devanshbatham/ParamSpider.git" git-dumper requests jsbeautifier; \
+    ln -sf /opt/toolsenv/bin/sqlmap /usr/local/bin/sqlmap; \
+    ln -sf /opt/toolsenv/bin/wafw00f /usr/local/bin/wafw00f; \
+    ln -sf /opt/toolsenv/bin/dnsrecon /usr/local/bin/dnsrecon; \
+    ln -sf /opt/toolsenv/bin/arjun /usr/local/bin/arjun; \
+    ln -sf /opt/toolsenv/bin/sslyze /usr/local/bin/sslyze; \
+    ln -sf /opt/toolsenv/bin/corsy /usr/local/bin/corsy; \
+    ln -sf /opt/toolsenv/bin/oralyzer /usr/local/bin/oralyzer; \
+    ln -sf /opt/toolsenv/bin/shcheck.py /usr/local/bin/shcheck; \
+    ln -sf /opt/toolsenv/bin/droopescan /usr/local/bin/droopescan; \
+    ln -sf /opt/toolsenv/bin/parsero /usr/local/bin/parsero; \
+    ln -sf /opt/toolsenv/bin/dnstwist /usr/local/bin/dnstwist; \
+    ln -sf /opt/toolsenv/bin/holehe /usr/local/bin/holehe; \
+    ln -sf /opt/toolsenv/bin/semgrep /usr/local/bin/semgrep; \
+    ln -sf /opt/toolsenv/bin/kube-hunter /usr/local/bin/kube-hunter; \
+    ln -sf /opt/toolsenv/bin/checkov /usr/local/bin/checkov; \
+    ln -sf /opt/toolsenv/bin/schemathesis /usr/local/bin/schemathesis; \
+    ln -sf /opt/toolsenv/bin/mobsfscan /usr/local/bin/mobsfscan; \
+    ln -sf /opt/toolsenv/bin/ldapdomaindump /usr/local/bin/ldapdomaindump; \
+    for s in secretsdump.py GetUserSPNs.py GetNPUsers.py psexec.py smbexec.py wmiexec.py ntlmrelayx.py; do \
+      [ -e "/opt/toolsenv/bin/$s" ] && ln -sf "/opt/toolsenv/bin/$s" "/usr/local/bin/$s" || true; \
+    done; \
+    ln -sf /opt/toolsenv/bin/bloodhound-python /usr/local/bin/bloodhound-python; \
+    ln -sf /opt/toolsenv/bin/sherlock /usr/local/bin/sherlock; \
+    ln -sf /opt/toolsenv/bin/bandit /usr/local/bin/bandit; \
+    ln -sf /opt/toolsenv/bin/cloudsplaining /usr/local/bin/cloudsplaining; \
+    ln -sf /opt/toolsenv/bin/njsscan /usr/local/bin/njsscan; \
+    ln -sf /opt/toolsenv/bin/snallygaster /usr/local/bin/snallygaster; \
+    ln -sf /opt/toolsenv/bin/altdns /usr/local/bin/altdns; \
+    ln -sf /opt/toolsenv/bin/dirhunt /usr/local/bin/dirhunt; \
+    ln -sf /opt/toolsenv/bin/ssh-audit /usr/local/bin/ssh-audit; \
+    ln -sf /opt/toolsenv/bin/wapiti /usr/local/bin/wapiti; \
+    ln -sf /opt/toolsenv/bin/paramspider /usr/local/bin/paramspider; \
+    ln -sf /opt/toolsenv/bin/git-dumper /usr/local/bin/git-dumper
 # Install the real upstream theHarvester project. The similarly named PyPI
 # package is an unrelated 0.0.1 stub and does not contain the security tool.
 RUN mkdir -p /opt/tools \
