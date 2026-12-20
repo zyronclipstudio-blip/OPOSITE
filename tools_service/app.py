@@ -31,7 +31,7 @@ from pathlib import PurePosixPath
 
 from fastapi import FastAPI, Header, HTTPException
 
-from engine.adapters.process_env import scanner_environment
+from guardian.process_env import scanner_environment
 
 from guardian.protected_assets import (
     command_targets_protected_asset, is_protected_target,
