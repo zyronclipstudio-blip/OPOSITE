@@ -125,6 +125,1547 @@ const TOOL_HELP = {
   "Kerberoasting Audit (GetUserSPNs.py)": { example: "run a kerberoasting check against example.com", description: "Run a Kerberoasting audit against example.com", risk: "active" },
 };
 
+// Parser-backed English command forms, grouped by the tool whose ? button opens them.
+const TOOL_COMMANDS = {
+  "API Endpoint Discovery (kiterunner)": [
+    "find api endpoints on example.com",
+    "find api routes on <target>",
+    "find api routes for <target>",
+    "find api endpoints on <target>",
+    "find api endpoints for <target>",
+    "discover api routes on <target>",
+    "discover api routes for <target>",
+    "discover api endpoints on <target>",
+    "discover api endpoints for <target>"
+  ],
+  "Certificate Chain Analysis (SSLyze)": [
+    "check example.com's certificate",
+    "check <target>'s certificate",
+    "check <target> certificate",
+    "analyze <target>'s certificate",
+    "analyze <target> certificate",
+    "check certificate for <target>",
+    "check certificate on <target>",
+    "analyze certificate for <target>",
+    "analyze certificate on <target>"
+  ],
+  "Cloud Storage Bucket Check (S3Scanner)": [
+    "check a cloud storage bucket for example.com",
+    "check a cloud storage bucket for <target>",
+    "check a cloud storage bucket named <target>",
+    "check a storage bucket for <target>",
+    "check a storage bucket named <target>",
+    "check cloud storage bucket for <target>",
+    "check cloud storage bucket named <target>",
+    "check storage bucket for <target>",
+    "check storage bucket named <target>",
+    "find a cloud storage bucket for <target>",
+    "find a cloud storage bucket named <target>",
+    "find a storage bucket for <target>",
+    "find a storage bucket named <target>",
+    "find cloud storage bucket for <target>",
+    "find cloud storage bucket named <target>",
+    "find storage bucket for <target>",
+    "find storage bucket named <target>",
+    "check <target> for open buckets",
+    "check <target> for open bucket",
+    "scan <target> for open buckets",
+    "scan <target> for open bucket"
+  ],
+  "CMS Detection (CMSeeK)": [
+    "what cms does example.com use?",
+    "what cms does <target> use?",
+    "what cms does <target> use",
+    "which cms does <target> use?",
+    "which cms does <target> use",
+    "check the cms on <target>",
+    "check the cms for <target>",
+    "check cms on <target>",
+    "check cms for <target>",
+    "find the cms on <target>",
+    "find the cms for <target>",
+    "find cms on <target>",
+    "find cms for <target>"
+  ],
+  "Command Injection Testing (commix)": [
+    "check example.com for command injection",
+    "check <target> for command injection",
+    "test <target> for command injection"
+  ],
+  "CORS Misconfiguration Check (Corsy)": [
+    "check example.com for cors issues",
+    "check <target> for cors issues",
+    "check <target> for cors misconfigurations",
+    "check <target> for cors misconfiguration",
+    "test <target> for cors issues",
+    "test <target> for cors misconfigurations",
+    "test <target> for cors misconfiguration"
+  ],
+  "Cross-Site Scripting Test (dalfox)": [
+    "check example.com for xss",
+    "check <target> for xss",
+    "test <target> for xss",
+    "check <target> for cross.site scripting",
+    "test <target> for cross.site scripting"
+  ],
+  "Deep OSINT Crawl (Photon)": [
+    "do a deep crawl of example.com",
+    "do a deep crawl of <target>",
+    "do a deep crawl on <target>",
+    "do deep crawl of <target>",
+    "do deep crawl on <target>",
+    "a deep crawl of <target>",
+    "a deep crawl on <target>",
+    "deep crawl of <target>",
+    "deep crawl on <target>"
+  ],
+  "Deep Subdomain Discovery (amass)": [
+    "do a deep subdomain scan for example.com",
+    "do a deep subdomain scan for <target>",
+    "do a deep subdomain scan on <target>",
+    "do deep subdomain scan for <target>",
+    "do deep subdomain scan on <target>",
+    "a deep subdomain scan for <target>",
+    "a deep subdomain scan on <target>",
+    "deep subdomain scan for <target>",
+    "deep subdomain scan on <target>",
+    "find all subdomains for <target>"
+  ],
+  "Default Credential Scanning (Changeme)": [
+    "test example.com for default credentials",
+    "check <target> for default credentials",
+    "check <target> for default passwords",
+    "check <target> for default logins",
+    "check <target> for default login",
+    "test <target> for default credentials",
+    "test <target> for default passwords",
+    "test <target> for default logins",
+    "test <target> for default login"
+  ],
+  "Directory & File Discovery (ffuf)": [
+    "check example.com for hidden files",
+    "find exposed services on <target>",
+    "find exposed directories on <target>",
+    "check for exposed services on <target>",
+    "check for exposed directories on <target>",
+    "look for exposed services on <target>",
+    "look for exposed directories on <target>",
+    "find hidden pages on <target>",
+    "find hidden files on <target>",
+    "find hidden folders on <target>",
+    "look for hidden pages on <target>",
+    "look for hidden files on <target>",
+    "look for hidden folders on <target>",
+    "check <target> for hidden pages",
+    "check <target> for hidden files",
+    "check <target> for hidden folders",
+    "scan <target> for hidden pages",
+    "scan <target> for hidden files",
+    "scan <target> for hidden folders"
+  ],
+  "DNS Reconnaissance (dnsrecon)": [
+    "check dns records for example.com",
+    "check dns records for <target>",
+    "check dns records on <target>",
+    "get dns records for <target>",
+    "get dns records on <target>",
+    "find dns records for <target>",
+    "find dns records on <target>",
+    "scan <target> dns",
+    "check <target> dns"
+  ],
+  "Document Metadata Harvesting (metagoofil)": [
+    "find document metadata for example.com",
+    "find document metadata for <target>",
+    "find document metadata on <target>",
+    "check document metadata for <target>",
+    "check document metadata on <target>"
+  ],
+  "Drupal Security Scan (droopescan)": [
+    "check example.com drupal",
+    "check <target> drupal",
+    "scan <target> drupal",
+    "check <target> for drupal issues",
+    "check <target> for drupal vulnerability",
+    "check <target> for drupal vulnerabilities",
+    "scan <target> for drupal issues",
+    "scan <target> for drupal vulnerability",
+    "scan <target> for drupal vulnerabilities"
+  ],
+  "Email Account Discovery (holehe)": [
+    "check which sites example.com is registered on",
+    "check which sites <target> is registered on",
+    "check which sites <target> is used on",
+    "check which services <target> is registered on",
+    "check which services <target> is used on",
+    "check sites <target> is registered on",
+    "check sites <target> is used on",
+    "check services <target> is registered on",
+    "check services <target> is used on",
+    "find which sites <target> is registered on",
+    "find which sites <target> is used on",
+    "find which services <target> is registered on",
+    "find which services <target> is used on",
+    "find sites <target> is registered on",
+    "find sites <target> is used on",
+    "find services <target> is registered on",
+    "find services <target> is used on",
+    "check email <target>"
+  ],
+  "Exposed .git Folder Check (git-dumper)": [
+    "check example.com for an exposed git folder",
+    "check <target> for an exposed git folder",
+    "check <target> for an exposed git",
+    "check <target> for a exposed git folder",
+    "check <target> for a exposed git",
+    "check <target> for exposed git folder",
+    "check <target> for exposed git",
+    "scan <target> for an exposed git folder",
+    "scan <target> for an exposed git",
+    "scan <target> for a exposed git folder",
+    "scan <target> for a exposed git",
+    "scan <target> for exposed git folder",
+    "scan <target> for exposed git"
+  ],
+  "Fast Port Scan (naabu)": [
+    "do a quick port scan on example.com",
+    "do a quick port scan on <target>",
+    "do a quick port scan for <target>",
+    "do a fast port scan on <target>",
+    "do a fast port scan for <target>",
+    "do quick port scan on <target>",
+    "do quick port scan for <target>",
+    "do fast port scan on <target>",
+    "do fast port scan for <target>",
+    "a quick port scan on <target>",
+    "a quick port scan for <target>",
+    "a fast port scan on <target>",
+    "a fast port scan for <target>",
+    "quick port scan on <target>",
+    "quick port scan for <target>",
+    "fast port scan on <target>",
+    "fast port scan for <target>"
+  ],
+  "Hidden Parameter Discovery (arjun)": [
+    "find hidden parameters on example.com",
+    "find hidden parameters on <target>",
+    "find hidden parameters for <target>",
+    "check hidden parameters on <target>",
+    "check hidden parameters for <target>",
+    "scan <target> for hidden parameters",
+    "check <target> for hidden parameters"
+  ],
+  "Historical URL Discovery (waybackurls)": [
+    "find old urls for example.com",
+    "find old urls for <target>",
+    "find old urls on <target>",
+    "find historical urls for <target>",
+    "find historical urls on <target>",
+    "find archived urls for <target>",
+    "find archived urls on <target>",
+    "show old urls for <target>",
+    "show old urls on <target>",
+    "show historical urls for <target>",
+    "show historical urls on <target>",
+    "show archived urls for <target>",
+    "show archived urls on <target>"
+  ],
+  "Joomla Security Scan (JoomScan)": [
+    "check example.com for joomla vulnerability",
+    "check <target> for joomla issues",
+    "check <target> for joomla vulnerability",
+    "check <target> for joomla vulnerabilities",
+    "scan <target> for joomla issues",
+    "scan <target> for joomla vulnerability",
+    "scan <target> for joomla vulnerabilities",
+    "check <target> joomla",
+    "scan <target> joomla"
+  ],
+  "JWT Security Testing (jwt_tool)": [
+    "check this jwt example.com",
+    "check this jwt <target>",
+    "check jwt <target>",
+    "test this jwt <target>",
+    "test jwt <target>",
+    "check <target> jwt token",
+    "test <target> jwt token"
+  ],
+  "Live Host Probing (httpx)": [
+    "check example.com alive",
+    "check <target> alive?",
+    "check <target> alive",
+    "check <target> up?",
+    "check <target> up",
+    "check <target> live?",
+    "check <target> live",
+    "is <target> alive?",
+    "is <target> alive",
+    "is <target> up?",
+    "is <target> up",
+    "is <target> live?",
+    "is <target> live",
+    "check if <target> is alive?",
+    "check if <target> is alive",
+    "check if <target> is up?",
+    "check if <target> is up",
+    "check if <target> is live?",
+    "check if <target> is live",
+    "is <target> is alive?",
+    "is <target> is alive",
+    "is <target> is up?",
+    "is <target> is up",
+    "is <target> is live?",
+    "is <target> is live",
+    "probe <target>"
+  ],
+  "NoSQL Injection Testing (NoSQLMap)": [
+    "check example.com for nosql injection",
+    "check <target> for nosql injection",
+    "test <target> for nosql injection"
+  ],
+  "Open Redirect Testing (Oralyzer)": [
+    "check example.com for open redirects",
+    "check <target> for open redirects",
+    "check <target> for open redirect",
+    "test <target> for open redirects",
+    "test <target> for open redirect"
+  ],
+  "Origin IP Discovery (CloudFail)": [
+    "find the real ip for example.com",
+    "find the real ip for <target>",
+    "find the real ip of <target>",
+    "find the real ip behind <target>",
+    "find the origin ip for <target>",
+    "find the origin ip of <target>",
+    "find the origin ip behind <target>",
+    "find real ip for <target>",
+    "find real ip of <target>",
+    "find real ip behind <target>",
+    "find origin ip for <target>",
+    "find origin ip of <target>",
+    "find origin ip behind <target>",
+    "check the real ip for <target>",
+    "check the real ip of <target>",
+    "check the real ip behind <target>",
+    "check the origin ip for <target>",
+    "check the origin ip of <target>",
+    "check the origin ip behind <target>",
+    "check real ip for <target>",
+    "check real ip of <target>",
+    "check real ip behind <target>",
+    "check origin ip for <target>",
+    "check origin ip of <target>",
+    "check origin ip behind <target>"
+  ],
+  "Port & Service Scan (Nmap)": [
+    "scan example.com for open ports",
+    "scan <target> for open ports",
+    "check <target> for open ports",
+    "what ports are open on <target>?",
+    "what ports are open on <target>",
+    "what ports is open on <target>?",
+    "what ports is open on <target>",
+    "what port are open on <target>?",
+    "what port are open on <target>",
+    "what port is open on <target>?",
+    "what port is open on <target>",
+    "which ports are open on <target>?",
+    "which ports are open on <target>",
+    "which ports is open on <target>?",
+    "which ports is open on <target>",
+    "which port are open on <target>?",
+    "which port are open on <target>",
+    "which port is open on <target>?",
+    "which port is open on <target>",
+    "check <target>'s open ports",
+    "check <target>'s ports",
+    "check <target> open ports",
+    "check <target> ports",
+    "scan <target>'s open ports",
+    "scan <target>'s ports",
+    "scan <target> open ports",
+    "scan <target> ports",
+    "what's running on <target>?",
+    "what's running on <target>",
+    "what is running on <target>?",
+    "what is running on <target>"
+  ],
+  "Public Info Gathering (theHarvester)": [
+    "find emails for example.com",
+    "find emails for <target>",
+    "find emails on <target>",
+    "gather emails for <target>",
+    "gather emails on <target>",
+    "scan <target> for public information",
+    "scan <target> for public info",
+    "check <target> for public information",
+    "check <target> for public info"
+  ],
+  "Quick TLS Check (sslscan)": [
+    "do a quick tls check for example.com",
+    "do a quick tls check for <target>",
+    "do a quick tls check on <target>",
+    "do a quick tls scan for <target>",
+    "do a quick tls scan on <target>",
+    "do quick tls check for <target>",
+    "do quick tls check on <target>",
+    "do quick tls scan for <target>",
+    "do quick tls scan on <target>",
+    "a quick tls check for <target>",
+    "a quick tls check on <target>",
+    "a quick tls scan for <target>",
+    "a quick tls scan on <target>",
+    "quick tls check for <target>",
+    "quick tls check on <target>",
+    "quick tls scan for <target>",
+    "quick tls scan on <target>"
+  ],
+  "robots.txt Analysis (Parsero)": [
+    "check robots.txt for example.com",
+    "check robots.txt for <target>",
+    "check robots.txt on <target>",
+    "check robots. txt for <target>",
+    "check robots. txt on <target>",
+    "check robotstxt for <target>",
+    "check robotstxt on <target>",
+    "check robots txt for <target>",
+    "check robots txt on <target>",
+    "read robots.txt for <target>",
+    "read robots.txt on <target>",
+    "read robots. txt for <target>",
+    "read robots. txt on <target>",
+    "read robotstxt for <target>",
+    "read robotstxt on <target>",
+    "read robots txt for <target>",
+    "read robots txt on <target>"
+  ],
+  "Secret & Credential Scanning (gitleaks)": [
+    "scan example.com for exposed secrets",
+    "scan <target> for exposed secrets",
+    "check <target> for exposed secrets",
+    "scan <target> for leaked secrets",
+    "scan <target> for leaked credentials",
+    "scan <target> for leaked keys",
+    "check <target> for leaked secrets",
+    "check <target> for leaked credentials",
+    "check <target> for leaked keys"
+  ],
+  "Security Headers Check (shcheck)": [
+    "check example.com for security headers",
+    "check <target> for security headers",
+    "check <target> security headers",
+    "scan <target> for security headers",
+    "scan <target> security headers"
+  ],
+  "Server-Side Template Injection Testing (tplmap)": [
+    "check example.com for ssti",
+    "check <target> for ssti",
+    "test <target> for ssti",
+    "check <target> for template injection",
+    "test <target> for template injection"
+  ],
+  "Site Crawling (katana)": [
+    "crawl example.com",
+    "crawl <target>",
+    "map <target>",
+    "find all pages on <target>",
+    "find all pages for <target>",
+    "find all endpoints on <target>",
+    "find all endpoints for <target>",
+    "find all urls on <target>",
+    "find all urls for <target>",
+    "find pages on <target>",
+    "find pages for <target>",
+    "find endpoints on <target>",
+    "find endpoints for <target>",
+    "find urls on <target>",
+    "find urls for <target>",
+    "list all pages on <target>",
+    "list all pages for <target>",
+    "list all endpoints on <target>",
+    "list all endpoints for <target>",
+    "list all urls on <target>",
+    "list all urls for <target>",
+    "list pages on <target>",
+    "list pages for <target>",
+    "list endpoints on <target>",
+    "list endpoints for <target>",
+    "list urls on <target>",
+    "list urls for <target>",
+    "show all pages on <target>",
+    "show all pages for <target>",
+    "show all endpoints on <target>",
+    "show all endpoints for <target>",
+    "show all urls on <target>",
+    "show all urls for <target>",
+    "show pages on <target>",
+    "show pages for <target>",
+    "show endpoints on <target>",
+    "show endpoints for <target>",
+    "show urls on <target>",
+    "show urls for <target>"
+  ],
+  "SMB Network Enumeration (enum4linux-ng)": [
+    "check example.com for smb shares",
+    "check <target> for smb information",
+    "check <target> for smb info",
+    "check <target> for smb shares",
+    "check <target> for smb share",
+    "scan <target> for smb information",
+    "scan <target> for smb info",
+    "scan <target> for smb shares",
+    "scan <target> for smb share"
+  ],
+  "SQL Injection Testing (sqlmap)": [
+    "check example.com for sql injection",
+    "check <target> for sql injection",
+    "test <target> for sql injection",
+    "investigate <target> for sql injection",
+    "can <target> be sql injected?",
+    "can <target> be sql injected",
+    "is <target> be sql injected?",
+    "is <target> be sql injected"
+  ],
+  "Subdomain Discovery (Amass / subfinder)": [
+    "find subdomains for example.com",
+    "find subdomains for <target>",
+    "find subdomains on <target>",
+    "find subdomains of <target>",
+    "find subdomain for <target>",
+    "find subdomain on <target>",
+    "find subdomain of <target>",
+    "enumerate subdomains for <target>",
+    "enumerate subdomains on <target>",
+    "enumerate subdomains of <target>",
+    "enumerate subdomain for <target>",
+    "enumerate subdomain on <target>",
+    "enumerate subdomain of <target>",
+    "discover subdomains for <target>",
+    "discover subdomains on <target>",
+    "discover subdomains of <target>",
+    "discover subdomain for <target>",
+    "discover subdomain on <target>",
+    "discover subdomain of <target>",
+    "list subdomains for <target>",
+    "list subdomains on <target>",
+    "list subdomains of <target>",
+    "list subdomain for <target>",
+    "list subdomain on <target>",
+    "list subdomain of <target>",
+    "what subdomains does <target> have?",
+    "what subdomains does <target> have",
+    "what subdomain does <target> have?",
+    "what subdomain does <target> have",
+    "show me <target>'s subdomains",
+    "show me <target>'s subdomain",
+    "show me <target> subdomains",
+    "show me <target> subdomain",
+    "show <target>'s subdomains",
+    "show <target>'s subdomain",
+    "show <target> subdomains",
+    "show <target> subdomain",
+    "get me <target>'s subdomains",
+    "get me <target>'s subdomain",
+    "get me <target> subdomains",
+    "get me <target> subdomain",
+    "get <target>'s subdomains",
+    "get <target>'s subdomain",
+    "get <target> subdomains",
+    "get <target> subdomain",
+    "check <target> for subdomains",
+    "check <target> for subdomain",
+    "scan <target> for subdomains",
+    "scan <target> for subdomain"
+  ],
+  "Subdomain Takeover Check (subzy)": [
+    "check example.com for subdomain takeover",
+    "check <target> for subdomain takeover",
+    "test <target> for subdomain takeover"
+  ],
+  "Technology Fingerprinting (whatweb)": [
+    "find the technology on example.com",
+    "find the technology on <target>",
+    "find the technology for <target>",
+    "find the technology behind <target>",
+    "find technology on <target>",
+    "find technology for <target>",
+    "find technology behind <target>",
+    "check the technology on <target>",
+    "check the technology for <target>",
+    "check the technology behind <target>",
+    "check technology on <target>",
+    "check technology for <target>",
+    "check technology behind <target>",
+    "show the technology on <target>",
+    "show the technology for <target>",
+    "show the technology behind <target>",
+    "show technology on <target>",
+    "show technology for <target>",
+    "show technology behind <target>",
+    "what is <target> built with?",
+    "what is <target> built with",
+    "scan <target> for technology",
+    "check <target> for technology"
+  ],
+  "Templated Vulnerability Scan (Nuclei)": [
+    "check example.com for common web vulnerability",
+    "check <target> for common web vulnerability",
+    "check <target> for common web vulnerabilities",
+    "check <target> for common vulnerability",
+    "check <target> for common vulnerabilities",
+    "check <target> for web vulnerability",
+    "check <target> for web vulnerabilities",
+    "check <target> for vulnerability",
+    "check <target> for vulnerabilities",
+    "scan <target> for common web vulnerability",
+    "scan <target> for common web vulnerabilities",
+    "scan <target> for common vulnerability",
+    "scan <target> for common vulnerabilities",
+    "scan <target> for web vulnerability",
+    "scan <target> for web vulnerabilities",
+    "scan <target> for vulnerability",
+    "scan <target> for vulnerabilities",
+    "test <target> for common web vulnerability",
+    "test <target> for common web vulnerabilities",
+    "test <target> for common vulnerability",
+    "test <target> for common vulnerabilities",
+    "test <target> for web vulnerability",
+    "test <target> for web vulnerabilities",
+    "test <target> for vulnerability",
+    "test <target> for vulnerabilities",
+    "is <target> vulnerable?",
+    "is <target> vulnerable",
+    "run a vulnerability scan on <target>",
+    "run a vulnerability scan against <target>",
+    "run a vulnerability check on <target>",
+    "run a vulnerability check against <target>",
+    "do a vulnerability scan on <target>",
+    "do a vulnerability scan against <target>",
+    "do a vulnerability check on <target>",
+    "do a vulnerability check against <target>"
+  ],
+  "TLS/SSL Configuration Check (testssl.sh)": [
+    "check tls for example.com",
+    "check tls for <target>",
+    "check tls on <target>",
+    "test tls for <target>",
+    "test tls on <target>",
+    "scan tls for <target>",
+    "scan tls on <target>",
+    "check ssl for <target>",
+    "check ssl on <target>",
+    "test ssl for <target>",
+    "test ssl on <target>",
+    "scan ssl for <target>",
+    "scan ssl on <target>",
+    "check <target> for tls issues",
+    "scan <target> for tls issues",
+    "check <target>'s tls config",
+    "check <target>'s tls configuration",
+    "check <target>'s tls security",
+    "check <target> tls config",
+    "check <target> tls configuration",
+    "check <target> tls security",
+    "test <target>'s tls config",
+    "test <target>'s tls configuration",
+    "test <target>'s tls security",
+    "test <target> tls config",
+    "test <target> tls configuration",
+    "test <target> tls security",
+    "check <target>'s ssl",
+    "check <target> ssl",
+    "test <target>'s ssl",
+    "test <target> ssl",
+    "how secure is <target>'s https?",
+    "how secure is <target>'s https",
+    "how secure is <target> https?",
+    "how secure is <target> https"
+  ],
+  "Typosquatting Domain Detection (dnstwist)": [
+    "find lookalike domains for example.com",
+    "find for lookalike domains for <target>",
+    "find for lookalike domains of <target>",
+    "find for typosquatting domains for <target>",
+    "find for typosquatting domains of <target>",
+    "find for typosquat domains for <target>",
+    "find for typosquat domains of <target>",
+    "find lookalike domains for <target>",
+    "find lookalike domains of <target>",
+    "find typosquatting domains for <target>",
+    "find typosquatting domains of <target>",
+    "find typosquat domains for <target>",
+    "find typosquat domains of <target>",
+    "check for lookalike domains for <target>",
+    "check for lookalike domains of <target>",
+    "check for typosquatting domains for <target>",
+    "check for typosquatting domains of <target>",
+    "check for typosquat domains for <target>",
+    "check for typosquat domains of <target>",
+    "check lookalike domains for <target>",
+    "check lookalike domains of <target>",
+    "check typosquatting domains for <target>",
+    "check typosquatting domains of <target>",
+    "check typosquat domains for <target>",
+    "check typosquat domains of <target>"
+  ],
+  "Verified Secret Scanning (TruffleHog)": [
+    "deep scan example.com for secrets",
+    "deep scan <target> for secrets",
+    "verify scan <target> for secrets"
+  ],
+  "Virtual Host Discovery (gobuster)": [
+    "find virtual hosts on example.com",
+    "find virtual hosts on <target>",
+    "find virtual hosts for <target>",
+    "find vhosts on <target>",
+    "find vhosts for <target>",
+    "check virtual hosts on <target>",
+    "check virtual hosts for <target>",
+    "check vhosts on <target>",
+    "check vhosts for <target>"
+  ],
+  "Vulnerable JS Library Detection (retire.js)": [
+    "check example.com for vulnerable js library",
+    "check <target> for vulnerable js library",
+    "check <target> for vulnerable js libraries",
+    "check <target> for vulnerable javascript library",
+    "check <target> for vulnerable javascript libraries",
+    "scan <target> for vulnerable js library",
+    "scan <target> for vulnerable js libraries",
+    "scan <target> for vulnerable javascript library",
+    "scan <target> for vulnerable javascript libraries"
+  ],
+  "WAF Detection (wafw00f)": [
+    "check example.com behind a waf",
+    "check <target> behind a waf?",
+    "check <target> behind a waf",
+    "check <target> for a waf?",
+    "check <target> for a waf",
+    "is <target> behind a waf?",
+    "is <target> behind a waf",
+    "is <target> for a waf?",
+    "is <target> for a waf",
+    "check if <target> is behind a waf?",
+    "check if <target> is behind a waf",
+    "check if <target> behind a waf?",
+    "check if <target> behind a waf",
+    "is <target> is behind a waf?",
+    "is <target> is behind a waf",
+    "detect waf for <target>",
+    "detect waf on <target>",
+    "find waf for <target>",
+    "find waf on <target>"
+  ],
+  "Web Server Vulnerability Scan (nikto)": [
+    "run a full web scan on example.com",
+    "run a full web scan on <target>",
+    "run a full web scan against <target>",
+    "do a full web scan on <target>",
+    "do a full web scan against <target>",
+    "check <target> web server",
+    "scan <target> web server"
+  ],
+  "Website Screenshotting (gowitness)": [
+    "take a screenshot of example.com",
+    "take a screenshot of <target>",
+    "take a screenshot <target>",
+    "screenshot of <target>",
+    "screenshot <target>"
+  ],
+  "WordPress Security Scan (wpscan)": [
+    "check example.com for wordpress vulnerability",
+    "check <target> for wordpress issues",
+    "check <target> for wordpress vulnerability",
+    "check <target> for wordpress vulnerabilities",
+    "scan <target> for wordpress issues",
+    "scan <target> for wordpress vulnerability",
+    "scan <target> for wordpress vulnerabilities",
+    "check <target> wordpress",
+    "scan <target> wordpress"
+  ],
+  "XXE Testing (XXExploiter)": [
+    "check example.com for xxe",
+    "check <target> for xxe",
+    "test <target> for xxe"
+  ],
+  "ZAP Baseline Scan (OWASP ZAP)": [
+    "run a zap baseline scan on example.com",
+    "run a zap baseline scan on <target>",
+    "run a zap baseline scan against <target>",
+    "run a zap scan on <target>",
+    "run a zap scan against <target>",
+    "do a zap baseline scan on <target>",
+    "do a zap baseline scan against <target>",
+    "do a zap scan on <target>",
+    "do a zap scan against <target>"
+  ],
+  "API Schema Fuzz Testing (Schemathesis)": [
+    "fuzz the api schema at example.com",
+    "fuzz the api schema at <target>",
+    "fuzz the api schema for <target>",
+    "fuzz api schema at <target>",
+    "fuzz api schema for <target>",
+    "test the api schema at <target>",
+    "test the api schema for <target>",
+    "test api schema at <target>",
+    "test api schema for <target>"
+  ],
+  "AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining)": [
+    "check aws iam risk",
+    "check my aws iam risk",
+    "audit my aws iam risk",
+    "audit aws iam risk"
+  ],
+  "Certificate Transparency Lookup (crt.sh)": [
+    "check certificate transparency for example.com",
+    "check certificate transparency for <target>",
+    "check certificate history for <target>",
+    "find certificate transparency for <target>",
+    "find certificate history for <target>"
+  ],
+  "Cloud Security Audit (Prowler)": [
+    "audit my aws account",
+    "audit my aws setup",
+    "audit my cloud account",
+    "audit my cloud setup",
+    "audit aws account",
+    "audit aws setup",
+    "audit cloud account",
+    "audit cloud setup",
+    "check my aws account",
+    "check my aws setup",
+    "check my cloud account",
+    "check my cloud setup",
+    "check aws account",
+    "check aws setup",
+    "check cloud account",
+    "check cloud setup"
+  ],
+  "Container Image Scanning (Trivy)": [
+    "scan the container image example.com",
+    "check <target> image for vulnerabilities (container)",
+    "check <target> for vulnerabilities (container)",
+    "scan <target> image for vulnerabilities (container)",
+    "scan <target> for vulnerabilities (container)",
+    "scan the container image <target>",
+    "scan container image <target>"
+  ],
+  "Credential Audit (Impacket secretsdump)": [
+    "dump the secrets on example.com",
+    "dump the saved secrets on <target>",
+    "dump the saved secrets at <target>",
+    "dump the secrets on <target>",
+    "dump the secrets at <target>",
+    "dump saved secrets on <target>",
+    "dump saved secrets at <target>",
+    "dump secrets on <target>",
+    "dump secrets at <target>",
+    "check the saved secrets on <target>",
+    "check the saved secrets at <target>",
+    "check the secrets on <target>",
+    "check the secrets at <target>",
+    "check saved secrets on <target>",
+    "check saved secrets at <target>",
+    "check secrets on <target>",
+    "check secrets at <target>"
+  ],
+  "Dependency Vulnerability Scan (OSV-Scanner)": [
+    "check my dependencies at example.com",
+    "check my dependencies at <target>",
+    "check my dependencies in <target>",
+    "check dependencies at <target>",
+    "check dependencies in <target>",
+    "scan my dependencies at <target>",
+    "scan my dependencies in <target>",
+    "scan dependencies at <target>",
+    "scan dependencies in <target>"
+  ],
+  "DNSSEC Check (dig)": [
+    "check dnssec for example.com",
+    "check dnssec for <target>",
+    "verify dnssec for <target>"
+  ],
+  "Docker Host Compliance Check (Docker Bench)": [
+    "check my docker host",
+    "check my docker daemon",
+    "check docker host",
+    "check docker daemon",
+    "audit my docker host",
+    "audit my docker daemon",
+    "audit docker host",
+    "audit docker daemon"
+  ],
+  "Full Active Web App Scan (OWASP ZAP)": [
+    "run a full active web app scan on example.com",
+    "do a dom aware scan on <target>",
+    "do a dom-aware scan on <target>",
+    "do a javascript aware scan on <target>",
+    "do a javascript-aware scan on <target>",
+    "do a full active web app scan on <target>",
+    "run a dom aware scan on <target>",
+    "run a dom-aware scan on <target>",
+    "run a javascript aware scan on <target>",
+    "run a javascript-aware scan on <target>",
+    "run a full active web app scan on <target>"
+  ],
+  "Domain Registration Lookup (whois)": [
+    "check whois for example.com",
+    "check whois for <target>",
+    "check whois on <target>",
+    "look up whois for <target>",
+    "look up whois on <target>"
+  ],
+  "Domain Relationship Mapping (BloodHound collector)": [
+    "map the active directory for example.com",
+    "map the domain for <target>",
+    "map the domain at <target>",
+    "map the ad for <target>",
+    "map the ad at <target>",
+    "map the active directory for <target>",
+    "map the active directory at <target>",
+    "map domain for <target>",
+    "map domain at <target>",
+    "map ad for <target>",
+    "map ad at <target>",
+    "map active directory for <target>",
+    "map active directory at <target>"
+  ],
+  "Exposed Sensitive File Check (Snallygaster)": [
+    "check exposed files on example.com",
+    "check exposed files on <target>",
+    "check exposed files at <target>",
+    "check exposed files for <target>",
+    "find exposed files on <target>",
+    "find exposed files at <target>",
+    "find exposed files for <target>"
+  ],
+  "Firebase Database Exposure Check (Firebase Scanner)": [
+    "check example.com's firebase",
+    "check <target>'s firebase",
+    "check <target>' firebase",
+    "check <target>s firebase",
+    "check <target> firebase",
+    "find <target>'s firebase",
+    "find <target>' firebase",
+    "find <target>s firebase",
+    "find <target> firebase"
+  ],
+  "Full Active Web App Scan (Wapiti)": [
+    "run a full web app scan on example.com",
+    "do a full webapp scan on <target>",
+    "do a full web app scan on <target>",
+    "do a deep webapp scan on <target>",
+    "do a deep web app scan on <target>",
+    "run a full webapp scan on <target>",
+    "run a full web app scan on <target>",
+    "run a deep webapp scan on <target>",
+    "run a deep web app scan on <target>"
+  ],
+  "GitHub Leak Search (GitGraber)": [
+    "check github for example.com",
+    "check github for <target>",
+    "search github for <target>"
+  ],
+  "Go Code Security Scan (gosec)": [
+    "check my go code at example.com",
+    "check my go code at <target>",
+    "check my go code in <target>",
+    "check go code at <target>",
+    "check go code in <target>",
+    "scan my go code at <target>",
+    "scan my go code in <target>",
+    "scan go code at <target>",
+    "scan go code in <target>"
+  ],
+  "GraphQL Security Check (graphql-cop)": [
+    "check example.com graphql",
+    "check <target> graphql",
+    "test <target> graphql",
+    "check <target> for graphql issues",
+    "test <target> for graphql issues"
+  ],
+  "Infrastructure-as-Code Scan (Checkov)": [
+    "check my infrastructure code at example.com",
+    "check my infrastructure code at <target>",
+    "check my infrastructure code in <target>",
+    "check my iac at <target>",
+    "check my iac in <target>",
+    "check my terraform at <target>",
+    "check my terraform in <target>",
+    "check infrastructure code at <target>",
+    "check infrastructure code in <target>",
+    "check iac at <target>",
+    "check iac in <target>",
+    "check terraform at <target>",
+    "check terraform in <target>",
+    "scan my infrastructure code at <target>",
+    "scan my infrastructure code in <target>",
+    "scan my iac at <target>",
+    "scan my iac in <target>",
+    "scan my terraform at <target>",
+    "scan my terraform in <target>",
+    "scan infrastructure code at <target>",
+    "scan infrastructure code in <target>",
+    "scan iac at <target>",
+    "scan iac in <target>",
+    "scan terraform at <target>",
+    "scan terraform in <target>"
+  ],
+  "JavaScript Endpoint Discovery (LinkFinder)": [
+    "find hidden endpoints in example.com's javascript",
+    "find hidden endpoints in <target>'s javascript",
+    "find hidden endpoints in <target>' javascript",
+    "find hidden endpoints in <target>s javascript",
+    "find hidden endpoints in <target> javascript",
+    "find hidden endpoint in <target>'s javascript",
+    "find hidden endpoint in <target>' javascript",
+    "find hidden endpoint in <target>s javascript",
+    "find hidden endpoint in <target> javascript",
+    "find endpoints in <target>'s javascript",
+    "find endpoints in <target>' javascript",
+    "find endpoints in <target>s javascript",
+    "find endpoints in <target> javascript",
+    "find endpoint in <target>'s javascript",
+    "find endpoint in <target>' javascript",
+    "find endpoint in <target>s javascript",
+    "find endpoint in <target> javascript",
+    "check hidden endpoints in <target>'s javascript",
+    "check hidden endpoints in <target>' javascript",
+    "check hidden endpoints in <target>s javascript",
+    "check hidden endpoints in <target> javascript",
+    "check hidden endpoint in <target>'s javascript",
+    "check hidden endpoint in <target>' javascript",
+    "check hidden endpoint in <target>s javascript",
+    "check hidden endpoint in <target> javascript",
+    "check endpoints in <target>'s javascript",
+    "check endpoints in <target>' javascript",
+    "check endpoints in <target>s javascript",
+    "check endpoints in <target> javascript",
+    "check endpoint in <target>'s javascript",
+    "check endpoint in <target>' javascript",
+    "check endpoint in <target>s javascript",
+    "check endpoint in <target> javascript"
+  ],
+  "Kubernetes CIS Compliance Check (kube-bench)": [
+    "check kubernetes compliance for example.com",
+    "check my kubernetes compliance for <target>",
+    "check kubernetes compliance for <target>",
+    "audit my kubernetes compliance for <target>",
+    "audit kubernetes compliance for <target>"
+  ],
+  "Kubernetes Security Scan (kube-hunter)": [
+    "check example.com for kubernetes issues",
+    "check <target> for kubernetes issues",
+    "scan <target> for kubernetes issues"
+  ],
+  "LDAP Directory Dump (ldapdomaindump)": [
+    "dump the ldap for example.com",
+    "dump the ldap for <target>",
+    "dump the ldap at <target>",
+    "dump the directory for <target>",
+    "dump the directory at <target>",
+    "dump ldap for <target>",
+    "dump ldap at <target>",
+    "dump directory for <target>",
+    "dump directory at <target>"
+  ],
+  "Live JavaScript Secret Scan (SecretFinder)": [
+    "check example.com's javascript for secrets",
+    "find <target>'s javascript for secrets",
+    "find <target>' javascript for secrets",
+    "find <target>s javascript for secrets",
+    "find <target> javascript for secrets",
+    "check <target>'s javascript for secrets",
+    "check <target>' javascript for secrets",
+    "check <target>s javascript for secrets",
+    "check <target> javascript for secrets"
+  ],
+  "Login Brute-Forcing (Hydra)": [
+    "test example.com for weak login",
+    "check <target> for weak login",
+    "check <target> for weak passwords",
+    "check <target> for weak password",
+    "test <target> for weak login",
+    "test <target> for weak passwords",
+    "test <target> for weak password"
+  ],
+  "Mail Server User Enumeration (smtp-user-enum)": [
+    "check mail server users on example.com",
+    "check mail server users on <target>",
+    "check mail server users at <target>",
+    "check mail server users for <target>",
+    "check mail server user on <target>",
+    "check mail server user at <target>",
+    "check mail server user for <target>",
+    "check users on <target>",
+    "check users at <target>",
+    "check users for <target>",
+    "check user on <target>",
+    "check user at <target>",
+    "check user for <target>",
+    "enumerate mail server users on <target>",
+    "enumerate mail server users at <target>",
+    "enumerate mail server users for <target>",
+    "enumerate mail server user on <target>",
+    "enumerate mail server user at <target>",
+    "enumerate mail server user for <target>",
+    "enumerate users on <target>",
+    "enumerate users at <target>",
+    "enumerate users for <target>",
+    "enumerate user on <target>",
+    "enumerate user at <target>",
+    "enumerate user for <target>"
+  ],
+  "Mobile App Static Scan (mobsfscan)": [
+    "check the mobile app at example.com",
+    "check the mobile app at <target>",
+    "check the mobile app in <target>",
+    "check the app at <target>",
+    "check the app in <target>",
+    "check mobile app at <target>",
+    "check mobile app in <target>",
+    "check app at <target>",
+    "check app in <target>",
+    "scan the mobile app at <target>",
+    "scan the mobile app in <target>",
+    "scan the app at <target>",
+    "scan the app in <target>",
+    "scan mobile app at <target>",
+    "scan mobile app in <target>",
+    "scan app at <target>",
+    "scan app in <target>"
+  ],
+  "Multi-Cloud Config Audit (ScoutSuite)": [
+    "audit my aws config",
+    "audit my aws configuration",
+    "audit my azure config",
+    "audit my azure configuration",
+    "audit my azure setup",
+    "audit my gcp config",
+    "audit my gcp configuration",
+    "audit my gcp setup",
+    "audit aws config",
+    "audit aws configuration",
+    "audit azure config",
+    "audit azure configuration",
+    "audit azure setup",
+    "audit gcp config",
+    "audit gcp configuration",
+    "audit gcp setup",
+    "check my aws config",
+    "check my aws configuration",
+    "check my azure config",
+    "check my azure configuration",
+    "check my azure setup",
+    "check my gcp config",
+    "check my gcp configuration",
+    "check my gcp setup",
+    "check aws config",
+    "check aws configuration",
+    "check azure config",
+    "check azure configuration",
+    "check azure setup",
+    "check gcp config",
+    "check gcp configuration",
+    "check gcp setup"
+  ],
+  "Multi-Cloud Storage Discovery (CloudBrute)": [
+    "check example.com's cloud storage",
+    "find <target>'s cloud storage",
+    "find <target>' cloud storage",
+    "find <target>s cloud storage",
+    "find <target> cloud storage",
+    "check <target>'s cloud storage",
+    "check <target>' cloud storage",
+    "check <target>s cloud storage",
+    "check <target> cloud storage"
+  ],
+  "Network Share Enumeration (CrackMapExec)": [
+    "check example.com for shared network shares",
+    "check <target> for shared network shares",
+    "check <target> for network shares",
+    "scan <target> for shared network shares",
+    "scan <target> for network shares",
+    "check <target> for ad issues",
+    "scan <target> for ad issues"
+  ],
+  "Node.js Code Security Scan (njsscan)": [
+    "check node.js code at example.com",
+    "check my node.js code at <target>",
+    "check my node.js code in <target>",
+    "check my nodejs code at <target>",
+    "check my nodejs code in <target>",
+    "check my node code at <target>",
+    "check my node code in <target>",
+    "check node.js code at <target>",
+    "check node.js code in <target>",
+    "check nodejs code at <target>",
+    "check nodejs code in <target>",
+    "check node code at <target>",
+    "check node code in <target>",
+    "scan my node.js code at <target>",
+    "scan my node.js code in <target>",
+    "scan my nodejs code at <target>",
+    "scan my nodejs code in <target>",
+    "scan my node code at <target>",
+    "scan my node code in <target>",
+    "scan node.js code at <target>",
+    "scan node.js code in <target>",
+    "scan nodejs code at <target>",
+    "scan nodejs code in <target>",
+    "scan node code at <target>",
+    "scan node code in <target>"
+  ],
+  "Out-of-Band Interaction Testing (interactsh)": [
+    "listen for a callback",
+    "get an oob url",
+    "get an callback url",
+    "get a oob url",
+    "get a callback url",
+    "get oob url",
+    "get callback url",
+    "generate an oob url",
+    "generate an callback url",
+    "generate a oob url",
+    "generate a callback url",
+    "generate oob url",
+    "generate callback url",
+    "listen for callback"
+  ],
+  "Passive Parameter Discovery (ParamSpider)": [
+    "find archived parameters for example.com",
+    "find archived parameters for <target>",
+    "find archived parameter for <target>",
+    "check archived parameters for <target>",
+    "check archived parameter for <target>"
+  ],
+  "Password Hash Strength Check (hashcat)": [
+    "check the passwords in example.com",
+    "check the passwords in <target>",
+    "check the passwords at <target>",
+    "check the password in <target>",
+    "check the password at <target>",
+    "check the hashes in <target>",
+    "check the hashes at <target>",
+    "check the hashs in <target>",
+    "check the hashs at <target>",
+    "check passwords in <target>",
+    "check passwords at <target>",
+    "check password in <target>",
+    "check password at <target>",
+    "check hashes in <target>",
+    "check hashes at <target>",
+    "check hashs in <target>",
+    "check hashs at <target>",
+    "crack the passwords in <target>",
+    "crack the passwords at <target>",
+    "crack the password in <target>",
+    "crack the password at <target>",
+    "crack the hashes in <target>",
+    "crack the hashes at <target>",
+    "crack the hashs in <target>",
+    "crack the hashs at <target>",
+    "crack passwords in <target>",
+    "crack passwords at <target>",
+    "crack password in <target>",
+    "crack password at <target>",
+    "crack hashes in <target>",
+    "crack hashes at <target>",
+    "crack hashs in <target>",
+    "crack hashs at <target>"
+  ],
+  "Phone Number OSINT (PhoneInfoga)": [
+    "look up phone number +1-202-555-0100",
+    "check the phone number <target>",
+    "check phone number <target>",
+    "look up the phone number <target>",
+    "look up phone number <target>"
+  ],
+  "Public Exposure Lookup (Shodan InternetDB)": [
+    "check example.com's exposure",
+    "check <target>'s internet exposure",
+    "check <target>'s exposure",
+    "check <target>' internet exposure",
+    "check <target>' exposure",
+    "check <target>s internet exposure",
+    "check <target>s exposure",
+    "check <target> internet exposure",
+    "check <target> exposure",
+    "look up <target>'s internet exposure",
+    "look up <target>'s exposure",
+    "look up <target>' internet exposure",
+    "look up <target>' exposure",
+    "look up <target>s internet exposure",
+    "look up <target>s exposure",
+    "look up <target> internet exposure",
+    "look up <target> exposure"
+  ],
+  "Python Code Security Scan (Bandit)": [
+    "check my python code at example.com",
+    "check my python code at <target>",
+    "check my python code in <target>",
+    "check python code at <target>",
+    "check python code in <target>",
+    "scan my python code at <target>",
+    "scan my python code in <target>",
+    "scan python code at <target>",
+    "scan python code in <target>"
+  ],
+  "Rails Code Security Scan (Brakeman)": [
+    "check my ruby code at example.com",
+    "check my ruby code at <target>",
+    "check my ruby code in <target>",
+    "check my rails code at <target>",
+    "check my rails code in <target>",
+    "check ruby code at <target>",
+    "check ruby code in <target>",
+    "check rails code at <target>",
+    "check rails code in <target>",
+    "scan my ruby code at <target>",
+    "scan my ruby code in <target>",
+    "scan my rails code at <target>",
+    "scan my rails code in <target>",
+    "scan ruby code at <target>",
+    "scan ruby code in <target>",
+    "scan rails code at <target>",
+    "scan rails code in <target>"
+  ],
+  "RDP Configuration Check (rdp-sec-check)": [
+    "check rdp on example.com",
+    "check rdp on <target>",
+    "check rdp for <target>",
+    "audit rdp on <target>",
+    "audit rdp for <target>"
+  ],
+  "Reflected Parameter Discovery (kxss)": [
+    "find reflected params on example.com",
+    "find reflected params on <target>",
+    "find reflected params at <target>",
+    "find reflected params for <target>",
+    "find reflected param on <target>",
+    "find reflected param at <target>",
+    "find reflected param for <target>",
+    "check reflected params on <target>",
+    "check reflected params at <target>",
+    "check reflected params for <target>",
+    "check reflected param on <target>",
+    "check reflected param at <target>",
+    "check reflected param for <target>"
+  ],
+  "Smart Directory Discovery (Dirhunt)": [
+    "do a smart directory scan on example.com",
+    "do a smart directory scan on <target>",
+    "do a smart directory search on <target>",
+    "run a smart directory scan on <target>",
+    "run a smart directory search on <target>"
+  ],
+  "SSH Configuration Check (ssh-audit)": [
+    "check ssh on example.com",
+    "check ssh on <target>",
+    "check ssh for <target>",
+    "audit ssh on <target>",
+    "audit ssh for <target>"
+  ],
+  "SSL Labs Grade (ssllabs-scan)": [
+    "get the ssl grade for example.com",
+    "get the ssl grade for <target>",
+    "get ssl grade for <target>",
+    "check the ssl grade for <target>",
+    "check ssl grade for <target>"
+  ],
+  "SSRF Testing (SSRFmap)": [
+    "check example.com for ssrf",
+    "check <target> for ssrf",
+    "test <target> for ssrf"
+  ],
+  "Static Code Security Scan (Semgrep)": [
+    "check example.com for code issues",
+    "check <target> for code issues",
+    "scan <target> for code issues",
+    "scan my code at <target>",
+    "scan my code in <target>",
+    "scan code at <target>",
+    "scan code in <target>"
+  ],
+  "Subdomain Permutation Discovery (altdns)": [
+    "find subdomain permutations for example.com",
+    "find subdomain permutations for <target>",
+    "find subdomain permutation for <target>",
+    "check subdomain permutations for <target>",
+    "check subdomain permutation for <target>"
+  ],
+  "Ultra-Fast Port Scan (RustScan)": [
+    "run an ultra-fast port scan on example.com",
+    "do an ultra-fast port scan on <target>",
+    "run an ultra-fast port scan on <target>",
+    "do an ultra fast port scan on <target>",
+    "run an ultra fast port scan on <target>"
+  ],
+  "Username OSINT (Sherlock)": [
+    "check the username example.com",
+    "check the username <target>",
+    "check username <target>",
+    "find the username <target>",
+    "find username <target>"
+  ],
+  "VPN/IPSec Endpoint Check (ike-scan)": [
+    "check example.com for a vpn",
+    "check <target> for a vpn",
+    "check <target> for vpn",
+    "scan <target> for a vpn",
+    "scan <target> for vpn"
+  ],
+  "Web Security Grade (Mozilla Observatory)": [
+    "get the security grade for example.com",
+    "get the security grade for <target>",
+    "get the observatory grade for <target>",
+    "get security grade for <target>",
+    "get observatory grade for <target>",
+    "check the security grade for <target>",
+    "check the observatory grade for <target>",
+    "check security grade for <target>",
+    "check observatory grade for <target>"
+  ],
+  "Archived URL Collection (gau)": [
+    "collect archived urls for example.com from multiple sources",
+    "find archived urls for <target> from all sources",
+    "find archived urls for <target> from multiple sources",
+    "find archived urls for <target> across all sources",
+    "find archived urls for <target> across multiple sources",
+    "find archived urls on <target> from all sources",
+    "find archived urls on <target> from multiple sources",
+    "find archived urls on <target> across all sources",
+    "find archived urls on <target> across multiple sources",
+    "find archive urls for <target> from all sources",
+    "find archive urls for <target> from multiple sources",
+    "find archive urls for <target> across all sources",
+    "find archive urls for <target> across multiple sources",
+    "find archive urls on <target> from all sources",
+    "find archive urls on <target> from multiple sources",
+    "find archive urls on <target> across all sources",
+    "find archive urls on <target> across multiple sources",
+    "collect archived urls for <target> from all sources",
+    "collect archived urls for <target> from multiple sources",
+    "collect archived urls for <target> across all sources",
+    "collect archived urls for <target> across multiple sources",
+    "collect archived urls on <target> from all sources",
+    "collect archived urls on <target> from multiple sources",
+    "collect archived urls on <target> across all sources",
+    "collect archived urls on <target> across multiple sources",
+    "collect archive urls for <target> from all sources",
+    "collect archive urls for <target> from multiple sources",
+    "collect archive urls for <target> across all sources",
+    "collect archive urls for <target> across multiple sources",
+    "collect archive urls on <target> from all sources",
+    "collect archive urls on <target> from multiple sources",
+    "collect archive urls on <target> across all sources",
+    "collect archive urls on <target> across multiple sources"
+  ],
+  "Independent Spider Crawl (GoSpider)": [
+    "run a spider on example.com",
+    "run a second spider on <target>",
+    "run a second spider against <target>",
+    "run a spider on <target>",
+    "run a spider against <target>",
+    "run second spider on <target>",
+    "run second spider against <target>",
+    "run spider on <target>",
+    "run spider against <target>",
+    "a second spider on <target>",
+    "a second spider against <target>",
+    "a spider on <target>",
+    "a spider against <target>",
+    "second spider on <target>",
+    "second spider against <target>",
+    "spider on <target>",
+    "spider against <target>"
+  ],
+  "DNS Toolkit Lookup (dnsx)": [
+    "look up all dns records for example.com",
+    "look up all dns records for <target>",
+    "look up all dns records on <target>",
+    "look up dns records for <target>",
+    "look up dns records on <target>",
+    "check all dns records for <target>",
+    "check all dns records on <target>"
+  ],
+  "WAF Bypass Assessment (WhatWaf)": [
+    "test example.com for waf bypass",
+    "check if <target> for a waf bypass",
+    "check if <target> for waf bypass",
+    "check if <target> a waf bypass",
+    "check if <target> waf bypass",
+    "check <target> for a waf bypass",
+    "check <target> for waf bypass",
+    "check <target> a waf bypass",
+    "check <target> waf bypass",
+    "test if <target> for a waf bypass",
+    "test if <target> for waf bypass",
+    "test if <target> a waf bypass",
+    "test if <target> waf bypass",
+    "test <target> for a waf bypass",
+    "test <target> for waf bypass",
+    "test <target> a waf bypass",
+    "test <target> waf bypass"
+  ],
+  "Prototype Pollution Check (PPMap)": [
+    "check example.com for prototype pollution",
+    "check <target> for prototype pollution",
+    "scan <target> for prototype pollution"
+  ],
+  "Kerberoasting Audit (GetUserSPNs.py)": [
+    "run a kerberoasting check against example.com",
+    "run a kerberoasting check on <target>",
+    "run a kerberoasting check for <target>",
+    "run a kerberoasting check against <target>",
+    "run a kerberoasting on <target>",
+    "run a kerberoasting for <target>",
+    "run a kerberoasting against <target>",
+    "run a kerberoast check on <target>",
+    "run a kerberoast check for <target>",
+    "run a kerberoast check against <target>",
+    "run a kerberoast on <target>",
+    "run a kerberoast for <target>",
+    "run a kerberoast against <target>",
+    "run kerberoasting check on <target>",
+    "run kerberoasting check for <target>",
+    "run kerberoasting check against <target>",
+    "run kerberoasting on <target>",
+    "run kerberoasting for <target>",
+    "run kerberoasting against <target>",
+    "run kerberoast check on <target>",
+    "run kerberoast check for <target>",
+    "run kerberoast check against <target>",
+    "run kerberoast on <target>",
+    "run kerberoast for <target>",
+    "run kerberoast against <target>",
+    "a kerberoasting check on <target>",
+    "a kerberoasting check for <target>",
+    "a kerberoasting check against <target>",
+    "a kerberoasting on <target>",
+    "a kerberoasting for <target>",
+    "a kerberoasting against <target>",
+    "a kerberoast check on <target>",
+    "a kerberoast check for <target>",
+    "a kerberoast check against <target>",
+    "a kerberoast on <target>",
+    "a kerberoast for <target>",
+    "a kerberoast against <target>",
+    "kerberoasting check on <target>",
+    "kerberoasting check for <target>",
+    "kerberoasting check against <target>",
+    "kerberoasting on <target>",
+    "kerberoasting for <target>",
+    "kerberoasting against <target>",
+    "kerberoast check on <target>",
+    "kerberoast check for <target>",
+    "kerberoast check against <target>",
+    "kerberoast on <target>",
+    "kerberoast for <target>",
+    "kerberoast against <target>"
+  ]
+};
+
 const CATEGORY_RULES = [
   { name: "Discovery & recon", keywords: ["Discovery", "Recon", "Enumeration", "Crawl", "OSINT", "Harvesting", "Probing", "Lookup", "Mapping", "Dump", "Gathering", "Search", "Leak"] },
   { name: "Scanning & testing", keywords: ["Scan", "Testing", "Test", "Fuzz", "Brute-Forcing"] },
@@ -201,6 +1742,7 @@ export default function AppPage() {
   const [explorerOpen, setExplorerOpen] = useState(false);
   const [toolQuery, setToolQuery] = useState("");
   const [toolHelp, setToolHelp] = useState(null);
+  const [toolCommandQuery, setToolCommandQuery] = useState("");
   const historyRef = useRef(null);
 
   useEffect(() => {
@@ -583,7 +2125,7 @@ export default function AppPage() {
                         <button type="button" className="tool-row" title={"Use " + name} onClick={() => setInput(TOOL_HELP[name]?.example || name)}>
                           {name}
                         </button>
-                        <button type="button" className="tool-help-trigger" title={"Help for " + name} aria-label={"Help for " + name} onClick={() => setToolHelp(name)}>?</button>
+                        <button type="button" className="tool-help-trigger" title={"Help for " + name} aria-label={"Help for " + name} onClick={() => { setToolCommandQuery(""); setToolHelp(name); }}>?</button>
                       </div>
                     </li>
                   ))}
@@ -600,42 +2142,71 @@ export default function AppPage() {
         {toolHelp ? (
           <div className="tool-help-backdrop" onClick={() => setToolHelp(null)} aria-hidden="true" />
         ) : null}
-        {toolHelp && TOOL_HELP[toolHelp] ? (
-          <div className="tool-help-card" role="dialog" aria-label={"Help for " + toolHelp}>
-            <div className="tool-help-head">
-              <span className={"risk-pill risk-" + TOOL_HELP[toolHelp].risk}>{TOOL_HELP[toolHelp].risk}</span>
-              <button type="button" className="help-close" onClick={() => setToolHelp(null)} aria-label="Close">
-                ×
-              </button>
+        {toolHelp && TOOL_HELP[toolHelp] ? (() => {
+          const info = TOOL_HELP[toolHelp];
+          const paused = toolHelp.startsWith("Phone Number OSINT");
+          const commands = paused ? [] : (TOOL_COMMANDS[toolHelp] || [info.example]);
+          const visibleCommands = commands.filter((command) => command.toLowerCase().includes(toolCommandQuery.trim().toLowerCase()));
+          const sampleTarget = /email account/i.test(toolHelp) ? "someone@example.com"
+            : /username osint/i.test(toolHelp) ? "example_user"
+            : /password hash/i.test(toolHelp) ? "hashes.txt"
+            : /container image/i.test(toolHelp) ? "nginx:latest"
+            : /mobile app/i.test(toolHelp) ? "app.apk"
+            : /(code security|infrastructure-as-code|dependency vulnerability)/i.test(toolHelp) ? "./project"
+            : "example.com";
+          return (
+            <div className="tool-help-backdrop" onClick={() => { setToolHelp(null); setToolCommandQuery(""); }}>
+              <section className="tool-help-card" role="dialog" aria-modal="true" aria-label={"Commands for " + toolHelp} onClick={(event) => event.stopPropagation()}>
+                <div className="tool-help-head">
+                  <div className="tool-help-status">
+                    <span className={"risk-pill " + (paused ? "" : "risk-" + info.risk)}>{paused ? "PAUSED" : info.risk}</span>
+                    <span className="tool-help-count">{paused ? "Not executable" : commands.length + " command forms"}</span>
+                  </div>
+                  <button type="button" className="help-close" onClick={() => { setToolHelp(null); setToolCommandQuery(""); }} aria-label="Close">×</button>
+                </div>
+                <h3>{toolHelp}</h3>
+                <p className="tool-help-desc">{info.description}</p>
+                {paused ? (
+                  <p className="tool-help-paused">This tool is paused and cannot currently be run. No executable commands are offered.</p>
+                ) : (
+                  <>
+                    <p className="tool-help-label">Supported commands for this tool</p>
+                    <input
+                      className="tool-help-command-search"
+                      type="search"
+                      value={toolCommandQuery}
+                      onChange={(event) => setToolCommandQuery(event.target.value)}
+                      placeholder="Filter this tool’s commands…"
+                      aria-label={"Filter commands for " + toolHelp}
+                    />
+                    <div className="tool-help-command-list">
+                      {visibleCommands.length ? visibleCommands.map((command, index) => {
+                        const readyCommand = command.replace(/<target>/g, sampleTarget);
+                        return (
+                          <div className="tool-help-command-item" key={toolHelp + "-" + index}>
+                            <code>{command}</code>
+                            <div className="tool-help-command-actions">
+                              <button type="button" className="send-btn" onClick={() => {
+                                setInput(readyCommand);
+                                setToolHelp(null);
+                                setToolCommandQuery("");
+                                setExplorerOpen(false);
+                              }}>Use</button>
+                              <button type="button" className="btn-ghost" onClick={() => {
+                                if (navigator.clipboard?.writeText) navigator.clipboard.writeText(readyCommand).catch(() => {});
+                              }}>Copy</button>
+                            </div>
+                          </div>
+                        );
+                      }) : <p className="tool-help-empty">No command forms match “{toolCommandQuery}”.</p>}
+                    </div>
+                    <p className="tool-help-note">Replace the sample value with your own authorized target or file before running. Choosing a command only fills the terminal; nothing runs until you press Run.</p>
+                  </>
+                )}
+              </section>
             </div>
-            <h3>{toolHelp}</h3>
-            <p className="tool-help-desc">{TOOL_HELP[toolHelp].description}</p>
-            <p className="tool-help-label">Type something like:</p>
-            <div className="tool-help-example">{TOOL_HELP[toolHelp].example}</div>
-            <div className="tool-help-actions">
-              <button
-                type="button"
-                className="send-btn"
-                onClick={() => {
-                  setInput(TOOL_HELP[toolHelp].example);
-                  setToolHelp(null);
-                  setExplorerOpen(false);
-                }}
-              >
-                Use this
-              </button>
-              <button
-                type="button"
-                className="btn-ghost"
-                onClick={() => {
-                  if (navigator.clipboard) navigator.clipboard.writeText(TOOL_HELP[toolHelp].example).catch(() => {});
-                }}
-              >
-                Copy
-              </button>
-            </div>
-          </div>
-        ) : null}
+          );
+        })() : null}
 
         {/* Main editor pane */}
         <main className="editor-pane">
@@ -1656,6 +3227,24 @@ export default function AppPage() {
         .help-policy-note { flex-shrink: 0; margin: 10px 0 0; padding-top: 9px; border-top: 1px solid var(--ide-border); font-size: .72rem; color: var(--ide-muted); }
         @media (max-width: 640px) { .help-command-library { max-height: 88vh; } .help-command { align-items: flex-start; flex-direction: column; } .help-command div { align-self: flex-end; } }
 
+
+        .tool-help-card { display:flex; flex-direction:column; width:min(620px,calc(100vw - 24px)); max-height:min(88dvh,780px); overflow:hidden; padding:16px; }
+        .tool-help-head { flex-shrink:0; }
+        .tool-help-status { display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
+        .tool-help-count { color:var(--ide-muted); font-size:.72rem; }
+        .tool-help-card h3 { flex-shrink:0; margin-top:8px; }
+        .tool-help-desc { flex-shrink:0; }
+        .tool-help-label { flex-shrink:0; margin:0 0 7px; color:var(--gold-bright); font-size:.76rem; }
+        .tool-help-command-search { flex-shrink:0; width:100%; margin:0 0 8px; padding:9px 10px; color:var(--ide-text); background:#141414; border:1px solid var(--ide-border); border-radius:6px; font:inherit; font-size:.78rem; }
+        .tool-help-command-search:focus { outline:1px solid var(--gold); border-color:var(--gold); }
+        .tool-help-command-list { min-height:0; flex:1; overflow-y:auto; display:grid; align-content:start; gap:6px; padding:1px 3px 8px 0; }
+        .tool-help-command-item { display:flex; align-items:center; gap:8px; padding:8px; background:#171717; border:1px solid var(--ide-border); border-radius:6px; }
+        .tool-help-command-item code { min-width:0; flex:1; overflow-wrap:anywhere; color:var(--ide-text); font-family:Consolas, "SF Mono", Menlo, monospace; font-size:.74rem; line-height:1.45; }
+        .tool-help-command-actions { display:flex; flex-shrink:0; gap:5px; }
+        .tool-help-command-actions button { padding:6px 9px; font-size:.72rem; }
+        .tool-help-note, .tool-help-paused, .tool-help-empty { flex-shrink:0; margin:8px 0 0; color:var(--ide-muted); font-size:.72rem; line-height:1.45; }
+        .tool-help-paused { padding:10px; border:1px solid var(--ide-border); border-radius:6px; }
+        @media (max-width:540px) { .tool-help-card { width:calc(100vw - 20px); max-height:88dvh; padding:14px; } .tool-help-command-item { align-items:flex-start; flex-direction:column; } .tool-help-command-actions { align-self:flex-end; } }
       `}</style>
     </div>
   );
