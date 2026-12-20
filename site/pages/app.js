@@ -39,7 +39,7 @@ const TOOL_HELP = {
   "Joomla Security Scan (JoomScan)": { example: "check example.com for joomla vulnerability", description: "Scan example.com for Joomla-specific issues", risk: "active" },
   "JWT Security Testing (jwt_tool)": { example: "check this jwt example.com", description: "Check JWT token for common weaknesses", risk: "active" },
   "Live Host Probing (httpx)": { example: "check example.com alive", description: "Check if example.com is alive and responding", risk: "passive" },
-  "NoSQL Injection Testing (NoSQLMap)": { example: "check example.com for sql injection", description: "Test example.com for SQL injection vulnerabilities", risk: "intrusive" },
+  "NoSQL Injection Testing (NoSQLMap)": { example: "check example.com for nosql injection", description: "Test example.com for NoSQL injection vulnerabilities", risk: "intrusive" },
   "Open Redirect Testing (Oralyzer)": { example: "check example.com for open redirects", description: "Test example.com for open redirect vulnerabilities", risk: "active" },
   "Origin IP Discovery (CloudFail)": { example: "find the real ip for example.com", description: "Find the origin IP behind example.com", risk: "passive" },
   "Port & Service Scan (Nmap)": { example: "scan example.com for open ports", description: "Scan example.com for open ports and services", risk: "active" },
@@ -220,7 +220,7 @@ export default function AppPage() {
   const [busy, setBusy] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState(null); // { text, target }
   const [preview, setPreview] = useState(null); // { description, risk } while typing
-  const [helpOpen, setHelpOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);\n  const [helpQuery, setHelpQuery] = useState("");
 
   function pushLine(kind, text) {
     setLines((prev) => [...prev, { kind, text }]);
@@ -760,25 +760,63 @@ export default function AppPage() {
           </div>
 
           {helpOpen ? (
-            <div className="help-panel" role="dialog" aria-label="How OPOSITE works">
+            <div className="help-panel help-command-library" role="dialog" aria-label="OPOSITE command library">
               <div className="help-panel-head">
-                <h3>How it works</h3>
-                <button type="button" className="help-close" onClick={() => setHelpOpen(false)} aria-label="Close">
-                  ×
-                </button>
+                <div>
+                  <h3>Command library</h3>
+                  <p className="help-library-subtitle">Browse commands for all 106 registered tools. Choose one to load it into the terminal, then edit it before running.</p>
+                </div>
+                <button type="button" className="help-close" onClick={() => setHelpOpen(false)} aria-label="Close">×</button>
               </div>
-              <ol>
-                <li>Type what you want checked, in plain English — tap an example chip to try one.</li>
-                <li>For active checks, record an authorization basis (asset, bug bounty, client, or lab) and confirm each run. DNS ownership is not required.</li>
-                <li>Get the answer back in plain language, no raw tool output to decode.</li>
-              </ol>
-              <p>
-                Only point it at systems you own or have permission to test —{" "}
-                <Link href="/legal" className="inline-link">
-                  read the full policy
-                </Link>
-                .
-              </p>
+              <input
+                className="help-library-search"
+                value={helpQuery}
+                onChange={(e) => setHelpQuery(e.target.value)}
+                placeholder="Search tools or commands…"
+                aria-label="Search command library"
+              />
+              <div className="help-library-list">
+                {["standard", "pro", "pro_max"].map((tier) => {
+                  const tierNames = CATALOG[tier].filter((name) => {
+                    const info = TOOL_HELP[name];
+                    const haystack = name + " " + (info?.description || "") + " " + (info?.example || "");
+                    return haystack.toLowerCase().includes(helpQuery.trim().toLowerCase());
+                  });
+                  return (
+                    <section className="help-tier" key={tier}>
+                      <h4>{tier === "pro_max" ? "PRO MAX" : tier.toUpperCase()} <span>{tierNames.length} tools</span></h4>
+                      {tierNames.map((name) => {
+                        const info = TOOL_HELP[name];
+                        if (!info) return null;
+                        const targetBased = /(?:https?:\/\/)?(?:[\w-]+\.)+[a-z]{2,}/i.test(info.example);
+                        const commands = targetBased
+                          ? [info.example, "Please " + info.example, "Can you " + info.example + "?"]
+                          : [info.example];
+                        const paused = name.startsWith("Phone Number OSINT");
+                        return (
+                          <details className="help-tool" key={name}>
+                            <summary><strong>{name}</strong><span className={"risk-pill risk-" + info.risk}>{paused ? "paused" : info.risk}</span></summary>
+                            <p>{paused ? "Not currently executable. Number-specific ownership or consent checks are still required." : info.description}</p>
+                            <div className="help-command-list">
+                              {commands.map((command, index) => (
+                                <div className="help-command" key={command}>
+                                  <code>{command}</code>
+                                  <div>
+                                    <button type="button" onClick={() => { setInput(command); setHelpOpen(false); }}>Use</button>
+                                    <button type="button" onClick={() => { if (navigator.clipboard?.writeText) navigator.clipboard.writeText(command).catch(() => {}); }}>Copy</button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                            <p className="help-edit-hint">After choosing a command, change the target or wording in the terminal. Nothing runs until you press Run.</p>
+                          </details>
+                        );
+                      })}
+                    </section>
+                  );
+                })}
+              </div>
+              <p className="help-policy-note">Only test systems you own or are explicitly authorized to assess. <Link href="/legal" className="inline-link">Read the policy</Link>.</p>
             </div>
           ) : null}
         </main>
@@ -1577,7 +1615,37 @@ export default function AppPage() {
             display: none;
           }
         }
-      `}</style>
+      `}
+        .help-command-library {
+          display: flex;
+          flex-direction: column;
+          max-height: min(82vh, 760px);
+          overflow: hidden;
+        }
+        .help-command-library .help-panel-head { flex-shrink: 0; align-items: flex-start; }
+        .help-library-subtitle { margin: 5px 0 0; color: var(--ide-muted); font-size: 0.76rem; line-height: 1.45; }
+        .help-library-search { width: 100%; flex-shrink: 0; margin: 10px 0; padding: 10px 12px; color: var(--ide-text); background: #111; border: 1px solid var(--ide-border); border-radius: 6px; font: inherit; }
+        .help-library-search:focus { outline: 1px solid var(--gold); border-color: var(--gold); }
+        .help-library-list { min-height: 0; overflow-y: auto; padding-right: 3px; }
+        .help-tier { margin: 8px 0 16px; }
+        .help-tier h4 { display: flex; justify-content: space-between; margin: 8px 0; color: var(--gold-bright); font-size: .72rem; letter-spacing: .08em; }
+        .help-tier h4 span { color: var(--ide-muted); font-weight: 400; letter-spacing: 0; }
+        .help-tool { border-top: 1px solid var(--ide-border); padding: 8px 2px; }
+        .help-tool summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; font-size: .8rem; list-style: none; }
+        .help-tool summary::-webkit-details-marker { display: none; }
+        .help-tool summary:after { content: '+'; color: var(--gold-bright); margin-left: auto; }
+        .help-tool[open] summary:after { content: '−'; }
+        .help-tool > p { margin: 7px 0; color: var(--ide-muted); font-size: .75rem; line-height: 1.45; }
+        .help-command-list { display: grid; gap: 6px; }
+        .help-command { display: flex; align-items: center; gap: 8px; padding: 7px; background: #111; border: 1px solid var(--ide-border); border-radius: 5px; }
+        .help-command code { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--ide-text); font-size: .72rem; }
+        .help-command div { display: flex; gap: 4px; flex-shrink: 0; }
+        .help-command button { padding: 5px 8px; color: var(--gold-bright); background: transparent; border: 1px solid var(--ide-border); border-radius: 4px; cursor: pointer; font: inherit; font-size: .7rem; }
+        .help-command button:hover { border-color: var(--gold); background: rgba(199,160,51,.08); }
+        .help-tool .help-edit-hint { margin: 7px 0 2px; font-size: .68rem; }
+        .help-policy-note { flex-shrink: 0; margin: 10px 0 0; padding-top: 9px; border-top: 1px solid var(--ide-border); font-size: .72rem; color: var(--ide-muted); }
+        @media (max-width: 640px) { .help-command-library { max-height: 88vh; } .help-command { align-items: flex-start; flex-direction: column; } .help-command div { align-self: flex-end; } }
+</style>
     </div>
   );
 }
