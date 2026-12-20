@@ -276,7 +276,7 @@ def has_tool(name: str, x_internal_token: str = Header(default="")):
 def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
     if not _TOKEN:
         raise HTTPException(503, "This service has no TOOLS_SERVICE_TOKEN configured yet.")
-    if x_internal_token != _TOKEN:
+    if not _tokens_match(x_internal_token, _TOKEN):
         raise HTTPException(401, "Invalid or missing internal token.")
     if not body.cmd:
         raise HTTPException(400, "Empty command.")
