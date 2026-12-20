@@ -4,7 +4,7 @@ Guardian — OPOSITE's independent safety/control subsystem.
 Guardian is a fail-closed policy gate. It never runs tools itself.
 It validates local authorized scope, applies the permanent OPOSITE
 protected-asset deny rule, requires confirmation for active operations,
-and writes privacy-preserving audit records.
+and writes pseudonymous audit records.
 
 The web backend and remote worker also enforce protected-asset and
 authorization checks independently; this module is not a replacement
@@ -74,7 +74,8 @@ def _write_scope(data: dict):
     )
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as output:
-            os.fchmod(output.fileno(), _FILE_MODE) if hasattr(os, "fchmod") else None
+            if hasattr(os, "fchmod"):
+                os.fchmod(output.fileno(), _FILE_MODE)
             json.dump(data, output, indent=2)
             output.write("\n")
             output.flush()
@@ -119,7 +120,7 @@ def remove_from_scope(target: str):
 
 
 def _audit(event: str, target: str, detail: str):
-    """Append a privacy-preserving record; raw targets and descriptions stay out of logs."""
+    """Append a pseudonymous record; raw targets and descriptions stay out of logs."""
     _ensure_storage()
     entry = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -148,11 +149,7 @@ def check_scope(target: str | None) -> bool:
         return False
     authorized = load_scope()
     allowed = target in authorized
-    _audit(
-        "scope_check",
-        target,
-        "allowed" if allowed else "blocked_not_in_scope",
-    )
+    _audit("scope_check", target, "allowed" if allowed else "blocked_not_in_scope")
     return allowed
 
 
@@ -201,8 +198,12 @@ def record_decision(intent, decision: str):
 
 def gate(intent, confirm_callback) -> bool:
     """Fail closed unless scope, audit storage, and required human approval pass."""
-    if intent.target and not check_scope(intent.target):
-        print(f"\n[GUARDIAN] BLOCKED: '{intent.target}' is not in your authorized scope.")
+    target = getattr(intent, "target", None)
+    if requires_confirmation(intent) and not str(target or "").strip():
+        _audit("blocked_missing_target", "n/a", getattr(intent, "description", ""))
+        return False
+    if target and not check_scope(target):
+        print(f"\n[GUARDIAN] BLOCKED: '{target}' is not in your authorized scope.")
         print("Add it first with: oposite scope add <target>\n")
         record_decision(intent, "blocked")
         return False
