@@ -520,6 +520,7 @@ export default function AppPage() {
                 strokeWidth="1.5"
               />
             </svg>
+            <span>Tools</span>
           </button>
           <button
             type="button"
@@ -537,6 +538,7 @@ export default function AppPage() {
                 strokeLinecap="round"
               />
             </svg>
+            <span>Commands</span>
           </button>
         </div>
 
@@ -940,27 +942,39 @@ export default function AppPage() {
         }
 
         .activity-bar {
-          width: 48px;
+          width: 78px;
           flex-shrink: 0;
           background: #202020;
           border-right: 1px solid var(--ide-border);
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 4px;
-          padding-top: 10px;
+          gap: 6px;
+          padding: 10px 4px 0;
         }
         .activity-icon {
-          width: 40px;
-          height: 40px;
+          width: 68px;
+          min-height: 54px;
+          padding: 7px 2px 5px;
           display: flex;
+          flex-direction: column;
           align-items: center;
           justify-content: center;
+          gap: 4px;
           background: transparent;
           border: none;
           color: var(--ide-muted);
           cursor: pointer;
           border-left: 2px solid transparent;
+          border-radius: 6px;
+          font: inherit;
+        }
+        .activity-icon span {
+          display: block;
+          font-size: 9px;
+          line-height: 1.1;
+          letter-spacing: .02em;
+          white-space: nowrap;
         }
         .activity-icon.active {
           color: var(--gold-bright);
