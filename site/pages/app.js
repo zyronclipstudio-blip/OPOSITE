@@ -1675,19 +1675,19 @@ function normalizeHelpPhrase(value) {
 function findToolHelpRequest(value) {
   const query = normalizeHelpPhrase(value);
   const asksForHelp =
-    /\\b(help|commands?|usage|examples?|guide)\\b/.test(query) ||
+    /\b(help|commands?|usage|examples?|guide)\b/.test(query) ||
     /^how (to|do|can|should) .+ use /.test(query) ||
-    /\\bwhat can .+ do\\b/.test(query);
+    /\bwhat can .+ do\b/.test(query);
   if (!asksForHelp) return null;
 
   let bestMatch = null;
   let bestLength = 0;
   for (const tier of ["standard", "pro", "pro_max"]) {
     for (const name of CATALOG[tier]) {
-      const parenthetical = (name.match(/\\(([^)]+)\\)/) || [])[1] || "";
+      const parenthetical = (name.match(/\(([^)]+)\)/) || [])[1] || "";
       const aliases = [
-        ...parenthetical.split(/[\\/,]/),
-        name.replace(/\\([^)]*\\)/g, ""),
+        ...parenthetical.split(/[\/,]/),
+        name.replace(/\([^)]*\)/g, ""),
         name,
       ].map(normalizeHelpPhrase).filter(Boolean);
       for (const alias of new Set(aliases)) {
@@ -1760,11 +1760,11 @@ function getToolTargetExamples(toolName) {
 function buildToolHelpExamples(toolName, info, commands) {
   const sourceCommands = Array.isArray(commands) ? commands : [];
   const template = sourceCommands.find((command) => command.includes("<target>"))
-    || sourceCommands.find((command) => /example\\.com/i.test(command))
+    || sourceCommands.find((command) => /example\.com/i.test(command))
     || info.example;
   if (!template) return [];
 
-  const hasTarget = /<target>|example\\.com/i.test(template);
+  const hasTarget = /<target>|example\.com/i.test(template);
   if (!hasTarget) {
     return [{
       label: "Run the supported check",
@@ -1778,7 +1778,7 @@ function buildToolHelpExamples(toolName, info, commands) {
     explanation: example.explanation,
     command: template
       .replace(/<target>/g, example.target)
-      .replace(/example\\.com/gi, example.target),
+      .replace(/example\.com/gi, example.target),
   }));
 }
 
