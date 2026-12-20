@@ -31,14 +31,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # This removes 22 source builds from the Railway image build.
 ARG TARGETARCH
 RUN set -eux; \
-    case "${TARGETARCH:-amd64}" in amd64) NODE_ARCH=x64 ;; arm64) NODE_ARCH=arm64 ;; *) echo "Unsupported Node architecture: ${TARGETARCH}" >&2; exit 1 ;; esac; \
-    NODE_VERSION="$(curl -fsSL https://nodejs.org/dist/index.json | python3 -c 'import json,sys; print(next(x["version"][1:] for x in json.load(sys.stdin) if x["version"].startswith("v24.")))')"; \
-    mkdir -p /opt/node24; \
-    curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.xz" | tar -xJ -C /opt/node24 --strip-components=1; \
-    /opt/node24/bin/node --version
-RUN curl -fsSL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz | tar -C /usr/local -xz
+    set -eux;  case "${TARGETARCH:-amd64}" in amd64) NODE_ARCH=x64 ;; arm64) NODE_ARCH=arm64 ;; *) echo "Unsupported Node architecture: ${TARGETARCH}" >&2; exit 1 ;; esac;  NODE_VERSION="$(curl -fsSL https://nodejs.org/dist/index.json | python3 -c 'import json,sys; print(next(x["version"][1:] for x in json.load(sys.stdin) if x["version"].startswith("v24.")))')";  mkdir -p /opt/node24;  curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.xz" | tar -xJ -C /opt/node24 --strip-components=1;  /opt/node24/bin/node --version; \
+    curl -fsSL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz | tar -C /usr/local -xz; \
+    curl -LsSf https://astral.sh/uv/install.sh | sh
 ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh
 ENV PATH="/root/.local/bin:${PATH}"
 ENV GOBIN=/usr/local/bin
 ENV GOFLAGS="-buildvcs=false"
@@ -116,12 +112,11 @@ RUN set -eux; \
 # trufflehog's go.mod has "replace" directives, which "go install pkg@ver"
 # refuses to honor (same category of issue as Trivy below) - it ships its
 # own official install script instead.
-RUN curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh | \
-    sh -s -- -b /usr/local/bin
+RUN set -eux; \
+    curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh |  sh -s -- -b /usr/local/bin; \
+    curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh |  sh -s -- -b /usr/local/bin
 
 # Trivy ships its own install script that fetches the right prebuilt binary.
-RUN curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | \
-    sh -s -- -b /usr/local/bin
 
 WORKDIR /app
 
@@ -138,9 +133,40 @@ RUN python3 -m venv /opt/toolsenv
 ENV TOOLSENV_PIP=/opt/toolsenv/bin/pip
 ENV TOOLSENV_BIN=/opt/toolsenv/bin
 
-RUN $TOOLSENV_PIP install --no-cache-dir --upgrade pip
-RUN $TOOLSENV_PIP install --no-cache-dir sqlmap \
-    && ln -sf /opt/toolsenv/bin/sqlmap /usr/local/bin/sqlmap
+RUN set -eux; \
+    $TOOLSENV_PIP install --no-cache-dir --upgrade pip; \
+    $TOOLSENV_PIP install --no-cache-dir sqlmap  && ln -sf /opt/toolsenv/bin/sqlmap /usr/local/bin/sqlmap; \
+    $TOOLSENV_PIP install --no-cache-dir wafw00f  && ln -sf /opt/toolsenv/bin/wafw00f /usr/local/bin/wafw00f; \
+    $TOOLSENV_PIP install --no-cache-dir dnsrecon  && ln -sf /opt/toolsenv/bin/dnsrecon /usr/local/bin/dnsrecon; \
+    $TOOLSENV_PIP install --no-cache-dir arjun  && ln -sf /opt/toolsenv/bin/arjun /usr/local/bin/arjun; \
+    $TOOLSENV_PIP install --no-cache-dir sslyze  && ln -sf /opt/toolsenv/bin/sslyze /usr/local/bin/sslyze; \
+    $TOOLSENV_PIP install --no-cache-dir corsy  && ln -sf /opt/toolsenv/bin/corsy /usr/local/bin/corsy; \
+    $TOOLSENV_PIP install --no-cache-dir oralyzer  && ln -sf /opt/toolsenv/bin/oralyzer /usr/local/bin/oralyzer; \
+    $TOOLSENV_PIP install --no-cache-dir shcheck  && ln -sf /opt/toolsenv/bin/shcheck.py /usr/local/bin/shcheck; \
+    $TOOLSENV_PIP install --no-cache-dir droopescan  && ln -sf /opt/toolsenv/bin/droopescan /usr/local/bin/droopescan; \
+    $TOOLSENV_PIP install --no-cache-dir parsero  && ln -sf /opt/toolsenv/bin/parsero /usr/local/bin/parsero; \
+    $TOOLSENV_PIP install --no-cache-dir dnstwist  && ln -sf /opt/toolsenv/bin/dnstwist /usr/local/bin/dnstwist; \
+    $TOOLSENV_PIP install --no-cache-dir holehe  && ln -sf /opt/toolsenv/bin/holehe /usr/local/bin/holehe; \
+    $TOOLSENV_PIP install --no-cache-dir semgrep  && ln -sf /opt/toolsenv/bin/semgrep /usr/local/bin/semgrep; \
+    $TOOLSENV_PIP install --no-cache-dir kube-hunter  && ln -sf /opt/toolsenv/bin/kube-hunter /usr/local/bin/kube-hunter; \
+    $TOOLSENV_PIP install --no-cache-dir checkov  && ln -sf /opt/toolsenv/bin/checkov /usr/local/bin/checkov; \
+    $TOOLSENV_PIP install --no-cache-dir schemathesis  && ln -sf /opt/toolsenv/bin/schemathesis /usr/local/bin/schemathesis; \
+    $TOOLSENV_PIP install --no-cache-dir mobsfscan  && ln -sf /opt/toolsenv/bin/mobsfscan /usr/local/bin/mobsfscan; \
+    $TOOLSENV_PIP install --no-cache-dir ldapdomaindump  && ln -sf /opt/toolsenv/bin/ldapdomaindump /usr/local/bin/ldapdomaindump; \
+    $TOOLSENV_PIP install --no-cache-dir impacket  && for s in secretsdump.py GetUserSPNs.py GetNPUsers.py psexec.py smbexec.py wmiexec.py ntlmrelayx.py; do  [ -e "/opt/toolsenv/bin/$s" ] && ln -sf "/opt/toolsenv/bin/$s" "/usr/local/bin/$s" || true;  done; \
+    $TOOLSENV_PIP install --no-cache-dir bloodhound  && ln -sf /opt/toolsenv/bin/bloodhound-python /usr/local/bin/bloodhound-python; \
+    $TOOLSENV_PIP install --no-cache-dir sherlock-project  && ln -sf /opt/toolsenv/bin/sherlock /usr/local/bin/sherlock; \
+    $TOOLSENV_PIP install --no-cache-dir bandit  && ln -sf /opt/toolsenv/bin/bandit /usr/local/bin/bandit; \
+    $TOOLSENV_PIP install --no-cache-dir cloudsplaining  && ln -sf /opt/toolsenv/bin/cloudsplaining /usr/local/bin/cloudsplaining; \
+    $TOOLSENV_PIP install --no-cache-dir njsscan  && ln -sf /opt/toolsenv/bin/njsscan /usr/local/bin/njsscan; \
+    $TOOLSENV_PIP install --no-cache-dir snallygaster  && ln -sf /opt/toolsenv/bin/snallygaster /usr/local/bin/snallygaster; \
+    $TOOLSENV_PIP install --no-cache-dir py-altdns  && ln -sf /opt/toolsenv/bin/altdns /usr/local/bin/altdns; \
+    $TOOLSENV_PIP install --no-cache-dir dirhunt  && ln -sf /opt/toolsenv/bin/dirhunt /usr/local/bin/dirhunt; \
+    $TOOLSENV_PIP install --no-cache-dir ssh-audit  && ln -sf /opt/toolsenv/bin/ssh-audit /usr/local/bin/ssh-audit; \
+    $TOOLSENV_PIP install --no-cache-dir wapiti3  && ln -sf /opt/toolsenv/bin/wapiti /usr/local/bin/wapiti; \
+    $TOOLSENV_PIP install --no-cache-dir "git+https://github.com/devanshbatham/ParamSpider.git"  && ln -sf /opt/toolsenv/bin/paramspider /usr/local/bin/paramspider; \
+    $TOOLSENV_PIP install --no-cache-dir git-dumper  && ln -sf /opt/toolsenv/bin/git-dumper /usr/local/bin/git-dumper; \
+    $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier
 # Install the real upstream theHarvester project. The similarly named PyPI
 # package is an unrelated 0.0.1 stub and does not contain the security tool.
 RUN mkdir -p /opt/tools \
@@ -149,32 +175,6 @@ RUN mkdir -p /opt/tools \
     && test -x /opt/theharvester-venv/bin/theHarvester \
     && ln -sf /opt/theharvester-venv/bin/theHarvester /usr/local/bin/theHarvester \
     && /usr/local/bin/theHarvester -h >/dev/null
-RUN $TOOLSENV_PIP install --no-cache-dir wafw00f \
-    && ln -sf /opt/toolsenv/bin/wafw00f /usr/local/bin/wafw00f
-RUN $TOOLSENV_PIP install --no-cache-dir dnsrecon \
-    && ln -sf /opt/toolsenv/bin/dnsrecon /usr/local/bin/dnsrecon
-RUN $TOOLSENV_PIP install --no-cache-dir arjun \
-    && ln -sf /opt/toolsenv/bin/arjun /usr/local/bin/arjun
-RUN $TOOLSENV_PIP install --no-cache-dir sslyze \
-    && ln -sf /opt/toolsenv/bin/sslyze /usr/local/bin/sslyze
-RUN $TOOLSENV_PIP install --no-cache-dir corsy \
-    && ln -sf /opt/toolsenv/bin/corsy /usr/local/bin/corsy
-RUN $TOOLSENV_PIP install --no-cache-dir oralyzer \
-    && ln -sf /opt/toolsenv/bin/oralyzer /usr/local/bin/oralyzer
-RUN $TOOLSENV_PIP install --no-cache-dir shcheck \
-    && ln -sf /opt/toolsenv/bin/shcheck.py /usr/local/bin/shcheck
-RUN $TOOLSENV_PIP install --no-cache-dir droopescan \
-    && ln -sf /opt/toolsenv/bin/droopescan /usr/local/bin/droopescan
-RUN $TOOLSENV_PIP install --no-cache-dir parsero \
-    && ln -sf /opt/toolsenv/bin/parsero /usr/local/bin/parsero
-RUN $TOOLSENV_PIP install --no-cache-dir dnstwist \
-    && ln -sf /opt/toolsenv/bin/dnstwist /usr/local/bin/dnstwist
-RUN $TOOLSENV_PIP install --no-cache-dir holehe \
-    && ln -sf /opt/toolsenv/bin/holehe /usr/local/bin/holehe
-RUN $TOOLSENV_PIP install --no-cache-dir semgrep \
-    && ln -sf /opt/toolsenv/bin/semgrep /usr/local/bin/semgrep
-RUN $TOOLSENV_PIP install --no-cache-dir kube-hunter \
-    && ln -sf /opt/toolsenv/bin/kube-hunter /usr/local/bin/kube-hunter
 # Prowler is intentionally excluded from this base image: its cloud-provider SDK
 # dependency tree exceeds Railway's image-build deadline. The adapter checks
 # binary availability and will report it unavailable rather than pretending it works.
@@ -189,69 +189,50 @@ RUN python3 -m venv /opt/netexec-venv \
 # ScoutSuite is deferred to a dedicated cloud-audit worker image. Its dependency
 # installation currently exceeds the Railway tools-image build budget.
 
-RUN $TOOLSENV_PIP install --no-cache-dir checkov \
-    && ln -sf /opt/toolsenv/bin/checkov /usr/local/bin/checkov
-RUN $TOOLSENV_PIP install --no-cache-dir schemathesis \
-    && ln -sf /opt/toolsenv/bin/schemathesis /usr/local/bin/schemathesis
-RUN $TOOLSENV_PIP install --no-cache-dir mobsfscan \
-    && ln -sf /opt/toolsenv/bin/mobsfscan /usr/local/bin/mobsfscan
-RUN $TOOLSENV_PIP install --no-cache-dir ldapdomaindump \
-    && ln -sf /opt/toolsenv/bin/ldapdomaindump /usr/local/bin/ldapdomaindump
-RUN $TOOLSENV_PIP install --no-cache-dir impacket \
-    && for s in secretsdump.py GetUserSPNs.py GetNPUsers.py psexec.py smbexec.py wmiexec.py ntlmrelayx.py; do \
-         [ -e "/opt/toolsenv/bin/$s" ] && ln -sf "/opt/toolsenv/bin/$s" "/usr/local/bin/$s" || true; \
-       done
-RUN $TOOLSENV_PIP install --no-cache-dir bloodhound \
-    && ln -sf /opt/toolsenv/bin/bloodhound-python /usr/local/bin/bloodhound-python
-RUN $TOOLSENV_PIP install --no-cache-dir sherlock-project \
-    && ln -sf /opt/toolsenv/bin/sherlock /usr/local/bin/sherlock
-RUN $TOOLSENV_PIP install --no-cache-dir bandit \
-    && ln -sf /opt/toolsenv/bin/bandit /usr/local/bin/bandit
-RUN $TOOLSENV_PIP install --no-cache-dir cloudsplaining \
-    && ln -sf /opt/toolsenv/bin/cloudsplaining /usr/local/bin/cloudsplaining
-RUN $TOOLSENV_PIP install --no-cache-dir njsscan \
-    && ln -sf /opt/toolsenv/bin/njsscan /usr/local/bin/njsscan
-RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
-    && ln -sf /opt/toolsenv/bin/snallygaster /usr/local/bin/snallygaster
-RUN $TOOLSENV_PIP install --no-cache-dir py-altdns \
-    && ln -sf /opt/toolsenv/bin/altdns /usr/local/bin/altdns
-RUN $TOOLSENV_PIP install --no-cache-dir dirhunt \
-    && ln -sf /opt/toolsenv/bin/dirhunt /usr/local/bin/dirhunt
-RUN $TOOLSENV_PIP install --no-cache-dir ssh-audit \
-    && ln -sf /opt/toolsenv/bin/ssh-audit /usr/local/bin/ssh-audit
-RUN $TOOLSENV_PIP install --no-cache-dir wapiti3 \
-    && ln -sf /opt/toolsenv/bin/wapiti /usr/local/bin/wapiti
-RUN $TOOLSENV_PIP install --no-cache-dir "git+https://github.com/devanshbatham/ParamSpider.git" \
-    && ln -sf /opt/toolsenv/bin/paramspider /usr/local/bin/paramspider
-RUN $TOOLSENV_PIP install --no-cache-dir git-dumper \
-    && ln -sf /opt/toolsenv/bin/git-dumper /usr/local/bin/git-dumper
 # Several of the plain-script tools below (firebase-scanner, graphql-cop,
 # metagoofil, origin-ip lookup, github-leak-scan) assume `requests` is
 # just available, and linkfinder/secretfinder assume `jsbeautifier` is -
 # neither was ever installed on its own, so those tools were crashing
 # with ModuleNotFoundError. Install both once, system-wide in toolsenv,
 # so every script that imports them can find them.
-RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier
 # whatwaf's own setup.py interactively prompts (raw_input) and can't run
 # non-interactively, so skip it and just clone the repo + run the script
 # directly instead of installing it as a package. Deps go into toolsenv too.
-RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
-    && $TOOLSENV_PIP install --no-cache-dir -r /opt/tools/whatwaf/requirements.txt \
-    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf.py "$@"\n' > /usr/local/bin/whatwaf \
-    && chmod +x /usr/local/bin/whatwaf
+RUN set -eux; \
+    git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf  && $TOOLSENV_PIP install --no-cache-dir -r /opt/tools/whatwaf/requirements.txt  && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf.py "$@"\n' > /usr/local/bin/whatwaf  && chmod +x /usr/local/bin/whatwaf; \
+    git clone --depth 1 https://github.com/sullo/nikto /opt/tools/nikto  && printf '#!/bin/sh\nexec perl /opt/tools/nikto/program/nikto.pl "$@"\n' > /usr/local/bin/nikto  && chmod +x /usr/local/bin/nikto; \
+    git clone --depth 1 https://github.com/drwetter/testssl.sh /opt/tools/testssl  && ln -s /opt/tools/testssl/testssl.sh /usr/local/bin/testssl.sh  && chmod +x /opt/tools/testssl/testssl.sh; \
+    git clone --depth 1 https://github.com/m0rtem/CloudFail /opt/tools/cloudfail  && printf '#!/bin/sh\nexec python3 /opt/tools/cloudfail/cloudfail.py "$@"\n' > /usr/local/bin/cloudfail  && chmod +x /usr/local/bin/cloudfail; \
+    git clone --depth 1 https://github.com/Tuhinshubhra/CMSeeK /opt/tools/cmseek  && printf '#!/bin/sh\nexec python3 /opt/tools/cmseek/cmseek.py "$@"\n' > /usr/local/bin/cmseek  && chmod +x /usr/local/bin/cmseek; \
+    git clone --depth 1 https://github.com/hisxo/gitGraber /opt/tools/gitgraber  && printf '#!/bin/sh\nexec python3 /opt/tools/gitgraber/gitGraber.py "$@"\n' > /usr/local/bin/gitgraber  && chmod +x /usr/local/bin/gitgraber; \
+    git clone --depth 1 https://github.com/GerbenJavado/LinkFinder /opt/tools/linkfinder  && printf '#!/bin/sh\nexec python3 /opt/tools/linkfinder/linkfinder.py "$@"\n' > /usr/local/bin/linkfinder  && chmod +x /usr/local/bin/linkfinder; \
+    git clone --depth 1 https://github.com/m4ll0k/SecretFinder /opt/tools/secretfinder  && printf '#!/bin/sh\nexec python3 /opt/tools/secretfinder/SecretFinder.py "$@"\n' > /usr/local/bin/secretfinder  && chmod +x /usr/local/bin/secretfinder; \
+    git clone --depth 1 https://github.com/codingo/NoSQLMap /opt/tools/nosqlmap  && printf '#!/bin/sh\nexec python3 /opt/tools/nosqlmap/nosqlmap.py "$@"\n' > /usr/local/bin/nosqlmap  && chmod +x /usr/local/bin/nosqlmap; \
+    git clone --depth 1 https://github.com/arxenix/firebase-scanner /opt/tools/firebase-scanner  && printf '#!/bin/sh\nexec python3 /opt/tools/firebase-scanner/scanner.py "$@"\n' > /usr/local/bin/firebase-scanner  && chmod +x /usr/local/bin/firebase-scanner; \
+    git clone --depth 1 https://github.com/luisfontes19/xxexploiter /opt/tools/xxexploiter  && printf '#!/bin/sh\nexec python3 /opt/tools/xxexploiter/xxexploiter.py "$@"\n' > /usr/local/bin/xxexploiter  && chmod +x /usr/local/bin/xxexploiter; \
+    git clone --depth 1 https://github.com/laramies/metagoofil /opt/tools/metagoofil  && printf '#!/bin/sh\nexec python3 /opt/tools/metagoofil/metagoofil.py "$@"\n' > /usr/local/bin/metagoofil  && chmod +x /usr/local/bin/metagoofil; \
+    git clone --depth 1 https://github.com/dolevf/graphql-cop /opt/tools/graphql-cop  && printf '#!/bin/sh\nexec python3 "/opt/tools/graphql-cop/graphql-cop.py" "$@"\n' > /usr/local/bin/graphql-cop  && chmod +x /usr/local/bin/graphql-cop; \
+    git clone --depth 1 https://github.com/swisskyrepo/SSRFmap /opt/tools/ssrfmap  && printf '#!/bin/sh\nexec python3 /opt/tools/ssrfmap/ssrfmap.py "$@"\n' > /usr/local/bin/ssrfmap  && chmod +x /usr/local/bin/ssrfmap; \
+    git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/tools/jwt_tool  && printf '#!/bin/sh\nexec python3 /opt/tools/jwt_tool/jwt_tool.py "$@"\n' > /usr/local/bin/jwt_tool  && chmod +x /usr/local/bin/jwt_tool; \
+    git clone --depth 1 https://github.com/cddmp/enum4linux-ng /opt/tools/enum4linux-ng  && printf '#!/bin/sh\nexec python3 "/opt/tools/enum4linux-ng/enum4linux-ng.py" "$@"\n' > /usr/local/bin/enum4linux-ng  && chmod +x /usr/local/bin/enum4linux-ng; \
+    git clone --depth 1 https://github.com/epinna/tplmap /opt/tools/tplmap  && printf '#!/bin/sh\nexec python3 /opt/tools/tplmap/tplmap.py "$@"\n' > /usr/local/bin/tplmap  && chmod +x /usr/local/bin/tplmap; \
+    git clone --depth 1 https://github.com/s0md3v/Photon /opt/tools/photon  && $TOOLSENV_PIP install --no-cache-dir -r /opt/tools/photon/requirements.txt  && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/photon/photon.py "$@"\n' > /usr/local/bin/photon  && chmod +x /usr/local/bin/photon; \
+    git clone --depth 1 https://github.com/OWASP/joomscan /opt/tools/joomscan  && printf '#!/bin/sh\nexec perl /opt/tools/joomscan/joomscan.pl "$@"\n' > /usr/local/bin/joomscan  && chmod +x /usr/local/bin/joomscan; \
+    git clone --depth 1 https://github.com/pentestmonkey/smtp-user-enum /opt/tools/smtp-user-enum  && printf '#!/bin/sh\nexec perl /opt/tools/smtp-user-enum/smtp-user-enum.pl "$@"\n' > /usr/local/bin/smtp-user-enum  && chmod +x /usr/local/bin/smtp-user-enum; \
+    git clone --depth 1 https://github.com/urbanadventurer/WhatWeb /opt/tools/whatweb  && printf '#!/bin/sh\nexec ruby /opt/tools/whatweb/whatweb "$@"\n' > /usr/local/bin/whatweb  && chmod +x /usr/local/bin/whatweb; \
+    git clone --depth 1 https://github.com/commixproject/commix /opt/tools/commix  && printf '#!/bin/sh\nexec python3 /opt/tools/commix/commix.py "$@"\n' > /usr/local/bin/commix  && chmod +x /usr/local/bin/commix; \
+    git clone --depth 1 https://github.com/CiscoCXSecurity/rdp-sec-check /opt/tools/rdp-sec-check  && printf '#!/bin/sh\nexec perl /opt/tools/rdp-sec-check/rdp-sec-check.pl "$@"\n' > /usr/local/bin/rdp-sec-check  && chmod +x /usr/local/bin/rdp-sec-check; \
+    git clone --depth 1 https://github.com/kleiton0x00/ppmap /opt/tools/ppmap  && printf '#!/bin/sh\nexec python3 /opt/tools/ppmap/ppmap.py "$@"\n' > /usr/local/bin/ppmap  && chmod +x /usr/local/bin/ppmap
 
 # ---------------------------------------------------------------------------
 # Ruby gems and Node/npm global tools.
 # ---------------------------------------------------------------------------
-RUN gem install wpscan --no-document
-RUN gem install brakeman --no-document
-RUN npm install -g retire \
-    && test -x /opt/node24/bin/retire
+RUN set -eux; \
+    gem install wpscan --no-document; \
+    gem install brakeman --no-document; \
+    npm install -g retire  && test -x /opt/node24/bin/retire; \
+    npm install -g @mdn/mdn-http-observatory  && test -x /opt/node24/bin/mdn-http-observatory-scan  && ln -sf /opt/node24/bin/mdn-http-observatory-scan /usr/local/bin/observatory  && /usr/local/bin/observatory --help >/dev/null
 # MDN's documented CLI requires Node.js 24 or newer.
-RUN npm install -g @mdn/mdn-http-observatory \
-    && test -x /opt/node24/bin/mdn-http-observatory-scan \
-    && ln -sf /opt/node24/bin/mdn-http-observatory-scan /usr/local/bin/observatory \
-    && /usr/local/bin/observatory --help >/dev/null
 
 # ---------------------------------------------------------------------------
 # Tools that are a plain script repo (no PyPI package, no compiled
@@ -260,102 +241,32 @@ RUN npm install -g @mdn/mdn-http-observatory \
 # ---------------------------------------------------------------------------
 RUN mkdir -p /opt/tools
 
-RUN git clone --depth 1 https://github.com/sullo/nikto /opt/tools/nikto \
-    && printf '#!/bin/sh\nexec perl /opt/tools/nikto/program/nikto.pl "$@"\n' > /usr/local/bin/nikto \
-    && chmod +x /usr/local/bin/nikto
 
-RUN git clone --depth 1 https://github.com/drwetter/testssl.sh /opt/tools/testssl \
-    && ln -s /opt/tools/testssl/testssl.sh /usr/local/bin/testssl.sh \
-    && chmod +x /opt/tools/testssl/testssl.sh
 
-RUN git clone --depth 1 https://github.com/m0rtem/CloudFail /opt/tools/cloudfail \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/cloudfail/cloudfail.py "$@"\n' > /usr/local/bin/cloudfail \
-    && chmod +x /usr/local/bin/cloudfail
 
-RUN git clone --depth 1 https://github.com/Tuhinshubhra/CMSeeK /opt/tools/cmseek \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/cmseek/cmseek.py "$@"\n' > /usr/local/bin/cmseek \
-    && chmod +x /usr/local/bin/cmseek
 
-RUN git clone --depth 1 https://github.com/hisxo/gitGraber /opt/tools/gitgraber \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/gitgraber/gitGraber.py "$@"\n' > /usr/local/bin/gitgraber \
-    && chmod +x /usr/local/bin/gitgraber
 
-RUN git clone --depth 1 https://github.com/GerbenJavado/LinkFinder /opt/tools/linkfinder \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/linkfinder/linkfinder.py "$@"\n' > /usr/local/bin/linkfinder \
-    && chmod +x /usr/local/bin/linkfinder
 
-RUN git clone --depth 1 https://github.com/m4ll0k/SecretFinder /opt/tools/secretfinder \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/secretfinder/SecretFinder.py "$@"\n' > /usr/local/bin/secretfinder \
-    && chmod +x /usr/local/bin/secretfinder
 
-RUN git clone --depth 1 https://github.com/codingo/NoSQLMap /opt/tools/nosqlmap \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/nosqlmap/nosqlmap.py "$@"\n' > /usr/local/bin/nosqlmap \
-    && chmod +x /usr/local/bin/nosqlmap
 
-RUN git clone --depth 1 https://github.com/arxenix/firebase-scanner /opt/tools/firebase-scanner \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/firebase-scanner/scanner.py "$@"\n' > /usr/local/bin/firebase-scanner \
-    && chmod +x /usr/local/bin/firebase-scanner
 
-RUN git clone --depth 1 https://github.com/luisfontes19/xxexploiter /opt/tools/xxexploiter \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/xxexploiter/xxexploiter.py "$@"\n' > /usr/local/bin/xxexploiter \
-    && chmod +x /usr/local/bin/xxexploiter
 
-RUN git clone --depth 1 https://github.com/laramies/metagoofil /opt/tools/metagoofil \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/metagoofil/metagoofil.py "$@"\n' > /usr/local/bin/metagoofil \
-    && chmod +x /usr/local/bin/metagoofil
 
-RUN git clone --depth 1 https://github.com/dolevf/graphql-cop /opt/tools/graphql-cop \
-    && printf '#!/bin/sh\nexec python3 "/opt/tools/graphql-cop/graphql-cop.py" "$@"\n' > /usr/local/bin/graphql-cop \
-    && chmod +x /usr/local/bin/graphql-cop
 
-RUN git clone --depth 1 https://github.com/swisskyrepo/SSRFmap /opt/tools/ssrfmap \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/ssrfmap/ssrfmap.py "$@"\n' > /usr/local/bin/ssrfmap \
-    && chmod +x /usr/local/bin/ssrfmap
 
-RUN git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/tools/jwt_tool \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/jwt_tool/jwt_tool.py "$@"\n' > /usr/local/bin/jwt_tool \
-    && chmod +x /usr/local/bin/jwt_tool
 
-RUN git clone --depth 1 https://github.com/cddmp/enum4linux-ng /opt/tools/enum4linux-ng \
-    && printf '#!/bin/sh\nexec python3 "/opt/tools/enum4linux-ng/enum4linux-ng.py" "$@"\n' > /usr/local/bin/enum4linux-ng \
-    && chmod +x /usr/local/bin/enum4linux-ng
 
-RUN git clone --depth 1 https://github.com/epinna/tplmap /opt/tools/tplmap \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/tplmap/tplmap.py "$@"\n' > /usr/local/bin/tplmap \
-    && chmod +x /usr/local/bin/tplmap
 
-RUN git clone --depth 1 https://github.com/s0md3v/Photon /opt/tools/photon \
-    && $TOOLSENV_PIP install --no-cache-dir -r /opt/tools/photon/requirements.txt \
-    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/photon/photon.py "$@"\n' > /usr/local/bin/photon \
-    && chmod +x /usr/local/bin/photon
 
-RUN git clone --depth 1 https://github.com/OWASP/joomscan /opt/tools/joomscan \
-    && printf '#!/bin/sh\nexec perl /opt/tools/joomscan/joomscan.pl "$@"\n' > /usr/local/bin/joomscan \
-    && chmod +x /usr/local/bin/joomscan
 
-RUN git clone --depth 1 https://github.com/pentestmonkey/smtp-user-enum /opt/tools/smtp-user-enum \
-    && printf '#!/bin/sh\nexec perl /opt/tools/smtp-user-enum/smtp-user-enum.pl "$@"\n' > /usr/local/bin/smtp-user-enum \
-    && chmod +x /usr/local/bin/smtp-user-enum
 
 # whatweb (ruby, repo vendors its own deps - no gem install needed)
-RUN git clone --depth 1 https://github.com/urbanadventurer/WhatWeb /opt/tools/whatweb \
-    && printf '#!/bin/sh\nexec ruby /opt/tools/whatweb/whatweb "$@"\n' > /usr/local/bin/whatweb \
-    && chmod +x /usr/local/bin/whatweb
 
 # commix (python)
-RUN git clone --depth 1 https://github.com/commixproject/commix /opt/tools/commix \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/commix/commix.py "$@"\n' > /usr/local/bin/commix \
-    && chmod +x /usr/local/bin/commix
 
 # rdp-sec-check (perl)
-RUN git clone --depth 1 https://github.com/CiscoCXSecurity/rdp-sec-check /opt/tools/rdp-sec-check \
-    && printf '#!/bin/sh\nexec perl /opt/tools/rdp-sec-check/rdp-sec-check.pl "$@"\n' > /usr/local/bin/rdp-sec-check \
-    && chmod +x /usr/local/bin/rdp-sec-check
 
 # ppmap - prototype pollution scanner (python)
-RUN git clone --depth 1 https://github.com/kleiton0x00/ppmap /opt/tools/ppmap \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/ppmap/ppmap.py "$@"\n' > /usr/local/bin/ppmap \
-    && chmod +x /usr/local/bin/ppmap
 
 RUN set -eux; \
     curl -fsSL https://github.com/bee-san/RustScan/releases/download/2.4.1/x86_64-linux-rustscan.tar.gz.zip -o /tmp/rustscan.zip; \
