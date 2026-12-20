@@ -68,7 +68,7 @@ const TOOL_HELP = {
   "XXE Testing (XXExploiter)": { example: "check example.com for xxe", description: "Test example.com for XXE (XML External Entity) vulnerabilities", risk: "intrusive" },
   "ZAP Baseline Scan (OWASP ZAP)": { example: "run a zap baseline scan on example.com", description: "Run an OWASP ZAP baseline scan against example.com", risk: "active" },
   "API Schema Fuzz Testing (Schemathesis)": { example: "fuzz the api schema at example.com", description: "Generate test cases from the API schema at example.com", risk: "active" },
-  "AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining)": { example: "check my example.com iam risk", description: "Audit AWS IAM permissions for privilege-escalation risk", risk: "passive" },
+  "AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining)": { example: "check aws iam risk", description: "Audit AWS IAM permissions for privilege-escalation risk", risk: "passive" },
   "Certificate Transparency Lookup (crt.sh)": { example: "check certificate transparency for example.com", description: "Look up certificate transparency logs for example.com", risk: "passive" },
   "Cloud Security Audit (Prowler)": { example: "audit my aws account", description: "Audit the connected cloud account for misconfigurations", risk: "passive" },
   "Container Image Scanning (Trivy)": { example: "scan the container image example.com", description: "Scan the container image example.com for vulnerabilities", risk: "passive" },
@@ -550,13 +550,13 @@ export default function AppPage() {
           </div>
           <div className="explorer-tabs">
             <button className={"etab" + (tab === "standard" ? " active" : "")} onClick={() => setTab("standard")}>
-              standard/
+              standard/ <span>{CATALOG.standard.length}</span>
             </button>
             <button className={"etab" + (tab === "pro" ? " active" : "")} onClick={() => setTab("pro")}>
-              pro/
+              pro/ <span>{CATALOG.pro.length}</span>
             </button>
             <button className={"etab" + (tab === "pro_max" ? " active" : "")} onClick={() => setTab("pro_max")}>
-              pro-max/
+              pro-max/ <span>{CATALOG.pro_max.length}</span>
             </button>
           </div>
           <div className="explorer-search">
@@ -790,10 +790,7 @@ export default function AppPage() {
                         const info = TOOL_HELP[name];
                         if (!info) return null;
                         const targetBased = /(?:https?:\/\/)?(?:[\w-]+\.)+[a-z]{2,}/i.test(info.example);
-                        const commands = targetBased
-                          ? [info.example, "Please " + info.example, "Can you " + info.example + "?"]
-                          : [info.example];
-                        const paused = name.startsWith("Phone Number OSINT");
+                        const commands = paused ? [] : [info.example];
                         return (
                           <details className="help-tool" key={name}>
                             <summary><strong>{name}</strong><span className={"risk-pill risk-" + info.risk}>{paused ? "paused" : info.risk}</span></summary>
@@ -803,7 +800,7 @@ export default function AppPage() {
                                 <div className="help-command" key={command}>
                                   <code>{command}</code>
                                   <div>
-                                    <button type="button" onClick={() => { setInput(command); setHelpOpen(false); }}>Use</button>
+                                    <button type="button" disabled={paused} onClick={() => { setInput(command); setHelpOpen(false); }}>Use</button>
                                     <button type="button" onClick={() => { if (navigator.clipboard?.writeText) navigator.clipboard.writeText(command).catch(() => {}); }}>Copy</button>
                                   </div>
                                 </div>
@@ -829,7 +826,6 @@ export default function AppPage() {
           <span className={"status-dot" + (sessionId ? " on" : "")} />
           {sessionId ? "session ready" : API_BASE ? "connecting…" : "offline"}
         </span>
-        <span className="status-item">{tab}</span>
         <span className="status-item status-right">OPOSITE · plain-English security testing</span>
       </div>
 
