@@ -89,6 +89,13 @@ class GuardianHardeningTests(unittest.TestCase):
         )
         self.assertFalse(guardian.gate(intent, lambda _intent: False))
 
+    def test_active_operation_without_target_is_blocked(self):
+        intent = SimpleNamespace(
+            target=None, description="active check",
+            risk="active", tool="port_scan",
+        )
+        self.assertFalse(guardian.gate(intent, lambda _intent: True))
+
 
 if __name__ == "__main__":
     unittest.main()
