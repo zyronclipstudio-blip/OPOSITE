@@ -334,6 +334,9 @@ COPY --from=builder /var/lib/gems /var/lib/gems
 COPY guardian /app/guardian
 COPY tools_service/app.py .
 
+# Verify the actual minimal worker runtime can import and start its API app.
+RUN python -c "from app import app; assert app.title.startswith('OPOSITE')"
+
 ENV PATH="/opt/node24/bin:${PATH}"
 
 # Smoke-test key tools in the FINAL runtime image, not just the builder stage.
