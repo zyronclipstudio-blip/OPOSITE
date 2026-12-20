@@ -60,7 +60,7 @@ class TLSCertificatePhraseTests(unittest.TestCase):
             "check example.com for xxe": "xxe_scan",
             "check email someone@example.com": "email_scan",
             "run a zap scan on example.com": "zap_scan",
-            "deep scan example.com for secrets": "secret_scan",
+            "deep scan example.com for secrets": "verified_secret_scan",
             "check example.com for default credentials": "default_creds_scan",
             "find lookalike domains for example.com": "typosquat_scan",
             "do a deep crawl of example.com": "deep_crawl_scan",
@@ -68,11 +68,12 @@ class TLSCertificatePhraseTests(unittest.TestCase):
             "find virtual hosts on example.com": "vhost_scan",
             "check example.com for smb shares": "smb_scan",
             "check certificate for example.com": "cert_scan",
+            "check email someone@example.com": "email_scan",
+            "show me the findings": "show_findings",
+            "generate my report": "generate_report",
         }
         phrases = list_supported_phrases()
-        self.assertEqual(set(phrases), set(expected) | {
-            "show me the findings", "generate my report"
-        })
+        self.assertEqual(set(phrases), set(expected))
         for phrase in phrases:
             with self.subTest(phrase=phrase):
                 intent = parse(phrase)
