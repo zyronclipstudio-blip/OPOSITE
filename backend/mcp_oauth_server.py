@@ -263,14 +263,23 @@ def google_start(request: Request):
             "nonce": nonce,
             "prompt": "select_account",
         })
-        return RedirectResponse("https://accounts.google.com/o/oauth2/v2/auth?" + query, status_code=302)
+        response = RedirectResponse("https://accounts.google.com/o/oauth2/v2/auth?" + query, status_code=302)
+        response.set_cookie(
+            "oposite_google_state", state, max_age=600, httponly=True,
+            secure=True, samesite="lax", path="/",
+        )
+        return response
     except Exception:
         return JSONResponse(status_code=503, content={"ok": False, "message": "Google sign-in could not be started."})
 
 
 @router.get("/auth/google/callback")
-def google_callback(code: str = "", state: str = "", error: str = ""):
-    if error or not code or not state or len(code) > 4096 or len(state) > 256:
+def google_callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    state_cookie = request.cookies.get("oposite_google_state", "")
+    if (
+        error or not code or not state or len(code) > 4096 or len(state) > 256
+        or not state_cookie or not secrets.compare_digest(state_cookie, state)
+    ):
         return _html_page("Google sign-in cancelled", "<p>Google sign-in was cancelled or the callback was invalid.</p><p><a href='/integrations/'>Return to OPOSITE</a></p>")
     try:
         state_hash = token_digest(state)
@@ -343,6 +352,7 @@ def google_callback(code: str = "", state: str = "", error: str = ""):
         cookie, csrf = _new_session(user_id)
         _event("google_login", user_id)
         response = RedirectResponse("/integrations/", status_code=303)
+        response.delete_cookie("oposite_google_state", path="/", secure=True, httponly=True, samesite="lax")
         _cookie(response, cookie)
         response.set_cookie("oposite_csrf", csrf, max_age=SESSION_TTL, httponly=False, secure=True, samesite="lax", path="/")
         return response
