@@ -123,23 +123,42 @@ TOPIC_TO_TOOL = {
 }
 
 
-def _matching_topic_keys(text: str) -> list[tuple[str, str]]:
-    """Return keyword matches on token boundaries, longest phrase first.
+_NEGATION_RE = re.compile(
+    r"\\b(?:do\\s+not|must\\s+not|don't|don’t|cannot|can't|can’t|"
+    r"never|without|avoid|exclude|no|not(?!\\s+only\\b))\\b",
+    re.IGNORECASE,
+)
+_CONTRAST_RE = re.compile(r"\\b(?:but|however|instead|rather|except)\\b", re.IGNORECASE)
+_CLAUSE_BOUNDARY_RE = re.compile(r"[.!?;\\n]")
 
-    Substring matching made short keywords fire inside unrelated words
-    and allowed arbitrary sentence fragments to select the wrong tool.
-    """
+
+def _topic_is_negated(text: str, start: int) -> bool:
+    boundaries = [match.end() for match in _CLAUSE_BOUNDARY_RE.finditer(text, 0, start)]
+    clause_start = boundaries[-1] if boundaries else 0
+    prefix = text[clause_start:start]
+    negations = list(_NEGATION_RE.finditer(prefix))
+    if not negations:
+        return False
+    return _CONTRAST_RE.search(prefix, negations[-1].end()) is None
+
+
+def _matching_topic_keys(text: str) -> list[tuple[str, str]]:
+    """Match whole topic phrases, ignoring negated mentions."""
     normalized = text.strip().lower()
-    matches = []
+    matches: list[tuple[str, str]] = []
     for key, tool in TOPIC_TO_TOOL.items():
         pattern = r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])"
-        if re.search(pattern, normalized):
-            matches.append((key, tool))
+        for match in re.finditer(pattern, normalized):
+            if not _topic_is_negated(normalized, match.start()):
+                matches.append((key, tool))
+    tools = {tool for _key, tool in matches}
+    if len(tools) != 1:
+        return []
     return sorted(matches, key=lambda item: len(item[0]), reverse=True)
 
 
 def resolve_topic(topic: str) -> str | None:
-    """Resolve an exact topic or a bounded keyword phrase."""
+    """Resolve an exact topic or one unambiguous positive topic phrase."""
     topic = topic.strip().rstrip("?").lower()
     if topic in TOPIC_TO_TOOL:
         return TOPIC_TO_TOOL[topic]
@@ -148,6 +167,6 @@ def resolve_topic(topic: str) -> str | None:
 
 
 def find_tool_in_text(text: str) -> str | None:
-    """Find the most specific registered topic in a natural-language sentence."""
+    """Find one unambiguous, positive tool topic in a sentence."""
     matches = _matching_topic_keys(text)
     return matches[0][1] if matches else None
