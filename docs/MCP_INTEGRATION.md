@@ -1,66 +1,38 @@
 # OPOSITE MCP integration
 
-## Current state
+## Endpoint and account connection
 
-The first MCP milestone adds a read-only Streamable HTTP server to the existing
-FastAPI backend. It is deliberately disabled unless both environment variables
-below are configured:
+OPOSITE hosts one remote MCP Streamable HTTP endpoint on the existing FastAPI service:
+
+`https://oposite-production.up.railway.app/mcp/`
+
+Users connect from **OPOSITE → Integrations → Connect an AI client**. The server uses OPOSITE-owned OAuth authorization with Authorization Code + PKCE, explicit consent, short-lived tokens, refresh rotation, and per-client revocation. The MCP endpoint is disabled by default and requires all of:
 
 - `OPOSITE_MCP_ENABLED=true`
-- `OPOSITE_MCP_ALLOWED_HOSTS` with a comma-separated, exact Host allowlist
-  (include the hostname and, if required by the proxy, its port pattern).
+- `OPOSITE_MCP_ALLOWED_HOSTS` with the exact public Host allowlist
+- `OPOSITE_MCP_ISSUER_URL`
+- `OPOSITE_MCP_RESOURCE_URL`
+- Database and email-provider configuration for account/OAuth storage and email verification
 
-The endpoint path is `/mcp/`. It is mounted in the existing backend service;
-no second Railway service is required.
+No second Railway service is required. Do not enable this endpoint until staging migration and end-to-end OAuth tests pass.
 
 ## Available MCP tools
 
-- `list_oposite_tools`: lists entries from the authoritative engine registry,
-  including declared tier, paused state, and binary metadata.
-- `check_oposite_tool`: inspects one registered tool without installing or
-  executing it.
+- `list_oposite_tools`: lists authoritative registry entries and declared tier/paused/binary metadata. Runtime availability is reported as `not_checked`.
+- `check_oposite_tool`: inspects one registered tool without installing or executing it.
+- `get_oposite_connection_status`: reports the authenticated OAuth client and granted scopes without exposing account credentials.
+- `preview_oposite_action`: parses a plain-English request and returns the selected tool, target, and risk metadata. This is preview-only and never runs a tool.
 
-Both tools report runtime availability as `not_checked`. Registered does not
-mean installed, available, tested, or working.
+## Execution boundary
 
-## Why execution is not exposed yet
+MCP execution is intentionally not exposed yet. The next milestone must create a user-visible approval request in OPOSITE, then execute only after explicit approval. It must reuse the existing parser, Guardian, session-bound authorized-target checks, per-run confirmation, rate limits, and audit logging. Never accept a client-supplied session ID as identity and never call `registry.run()` directly from an MCP handler.
 
-The current web backend creates anonymous browser sessions. It does not have
-authenticated OPOSITE user accounts or a secure OAuth grant that maps an MCP
-client to one person's OPOSITE identity. Accepting a caller-supplied session ID
-or one shared bearer token would not solve that identity problem.
+## Validation before production
 
-Do not add scan execution to this public MCP surface until account linking and
-per-user authorization exist. The future execution tool must call the same
-validated execution path as `POST /api/run` (or a shared service extracted from
-it), preserving Guardian checks, session-bound target authorization, explicit
-per-run confirmation, rate limits, and audit logging. It must not call
-`registry.run()` directly.
-
-## Planned next milestone: user account linking
-
-1. Add or integrate real OPOSITE user authentication.
-2. Implement OAuth authorization and per-client grants with explicit scopes.
-3. Map each grant to one OPOSITE user and that user's authorized target/session
-   context. Store only hashed/revocable credentials.
-4. Add revocation in the OPOSITE dashboard.
-5. Add execution and job tools through the existing guarded backend workflow.
-6. Test with the MCP Inspector and at least one real client before enabling
-   the endpoint publicly.
-
-MCP access is intended to be free at launch. This does not mean unrestricted
-execution; Guardian and the user's existing permissions remain mandatory.
-
-## Local checks
-
-Install the pinned backend requirements, then run:
-
-```bash
-python -m unittest discover -s tests
-```
-
-For a local endpoint test, set the two enablement variables with a local Host
-allowlist (for example `localhost:8080,127.0.0.1:8080`), start the existing
-backend, and connect the MCP Inspector to `http://localhost:8080/mcp/`.
-Do not enable the endpoint on production until authentication is implemented
-and reviewed.
+- Apply the identity/OAuth migration only in a staging database first.
+- Test account registration, email verification, login, Google OIDC, OAuth discovery, PKCE, consent, token refresh, expiry, and revocation.
+- Verify two separate accounts cannot read each other's grants or data.
+- Connect with MCP Inspector and at least one supported client.
+- Verify preview tools are authenticated and that no scan executes from a preview request.
+- Add Guardian-protected approval and execution before enabling any execution scope.
+- Keep `OPOSITE_MCP_ENABLED=false` until staging checks pass and production rollout is explicitly approved.
