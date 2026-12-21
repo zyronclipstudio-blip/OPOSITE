@@ -141,7 +141,7 @@ revoke all on table
   public.oposite_oauth_tokens,
   public.oposite_auth_events
 from anon, authenticated;
-grant all on table
+grant select, insert, update, delete on table
   public.oposite_users,
   public.oposite_user_identities,
   public.oposite_auth_sessions,
