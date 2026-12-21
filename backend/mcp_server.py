@@ -12,10 +12,12 @@ import os
 
 from mcp.server import MCPServer
 from mcp.server.auth.settings import AuthSettings
+from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import AnyHttpUrl
 
 from engine import registry
+from parser.dictionary import parse
 from backend.mcp_token_verifier import OpositeTokenVerifier
 
 _ISSUER_URL = os.environ.get("OPOSITE_MCP_ISSUER_URL", "").strip()
@@ -104,6 +106,49 @@ def check_oposite_tool(tool_name: str) -> str:
         ),
     }, separators=(",", ":"))
 
+
+
+@mcp_server.tool()
+def get_oposite_connection_status() -> str:
+    """Confirm which OPOSITE OAuth client is connected without exposing account secrets."""
+    token = get_access_token()
+    if token is None:
+        return json.dumps({"connected": False, "message": "An authenticated remote MCP connection is required."})
+    return json.dumps({
+        "connected": True,
+        "client_id": token.client_id,
+        "scopes": sorted(token.scopes),
+        "account_linked": bool(token.subject),
+    }, separators=(",", ":"))
+
+
+@mcp_server.tool()
+def preview_oposite_action(text: str) -> str:
+    """Parse a requested OPOSITE action without executing, installing, or authorizing anything."""
+    token = get_access_token()
+    if token is None or "oposite:tools:read" not in token.scopes:
+        return json.dumps({"ok": False, "message": "An authenticated OPOSITE connection is required."})
+    if not isinstance(text, str) or not text.strip() or len(text) > 4096:
+        return json.dumps({"ok": False, "message": "Provide a request between 1 and 4096 characters."})
+    intent = parse(text.strip())
+    if intent is None or not registry.is_registered(intent.tool):
+        return json.dumps({"ok": False, "recognized": False, "message": "OPOSITE could not map that request to a registered tool."})
+    paused = registry.is_paused(intent.tool)
+    return json.dumps({
+        "ok": True,
+        "recognized": True,
+        "tool": intent.tool,
+        "target": intent.target,
+        "risk": intent.risk,
+        "paused": paused,
+        "will_execute": False,
+        "requires_oposite_approval": True,
+        "message": (
+            "This is a preview only. No tool was run. Execution must be separately approved in OPOSITE."
+            if not paused else
+            "This tool is paused. No tool was run."
+        ),
+    }, separators=(",", ":"))
 
 def build_mcp_http_app():
     """Build the remote Streamable HTTP app only when explicitly enabled."""
