@@ -8,6 +8,16 @@ const CATALOG = {
   pro_max: ["API Schema Fuzz Testing (Schemathesis)","AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining)","Cloud Security Audit (Prowler)","Container Image Scanning (Trivy)","Credential Audit (Impacket secretsdump)","Docker Host Compliance Check (Docker Bench)","Domain Relationship Mapping (BloodHound collector)","GraphQL Security Check (graphql-cop)","Infrastructure-as-Code Scan (Checkov)","Kubernetes CIS Compliance Check (kube-bench)","Kubernetes Security Scan (kube-hunter)","LDAP Directory Dump (ldapdomaindump)","Login Brute-Forcing (Hydra)","Mobile App Static Scan (mobsfscan)","Multi-Cloud Config Audit (ScoutSuite)","Multi-Cloud Storage Discovery (CloudBrute)","Network Share Enumeration (CrackMapExec)","Out-of-Band Interaction Testing (interactsh)","Password Hash Strength Check (hashcat)","SSRF Testing (SSRFmap)","Static Code Security Scan (Semgrep)"],
 };
 
+function redactWorkspaceText(value) {
+  return String(value ?? "")
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [redacted]")
+    .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, "[redacted JWT]")
+    .replace(/\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g, "[redacted AWS key]")
+    .replace(/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/g, "[redacted token]")
+    .replace(/\b(password|passwd|secret|api[_-]?key|access[_-]?token)\s*[:=]\s*([^\s,;]+)/gi, "$1=[redacted]")
+    .replace(/\b([^@\s/:]+):([^@\s]+)@/g, "$1:[redacted]@");
+}
+
 const EXAMPLES = [
   "check example.com for open ports",
   "look for leaked api keys on example.com",
@@ -1892,35 +1902,38 @@ export default function AppPage() {
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("oposite_workspace_v1") || "null");
-      if (saved && saved.version === 1) {
+      if (saved && saved.version === 1 && Date.now() - Number(saved.updatedAt || 0) < 7 * 24 * 60 * 60 * 1000) {
         if (Array.isArray(saved.lines)) {
           const restoredLines = saved.lines
             .filter((line) => line && typeof line.text === "string")
+            .map((line) => ({ ...line, text: redactWorkspaceText(line.text) }))
             .slice(-250);
           if (restoredLines.length) setLines(restoredLines);
         }
-        if (typeof saved.input === "string") setInput(saved.input);
+        if (typeof saved.input === "string") setInput(redactWorkspaceText(saved.input));
         if (saved.pendingConfirm && typeof saved.pendingConfirm.text === "string") {
-          setPendingConfirm(saved.pendingConfirm);
+          setPendingConfirm({ ...saved.pendingConfirm, text: redactWorkspaceText(saved.pendingConfirm.text), target: redactWorkspaceText(saved.pendingConfirm.target || "") });
         }
         if (saved.authorizationForm && typeof saved.authorizationForm.text === "string") {
-          setAuthorizationForm(saved.authorizationForm);
+          setAuthorizationForm({ ...saved.authorizationForm, text: redactWorkspaceText(saved.authorizationForm.text), target: redactWorkspaceText(saved.authorizationForm.target || "") });
         }
         if (["asset", "bug_bounty", "client", "lab"].includes(saved.authorizationType)) {
           setAuthorizationType(saved.authorizationType);
         }
         if (typeof saved.authorizationReference === "string") {
-          setAuthorizationReference(saved.authorizationReference);
+          setAuthorizationReference(redactWorkspaceText(saved.authorizationReference));
         }
         if (saved.activeRun && typeof saved.activeRun.text === "string") {
-          setActiveRun({ ...saved.activeRun, status: "interrupted" });
-          setLines((current) => [
-            ...current,
-            {
-              kind: "system",
-              text: "A previous task was active when this page was reopened. The server may have finished it, but this browser cannot reconnect to its result yet. Check the run log before starting it again.",
-            },
-          ]);
+          setActiveRun({ ...saved.activeRun, text: redactWorkspaceText(saved.activeRun.text), status: "interrupted" });
+          if (saved.activeRun.status !== "interrupted") {
+            setLines((current) => [
+              ...current,
+              {
+                kind: "system",
+                text: "A previous task was active when this page was reopened. The server may have finished it, but this browser cannot reconnect to its result yet. Check the run log before starting it again.",
+              },
+            ]);
+          }
         }
       }
     } catch {
@@ -1934,16 +1947,17 @@ export default function AppPage() {
     try {
       localStorage.setItem("oposite_workspace_v1", JSON.stringify({
         version: 1,
+        updatedAt: Date.now(),
         lines: lines.slice(-250).map((line) => ({
           kind: String(line.kind || "system"),
-          text: String(line.text || "").slice(0, 40000),
+          text: redactWorkspaceText(line.text).slice(0, 40000),
         })),
-        input,
-        pendingConfirm,
-        authorizationForm,
+        input: redactWorkspaceText(input),
+        pendingConfirm: pendingConfirm ? { ...pendingConfirm, text: redactWorkspaceText(pendingConfirm.text), target: redactWorkspaceText(pendingConfirm.target || "") } : null,
+        authorizationForm: authorizationForm ? { ...authorizationForm, text: redactWorkspaceText(authorizationForm.text), target: redactWorkspaceText(authorizationForm.target || "") } : null,
         authorizationType,
-        authorizationReference,
-        activeRun,
+        authorizationReference: redactWorkspaceText(authorizationReference),
+        activeRun: activeRun ? { ...activeRun, text: redactWorkspaceText(activeRun.text) } : null,
       }));
     } catch {
       // Storage can be full or unavailable; never block a scan because of it.
