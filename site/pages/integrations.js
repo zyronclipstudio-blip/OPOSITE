@@ -252,7 +252,7 @@ export default function IntegrationsPage() {
 
         <section className="safety">
           <h3>What access does this grant?</h3>
-          <p>Current scope: <code>oposite:tools:read</code>. It allows tool discovery and status metadata only. It does not authorize scans or tool execution. Execution access will require a separate permission scope and Guardian checks.</p>
+          <p>The read scope allows tool discovery and status metadata. The optional action-request scope only lets an AI client place a request in your approval queue. Approving a request does not authorize a target or run a tool. Every run still requires workspace authorization and your separate confirmation.</p>
         </section>
         <footer>OPOSITE · You stay in control of connected clients.</footer>
       </main>
