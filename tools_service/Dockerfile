@@ -424,6 +424,13 @@ COPY tools_service/app.py .
 
 ENV PATH="/opt/node24/bin:${PATH}"
 
+# Recreate theHarvester launcher in the final stage. Do not rely on a builder-stage
+# symlink surviving the multi-stage copy; point directly at the copied venv entrypoint.
+RUN test -x /opt/theharvester-venv/bin/theHarvester \
+    && ln -sf /opt/theharvester-venv/bin/theHarvester /usr/local/bin/theHarvester \
+    && /opt/theharvester-venv/bin/theHarvester -h >/dev/null \
+    && /usr/local/bin/theHarvester -h >/dev/null
+
 # Smoke-test key tools in the FINAL runtime image, not just the builder stage.
 RUN /usr/local/bin/nxc smb -h >/dev/null \
     && /usr/local/bin/theHarvester -h >/dev/null \
