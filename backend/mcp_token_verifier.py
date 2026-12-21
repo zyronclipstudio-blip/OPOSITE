@@ -94,8 +94,15 @@ class OpositeTokenVerifier(TokenVerifier):
         client_id = grant.get("client_id")
         if not isinstance(user_id, str) or not user_id or not isinstance(client_id, str) or not client_id:
             return None
-        scopes = row.get("scopes") or grant.get("scopes") or []
-        if not isinstance(scopes, list) or not all(isinstance(scope, str) for scope in scopes):
+        grant_scopes = grant.get("scopes") or []
+        scopes = row.get("scopes") or grant_scopes
+        if (
+            not isinstance(grant_scopes, list)
+            or not all(isinstance(scope, str) for scope in grant_scopes)
+            or not isinstance(scopes, list)
+            or not all(isinstance(scope, str) for scope in scopes)
+            or not set(scopes).issubset(set(grant_scopes))
+        ):
             return None
 
         return AccessToken(
