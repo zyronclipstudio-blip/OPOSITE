@@ -83,7 +83,18 @@ def is_non_public_ip_target(target: str | None) -> bool:
     This is a cloud-runner guard, not a complete DNS-rebinding defence.
     Network egress rules must still prevent access to private address ranges.
     """
-    host = _extract_host(target or "")
+    value = str(target or "").strip()
+    if not value:
+        return False
+
+    # Accept bare IPv6 literals as well as bracketed URL hosts.
+    try:
+        address = ipaddress.ip_address(value.strip("[]"))
+        return not address.is_global
+    except ValueError:
+        pass
+
+    host = _extract_host(value)
     if not host:
         return False
     if host == "localhost" or any(host.endswith(suffix) for suffix in _NON_PUBLIC_HOST_SUFFIXES):
