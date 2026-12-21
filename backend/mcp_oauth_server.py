@@ -600,13 +600,8 @@ def auth_approvals(request: Request):
     user, _csrf = _session(request)
     if not user:
         return JSONResponse(status_code=401, content={"ok": False, "message": "Sign in required."})
-    now = _iso(_now())
+    now = _now()
     try:
-        _patch(
-            "oposite_mcp_action_approvals",
-            {"user_id": f"eq.{user['user_id']}", "status": "eq.pending", "expires_at": f"lte.{now}"},
-            {"status": "expired"},
-        )
         rows = _select(
             "oposite_mcp_action_approvals",
             "approval_id,client_id,request_text,tool,target,risk,status,created_at,expires_at,decided_at,decision_note",
@@ -616,6 +611,14 @@ def auth_approvals(request: Request):
         )
         result = []
         for row in rows:
+            # A GET request must not mutate approval state. Expiry is derived for display.
+            if row.get("status") == "pending":
+                try:
+                    expiry = datetime.fromisoformat(row["expires_at"].replace("Z", "+00:00"))
+                    if expiry <= now:
+                        row = {**row, "status": "expired"}
+                except (KeyError, TypeError, ValueError):
+                    row = {**row, "status": "expired"}
             clients = _select("oposite_oauth_clients", "client_name", f"client_id=eq.{row['client_id']}")
             result.append({
                 **row,
