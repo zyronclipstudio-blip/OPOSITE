@@ -92,7 +92,7 @@ class OpositeTokenVerifier(TokenVerifier):
             token=token,
             client_id=client_id,
             scopes=scopes,
-            expires_at=expires,
+            expires_at=int(expires.timestamp()),
             resource=self.resource_url,
             subject=user_id,
         )
