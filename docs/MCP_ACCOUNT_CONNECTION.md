@@ -10,7 +10,7 @@
 6. OPOSITE issues a short-lived per-user/per-client grant using Authorization Code + PKCE (S256).
 7. The user can inspect and revoke individual client connections in OPOSITE.
 
-Client setup differs. The dashboard must show client-specific instructions and must not imply every ChatGPT account or workspace supports custom remote MCP servers.
+Client setup differs. The dashboard must show client-specific instructions and must not imply every ChatGPT account or workspace supports custom remote MCP servers. The current MCP Python SDK provides the protected-resource side (token verification and RFC 9728 metadata); OPOSITE must separately implement its OAuth authorization-server endpoints for account login, consent, code exchange, refresh, and revocation. Do not rely on the SDK's embedded legacy authorization-server provider for a new deployment.
 
 ## Identity choices
 
@@ -23,6 +23,7 @@ Client setup differs. The dashboard must show client-specific instructions and m
 - Authorization Code + PKCE S256; exact redirect URI matching.
 - OAuth discovery and protected-resource metadata required by MCP clients.
 - Dynamic Client Registration only where needed and with strict validation.
+- Keep OAuth authorization-server responsibilities separate from the MCP resource server. The MCP SDK's current recommended model is a resource server with a token verifier; it does not supply OPOSITE's login page, consent UI, or token issuer.
 - Short-lived opaque access tokens; hashed at rest; refresh-token rotation and reuse detection.
 - Narrow scopes; separate read-only discovery from tool execution.
 - Revocation per client; account-wide session revocation; audit events.
@@ -32,7 +33,7 @@ Client setup differs. The dashboard must show client-specific instructions and m
 
 ## Current implementation status
 
-This branch stages the identity/OAuth persistence schema and tested cryptographic primitives only. It does **not** yet provide registration/login routes, Google callback handling, OAuth authorization/token/revocation endpoints, account UI, MCP execution, or a working external-client connection. The MCP endpoint remains disabled by default. The migration is not applied to production.
+This branch stages the identity/OAuth persistence schema and cryptographic primitives with unit tests added (not yet observed passing in CI). It does **not** yet provide registration/login routes, Google callback handling, OAuth authorization/token/revocation endpoints, account UI, MCP execution, or a working external-client connection. The MCP endpoint remains disabled by default. The migration is not applied to production.
 
 ## Before production
 
