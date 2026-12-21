@@ -1,6 +1,6 @@
 -- OPOSITE-owned identity and MCP OAuth persistence.
 -- Staged only: this migration is NOT applied to any live database.
--- No Supabase Auth is used. The existing backend service role is the only DB writer.
+-- No Supabase Auth is used. Access is backend-only through the service role.
 
 create table if not exists public.oposite_users (
   user_id uuid primary key default gen_random_uuid(),
@@ -28,6 +28,24 @@ create table if not exists public.oposite_user_identities (
 );
 create index if not exists oposite_user_identities_user_idx on public.oposite_user_identities(user_id);
 
+create table if not exists public.oposite_auth_sessions (
+  session_hash text primary key,
+  user_id uuid not null references public.oposite_users(user_id) on delete cascade,
+  csrf_hash text not null,
+  expires_at timestamptz not null,
+  revoked_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists oposite_auth_sessions_user_idx on public.oposite_auth_sessions(user_id);
+
+create table if not exists public.oposite_email_verifications (
+  token_hash text primary key,
+  user_id uuid not null references public.oposite_users(user_id) on delete cascade,
+  expires_at timestamptz not null,
+  consumed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
 create table if not exists public.oposite_oauth_clients (
   client_id text primary key,
   client_secret_hash text,
@@ -50,7 +68,6 @@ create table if not exists public.oposite_oauth_authorization_codes (
   scopes text[] not null default '{}',
   code_challenge text not null,
   code_challenge_method text not null check (code_challenge_method = 'S256'),
-  state_hash text,
   expires_at timestamptz not null,
   consumed_at timestamptz,
   created_at timestamptz not null default now()
@@ -92,10 +109,11 @@ create index if not exists oposite_auth_events_user_idx on public.oposite_auth_e
 
 alter table public.oposite_users enable row level security;
 alter table public.oposite_user_identities enable row level security;
+alter table public.oposite_auth_sessions enable row level security;
+alter table public.oposite_email_verifications enable row level security;
 alter table public.oposite_oauth_clients enable row level security;
 alter table public.oposite_oauth_authorization_codes enable row level security;
 alter table public.oposite_oauth_grants enable row level security;
 alter table public.oposite_oauth_tokens enable row level security;
 alter table public.oposite_auth_events enable row level security;
-
 -- Deliberately no anon/authenticated policies. Access is backend-only.
