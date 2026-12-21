@@ -442,7 +442,11 @@ def _auto_confirm_install(prompt_text: str) -> bool:
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "supabase_configured": _supabase_configured}
+    return {
+        "ok": True,
+        "supabase_configured": _supabase_configured,
+        "durable_jobs_enabled": os.environ.get("OPOSITE_DURABLE_JOBS_ENABLED", "").lower() == "true",
+    }
 
 
 @app.post("/api/session")
