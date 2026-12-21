@@ -21,7 +21,7 @@ def scan(target: str) -> ToolResult:
     if not check_binary("secretsdump.py"):
         return ToolResult(
             tool="secretsdump", target=target, ok=False, raw_output="",
-            error="Impacket's secretsdump is not installed. Install with: pip install impacket",
+            error="Impacket secretsdump is local-only. Use a local OPOSITE installation with an authorized account; hosted mode does not accept embedded credentials.",
         )
 
     m = _TARGET_PATTERN.match(target)

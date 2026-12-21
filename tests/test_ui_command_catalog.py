@@ -1,0 +1,113 @@
+"""Verify every visible OPOSITE command maps to its intended registered adapter."""
+
+from __future__ import annotations
+
+import re
+import unittest
+from pathlib import Path
+
+from engine import registry
+from parser.dictionary import _PATTERNS, parse
+
+
+ROOT = Path(__file__).resolve().parents[1]
+APP_SOURCE = (ROOT / "site" / "pages" / "app.js").read_text(encoding="utf-8")
+HOME_SOURCE = (ROOT / "site" / "pages" / "index.js").read_text(encoding="utf-8")
+
+
+def _object_block(source: str, name: str) -> str:
+    match = re.search(
+        rf"const {re.escape(name)} = \{{(.*?)^\}};",
+        source,
+        flags=re.MULTILINE | re.DOTALL,
+    )
+    if not match:
+        raise AssertionError(f"Could not find {name} object in the website source.")
+    return match.group(1)
+
+
+def _catalog(source: str) -> dict[str, set[str]]:
+    block = _object_block(source, "CATALOG")
+    result: dict[str, set[str]] = {}
+    for tier, values in re.findall(
+        r"^\s*(standard|pro|pro_max):\s*\[(.*?)\],?\s*$",
+        block,
+        flags=re.MULTILINE | re.DOTALL,
+    ):
+        result[tier] = set(re.findall(r'"([^"]+)"', values))
+    return result
+
+
+def _help_examples() -> dict[str, tuple[str, str]]:
+    block = _object_block(APP_SOURCE, "TOOL_HELP")
+    return {
+        name: (example, risk)
+        for name, example, risk in re.findall(
+            r'^\s*"([^"]+)": \{ example: "([^"]+)", description: "[^"]*", risk: "(passive|active|intrusive)" \},?$',
+            block,
+            flags=re.MULTILINE,
+        )
+    }
+
+
+def _command_groups() -> dict[str, list[str]]:
+    block = _object_block(APP_SOURCE, "TOOL_COMMANDS")
+    groups: dict[str, list[str]] = {}
+    for name, values in re.findall(
+        r'^\s*"([^"]+)":\s*\[(.*?)^\s*\],?\s*$',
+        block,
+        flags=re.MULTILINE | re.DOTALL,
+    ):
+        groups[name] = re.findall(r'"([^"]+)"', values)
+    return groups
+
+
+class UiCommandCatalogTests(unittest.TestCase):
+    def test_homepage_and_app_advertise_the_same_catalog(self):
+        app_catalog = _catalog(APP_SOURCE)
+        self.assertEqual(app_catalog, _catalog(HOME_SOURCE))
+        self.assertEqual(sum(map(len, app_catalog.values())), 106)
+
+    def test_every_advertised_tool_has_help_and_a_registered_adapter(self):
+        catalog = set().union(*_catalog(APP_SOURCE).values())
+        examples = _help_examples()
+        self.assertEqual(catalog, set(examples))
+        self.assertEqual(catalog, set(_command_groups()))
+
+        for name, (phrase, risk) in examples.items():
+            with self.subTest(tool=name, phrase=phrase):
+                intent = parse(phrase)
+                self.assertIsNotNone(intent, f"Help example does not parse: {phrase}")
+                self.assertTrue(registry.is_registered(intent.tool), name)
+                self.assertEqual(intent.risk, risk)
+
+    def test_every_command_phrase_routes_only_to_its_intended_adapter(self):
+        examples = _help_examples()
+        groups = _command_groups()
+        for name, phrases in groups.items():
+            example_intent = parse(examples[name][0])
+            self.assertIsNotNone(example_intent, name)
+            expected_tool = example_intent.tool
+
+            for phrase in phrases:
+                normalized = phrase.strip().lower().rstrip(".")
+                with self.subTest(tool=name, phrase=phrase):
+                    intent = parse(phrase)
+                    self.assertIsNotNone(intent, f"Command does not parse: {phrase}")
+                    self.assertEqual(intent.tool, expected_tool)
+                    self.assertTrue(registry.is_registered(intent.tool))
+
+                    explicit_matches = {
+                        tool
+                        for pattern, tool, _description, _risk in _PATTERNS
+                        if re.match(pattern, normalized)
+                    }
+                    self.assertEqual(
+                        explicit_matches,
+                        {expected_tool},
+                        f"Command matches multiple tools or no explicit tool: {phrase}",
+                    )
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -35,6 +35,12 @@ LOCAL_ONLY_BINARIES = frozenset({
     "prowler",
     "scout",
     "changeme",
+    "cloudsplaining",
+    "kube-bench",
+    "ldapdomaindump",
+    "secretsdump.py",
+    "bloodhound-python",
+    "GetUserSPNs.py",
 })
 _ZAP_BINARIES = frozenset({"zap-baseline.py", "zap-full-scan.py"})
 

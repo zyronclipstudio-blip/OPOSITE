@@ -134,47 +134,43 @@ TOPIC_TO_TOOL = {
 }
 
 
-def resolve_topic(topic: str) -> str | None:
-    """Exact match first, then "does this phrase contain a known key"."""
-    topic = topic.strip().rstrip("?").lower()
-    if topic in TOPIC_TO_TOOL:
-        return TOPIC_TO_TOOL[topic]
-    for key, tool in TOPIC_TO_TOOL.items():
-        if key in topic:
-            return tool
-    return None
-
-
 def _topic_is_negated(text: str, start: int) -> bool:
-    """Ignore topic words inside a clause that explicitly rules them out."""
+    """Ignore topic words in a clause that explicitly rules them out."""
     boundaries = [match.end() for match in _CLAUSE_BOUNDARY_RE.finditer(text, 0, start)]
     clause_start = boundaries[-1] if boundaries else 0
     prefix = text[clause_start:start]
     negations = list(_NEGATION_RE.finditer(prefix))
     if not negations:
         return False
-    # A contrast such as "but use Nmap instead" starts a new positive intent.
+    # A contrast such as "but use X instead" starts a new positive intent.
     return _CONTRAST_RE.search(prefix, negations[-1].end()) is None
 
 
-def find_tool_in_text(text: str) -> str | None:
-    """
-    Resolve one positive tool topic in a free-form sentence.
-
-    Negated topics are ignored, and requests that positively name multiple
-    different tools are rejected rather than silently choosing one. Among
-    aliases for the same tool, the longest phrase remains the best match.
-    """
-    normalized = text.lower()
-    matches = []
+def _matching_topic_keys(text: str) -> list[tuple[str, str]]:
+    """Match complete topic phrases, ignoring negated mentions."""
+    normalized = text.strip().lower()
+    matches: list[tuple[str, str]] = []
     for key, tool in TOPIC_TO_TOOL.items():
-        start = normalized.find(key)
-        while start != -1:
-            if not _topic_is_negated(normalized, start):
-                matches.append((len(key), tool))
-            start = normalized.find(key, start + 1)
-
-    matched_tools = {tool for _length, tool in matches}
+        pattern = r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])"
+        for match in re.finditer(pattern, normalized):
+            if not _topic_is_negated(normalized, match.start()):
+                matches.append((key, tool))
+    matched_tools = {tool for _key, tool in matches}
     if len(matched_tools) != 1:
-        return None
-    return max(matches, key=lambda item: item[0])[1] if matches else None
+        return []
+    return sorted(matches, key=lambda item: len(item[0]), reverse=True)
+
+
+def resolve_topic(topic: str) -> str | None:
+    """Resolve an exact topic or one unambiguous, complete topic phrase."""
+    topic = topic.strip().rstrip("?").lower()
+    if topic in TOPIC_TO_TOOL:
+        return TOPIC_TO_TOOL[topic]
+    matches = _matching_topic_keys(topic)
+    return matches[0][1] if matches else None
+
+
+def find_tool_in_text(text: str) -> str | None:
+    """Find one unambiguous, positive tool topic in a free-form sentence."""
+    matches = _matching_topic_keys(text)
+    return matches[0][1] if matches else None

@@ -25,7 +25,7 @@ def scan(target: str) -> ToolResult:
     if not check_binary("bloodhound-python"):
         return ToolResult(
             tool="bloodhound", target=target, ok=False, raw_output="",
-            error="bloodhound-python is not installed. Install with: pip install bloodhound",
+            error="BloodHound collection is local-only. Use a local OPOSITE installation with an authorized domain account; hosted mode does not accept embedded credentials.",
         )
 
     m = _TARGET_PATTERN.match(target)

@@ -1,5 +1,5 @@
 # Build the Next.js website as static files for the existing Railway backend.
-FROM node:20-bookworm-slim AS site-build
+FROM node:24-bookworm-slim AS site-build
 WORKDIR /app/site
 COPY site/package.json site/package-lock.json ./
 RUN npm ci

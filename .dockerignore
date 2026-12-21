@@ -1,0 +1,33 @@
+# Keep build contexts small and never copy local credentials or Git history.
+.git
+.github
+.env
+.env.*
+!.env.example
+*.log
+
+# Python development artifacts
+.venv
+venv
+__pycache__
+**/__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+# Local editor and generated frontend files
+.vscode
+.idea
+**/node_modules
+site/.next
+site/out
+dist
+build
+
+# Desktop-only assets and local test/documentation material are not needed
+# by the hosted API image. Keep tools_service/ because it builds its own image.
+tests
+gui
+assets
+supabase
