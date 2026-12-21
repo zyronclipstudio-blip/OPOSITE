@@ -114,6 +114,7 @@ class OAuthRequestValidationTests(unittest.TestCase):
             "response_type": "code",
             "client_id": "client-safe",
             "redirect_uri": "https://attacker.example/callback",
+            "state": "opaque-state",
             "code_challenge": "A" * 43,
             "code_challenge_method": "S256",
             "scope": "oposite:tools:read",
@@ -133,6 +134,7 @@ class OAuthRequestValidationTests(unittest.TestCase):
             "code_challenge_method": "S256",
             "scope": "oposite:tools:read",
             "resource": "https://attacker.example/mcp",
+            "state": "opaque-state",
         }
         with patch.object(oauth, "_client", return_value=self.client):
             params, error = oauth._authorize_params(request)
@@ -148,6 +150,7 @@ class OAuthRequestValidationTests(unittest.TestCase):
             "code_challenge_method": "S256",
             "scope": "admin",
             "resource": oauth.MCP_RESOURCE,
+            "state": "opaque-state",
         }
         with patch.object(oauth, "_client", return_value=self.client):
             params, error = oauth._authorize_params(request)
