@@ -145,7 +145,7 @@ RUN $TOOLSENV_PIP install --no-cache-dir sqlmap \
 # package is an unrelated 0.0.1 stub and does not contain the security tool.
 RUN mkdir -p /opt/tools \
     && git clone --depth 1 https://github.com/laramies/theHarvester.git /opt/tools/theHarvester \
-    && UV_PROJECT_ENVIRONMENT=/opt/theharvester-venv uv sync --project /opt/tools/theHarvester --locked --no-dev --no-editable \
+    && UV_PYTHON_INSTALL_DIR=/opt/uv-python UV_PROJECT_ENVIRONMENT=/opt/theharvester-venv uv sync --project /opt/tools/theHarvester --locked --no-dev --no-editable \
     && test -x /opt/theharvester-venv/bin/theHarvester \
     && ln -sf /opt/theharvester-venv/bin/theHarvester /usr/local/bin/theHarvester \
     && /usr/local/bin/theHarvester -h >/dev/null
@@ -415,6 +415,7 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 COPY --from=builder /opt/node24 /opt/node24
 COPY --from=builder /opt/toolsenv /opt/toolsenv
 COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
+COPY --from=builder /opt/uv-python /opt/uv-python
 COPY --from=builder /opt/netexec-venv /opt/netexec-venv
 COPY --from=builder /opt/tools /opt/tools
 COPY --from=builder /var/lib/gems /var/lib/gems
