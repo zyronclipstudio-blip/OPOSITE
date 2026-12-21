@@ -159,6 +159,21 @@ class OAuthRequestValidationTests(unittest.TestCase):
         self.assertEqual(result["scope"], "oposite:tools:read")
 
 
+    def test_approval_list_get_does_not_mutate_expired_requests(self):
+        from starlette.requests import Request
+        request = Request({
+            "type": "http", "method": "GET", "path": "/auth/approvals",
+            "headers": [], "query_string": b"", "server": ("test", 80),
+            "client": ("127.0.0.1", 1234), "scheme": "https",
+        })
+        with patch.object(oauth, "_auth_rate_limit", return_value=None), \
+             patch.object(oauth, "_session", return_value=({"user_id": "user-owned"}, "")), \
+             patch.object(oauth, "_select", return_value=[]), \
+             patch.object(oauth, "_patch") as patch_row:
+            response = oauth.auth_approvals(request)
+        self.assertEqual(response, {"ok": True, "approvals": []})
+        patch_row.assert_not_called()
+
     def test_approval_decision_is_account_scoped_and_never_executes(self):
         import asyncio
         import json
