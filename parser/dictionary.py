@@ -759,7 +759,7 @@ _PATTERNS = [
 
     # --- cloud_config_scan ---
     (
-        r"^(audit|check)\s+(my\s+)?(?P<target>aws|azure|gcp)\s+(config|configuration|setup)$",
+        r"^(audit|check)\s+(my\s+)?(?P<target>aws|azure|gcp)\s+(config|configuration)$",
         "cloud_config_scan",
         "Audit the connected {target} account for misconfigurations",
         "passive",
@@ -1096,7 +1096,7 @@ _PATTERNS = [
 
     # --- dns_toolkit_scan ---
     (
-        r"^(look\s+up|check)\s+(all\s+)?dns\s+records\s+(for|on)\s+(?P<target>\S+)$",
+        r"^(look\s+up\s+(all\s+)?|check\s+all\s+)dns\s+records\s+(for|on)\s+(?P<target>\S+)$",
         "dns_toolkit_scan",
         "Look up DNS records for {target}",
         "passive",
