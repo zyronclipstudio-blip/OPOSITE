@@ -1,9 +1,7 @@
 from datetime import datetime, timedelta, timezone
-
-import pytest
+import unittest
 
 from backend.mcp_token_verifier import OpositeTokenVerifier
-from backend.mcp_auth import token_digest
 
 
 class _Response:
@@ -33,51 +31,74 @@ class _Client:
         return _Response(self.payload)
 
 
-@pytest.mark.asyncio
-async def test_verifier_accepts_active_access_token(monkeypatch):
-    expiry = (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat()
-    _Client.payload = [{
-        "token_type": "access",
-        "scopes": ["oposite:tools:read"],
-        "expires_at": expiry,
-        "revoked_at": None,
-        "grant": {
-            "user_id": "user-123",
-            "client_id": "client-123",
+class OpositeTokenVerifierTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.verifier = OpositeTokenVerifier(
+            "https://db.example",
+            "server-secret",
+            "https://oposite.example/mcp",
+        )
+
+    async def test_accepts_active_access_token_and_maps_identity(self):
+        _Client.payload = [{
+            "token_type": "access",
             "scopes": ["oposite:tools:read"],
+            "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat(),
             "revoked_at": None,
-        },
-    }]
-    monkeypatch.setattr("backend.mcp_token_verifier.httpx.AsyncClient", _Client)
-    verifier = OpositeTokenVerifier("https://db.example", "server-secret", "https://oposite.example/mcp")
-    result = await verifier.verify_token("opaque-access-token")
-    assert result is not None
-    assert result.subject == "user-123"
-    assert result.client_id == "client-123"
-    assert result.resource == "https://oposite.example/mcp"
+            "grant": {
+                "user_id": "user-123",
+                "client_id": "client-123",
+                "scopes": ["oposite:tools:read"],
+                "revoked_at": None,
+            },
+        }]
+        from unittest.mock import patch
+        with patch("backend.mcp_token_verifier.httpx.AsyncClient", _Client):
+            result = await self.verifier.verify_token("opaque-access-token")
+        self.assertIsNotNone(result)
+        self.assertEqual(result.subject, "user-123")
+        self.assertEqual(result.client_id, "client-123")
+        self.assertEqual(result.resource, "https://oposite.example/mcp")
 
-
-@pytest.mark.asyncio
-async def test_verifier_rejects_revoked_or_expired_token(monkeypatch):
-    _Client.payload = [{
-        "token_type": "access",
-        "scopes": ["oposite:tools:read"],
-        "expires_at": (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat(),
-        "revoked_at": None,
-        "grant": {
-            "user_id": "user-123",
-            "client_id": "client-123",
+    async def test_rejects_expired_token(self):
+        _Client.payload = [{
+            "token_type": "access",
             "scopes": ["oposite:tools:read"],
+            "expires_at": (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat(),
             "revoked_at": None,
-        },
-    }]
-    monkeypatch.setattr("backend.mcp_token_verifier.httpx.AsyncClient", _Client)
-    verifier = OpositeTokenVerifier("https://db.example", "server-secret", "https://oposite.example/mcp")
-    assert await verifier.verify_token("opaque-access-token") is None
+            "grant": {
+                "user_id": "user-123",
+                "client_id": "client-123",
+                "scopes": ["oposite:tools:read"],
+                "revoked_at": None,
+            },
+        }]
+        from unittest.mock import patch
+        with patch("backend.mcp_token_verifier.httpx.AsyncClient", _Client):
+            self.assertIsNone(await self.verifier.verify_token("opaque-access-token"))
+
+    async def test_rejects_revoked_grant(self):
+        _Client.payload = [{
+            "token_type": "access",
+            "scopes": ["oposite:tools:read"],
+            "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat(),
+            "revoked_at": None,
+            "grant": {
+                "user_id": "user-123",
+                "client_id": "client-123",
+                "scopes": ["oposite:tools:read"],
+                "revoked_at": "2026-12-21T00:00:00+00:00",
+            },
+        }]
+        from unittest.mock import patch
+        with patch("backend.mcp_token_verifier.httpx.AsyncClient", _Client):
+            self.assertIsNone(await self.verifier.verify_token("opaque-access-token"))
+
+    async def test_rejects_missing_token(self):
+        from unittest.mock import patch
+        with patch("backend.mcp_token_verifier.httpx.AsyncClient", _Client):
+            self.assertIsNone(await self.verifier.verify_token(""))
 
 
-@pytest.mark.asyncio
-async def test_verifier_rejects_missing_token(monkeypatch):
-    monkeypatch.setattr("backend.mcp_token_verifier.httpx.AsyncClient", _Client)
-    verifier = OpositeTokenVerifier("https://db.example", "server-secret", "https://oposite.example/mcp")
-    assert await verifier.verify_token("") is None
+if __name__ == "__main__":
+    unittest.main()
