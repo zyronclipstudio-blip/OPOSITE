@@ -33,7 +33,36 @@ Client setup differs. The dashboard must show client-specific instructions and m
 
 ## Current implementation status
 
-This branch stages the identity/OAuth persistence schema and cryptographic primitives with unit tests added (not yet observed passing in CI). It does **not** yet provide registration/login routes, Google callback handling, OAuth authorization/token/revocation endpoints, account UI, MCP execution, or a working external-client connection. The MCP endpoint remains disabled by default. The migration is not applied to production.
+Implemented on the feature branch (not yet run or deployed):
+- OPOSITE-owned email/password registration and login routes with scrypt password hashing.
+- Email verification token persistence and Resend delivery integration. Registration remains unavailable until `RESEND_API_KEY` and `OPOSITE_EMAIL_FROM` are configured.
+- Secure HttpOnly session cookie plus CSRF cookie; login, logout, current-account, connection-list, and per-client disconnect routes.
+- OAuth authorization-server metadata and MCP protected-resource metadata.
+- Dynamic public-client registration with HTTPS redirect URI validation (localhost HTTP allowed for development).
+- Authorization Code + PKCE S256, exact registered redirect matching, explicit consent, resource binding, short-lived access tokens, rotating refresh tokens, revocation, and per-client grants.
+- Database-backed MCP access-token verification and fail-closed remote MCP startup configuration.
+- Rate-limit calls use the existing atomic `rate_limit_hit` database RPC.
+
+Not implemented:
+- Google OpenID Connect sign-in and identity linking.
+- Password reset and account recovery.
+- User-facing Integrations dashboard UI.
+- MCP execution tools and job monitoring through Guardian.
+- Full end-to-end MCP Inspector / ChatGPT / Claude / Cursor validation.
+
+The database migration remains staged and is not applied. The MCP endpoint remains disabled by default. This is an implementation milestone, not production-ready authentication: the code and tests still need to be executed, reviewed, and exercised against a staging database before any production change.
+
+### Required Railway configuration before staging validation
+
+- `OPOSITE_PUBLIC_ORIGIN`: canonical public HTTPS origin for OPOSITE.
+- `OPOSITE_EMAIL_FROM`: verified sender address for email verification.
+- `RESEND_API_KEY`: secret API key stored only in Railway variables.
+- `OPOSITE_MCP_ISSUER_URL`: same canonical origin as the OAuth issuer.
+- `OPOSITE_MCP_RESOURCE_URL`: exact MCP resource URL, normally the canonical origin plus `/mcp`.
+- `OPOSITE_MCP_ALLOWED_HOSTS`: exact public Host value accepted by the MCP transport.
+- `OPOSITE_MCP_ENABLED`: keep false until all staging checks pass.
+
+Never paste credentials into GitHub or chat. Do not set production variables until the owner explicitly approves.
 
 ## Before production
 
