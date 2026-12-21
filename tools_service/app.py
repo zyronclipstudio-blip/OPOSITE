@@ -37,7 +37,9 @@ from fastapi import FastAPI, Header, HTTPException
 from guardian.protected_assets import (
     command_targets_protected_asset, is_protected_target,
     protected_target_message, record_blocked_attempt,
-    text_targets_protected_asset,
+    text_targets_protected_asset, is_non_public_ip_target,
+    command_targets_non_public_ip, text_targets_non_public_ip,
+    non_public_target_message,
 )
 from pydantic import BaseModel, Field, field_validator
 
@@ -69,7 +71,19 @@ _MAX_COMMAND_CHARS = 64 * 1024
 _MAX_INPUT_CHARS = 1_000_000
 _MAX_ARCHIVE_BASE64_CHARS = 28_000_000
 _MAX_OUTPUT_CHARS = 1_000_000
-_MAX_CONCURRENT_EXECUTIONS = max(1, min(int(os.environ.get("OPOSITE_MAX_CONCURRENT_EXECUTIONS", "3")), 8))
+
+
+def _configured_max_concurrent_executions(raw_value: str | None = None) -> int:
+    """Parse the worker concurrency cap safely, even with bad deployment config."""
+    value = os.environ.get("OPOSITE_MAX_CONCURRENT_EXECUTIONS", "3") if raw_value is None else raw_value
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        parsed = 3
+    return max(1, min(parsed, 8))
+
+
+_MAX_CONCURRENT_EXECUTIONS = _configured_max_concurrent_executions()
 _QUEUE_WAIT_SECONDS = 2
 _EXECUTION_SLOTS = threading.BoundedSemaphore(_MAX_CONCURRENT_EXECUTIONS)
 _CHILD_ENV_ALLOWLIST = {
@@ -282,6 +296,11 @@ def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
         raise HTTPException(400, "Empty command.")
     if not body.target:
         raise HTTPException(400, "Missing target context. Requests must come through the OPOSITE registry.")
+    if (is_non_public_ip_target(body.target)
+            or command_targets_non_public_ip(body.cmd[1:])
+            or text_targets_non_public_ip(body.input_text)):
+        record_blocked_attempt(body.target, "internal_worker_non_public_target")
+        raise HTTPException(403, non_public_target_message())
     if (is_protected_target(body.target)
             or command_targets_protected_asset(body.cmd[1:])
             or text_targets_protected_asset(body.input_text)):
