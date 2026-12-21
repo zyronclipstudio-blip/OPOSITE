@@ -11,7 +11,10 @@ from fastapi import HTTPException
 
 from backend import main as api
 from engine import registry
-from guardian.protected_assets import ACTIVE_TARGET, command_targets_protected_asset, is_protected_target
+from guardian.protected_assets import (
+    ACTIVE_TARGET, command_targets_protected_asset, is_protected_target,
+    is_non_public_ip_target, command_targets_non_public_ip,
+)
 from tools_service import app as worker
 
 
@@ -32,6 +35,51 @@ class ProtectedAssetsTests(unittest.TestCase):
     def test_configured_ip_range_is_blocked(self):
         with patch.dict(os.environ, {"OPOSITE_PROTECTED_IPS": "198.51.100.0/24"}):
             self.assertTrue(is_protected_target("https://198.51.100.42:8443"))
+
+    def test_cloud_guard_blocks_non_public_ip_literals(self):
+        for target in (
+            "127.0.0.1", "http://10.0.0.8", "192.168.1.20:8080",
+            "169.254.169.254", "[::1]", "http://[fc00::1]",
+        ):
+            with self.subTest(target=target):
+                self.assertTrue(is_non_public_ip_target(target))
+
+    def test_cloud_guard_allows_public_ip_literals(self):
+        self.assertFalse(is_non_public_ip_target("https://1.1.1.1"))
+        self.assertFalse(is_non_public_ip_target("8.8.8.8"))
+
+    def test_cloud_guard_blocks_local_only_hostnames(self):
+        for target in ("localhost", "service.internal", "printer.local", "box.home.arpa"):
+            with self.subTest(target=target):
+                self.assertTrue(is_non_public_ip_target(target))
+
+    def test_cloud_guard_checks_ip_literals_inside_command_flags(self):
+        self.assertTrue(command_targets_non_public_ip([
+            "--url=https://127.0.0.1/admin"
+        ]))
+
+    def test_worker_rejects_private_target_before_process_execution(self):
+        body = worker.ExecuteIn(cmd=["nmap", "127.0.0.1"], target="127.0.0.1")
+        with patch.object(worker, "_TOKEN", "internal-secret"), patch.object(
+            worker, "_run_process"
+        ) as run_process:
+            with self.assertRaises(HTTPException) as raised:
+                worker.execute(body, x_internal_token="internal-secret")
+        self.assertEqual(raised.exception.status_code, 403)
+        run_process.assert_not_called()
+
+    def test_worker_rejects_private_target_hidden_in_command(self):
+        body = worker.ExecuteIn(
+            cmd=["nmap", "--script-args", "url=http://192.168.1.1/"],
+            target="https://example.org",
+        )
+        with patch.object(worker, "_TOKEN", "internal-secret"), patch.object(
+            worker, "_run_process"
+        ) as run_process:
+            with self.assertRaises(HTTPException) as raised:
+                worker.execute(body, x_internal_token="internal-secret")
+        self.assertEqual(raised.exception.status_code, 403)
+        run_process.assert_not_called()
 
     def test_unrelated_target_is_not_blocked(self):
         self.assertFalse(is_protected_target("https://example.org"))
