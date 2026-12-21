@@ -69,6 +69,16 @@ class OpositeTokenVerifier(TokenVerifier):
             grant = grant[0] if len(grant) == 1 else None
         if not isinstance(grant, dict):
             return None
+        user = grant.get("user")
+        client = grant.get("client")
+        if isinstance(user, list):
+            user = user[0] if len(user) == 1 else None
+        if isinstance(client, list):
+            client = client[0] if len(client) == 1 else None
+        if not isinstance(user, dict) or not isinstance(client, dict):
+            return None
+        if user.get("disabled_at") or not user.get("email_verified_at") or client.get("disabled_at"):
+            return None
         if row.get("revoked_at") or grant.get("revoked_at"):
             return None
         try:
