@@ -756,6 +756,12 @@ def api_create_job(body: RunIn, request: Request):
 @app.get("/api/jobs/{job_id}")
 def api_get_job(job_id: str, session_id: str, request: Request):
     """Return only a job owned by the supplied, valid browser session."""
+    limited = _rate_limit_response(request, "job-status-ip", limit=180, window_seconds=60)
+    if limited:
+        return limited
+    limited = _rate_limit_response(request, "job-status", limit=120, window_seconds=60, session_id=session_id)
+    if limited:
+        return limited
     if not _is_valid_session(session_id) or not _session_exists(session_id):
         return JSONResponse(status_code=401, content={"ok": False, "message": "This session is invalid or expired."})
     try:
@@ -781,6 +787,12 @@ def api_get_job(job_id: str, session_id: str, request: Request):
 @app.post("/api/jobs/{job_id}/cancel")
 def api_cancel_job(job_id: str, body: JobCancelIn, request: Request):
     """Cancel a queued job or signal its active worker to stop."""
+    limited = _rate_limit_response(request, "job-cancel-ip", limit=30, window_seconds=60)
+    if limited:
+        return limited
+    limited = _rate_limit_response(request, "job-cancel", limit=10, window_seconds=60, session_id=body.session_id)
+    if limited:
+        return limited
     if not _is_valid_session(body.session_id) or not _session_exists(body.session_id):
         return JSONResponse(status_code=401, content={"ok": False, "message": "This session is invalid or expired."})
     try:
