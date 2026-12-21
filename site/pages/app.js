@@ -328,7 +328,10 @@ export default function AppPage() {
       if (!data.ok && data.needs_permission_confirmation) {
         pushLine("error", data.message);
       } else if (!data.ok) {
-        pushLine("error", data.message || "Something went wrong running that.");
+        // Older backend builds returned diagnostics in the error field before
+        // the message field was added. Preserve that detail instead of
+        // collapsing every such failure into the same generic sentence.
+        pushLine("error", data.message || data.error || "The tool failed, but the server returned no diagnostic.");
       } else {
         pushLine("result", data.formatted || "Done, but there was nothing to report back.");
         if (includeAttachments) setUploadedFiles([]);
