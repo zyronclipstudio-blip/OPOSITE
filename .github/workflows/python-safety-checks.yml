@@ -7,6 +7,7 @@ on:
   push:
     branches:
       - repair/security-tool-audit-2026-12
+      - repair/operator-execution-reliability-2026-12
   pull_request:
     branches:
       - main
