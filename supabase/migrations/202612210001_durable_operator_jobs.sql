@@ -91,7 +91,7 @@ security definer
 set search_path = public
 as $$
 declare
-  updated_count integer;
+  should_continue boolean := false;
 begin
   if p_lease_seconds < 30 or p_lease_seconds > 600 then
     raise exception 'lease duration must be between 30 and 600 seconds';
@@ -99,15 +99,14 @@ begin
 
   update public.oposite_jobs
   set lease_expires_at = now() + make_interval(secs => p_lease_seconds),
-      status = case when cancel_requested then 'cancelling' else status end,
+      status = case when cancel_requested then 'cancelling' else 'running' end,
       updated_at = now()
   where job_id = p_job_id
     and lease_owner = p_worker_id
     and status in ('running', 'cancelling')
-    and cancel_requested = false;
+  returning not cancel_requested into should_continue;
 
-  get diagnostics updated_count = row_count;
-  return updated_count = 1;
+  return coalesce(should_continue, false);
 end;
 $$;
 
