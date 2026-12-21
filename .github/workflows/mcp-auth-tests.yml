@@ -1,0 +1,55 @@
+name: OPOSITE MCP auth tests
+
+on:
+  push:
+    branches:
+      - feature/mcp-connect-auth-foundation-2026-12
+  pull_request:
+    branches:
+      - feature/mcp-server-foundation-2026-12
+      - repair/operator-execution-reliability-2026-12
+
+permissions:
+  contents: read
+
+jobs:
+  mcp-auth-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install backend dependencies
+        run: python -m pip install -r requirements.txt pytest
+      - name: Compile MCP and auth modules
+        run: python -m py_compile backend/mcp_auth.py backend/mcp_token_verifier.py backend/mcp_server.py backend/mcp_oauth_server.py backend/main.py
+      - name: Run focused MCP and auth tests
+        run: python -m pytest -q tests/test_mcp_auth.py tests/test_mcp_server.py tests/test_mcp_token_verifier.py tests/test_mcp_oauth_server.py
+
+  integrations-ui-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Install website dependencies
+        run: npm ci
+      - name: Build static OPOSITE website
+        env:
+          NEXT_PUBLIC_API_URL: https://oposite-production.up.railway.app
+        run: npm run build
