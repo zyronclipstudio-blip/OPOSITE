@@ -924,15 +924,21 @@ async def token(request: Request):
             if len(tokens) != 1:
                 return _safe_json_error(400, "invalid_grant", "The refresh token is invalid or expired.")
             old = tokens[0]
+            # Bind the token to its owning OAuth client before any reuse response
+            # can revoke a grant. A different client holding a leaked token must
+            # not be able to revoke the legitimate client's connection.
+            grants = _select("oposite_oauth_grants", "grant_id,client_id,revoked_at", f"grant_id=eq.{old['grant_id']}")
+            if len(grants) != 1 or grants[0]["client_id"] != client_id:
+                return _safe_json_error(400, "invalid_grant", "The refresh token grant is invalid.")
             if old.get("revoked_at"):
-                _patch("oposite_oauth_grants", {"grant_id": f"eq.{old['grant_id']}", "revoked_at": "is.null"}, {"revoked_at": _iso(_now())})
-                _patch("oposite_oauth_tokens", {"grant_id": f"eq.{old['grant_id']}", "revoked_at": "is.null"}, {"revoked_at": _iso(_now())})
+                if not grants[0].get("revoked_at"):
+                    _patch("oposite_oauth_grants", {"grant_id": f"eq.{old['grant_id']}", "revoked_at": "is.null"}, {"revoked_at": _iso(_now())})
+                    _patch("oposite_oauth_tokens", {"grant_id": f"eq.{old['grant_id']}", "revoked_at": "is.null"}, {"revoked_at": _iso(_now())})
                 _event("oauth_refresh_reuse_detected", client_id=client_id)
                 return _safe_json_error(400, "invalid_grant", "Refresh token reuse was detected. Reconnect this client.")
             if datetime.fromisoformat(old["expires_at"].replace("Z","+00:00")) <= _now():
                 return _safe_json_error(400, "invalid_grant", "The refresh token is invalid or expired.")
-            grants = _select("oposite_oauth_grants", "grant_id,client_id,revoked_at", f"grant_id=eq.{old['grant_id']}")
-            if len(grants) != 1 or grants[0].get("revoked_at") or grants[0]["client_id"] != client_id:
+            if grants[0].get("revoked_at"):
                 return _safe_json_error(400, "invalid_grant", "The refresh token grant is invalid.")
             revoked = _patch("oposite_oauth_tokens", {"token_id":f"eq.{old['token_id']}","revoked_at":"is.null"}, {"revoked_at":_iso(_now())})
             if len(revoked) != 1:
