@@ -731,8 +731,15 @@ async def register_client(request: Request):
         for uri in redirects:
             if not isinstance(uri, str) or len(uri) > 2048:
                 return _safe_json_error(400, "invalid_redirect_uri", "Each redirect URI must be a valid string.")
-            parsed = urlsplit(uri)
-            local = parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+            try:
+                parsed = urlsplit(uri)
+                hostname = parsed.hostname
+                port = parsed.port  # Accessing this also rejects malformed and out-of-range ports.
+            except ValueError:
+                return _safe_json_error(400, "invalid_redirect_uri", "Redirect URI must be an absolute URL with a valid host and port.")
+            if not parsed.netloc or not hostname or parsed.netloc.endswith(":"):
+                return _safe_json_error(400, "invalid_redirect_uri", "Redirect URI must include a valid host.")
+            local = hostname in {"localhost", "127.0.0.1", "::1"}
             if parsed.scheme != "https" and not (local and parsed.scheme == "http"):
                 return _safe_json_error(400, "invalid_redirect_uri", "Redirect URIs must use HTTPS, except localhost development callbacks.")
             if parsed.username or parsed.password or parsed.fragment:
