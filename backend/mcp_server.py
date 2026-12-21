@@ -9,6 +9,10 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
+
+import httpx
 
 from mcp.server import MCPServer
 from mcp.server.auth.settings import AuthSettings
@@ -18,6 +22,7 @@ from pydantic import AnyHttpUrl
 
 from engine import registry
 from parser.dictionary import parse
+from guardian.protected_assets import is_protected_target, record_blocked_attempt, is_non_public_ip_target
 from backend.mcp_token_verifier import OpositeTokenVerifier
 
 _ISSUER_URL = os.environ.get("OPOSITE_MCP_ISSUER_URL", "").strip()
@@ -148,6 +153,80 @@ def preview_oposite_action(text: str) -> str:
             if not paused else
             "This tool is paused. No tool was run."
         ),
+    }, separators=(",", ":"))
+
+
+@mcp_server.tool()
+def request_oposite_action_approval(text: str) -> str:
+    """Create a pending human approval request. This tool NEVER executes a scan."""
+    token = get_access_token()
+    if token is None or "oposite:actions:request" not in token.scopes:
+        return json.dumps({"ok": False, "message": "Reconnect OPOSITE and explicitly grant the action-request permission first."})
+    if not isinstance(text, str) or not text.strip() or len(text) > 4096:
+        return json.dumps({"ok": False, "message": "Provide a request between 1 and 4096 characters."})
+
+    intent = parse(text.strip())
+    if intent is None or not registry.is_registered(intent.tool):
+        return json.dumps({"ok": False, "recognized": False, "message": "OPOSITE could not map that request to a registered tool."})
+    if registry.is_paused(intent.tool):
+        return json.dumps({"ok": False, "paused": True, "message": "This tool is paused and cannot be requested."})
+    target = (intent.target or "").strip()
+    if not target:
+        return json.dumps({"ok": False, "message": "This tool request needs an explicit target."})
+    if is_non_public_ip_target(target):
+        return json.dumps({"ok": False, "blocked": True, "message": "Private, local, and non-public IP targets are blocked."})
+    if is_protected_target(target):
+        record_blocked_attempt(target, "mcp_approval_request")
+        return json.dumps({"ok": False, "blocked": True, "message": "This protected target is blocked by OPOSITE Guardian."})
+    try:
+        parsed = urlsplit(target if "://" in target else "https://" + target)
+        if parsed.username or parsed.password:
+            return json.dumps({"ok": False, "message": "Targets containing embedded credentials are not accepted."})
+    except ValueError:
+        return json.dumps({"ok": False, "message": "The target is invalid."})
+
+    db_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    db_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+    if not db_url or not db_key or not token.subject or not token.client_id:
+        return json.dumps({"ok": False, "message": "Approval storage or authenticated account identity is unavailable. No action was queued."})
+    now = datetime.now(timezone.utc)
+    row = {
+        "user_id": token.subject,
+        "client_id": token.client_id,
+        "request_text": f"{intent.tool} {target}"[:4096],
+        "tool": intent.tool,
+        "target": target,
+        "risk": intent.risk if intent.risk in {"passive", "active", "intrusive"} else "active",
+        "expires_at": (now + timedelta(minutes=15)).isoformat(),
+    }
+    try:
+        response = httpx.post(
+            f"{db_url}/rest/v1/oposite_mcp_action_approvals",
+            headers={
+                "apikey": db_key,
+                "Authorization": f"Bearer {db_key}",
+                "Content-Type": "application/json",
+                "Prefer": "return=representation",
+            },
+            json=row,
+            timeout=8,
+        )
+        response.raise_for_status()
+        rows = response.json()
+        if not isinstance(rows, list) or len(rows) != 1 or not rows[0].get("approval_id"):
+            raise RuntimeError("Invalid approval response.")
+    except Exception:
+        return json.dumps({"ok": False, "message": "OPOSITE could not store the approval request. No tool was run."})
+    return json.dumps({
+        "ok": True,
+        "approval_id": rows[0]["approval_id"],
+        "status": "pending",
+        "tool": intent.tool,
+        "target": target,
+        "risk": row["risk"],
+        "expires_at": row["expires_at"],
+        "will_execute": False,
+        "message": "Approval request recorded. Open OPOSITE to review it. This request does not execute the tool.",
     }, separators=(",", ":"))
 
 def build_mcp_http_app():
