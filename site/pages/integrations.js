@@ -20,6 +20,7 @@ export default function IntegrationsPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
   const api = API_BASE || (typeof window !== "undefined" ? window.location.origin : "");
 
   const request = useCallback(async (path, options = {}) => {
@@ -51,7 +52,8 @@ export default function IntegrationsPage() {
       return;
     }
     loadAccount();
-  }, [loadAccount]);
+    request("/auth/providers").then((data) => setGoogleEnabled(Boolean(data.google))).catch(() => setGoogleEnabled(false));
+  }, [loadAccount, request]);
 
   async function submit(event) {
     event.preventDefault();
@@ -187,7 +189,8 @@ export default function IntegrationsPage() {
               <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={12} maxLength={1024} autoComplete={mode === "login" ? "current-password" : "new-password"} /></label>
               <button className="primary" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}</button>
             </form>
-            {mode === "login" ? <button className="textButton" onClick={resendVerification} disabled={busy || !email}>Resend verification email</button> : <p className="muted foot">Use at least 12 characters. Google sign-in is not available yet.</p>}
+            {googleEnabled ? <a className="google" href={api + "/auth/google/start"}>Continue with Google</a> : <p className="muted foot">Google sign-in becomes available when OPOSITE finishes its Google provider configuration.</p>}
+            {mode === "login" ? <button className="textButton" onClick={resendVerification} disabled={busy || !email}>Resend verification email</button> : <p className="muted foot">Use at least 12 characters.</p>}
           </section>
         )}
 
@@ -208,7 +211,7 @@ export default function IntegrationsPage() {
         .clientList{padding-top:22px}.listHead{margin-bottom:10px}.listHead span,.connection small{color:#8d877c;font-size:12px}.connection{padding:16px 0;border-top:1px solid #29251d}.connection p{margin:4px 0}.danger{border-color:#673c35;color:#e3a69a}.empty{padding:14px 0}
         .switch{display:flex;gap:8px;margin-bottom:26px}.switch button{background:#191919;border:1px solid #333;color:#aaa;padding:9px 15px;border-radius:8px;cursor:pointer}.switch .selected{border-color:#a98a45;color:#e9d59e}
         form{margin-top:20px}label{display:block;color:#c9c2b4;font-size:13px;margin:16px 0}input{display:block;width:100%;margin-top:7px;padding:13px;background:#080808;border:1px solid #393327;border-radius:9px;color:white;font:inherit}
-        .primary{width:100%;background:#c8a34e;color:#111;font-weight:800;margin-top:8px}.textButton{margin-top:15px;border:0;background:none;color:#cbb77f;cursor:pointer;padding:0}
+        .primary{width:100%;background:#c8a34e;color:#111;font-weight:800;margin-top:8px}.google{display:block;text-align:center;margin-top:14px;padding:12px;border:1px solid #51472f;border-radius:9px;color:#eee2c2;text-decoration:none}.textButton{margin-top:15px;border:0;background:none;color:#cbb77f;cursor:pointer;padding:0}
         .notice,.error{padding:13px 16px;border-radius:10px;margin:12px 0;font-size:13px}.notice{background:#17180f;border:1px solid #62542e;color:#dfcb91}.error{background:#211211;border:1px solid #75443e;color:#edaaa0}
         .safety{border-left:2px solid #8c7037;padding:16px 18px;margin-top:28px;background:#10100d}.safety p{color:#aaa497;font-size:13px;line-height:1.7;margin-bottom:0}.safety code{color:#e4d09b}footer{color:#666;font-size:12px;margin-top:40px;text-align:center}
         button:disabled{opacity:.5;cursor:not-allowed}@media(max-width:640px){.panel{padding:18px}.connect,.panelHead,.connection{align-items:flex-start;flex-direction:column}.endpoint{width:100%}.endpoint button{width:100%}.back{font-size:12px}}
