@@ -41,6 +41,7 @@ import secrets
 import ipaddress
 import tempfile
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from urllib.parse import urlsplit, urlunsplit
 
@@ -57,6 +58,7 @@ from guardian.protected_assets import (
     is_non_public_ip_target, non_public_target_message,
 )
 from engine import registry, installer
+from backend.mcp_server import mcp_server, mcp_http_app
 from engine.adapters.base import LOCAL_ONLY_BINARIES
 from reporting.formatter import format_result
 from .workspace_uploads import (
@@ -68,7 +70,7 @@ from .workspace_uploads import (
     write_uploaded_workspace,
 )
 
-PAUSED_TOOLS = {"phone_scan", "default_creds_scan"}
+PAUSED_TOOLS = registry.PAUSED_TOOLS
 
 def _is_hosted_runtime() -> bool:
     return any(os.environ.get(name) for name in (
@@ -78,7 +80,16 @@ def _is_hosted_runtime() -> bool:
     ))
 
 
-app = FastAPI(title="OPOSITE backend")
+@asynccontextmanager
+async def _app_lifespan(app):
+    if mcp_http_app is not None:
+        async with mcp_server.session_manager.run():
+            yield
+    else:
+        yield
+
+
+app = FastAPI(title="OPOSITE backend", lifespan=_app_lifespan)
 _MAX_RUN_REQUEST_BYTES = 30 * 1024 * 1024
 
 
@@ -969,6 +980,12 @@ def api_run(body: RunIn, request: Request):
         "message": result.error if not result.ok else None,
         "formatted": format_result(result),
     }
+
+# Mount MCP before the static site catch-all. The endpoint remains disabled unless
+# OPOSITE_MCP_ENABLED=true and an explicit OPOSITE_MCP_ALLOWED_HOSTS allowlist exists.
+if mcp_http_app is not None:
+    app.mount("/mcp", mcp_http_app)
+
 
 # Serve the statically-exported Next.js website from this same Railway service.
 # API routes above take precedence; all remaining paths/assets are served here.
