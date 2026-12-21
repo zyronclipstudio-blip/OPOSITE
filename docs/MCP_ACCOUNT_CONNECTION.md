@@ -71,6 +71,10 @@ Never paste credentials into GitHub or chat. Do not set production variables unt
 
 The MCP server exposes `request_oposite_action_approval` behind the separate `oposite:actions:request` OAuth scope. It parses the request, rejects paused/protected/non-public targets, applies a per-user/per-client limit of five requests per minute using the shared atomic database limiter, and stores a 15-minute pending record tied to the OAuth user and client. It returns an approval ID but never starts a tool. The new `oposite_mcp_action_approvals` table is defined in migration `202612210003_mcp_action_approvals.sql`; that migration is not applied. No browser approval UI or execution route exists yet. Do not mark a request approved by editing its database status directly.
 
+## Browser approval review
+
+The signed-in integrations dashboard exposes `GET /auth/approvals` and `POST /auth/approvals/{approval_id}/decision`. Both resolve the account from the HttpOnly OPOSITE auth cookie; the browser cannot choose a user ID. Decisions require the CSRF cookie/header pair and update only a still-pending, unexpired row belonging to that account. The API records an audit event. An approved request is only a human decision record: it does not create a workspace session, authorize a target, invoke Guardian execution, or run a tool. The user must still use the normal workspace authorization flow and separately confirm each run.
+
 ## Before production
 - Add explicit authenticated Google-account linking and password reset/account recovery; email/password and Google sign-in routes still need staging integration tests.
 - Validate the implemented MCP OAuth discovery, authorization, token, refresh, revocation, and dynamic registration against supported clients.
