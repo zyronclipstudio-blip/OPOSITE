@@ -134,6 +134,18 @@ TOPIC_TO_TOOL = {
 }
 
 
+def _topic_is_negated(text: str, start: int) -> bool:
+    """Ignore topic words in a clause that explicitly rules them out."""
+    boundaries = [match.end() for match in _CLAUSE_BOUNDARY_RE.finditer(text, 0, start)]
+    clause_start = boundaries[-1] if boundaries else 0
+    prefix = text[clause_start:start]
+    negations = list(_NEGATION_RE.finditer(prefix))
+    if not negations:
+        return False
+    # A contrast such as "but use X instead" starts a new positive intent.
+    return _CONTRAST_RE.search(prefix, negations[-1].end()) is None
+
+
 def _matching_topic_keys(text: str) -> list[tuple[str, str]]:
     """Match complete topic phrases, ignoring negated mentions."""
     normalized = text.strip().lower()
