@@ -70,6 +70,80 @@ app = FastAPI(title="OPOSITE backend")
 _MAX_RUN_REQUEST_BYTES = 30 * 1024 * 1024
 
 
+class _RunBodyLimitMiddleware:
+    """Enforce the run-body limit even when clients omit Content-Length."""
+
+    def __init__(self, app, max_bytes: int):
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http" or scope.get("path") != "/api/run":
+            await self.app(scope, receive, send)
+            return
+
+        headers = dict(scope.get("headers", []))
+        raw_length = headers.get(b"content-length")
+        if raw_length:
+            try:
+                if int(raw_length) > self.max_bytes:
+                    await self._reject(send, 413)
+                    return
+            except ValueError:
+                await self._reject(send, 400)
+                return
+
+        messages = []
+        total = 0
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            if message["type"] != "http.request":
+                continue
+            total += len(message.get("body", b""))
+            if total > self.max_bytes:
+                await self._reject(send, 413)
+                return
+            messages.append(message)
+            if not message.get("more_body", False):
+                break
+
+        index = 0
+
+        async def replay_receive():
+            nonlocal index
+            if index < len(messages):
+                message = messages[index]
+                index += 1
+                return message
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        await self.app(scope, replay_receive, send)
+
+    @staticmethod
+    async def _reject(send, status_code: int):
+        if status_code == 413:
+            body = (
+                b'{"ok":false,"message":"Run request is too large. '
+                b'Uploaded files are limited to 20 MB total."}'
+            )
+        else:
+            body = b'{"ok":false,"message":"Invalid Content-Length header."}'
+        await send({
+            "type": "http.response.start",
+            "status": status_code,
+            "headers": [
+                (b"content-type", b"application/json"),
+                (b"content-length", str(len(body)).encode("ascii")),
+            ],
+        })
+        await send({"type": "http.response.body", "body": body})
+
+
+app.add_middleware(_RunBodyLimitMiddleware, max_bytes=_MAX_RUN_REQUEST_BYTES)
+
+
 @app.middleware("http")
 async def limit_run_request_size(request: Request, call_next):
     if request.url.path == "/api/run":
