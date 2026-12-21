@@ -25,7 +25,7 @@ Client setup differs. The dashboard must show client-specific instructions and m
 - Dynamic Client Registration only where needed and with strict validation.
 - Keep OAuth authorization-server responsibilities separate from the MCP resource server. The MCP SDK's current recommended model is a resource server with a token verifier; it does not supply OPOSITE's login page, consent UI, or token issuer.
 - Short-lived opaque access tokens; hashed at rest; refresh-token rotation and reuse detection.
-- Narrow scopes; separate read-only discovery from tool execution.
+- Narrow scopes; separate read-only discovery from action-request permission. Action requests must be explicitly consented to and never execute a tool.
 - Revocation per client; account-wide session revocation; audit events.
 - CSRF/state protection, secure HttpOnly/SameSite cookies, HTTPS-only cookies, Origin/Host checks, rate limits, and generic login errors.
 - Never accept a client-supplied browser session ID as identity.
@@ -47,7 +47,7 @@ Not implemented:
 - Authenticated linking of a Google identity to an existing email/password account. Google sign-in can create a new account, but matching emails are never auto-linked.
 - Password reset and account recovery.
 - Integrations dashboard UI with account sign-in/registration, MCP endpoint copy, active connection listing, and per-client revocation.
-- MCP execution tools and job monitoring through Guardian.
+- Browser approval queue and approved-action execution. MCP can now create pending requests only; approval, account-to-web-session binding, target authorization, Guardian execution, and job monitoring are not implemented.
 - Full end-to-end MCP Inspector / ChatGPT / Claude / Cursor validation.
 
 The database migration remains staged and is not applied. The MCP endpoint remains disabled by default. This is an implementation milestone, not production-ready authentication: the code and tests still need to be executed, reviewed, and exercised against a staging database before any production change.
@@ -67,7 +67,7 @@ The database migration remains staged and is not applied. The MCP endpoint remai
 
 Never paste credentials into GitHub or chat. Do not set production variables until the owner explicitly approves.
 
-## Before production
+## Pending action requests (new milestone)\n\nThe MCP server now exposes `request_oposite_action_approval` behind the separate `oposite:actions:request` OAuth scope. It parses the request, rejects paused/protected/non-public targets, and stores a 15-minute pending record tied to the OAuth user and client. It returns an approval ID but never starts a tool. The new `oposite_mcp_action_approvals` table is defined in migration `202612210003_mcp_action_approvals.sql`; that migration is not applied. No browser approval UI or execution route exists yet. Do not mark a request approved by editing its database status directly.\n\n## Before production
 
 - Add explicit authenticated Google-account linking and password reset/account recovery; email/password and Google sign-in routes still need staging integration tests.
 - Validate the implemented MCP OAuth discovery, authorization, token, refresh, revocation, and dynamic registration against supported clients.
