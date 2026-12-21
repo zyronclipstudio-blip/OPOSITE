@@ -89,13 +89,13 @@ _FILE_SUFFIXES = {
     ".yml", ".zip",
 }
 _HOSTNAME_RE = re.compile(
-    r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$",
+    r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$",
     re.IGNORECASE,
 )
 
 
 def _is_dns_hostname(host: str) -> bool:
-    if not host or "/" in host or "\\\\" in host:
+    if not host or "/" in host or "\\" in host:
         return False
     try:
         ipaddress.ip_address(host.strip("[]"))
