@@ -52,23 +52,6 @@ class BackendSafetyTests(unittest.TestCase):
         self.assertNotIn("hunter2", redacted)
         self.assertIn("[REDACTED]", redacted)
 
-    def test_active_authorization_requires_verified_dns_ownership(self):
-        fake_table = Mock()
-        fake_table.select_match.return_value = [{"verified": False}]
-        with patch.object(api, "_session_exists", return_value=True), patch.object(
-            api, "_table", return_value=fake_table
-        ):
-            self.assertFalse(api._is_authorized(
-                "12345678-1234-1234-1234-123456789012", "example.com"
-            ))
-        fake_table.select_match.return_value = [{"verified": True}]
-        with patch.object(api, "_session_exists", return_value=True), patch.object(
-            api, "_table", return_value=fake_table
-        ):
-            self.assertTrue(api._is_authorized(
-                "12345678-1234-1234-1234-123456789012", "example.com"
-            ))
-
     def test_active_api_run_requires_explicit_permission_confirmation(self):
         from types import SimpleNamespace
 
@@ -85,42 +68,16 @@ class BackendSafetyTests(unittest.TestCase):
             api.registry, "is_registered", return_value=True
         ), patch.object(api, "is_protected_target", return_value=False), patch.object(
             api, "_has_embedded_credentials", return_value=False
-        ), patch.object(api, "_is_authorized") as authorized, patch.object(
+        ), patch.object(
             api.registry, "run"
         ) as run:
             result = api.api_run(body, make_request())
 
         self.assertFalse(result["ok"])
         self.assertTrue(result["needs_permission_confirmation"])
-        authorized.assert_not_called()
         run.assert_not_called()
 
-    def test_active_api_run_still_requires_dns_verification_after_consent(self):
-        from types import SimpleNamespace
-
-        session_id = "12345678-1234-1234-1234-123456789012"
-        intent = SimpleNamespace(tool="nmap", target="example.com", risk="active")
-        body = api.RunIn(
-            text="scan example.com for open ports",
-            session_id=session_id,
-            permission_confirmed=True,
-        )
-        with patch.object(api, "_rate_limit_response", return_value=None), patch.object(
-            api, "_session_exists", return_value=True
-        ), patch.object(api, "parse", return_value=intent), patch.object(
-            api.registry, "is_registered", return_value=True
-        ), patch.object(api, "is_protected_target", return_value=False), patch.object(
-            api, "_has_embedded_credentials", return_value=False
-        ), patch.object(api, "_is_authorized", return_value=False), patch.object(
-            api.registry, "run"
-        ) as run:
-            result = api.api_run(body, make_request())
-
-        self.assertFalse(result["ok"])
-        self.assertTrue(result["needs_authorization"])
-        run.assert_not_called()
-
-    def test_active_api_run_executes_only_after_consent_and_dns_verification(self):
+    def test_active_api_run_executes_after_explicit_consent(self):
         from types import SimpleNamespace
 
         session_id = "12345678-1234-1234-1234-123456789012"
@@ -137,7 +94,7 @@ class BackendSafetyTests(unittest.TestCase):
             api.registry, "is_registered", return_value=True
         ), patch.object(api, "is_protected_target", return_value=False), patch.object(
             api, "_has_embedded_credentials", return_value=False
-        ), patch.object(api, "_is_authorized", return_value=True), patch.object(
+        ), patch.object(
             api.registry, "binary_for", return_value=None
         ), patch.object(api.registry, "run", return_value=tool_result) as run, patch.object(
             api, "_supabase_configured", False
@@ -147,6 +104,11 @@ class BackendSafetyTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(result["formatted"], "Scan complete")
         run.assert_called_once_with("nmap", "example.com")
+
+    def test_dns_authorization_routes_are_removed(self):
+        route_paths = {getattr(route, "path", None) for route in api.app.routes}
+        self.assertNotIn("/api/authorize", route_paths)
+        self.assertNotIn("/api/verify", route_paths)
 
     def test_credential_bearing_targets_are_rejected(self):
         self.assertTrue(api._has_embedded_credentials("https://user:pass@example.com"))

@@ -216,7 +216,6 @@ export default function AppPage() {
   const folderPickerRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState(null); // { text, target }
-  const [pendingVerification, setPendingVerification] = useState(null); // DNS proof challenge
   const [preview, setPreview] = useState(null); // { description, risk } while typing
   const [helpOpen, setHelpOpen] = useState(false);
 
@@ -336,46 +335,8 @@ export default function AppPage() {
     if (!text || busy) return;
     setInput("");
 
-    if (pendingVerification) {
-      pushLine("user", text);
-      if (/^(cancel|no)$/i.test(text)) {
-        setPendingVerification(null);
-        pushLine("system", "Target verification cancelled. No scan was run.");
-        return;
-      }
-      if (!/^verify$/i.test(text)) {
-        pushLine("system", 'Publish the DNS TXT record shown above, then type "verify". Type "cancel" to stop.');
-        return;
-      }
-      setBusy(true);
-      try {
-        const response = await fetch(`${API_BASE}/api/verify`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ session_id: sessionId || "", target: pendingVerification.target }),
-        });
-        const data = await response.json();
-        if (!response.ok || !data.ok) {
-          pushLine("error", data.message || "DNS verification has not completed yet.");
-          setBusy(false);
-          return;
-        }
-        const originalText = pendingVerification.text;
-        const requiresUpload = pendingVerification.requiresUpload;
-        setPendingVerification(null);
-        pushLine("system", "Domain ownership verified. Starting the scan now.");
-        setBusy(false);
-        await runIntent(originalText, requiresUpload, true);
-      } catch (error) {
-        pushLine("error", "Could not check the DNS record. Try again shortly.");
-        setBusy(false);
-      }
-      return;
-    }
-
     if (pendingConfirm) {
       const confirmed = /^y(es)?$/i.test(text);
-      const target = pendingConfirm.target;
       const originalText = pendingConfirm.text;
       const requiresUpload = Boolean(pendingConfirm.requiresUpload);
       setPendingConfirm(null);
@@ -384,38 +345,6 @@ export default function AppPage() {
         pushLine("system", "Okay, not running that.");
         return;
       }
-      setBusy(true);
-      try {
-        const authResponse = await fetch(`${API_BASE}/api/authorize`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ session_id: sessionId || "", target }),
-        });
-        const authData = await authResponse.json();
-        if (!authResponse.ok || !authData.ok) {
-          pushLine("error", authData.message || "Couldn't start target verification — try again.");
-          setBusy(false);
-          return;
-        }
-        if (authData.verification_required) {
-          pushLine(
-            "system",
-            `To prove control of ${target}, add a DNS TXT record:\nName: ${authData.verification_host}\nValue: ${authData.verification_value}\nAfter it has propagated, type "verify". Type "cancel" to stop.`
-          );
-          setPendingVerification({
-            text: originalText,
-            target,
-            requiresUpload,
-          });
-          setBusy(false);
-          return;
-        }
-      } catch (e) {
-        pushLine("error", "Couldn't record that authorization — try again.");
-        setBusy(false);
-        return;
-      }
-      setBusy(false);
       await runIntent(originalText, requiresUpload, true);
       return;
     }
@@ -463,7 +392,7 @@ export default function AppPage() {
           "system",
           `"${data.description}" — this actively checks ${data.target}. Reply "yes" to confirm you own it or have explicit permission to test it.`
         );
-        setPendingConfirm({ text, target: data.target, requiresUpload: data.requires_upload });
+        setPendingConfirm({ text, requiresUpload: data.requires_upload });
         return;
       }
 
@@ -772,7 +701,7 @@ export default function AppPage() {
               </div>
               <ol>
                 <li>Type what you want checked, in plain English — tap an example chip to try one.</li>
-                <li>For active web checks, confirm permission and complete the DNS TXT ownership challenge before the scan runs.</li>
+                <li>For active checks, confirm that you own the target or have explicit permission to test it.</li>
                 <li>Get the answer back in plain language, no raw tool output to decode.</li>
               </ol>
               <p>

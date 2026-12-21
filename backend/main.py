@@ -15,16 +15,14 @@ So every request is one of two kinds:
   - POST /api/run     - "the person saw the preview and said go" -
                          this is the one that actually executes a tool
 
-Per-visitor authorized-target scope now lives in Supabase
-(oposite_web_sessions / oposite_authorized_targets), not a single
-shared file - each website visitor gets their own random session_id
-(generated client-side, stored in their browser), so one visitor's
-authorized targets are never shared with, or polluted by, another's.
+Anonymous sessions and rate-limit state live in Supabase. There is no
+separate domain-ownership challenge: active and intrusive operations
+require explicit per-run permission confirmation instead.
 
 IMPORTANT - deliberately NOT done yet:
-  - Domain control is checked with a DNS TXT challenge. This does not
-    prove permission to test a third-party target or bounty scope.
   - There are no user accounts; sessions are anonymous.
+  - Permission confirmation is a user attestation, not technical proof
+    of ownership or third-party testing scope.
   - Rate limiting uses an atomic database RPC, but it is not a substitute
     for user identity or bot protection.
   - The API remains publicly reachable; CORS is not authentication.
@@ -36,8 +34,6 @@ from __future__ import annotations
 import hashlib
 import os
 import re
-import secrets
-import ipaddress
 import tempfile
 import uuid
 from datetime import datetime, timezone
@@ -248,19 +244,6 @@ def _redact_sensitive(value: str) -> str:
     return _SENSITIVE_VALUE_RE.sub(r"\1[REDACTED]", value)
 
 
-def _is_authorized(session_id: str, target: str) -> bool:
-    """Require a verified DNS ownership record for this session and target."""
-    if not _session_exists(session_id):
-        return False
-    try:
-        rows = _table("oposite_authorized_targets").select_match(
-            select="verified", session_id=session_id, target=_target_scope(target)
-        )
-        return len(rows) == 1 and rows[0].get("verified") is True
-    except Exception:
-        return False
-
-
 def _rate_limit_response(
     request: Request,
     action: str,
@@ -326,16 +309,6 @@ class RunIn(BaseModel):
     workspace_path: str | None = Field(default=None, max_length=1024)
 
 
-class AuthorizeIn(BaseModel):
-    session_id: str = Field(min_length=1, max_length=64)
-    target: str = Field(min_length=1, max_length=2048)
-
-
-class VerifyIn(BaseModel):
-    session_id: str = Field(min_length=1, max_length=64)
-    target: str = Field(min_length=1, max_length=2048)
-
-
 def _auto_confirm_install(prompt_text: str) -> bool:
     """Never install packages automatically in response to a public request."""
     return False
@@ -364,152 +337,6 @@ def api_session(request: Request):
     except Exception:
         return {"ok": False, "message": "Could not create a session. Please try again later."}
     return {"ok": True, "session_id": session_id}
-
-
-@app.post("/api/authorize")
-def api_authorize(body: AuthorizeIn, request: Request):
-    """Start a per-session DNS TXT challenge to prove control of a domain.
-    DNS control is not proof of permission to test third-party systems."""
-    limited = _rate_limit_response(request, "authorize-ip", limit=30, window_seconds=3600)
-    if limited:
-        return limited
-    if not _supabase_configured:
-        return {"ok": False, "message": "Session storage isn't configured on this server yet."}
-    if not _session_exists(body.session_id):
-        return {"ok": False, "message": "This session is invalid or expired. Create a new session first."}
-    limited = _rate_limit_response(
-        request, "authorize", limit=10, window_seconds=3600, session_id=body.session_id
-    )
-    if limited:
-        return limited
-    if _has_embedded_credentials(body.target.strip()):
-        return {"ok": False, "message": "Targets containing embedded usernames or passwords are not accepted. Remove credentials from the URL."}
-    target = _target_scope(body.target.strip())
-    if is_protected_target(target):
-        record_blocked_attempt(target, "web_authorize")
-        return {"ok": False, "blocked": True, "message": protected_target_message()}
-    if not target:
-        return {"ok": False, "message": "No target given."}
-    # Ownership proof is DNS-based. IP literals cannot publish the required
-    # DNS challenge and must not silently fall back to self-declaration.
-    parsed_target = urlsplit(target if "://" in target else f"//{target}")
-    hostname = parsed_target.hostname
-    if not hostname:
-        return {"ok": False, "message": "A domain name is required for target verification."}
-    try:
-        ipaddress.ip_address(hostname)
-        return {"ok": False, "message": "IP-address targets cannot use DNS ownership verification. Use a domain you control."}
-    except ValueError:
-        pass
-    verification_token = secrets.token_urlsafe(24)
-    verification_token_hash = hashlib.sha256(verification_token.encode("utf-8")).hexdigest()
-    verification_host = f"_oposite-verification.{hostname.rstrip('.')}"
-    try:
-        _table("oposite_authorized_targets").upsert(
-            {
-                "session_id": body.session_id,
-                "target": target,
-                "verification_token": verification_token_hash,
-                "verify_method": "dns_txt",
-                "created_at": datetime.now(timezone.utc).isoformat(),
-                "verified": False,
-                "verified_at": None,
-            },
-            on_conflict="session_id,target",
-        )
-    except Exception:
-        return {"ok": False, "message": "Could not start target verification. Please try again later."}
-    return {
-        "ok": True,
-        "target": target,
-        "verification_required": True,
-        "verification_method": "DNS TXT",
-        "verification_host": verification_host,
-        "verification_value": verification_token,
-        "message": "Publish the supplied DNS TXT record, wait for DNS propagation, then verify it in OPOSITE.",
-    }
-
-
-@app.post("/api/verify")
-def api_verify(body: VerifyIn, request: Request):
-    """Verify control of a target domain using its per-session DNS TXT challenge."""
-    limited = _rate_limit_response(request, "verify-ip", limit=30, window_seconds=3600)
-    if limited:
-        return limited
-    if not _session_exists(body.session_id):
-        return {"ok": False, "message": "This session is invalid or expired. Create a new session first."}
-    limited = _rate_limit_response(
-        request, "verify", limit=10, window_seconds=3600, session_id=body.session_id
-    )
-    if limited:
-        return limited
-    target = _target_scope(body.target.strip())
-    if is_protected_target(target):
-        record_blocked_attempt(target, "web_verify")
-        return {"ok": False, "blocked": True, "message": protected_target_message()}
-    try:
-        rows = _table("oposite_authorized_targets").select_match(
-            select="verification_token,verified,verify_method,created_at",
-            session_id=body.session_id,
-            target=target,
-        )
-    except Exception:
-        return {"ok": False, "message": "Could not load the verification challenge. Please try again."}
-    if len(rows) != 1 or rows[0].get("verify_method") != "dns_txt":
-        return {"ok": False, "message": "No DNS verification challenge exists for this target. Confirm the target again first."}
-    if rows[0].get("verified") is True:
-        return {"ok": True, "verified": True, "message": "This target is already verified."}
-    created_at = rows[0].get("created_at")
-    try:
-        challenge_created = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
-    except (AttributeError, ValueError):
-        return {"ok": False, "message": "The verification challenge is invalid. Start again."}
-    if (datetime.now(timezone.utc) - challenge_created).total_seconds() > 3600:
-        return {"ok": False, "message": "This DNS challenge expired. Confirm the target again to create a new one."}
-    token_hash = rows[0].get("verification_token")
-    parsed_target = urlsplit(target if "://" in target else f"//{target}")
-    hostname = parsed_target.hostname
-    if not token_hash or not hostname:
-        return {"ok": False, "message": "The verification challenge is invalid. Start again."}
-    verification_host = f"_oposite-verification.{hostname.rstrip('.')}"
-    try:
-        dns_response = httpx.get(
-            "https://cloudflare-dns.com/dns-query",
-            params={"name": verification_host, "type": "TXT"},
-            headers={"accept": "application/dns-json"},
-            timeout=8,
-        )
-        dns_response.raise_for_status()
-        payload = dns_response.json()
-        answers = payload.get("Answer", []) if isinstance(payload, dict) else []
-        values = []
-        for answer in answers:
-            if answer.get("type") == 16 and isinstance(answer.get("data"), str):
-                values.append(answer["data"].strip().strip('"'))
-    except (httpx.HTTPError, ValueError):
-        return {"ok": False, "message": "DNS verification lookup failed. Try again shortly."}
-    if not any(
-        hashlib.sha256(value.encode("utf-8")).hexdigest() == token_hash
-        for value in values
-    ):
-        return {
-            "ok": False,
-            "verified": False,
-            "message": f"The TXT record was not found yet. Publish {verification_host} with the exact value provided, wait for DNS propagation, then try again.",
-        }
-    try:
-        _table("oposite_authorized_targets").upsert(
-            {
-                "session_id": body.session_id,
-                "target": target,
-                "verified": True,
-                "verified_at": datetime.now(timezone.utc).isoformat(),
-            },
-            on_conflict="session_id,target",
-        )
-    except Exception:
-        return {"ok": False, "message": "DNS was verified, but OPOSITE could not save the result. Try again."}
-    return {"ok": True, "verified": True, "message": "Domain ownership verified for this session."}
 
 
 @app.post("/api/parse")
@@ -595,13 +422,6 @@ def api_run(body: RunIn, request: Request):
                 "needs_permission_confirmation": True,
                 "message": "Before running an active or intrusive check, confirm that you own this target or have explicit permission to test it. Reply yes in OPOSITE.",
             }
-        if not _is_authorized(body.session_id, intent.target):
-            return {
-                "ok": False,
-                "needs_authorization": True,
-                "message": f"This active check against {intent.target} requires verified DNS control of the domain and your explicit permission to test it. Call /api/authorize to start verification, publish the DNS TXT record, verify it, then retry.",
-            }
-
     binary = registry.binary_for(intent.tool)
     if binary:
         try:
