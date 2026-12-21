@@ -17,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 
 import httpx
+import jwt
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
@@ -37,6 +38,10 @@ REFRESH_TTL = 60 * 60 * 24 * 30
 ALLOWED_SCOPES = {"oposite:tools:read"}
 EMAIL_FROM = os.environ.get("OPOSITE_EMAIL_FROM", "")
 RESEND_KEY = os.environ.get("RESEND_API_KEY", "")
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
+GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
+GOOGLE_REDIRECT_URI = os.environ.get("OPOSITE_GOOGLE_REDIRECT_URI", PUBLIC_ORIGIN + "/auth/google/callback")
+GOOGLE_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs"
 
 
 class StoreError(RuntimeError):
@@ -226,6 +231,124 @@ def _send_verification(email: str, token: str) -> None:
         }, timeout=10,
     )
     response.raise_for_status()
+
+
+@router.get("/auth/providers")
+def auth_providers():
+    return {"email_password": True, "google": bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)}
+
+
+@router.get("/auth/google/start")
+def google_start(request: Request):
+    limited = _auth_rate_limit(request, "google-start", 10, 900)
+    if limited:
+        return limited
+    if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
+        return JSONResponse(status_code=503, content={"ok": False, "message": "Google sign-in is not configured yet."})
+    try:
+        parsed = urlsplit(GOOGLE_REDIRECT_URI)
+        if parsed.scheme != "https" or parsed.netloc != urlsplit(PUBLIC_ORIGIN).netloc or parsed.path != "/auth/google/callback":
+            return JSONResponse(status_code=503, content={"ok": False, "message": "Google sign-in redirect configuration is invalid."})
+        state, _ = new_opaque_token()
+        nonce, _ = new_opaque_token()
+        _insert("oposite_google_auth_states", {
+            "state_hash": token_digest(state), "nonce_hash": token_digest(nonce),
+            "expires_at": _iso(_now() + timedelta(minutes=10)),
+        })
+        query = urlencode({
+            "client_id": GOOGLE_CLIENT_ID,
+            "redirect_uri": GOOGLE_REDIRECT_URI,
+            "response_type": "code",
+            "scope": "openid email profile",
+            "state": state,
+            "nonce": nonce,
+            "prompt": "select_account",
+        })
+        return RedirectResponse("https://accounts.google.com/o/oauth2/v2/auth?" + query, status_code=302)
+    except Exception:
+        return JSONResponse(status_code=503, content={"ok": False, "message": "Google sign-in could not be started."})
+
+
+@router.get("/auth/google/callback")
+def google_callback(code: str = "", state: str = "", error: str = ""):
+    if error or not code or not state or len(code) > 4096 or len(state) > 256:
+        return _html_page("Google sign-in cancelled", "<p>Google sign-in was cancelled or the callback was invalid.</p><p><a href='/integrations/'>Return to OPOSITE</a></p>")
+    try:
+        state_hash = token_digest(state)
+        rows = _select("oposite_google_auth_states", "state_hash,nonce_hash,expires_at,consumed_at", f"state_hash=eq.{state_hash}", "consumed_at=is.null")
+        if len(rows) != 1:
+            return _html_page("Sign-in expired", "<p>This Google sign-in request is invalid or already used.</p><p><a href='/integrations/'>Restart sign-in</a></p>")
+        state_row = rows[0]
+        if datetime.fromisoformat(state_row["expires_at"].replace("Z", "+00:00")) <= _now():
+            return _html_page("Sign-in expired", "<p>Restart Google sign-in from OPOSITE.</p>")
+        consumed = _patch("oposite_google_auth_states", {"state_hash": f"eq.{state_hash}", "consumed_at": "is.null"}, {"consumed_at": _iso(_now())})
+        if len(consumed) != 1:
+            return _html_page("Sign-in expired", "<p>This Google sign-in request was already used.</p>")
+        token_response = httpx.post(
+            "https://oauth2.googleapis.com/token",
+            data={
+                "code": code,
+                "client_id": GOOGLE_CLIENT_ID,
+                "client_secret": GOOGLE_CLIENT_SECRET,
+                "redirect_uri": GOOGLE_REDIRECT_URI,
+                "grant_type": "authorization_code",
+            },
+            headers={"Accept": "application/json"},
+            timeout=10,
+        )
+        token_response.raise_for_status()
+        token_data = token_response.json()
+        id_token = token_data.get("id_token") if isinstance(token_data, dict) else None
+        if not isinstance(id_token, str) or not id_token:
+            raise ValueError("Google did not return an ID token.")
+        signing_key = jwt.PyJWKClient(GOOGLE_JWKS_URL, timeout=5).get_signing_key_from_jwt(id_token)
+        claims = jwt.decode(
+            id_token,
+            signing_key.key,
+            algorithms=["RS256"],
+            audience=GOOGLE_CLIENT_ID,
+            issuer=["https://accounts.google.com", "accounts.google.com"],
+            options={"require": ["exp", "iat", "sub", "iss", "aud", "nonce"]},
+        )
+        nonce = claims.get("nonce", "")
+        if not isinstance(nonce, str) or not secrets.compare_digest(token_digest(nonce), state_row["nonce_hash"]):
+            raise ValueError("Google OIDC nonce validation failed.")
+        if claims.get("email_verified") is not True:
+            raise ValueError("Google email is not verified.")
+        email = normalize_email(claims.get("email", ""))
+        subject = claims.get("sub")
+        if not isinstance(subject, str) or not subject or len(subject) > 255:
+            raise ValueError("Google subject is invalid.")
+        identities = _select("oposite_user_identities", "user_id", "provider=eq.google", f"provider_subject=eq.{subject}")
+        if identities:
+            users = _select("oposite_users", "user_id,email,disabled_at", f"user_id=eq.{identities[0]['user_id']}")
+            if len(users) != 1 or users[0].get("disabled_at"):
+                return _html_page("Account unavailable", "<p>This OPOSITE account is unavailable.</p>")
+            user_id = users[0]["user_id"]
+        else:
+            existing = _select("oposite_users", "user_id", f"email_normalized=eq.{email}")
+            if existing:
+                return _html_page("Account already exists", "<p>An OPOSITE account already uses this email. Sign in with that account first. OPOSITE will not automatically link accounts based only on matching email addresses.</p><p><a href='/integrations/'>Return to sign in</a></p>")
+            display_name = str(claims.get("name", "")).strip()[:80] or None
+            created = _insert("oposite_users", {
+                "email": email, "display_name": display_name,
+                "email_verified_at": _iso(_now()),
+            })
+            if len(created) != 1:
+                raise StoreError("Google account could not be created.")
+            user_id = created[0]["user_id"]
+            _insert("oposite_user_identities", {
+                "user_id": user_id, "provider": "google",
+                "provider_subject": subject, "provider_email": email,
+            })
+        cookie, csrf = _new_session(user_id)
+        _event("google_login", user_id)
+        response = RedirectResponse("/integrations/", status_code=303)
+        _cookie(response, cookie)
+        response.set_cookie("oposite_csrf", csrf, max_age=SESSION_TTL, httponly=False, secure=True, samesite="lax", path="/")
+        return response
+    except Exception:
+        return _html_page("Google sign-in failed", "<p>OPOSITE could not verify this Google sign-in. No session was created. Try again.</p><p><a href='/integrations/'>Return to OPOSITE</a></p>")
 
 
 @router.post("/auth/register")
