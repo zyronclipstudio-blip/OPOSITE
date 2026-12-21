@@ -1,5 +1,6 @@
 """Regression tests for the session-scoped durable job API."""
 
+import os
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -29,6 +30,8 @@ def make_request():
 
 class DurableJobApiTests(unittest.TestCase):
     def setUp(self):
+        self.feature_flag = patch.dict(os.environ, {"OPOSITE_DURABLE_JOBS_ENABLED": "true"})
+        self.feature_flag.start()
         self.intent = SimpleNamespace(
             tool="nmap", target="example.org", risk="passive",
             description="Check the public host",
@@ -37,6 +40,9 @@ class DurableJobApiTests(unittest.TestCase):
             text="check example.org", session_id=SESSION,
             permission_confirmed=False,
         )
+
+    def tearDown(self):
+        self.feature_flag.stop()
 
     def test_passive_request_is_queued_without_running_tool_inline(self):
         table = Mock()
