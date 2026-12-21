@@ -265,23 +265,39 @@ export default function AppPage() {
       setPreview(null);
       return;
     }
+
+    // Clear the previous command's preview immediately. A delayed response
+    // for older input must never make an unrelated tool appear selected.
+    setPreview(null);
+    const requestedText = input.trim();
+    const controller = new AbortController();
     const timer = setTimeout(() => {
       fetch(`${API_BASE}/api/parse`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: input.trim() }),
+        body: JSON.stringify({ text: requestedText }),
+        signal: controller.signal,
       })
         .then((r) => r.json())
         .then((data) => {
+          if (controller.signal.aborted) return;
           if (data.ok && data.recognized) {
             setPreview({ description: data.description, risk: data.risk });
           } else {
             setPreview(null);
           }
         })
-        .catch(() => setPreview(null));
+        .catch((error) => {
+          if (error.name !== "AbortError" && !controller.signal.aborted) {
+            setPreview(null);
+          }
+        });
     }, 450);
-    return () => clearTimeout(timer);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [input, pendingConfirm, busy]);
 
   async function runIntent(text, includeAttachments = false, permissionConfirmed = false) {
