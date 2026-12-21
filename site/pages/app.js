@@ -2052,11 +2052,11 @@ export default function AppPage() {
     setBusy(true);
     setActiveRun({ text, startedAt: Date.now(), status: "running" });
     pushLine("system", "Running — some checks can take a while. OPOSITE will report the result here.");
-    // Safety net: some tools can legitimately take a while, but nothing
-    // should ever hang forever with no feedback. Give up well after the
-    // backend's own longest tool timeout (150s) and say so plainly.
+    // The hosted worker allows bounded jobs up to 380 seconds. Keep the
+    // browser request alive beyond that cap so the UI does not abandon a
+    // legitimate long-running scan while the server keeps executing it.
     const controller = new AbortController();
-    const giveUp = setTimeout(() => controller.abort(), 240000);
+    const giveUp = setTimeout(() => controller.abort(), 420000);
     try {
       const requestBody = { text, session_id: sessionId || "", permission_confirmed: Boolean(permissionConfirmed) };
       if (includeAttachments && uploadedFiles.length) {
