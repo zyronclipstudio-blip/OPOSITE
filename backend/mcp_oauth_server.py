@@ -550,6 +550,7 @@ def auth_approvals(request: Request):
             "approval_id,client_id,request_text,tool,target,risk,status,created_at,expires_at,decided_at,decision_note",
             f"user_id=eq.{user['user_id']}",
             "order=created_at.desc",
+            "limit=25",
         )
         result = []
         for row in rows:
