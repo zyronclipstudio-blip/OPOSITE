@@ -144,6 +144,36 @@ begin
 end;
 $$;
 
+-- Expired jobs are marked interrupted, never automatically re-queued.
+-- This avoids silently duplicating scans when a worker disappears mid-execution.
+create or replace function public.recover_expired_oposite_jobs()
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  recovered_count integer;
+begin
+  update public.oposite_jobs
+  set status = 'interrupted',
+      error_message = coalesce(error_message, 'Worker lease expired. The job was not automatically retried to avoid duplicate execution.'),
+      finished_at = now(),
+      lease_owner = null,
+      lease_expires_at = null,
+      updated_at = now()
+  where status in ('running', 'cancelling')
+    and lease_expires_at is not null
+    and lease_expires_at < now();
+
+  get diagnostics recovered_count = row_count;
+  return recovered_count;
+end;
+$;
+
+revoke all on function public.recover_expired_oposite_jobs() from public, anon, authenticated;
+grant execute on function public.recover_expired_oposite_jobs() to service_role;
+
 revoke all on function public.claim_oposite_job(text, integer) from public, anon, authenticated;
 revoke all on function public.heartbeat_oposite_job(uuid, text, integer) from public, anon, authenticated;
 revoke all on function public.finish_oposite_job(uuid, text, jsonb, text) from public, anon, authenticated;
