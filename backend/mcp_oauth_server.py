@@ -209,6 +209,21 @@ def _session(request: Request) -> tuple[dict | None, str | None]:
     return users[0], csrf
 
 
+def _session_csrf_valid(request: Request, user_id: str, form_token: str) -> bool:
+    raw = request.cookies.get(COOKIE_NAME, "")
+    if not raw or not _require_csrf(request, form_token):
+        return False
+    rows = _select(
+        "oposite_auth_sessions", "csrf_hash",
+        f"session_hash=eq.{token_digest(raw)}",
+        f"user_id=eq.{user_id}",
+        "revoked_at=is.null",
+    )
+    return len(rows) == 1 and secrets.compare_digest(
+        rows[0].get("csrf_hash", ""), token_digest(form_token)
+    )
+
+
 def _new_session(user_id: str) -> tuple[str, str]:
     cookie, _ = new_opaque_token()
     csrf, _ = new_opaque_token()
@@ -520,7 +535,13 @@ async def login(request: Request):
 def logout(request: Request):
     raw = request.cookies.get(COOKIE_NAME, "")
     if raw:
-        _patch("oposite_auth_sessions", {"session_hash": f"eq.{token_digest(raw)}", "revoked_at": "is.null"}, {"revoked_at": _iso(_now())})
+        try:
+            user, _csrf = _session(request)
+            if user and not _session_csrf_valid(request, user["user_id"], request.headers.get("x-oposite-csrf", "")):
+                return JSONResponse(status_code=403, content={"ok": False, "message": "CSRF validation failed."})
+            _patch("oposite_auth_sessions", {"session_hash": f"eq.{token_digest(raw)}", "revoked_at": "is.null"}, {"revoked_at": _iso(_now())})
+        except Exception:
+            return JSONResponse(status_code=503, content={"ok": False, "message": "Could not safely end this session."})
     response = JSONResponse({"ok": True})
     response.delete_cookie(COOKIE_NAME, path="/", secure=True, httponly=True, samesite="lax")
     response.delete_cookie("oposite_csrf", path="/", secure=True, httponly=False, samesite="lax")
@@ -558,7 +579,7 @@ async def disconnect_client(client_id: str, request: Request):
     user, _csrf = _session(request)
     if not user:
         return JSONResponse(status_code=401, content={"ok": False, "message": "Sign in required."})
-    if not _require_csrf(request, request.headers.get("x-oposite-csrf", "")):
+    if not _session_csrf_valid(request, user["user_id"], request.headers.get("x-oposite-csrf", "")):
         return JSONResponse(status_code=403, content={"ok": False, "message": "CSRF validation failed."})
     grants = _select("oposite_oauth_grants", "grant_id", f"user_id=eq.{user['user_id']}", f"client_id=eq.{client_id}", "revoked_at=is.null")
     if not grants:
@@ -732,8 +753,13 @@ async def register_client(request: Request):
 
 
 def _authorize_params(query: dict[str, str]) -> tuple[dict | None, str | None]:
-    required = ("response_type", "client_id", "redirect_uri", "code_challenge", "code_challenge_method")
-    if any(not query.get(k) for k in required) or query.get("response_type") != "code" or query.get("code_challenge_method") != "S256":
+    required = ("response_type", "client_id", "redirect_uri", "code_challenge", "code_challenge_method", "state")
+    if (
+        any(not query.get(k) for k in required)
+        or query.get("response_type") != "code"
+        or query.get("code_challenge_method") != "S256"
+        or len(query.get("state", "")) > 256
+    ):
         return None, "invalid_request"
     client = _client(query["client_id"])
     if not client or query["redirect_uri"] not in (client.get("redirect_uris") or []):
