@@ -47,7 +47,7 @@ Not implemented:
 - Authenticated linking of a Google identity to an existing email/password account. Google sign-in can create a new account, but matching emails are never auto-linked.
 - Password reset and account recovery.
 - Integrations dashboard UI with account sign-in/registration, MCP endpoint copy, active connection listing, and per-client revocation.
-- Browser approval queue and approved-action execution. MCP can now create pending requests only; approval, account-to-web-session binding, target authorization, Guardian execution, and job monitoring are not implemented.
+- Approved-action execution and job monitoring through Guardian are not implemented. The account-scoped browser approval queue records approve/deny decisions only; it does not bind a workspace session, authorize a target, or execute a tool.
 - Full end-to-end MCP Inspector / ChatGPT / Claude / Cursor validation.
 
 The database migration remains staged and is not applied. The MCP endpoint remains disabled by default. This is an implementation milestone, not production-ready authentication: the code and tests still need to be executed, reviewed, and exercised against a staging database before any production change.
@@ -69,7 +69,7 @@ Never paste credentials into GitHub or chat. Do not set production variables unt
 
 ## Pending action requests (new milestone)
 
-The MCP server exposes `request_oposite_action_approval` behind the separate `oposite:actions:request` OAuth scope. It parses the request, rejects paused/protected/non-public targets, applies a per-user/per-client limit of five requests per minute using the shared atomic database limiter, and stores a 15-minute pending record tied to the OAuth user and client. It returns an approval ID but never starts a tool. The new `oposite_mcp_action_approvals` table is defined in migration `202612210003_mcp_action_approvals.sql`; that migration is not applied. No browser approval UI or execution route exists yet. Do not mark a request approved by editing its database status directly.
+The MCP server exposes `request_oposite_action_approval` behind the separate `oposite:actions:request` OAuth scope. It parses the request, rejects paused/protected/non-public targets, applies a per-user/per-client limit of five requests per minute using the shared atomic database limiter, and stores a 15-minute pending record tied to the OAuth user and client. It returns an approval ID but never starts a tool. The new `oposite_mcp_action_approvals` table is defined in migration `202612210003_mcp_action_approvals.sql`; that migration is not applied. The signed-in browser approval UI can approve or deny the request, but approval is only a decision record and never executes a tool. Do not mark a request approved by editing its database status directly.
 
 ## Browser approval review
 
