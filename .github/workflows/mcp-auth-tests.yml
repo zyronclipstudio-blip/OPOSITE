@@ -3,10 +3,10 @@ name: OPOSITE MCP auth tests
 on:
   push:
     branches:
+      - feature/mcp-connect-rebased-2026-12
       - feature/mcp-connect-auth-foundation-2026-12
   pull_request:
     branches:
-      - feature/mcp-server-foundation-2026-12
       - repair/operator-execution-reliability-2026-12
 
 permissions:
