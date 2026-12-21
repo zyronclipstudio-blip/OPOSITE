@@ -12,7 +12,8 @@ import zipfile
 from engine.adapters.remote_workspace import prepare_workspace, restore_workspace
 from engine.adapters import base as adapter_base
 from tools_service.app import (ExecuteIn, _extract_workspace, _configured_max_timeout,
-                                _tokens_match, _child_environment, _run_process)
+                                _configured_max_concurrent_executions, _tokens_match,
+                                _child_environment, _run_process)
 from engine import installer
 
 
@@ -240,6 +241,14 @@ class RemoteWorkspaceTests(unittest.TestCase):
         self.assertEqual(_configured_max_timeout("9999"), 380)
         self.assertEqual(_configured_max_timeout("invalid"), 280)
         self.assertEqual(_configured_max_timeout("-10"), 1)
+
+    def test_worker_concurrency_config_is_safe_and_bounded(self):
+        self.assertEqual(_configured_max_concurrent_executions("3"), 3)
+        self.assertEqual(_configured_max_concurrent_executions("8"), 8)
+        self.assertEqual(_configured_max_concurrent_executions("99"), 8)
+        self.assertEqual(_configured_max_concurrent_executions("0"), 1)
+        self.assertEqual(_configured_max_concurrent_executions("-4"), 1)
+        self.assertEqual(_configured_max_concurrent_executions("invalid"), 3)
 
     def test_tools_service_rejects_null_bytes_in_command_arguments(self):
         with self.assertRaises(ValueError):
