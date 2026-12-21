@@ -43,7 +43,7 @@ class OpositeTokenVerifier(TokenVerifier):
         params = {
             "select": (
                 "token_type,scopes,expires_at,revoked_at,"
-                "grant:oposite_oauth_grants(user_id,client_id,scopes,revoked_at)"
+                "grant:oposite_oauth_grants(user_id,client_id,scopes,revoked_at,user:oposite_users(disabled_at,email_verified_at),client:oposite_oauth_clients(disabled_at))"
             ),
             "token_hash": f"eq.{token_digest(token)}",
             "token_type": "eq.access",
