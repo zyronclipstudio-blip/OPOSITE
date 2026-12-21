@@ -67,8 +67,11 @@ The database migration remains staged and is not applied. The MCP endpoint remai
 
 Never paste credentials into GitHub or chat. Do not set production variables until the owner explicitly approves.
 
-## Pending action requests (new milestone)\n\nThe MCP server now exposes `request_oposite_action_approval` behind the separate `oposite:actions:request` OAuth scope. It parses the request, rejects paused/protected/non-public targets, and stores a 15-minute pending record tied to the OAuth user and client. It returns an approval ID but never starts a tool. The new `oposite_mcp_action_approvals` table is defined in migration `202612210003_mcp_action_approvals.sql`; that migration is not applied. No browser approval UI or execution route exists yet. Do not mark a request approved by editing its database status directly.\n\n## Before production
+## Pending action requests (new milestone)
 
+The MCP server exposes `request_oposite_action_approval` behind the separate `oposite:actions:request` OAuth scope. It parses the request, rejects paused/protected/non-public targets, applies a per-user/per-client limit of five requests per minute using the shared atomic database limiter, and stores a 15-minute pending record tied to the OAuth user and client. It returns an approval ID but never starts a tool. The new `oposite_mcp_action_approvals` table is defined in migration `202612210003_mcp_action_approvals.sql`; that migration is not applied. No browser approval UI or execution route exists yet. Do not mark a request approved by editing its database status directly.
+
+## Before production
 - Add explicit authenticated Google-account linking and password reset/account recovery; email/password and Google sign-in routes still need staging integration tests.
 - Validate the implemented MCP OAuth discovery, authorization, token, refresh, revocation, and dynamic registration against supported clients.
 - Validate Google OIDC with real provider credentials; add password reset/account recovery and test the dashboard on the Railway-served static export.
