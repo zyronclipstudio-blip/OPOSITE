@@ -7,6 +7,7 @@ existing authorization, Guardian, and per-run confirmation checks.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from datetime import datetime, timedelta, timezone
@@ -189,6 +190,31 @@ def request_oposite_action_approval(text: str) -> str:
     db_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
     if not db_url or not db_key or not token.subject or not token.client_id:
         return json.dumps({"ok": False, "message": "Approval storage or authenticated account identity is unavailable. No action was queued."})
+
+    # Rate-limit pending approval creation per authenticated user and client.
+    # Fail closed if the shared atomic limiter is unavailable.
+    rate_subject = hashlib.sha256(f"{token.subject}:{token.client_id}".encode("utf-8")).hexdigest()
+    try:
+        rate_response = httpx.post(
+            f"{db_url}/rest/v1/rpc/rate_limit_hit",
+            headers={
+                "apikey": db_key,
+                "Authorization": f"Bearer {db_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "p_key": f"oposite:mcp_approval:{rate_subject}",
+                "p_max": 5,
+                "p_window_seconds": 60,
+            },
+            timeout=8,
+        )
+        rate_response.raise_for_status()
+        if rate_response.json() is not True:
+            return json.dumps({"ok": False, "rate_limited": True, "message": "Too many approval requests. Wait a minute before trying again."})
+    except Exception:
+        return json.dumps({"ok": False, "message": "OPOSITE approval rate limiting is unavailable. No request was queued."})
+
     now = datetime.now(timezone.utc)
     row = {
         "user_id": token.subject,
