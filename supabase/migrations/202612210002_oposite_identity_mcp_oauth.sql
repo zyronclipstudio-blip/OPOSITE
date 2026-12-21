@@ -46,6 +46,15 @@ create table if not exists public.oposite_email_verifications (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.oposite_google_auth_states (
+  state_hash text primary key,
+  nonce_hash text not null,
+  expires_at timestamptz not null,
+  consumed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists oposite_google_auth_states_expiry_idx on public.oposite_google_auth_states(expires_at);
+
 create table if not exists public.oposite_oauth_clients (
   client_id text primary key,
   client_secret_hash text,
@@ -111,6 +120,7 @@ alter table public.oposite_users enable row level security;
 alter table public.oposite_user_identities enable row level security;
 alter table public.oposite_auth_sessions enable row level security;
 alter table public.oposite_email_verifications enable row level security;
+alter table public.oposite_google_auth_states enable row level security;
 alter table public.oposite_oauth_clients enable row level security;
 alter table public.oposite_oauth_authorization_codes enable row level security;
 alter table public.oposite_oauth_grants enable row level security;
