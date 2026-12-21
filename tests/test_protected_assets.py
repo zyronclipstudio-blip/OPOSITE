@@ -114,6 +114,25 @@ class ProtectedAssetsTests(unittest.TestCase):
         self.assertTrue(result["blocked"])
         self.assertFalse(result["ok"])
 
+    def test_web_preview_blocks_private_ip_targets(self):
+        intent = SimpleNamespace(
+            tool="port_scan",
+            target="127.0.0.1",
+            description="Scan local target",
+            risk="active",
+        )
+        with patch.object(api, "_rate_limit_response", return_value=None), patch.object(
+            api, "parse", return_value=intent
+        ):
+            result = api.api_parse(api.RequestIn(text="scan local target"), api.Request({
+                "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
+                "method": "POST", "scheme": "https", "path": "/api/parse",
+                "raw_path": b"/api/parse", "query_string": b"", "headers": [],
+                "client": ("192.0.2.10", 12345), "server": ("oposite.test", 443),
+            }))
+        self.assertTrue(result["blocked"])
+        self.assertIn("desktop app", result["message"])
+
     def test_worker_rejects_protected_target_before_spawning_process(self):
         body = worker.ExecuteIn(cmd=["nmap", "oposite-target.example"], target="oposite-target.example")
         with patch.object(worker, "_TOKEN", "internal-secret"), patch.object(
