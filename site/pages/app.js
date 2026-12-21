@@ -1260,7 +1260,7 @@ const TOOL_COMMANDS = {
     "check azure configuration",
     "check gcp config",
     "check gcp configuration",
-    "check gcp setup"
+    "check gcp config"
   ],
   "Multi-Cloud Storage Discovery (CloudBrute)": [
     "check example.com's cloud storage",
@@ -1848,9 +1848,88 @@ export default function AppPage() {
   const folderPickerRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState(null); // { text, target }
+
+  const [authorizationForm, setAuthorizationForm] = useState(null);
+  const [authorizationType, setAuthorizationType] = useState("bug_bounty");
+  const [authorizationReference, setAuthorizationReference] = useState("");
+  const [activeRun, setActiveRun] = useState(null);
+  const [workspaceRestored, setWorkspaceRestored] = useState(false);
   const [preview, setPreview] = useState(null); // { description, risk } while typing
   const [helpOpen, setHelpOpen] = useState(false);
   const [helpQuery, setHelpQuery] = useState("");
+
+  // Keep terminal history and pending confirmations across reloads. Active
+  // requests are not replayed automatically because that could run a scan twice.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("oposite_workspace_v1") || "null");
+      if (saved && saved.version === 1) {
+        if (Array.isArray(saved.lines)) {
+          const restoredLines = saved.lines
+            .filter((line) => line && typeof line.text === "string")
+            .slice(-250);
+          if (restoredLines.length) setLines(restoredLines);
+        }
+        if (typeof saved.input === "string") setInput(saved.input);
+        if (saved.pendingConfirm && typeof saved.pendingConfirm.text === "string") {
+          setPendingConfirm(saved.pendingConfirm);
+        }
+        if (saved.authorizationForm && typeof saved.authorizationForm.text === "string") {
+          setAuthorizationForm(saved.authorizationForm);
+        }
+        if (["asset", "bug_bounty", "client", "lab"].includes(saved.authorizationType)) {
+          setAuthorizationType(saved.authorizationType);
+        }
+        if (typeof saved.authorizationReference === "string") {
+          setAuthorizationReference(saved.authorizationReference);
+        }
+        if (saved.activeRun && typeof saved.activeRun.text === "string") {
+          setActiveRun({ ...saved.activeRun, status: "interrupted" });
+          setLines((current) => [
+            ...current,
+            {
+              kind: "system",
+              text: "A previous task was active when this page was reopened. The server may have finished it, but this browser cannot reconnect to its result yet. Check the run log before starting it again.",
+            },
+          ]);
+        }
+      }
+    } catch {
+      // Ignore a damaged local snapshot; the app can still start with a clean terminal.
+    }
+    setWorkspaceRestored(true);
+  }, []);
+
+  useEffect(() => {
+    if (!workspaceRestored) return;
+    try {
+      localStorage.setItem("oposite_workspace_v1", JSON.stringify({
+        version: 1,
+        lines: lines.slice(-250).map((line) => ({
+          kind: String(line.kind || "system"),
+          text: String(line.text || "").slice(0, 40000),
+        })),
+        input,
+        pendingConfirm,
+        authorizationForm,
+        authorizationType,
+        authorizationReference,
+        activeRun,
+      }));
+    } catch {
+      // Storage can be full or unavailable; never block a scan because of it.
+    }
+  }, [workspaceRestored, lines, input, pendingConfirm, authorizationForm, authorizationType, authorizationReference, activeRun]);
+
+  useEffect(() => {
+    if (!activeRun || activeRun.status === "interrupted") return;
+    const warnBeforeLeaving = (event) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
+  }, [activeRun]);
 
   function pushLine(kind, text) {
     setLines((prev) => [...prev, { kind, text }]);
@@ -1919,6 +1998,7 @@ export default function AppPage() {
 
   async function runIntent(text, includeAttachments = false, permissionConfirmed = false) {
     setBusy(true);
+    setActiveRun({ text, startedAt: Date.now(), status: "running" });
     pushLine("system", "Running — some checks can take a while. OPOSITE will report the result here.");
     // Safety net: some tools can legitimately take a while, but nothing
     // should ever hang forever with no feedback. Give up well after the
@@ -1959,10 +2039,56 @@ export default function AppPage() {
     } finally {
       clearTimeout(giveUp);
     }
+
     setBusy(false);
+    setActiveRun(null);
+  }
+
+  async function submitAuthorization(e) {
+    e.preventDefault();
+    if (!authorizationForm || busy) return;
+    const selectedType = String(authorizationType || "").trim().toLowerCase();
+    const reference = String(authorizationReference || "").trim();
+    if (!["asset", "bug_bounty", "client", "lab"].includes(selectedType)) {
+      pushLine("error", "Choose asset, bug_bounty, client, or lab. No scan was run.");
+      return;
+    }
+    if (selectedType === "bug_bounty" && !reference) {
+      pushLine("error", "A bug-bounty programme URL or scope reference is required.");
+      return;
+    }
+
+    const request = authorizationForm;
+    setBusy(true);
+    try {
+      const authResponse = await fetch(API_BASE + "/api/authorize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: sessionId || "",
+          target: request.target,
+          authorization_type: selectedType,
+          authorization_reference: reference || null,
+        }),
+      });
+      const authData = await authResponse.json();
+      if (!authResponse.ok || !authData.ok) {
+        pushLine("error", authData.message || "Unable to record authorization. Try again.");
+        setBusy(false);
+        return;
+      }
+      pushLine("system", "Authorization basis recorded for " + request.target + ". OPOSITE has not independently verified the programme scope. Check the programme rules and target scope before proceeding.");
+      setAuthorizationForm(null);
+      setBusy(false);
+      await runIntent(request.text, Boolean(request.requiresUpload), true);
+    } catch {
+      pushLine("error", "Unable to record that authorization. Try again.");
+      setBusy(false);
+    }
   }
 
   async function handleSubmit(e, overrideText) {
+
     e.preventDefault();
     const text = (overrideText === undefined ? input : overrideText).trim();
     if (!text || busy) return;
@@ -1983,55 +2109,9 @@ export default function AppPage() {
         pushLine("system", "Okay, not running that.");
         return;
       }
-      const authorizationChoice = window.prompt(
-        "Authorization basis: enter asset, bug_bounty, client, or lab.",
-        "bug_bounty"
-      );
-      if (!authorizationChoice) {
-        pushLine("system", "Authorization cancelled. No scan was run.");
-        return;
-      }
-      const authorizationType = authorizationChoice.trim().toLowerCase();
-      if (!["asset", "bug_bounty", "client", "lab"].includes(authorizationType)) {
-        pushLine("error", "Choose asset, bug_bounty, client, or lab. No scan was run.");
-        return;
-      }
-      const authorizationReference = window.prompt(
-        authorizationType === "bug_bounty"
-          ? "Paste the bug-bounty programme URL. Make sure this exact target is listed in scope."
-          : "Optional: add a programme, contract, ticket, or lab reference.",
-        ""
-      );
-      if (authorizationReference === null) {
-        pushLine("system", "Authorization cancelled. No scan was run.");
-        return;
-      }
-      setBusy(true);
-      try {
-        const authResponse = await fetch(`${API_BASE}/api/authorize`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            session_id: sessionId || "",
-            target,
-            authorization_type: authorizationType,
-            authorization_reference: authorizationReference.trim() || null,
-          }),
-        });
-        const authData = await authResponse.json();
-        if (!authResponse.ok || !authData.ok) {
-          pushLine("error", authData.message || "Couldn't record authorization — try again.");
-          setBusy(false);
-          return;
-        }
-        pushLine("system", `Authorization basis recorded for ${target}. OPOSITE has not independently verified the programme scope. Check the programme rules and target scope before proceeding.`);
-      } catch (e) {
-        pushLine("error", "Couldn't record that authorization — try again.");
-        setBusy(false);
-        return;
-      }
-      setBusy(false);
-      await runIntent(originalText, requiresUpload, true);
+      setAuthorizationForm({ text: originalText, target, requiresUpload });
+      setAuthorizationType("bug_bounty");
+      setAuthorizationReference("");
       return;
     }
 
@@ -2225,6 +2305,100 @@ export default function AppPage() {
           </div>
         </aside>
         {explorerOpen ? <div className="scrim" onClick={() => setExplorerOpen(false)} aria-hidden="true" /> : null}
+
+        {authorizationForm ? (
+          <div className="tool-help-backdrop" onClick={() => {
+            if (busy) return;
+            setAuthorizationForm(null);
+            setAuthorizationReference("");
+            pushLine("system", "Authorization cancelled. No scan was run.");
+          }}>
+            <section
+              className="tool-help-card authorization-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Confirm target authorization"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="tool-help-head">
+                <span className="tool-help-count">AUTHORIZATION REQUIRED</span>
+                <button
+                  type="button"
+                  className="help-close"
+                  disabled={busy}
+                  onClick={() => {
+                    setAuthorizationForm(null);
+                    setAuthorizationReference("");
+                    pushLine("system", "Authorization cancelled. No scan was run.");
+                  }}
+                  aria-label="Close"
+                >×</button>
+              </div>
+              <h3>Confirm permission to test {authorizationForm.target}</h3>
+              <p className="tool-help-desc">
+                Choose the basis that gives you permission to assess this exact target. OPOSITE records your statement; it does not independently verify programme scope.
+              </p>
+              <form onSubmit={submitAuthorization}>
+                <label className="tool-help-label" htmlFor="authorization-type">Authorization basis</label>
+                <select
+                  id="authorization-type"
+                  className="tool-help-command-search"
+                  value={authorizationType}
+                  onChange={(event) => setAuthorizationType(event.target.value)}
+                  disabled={busy}
+                >
+                  <option value="asset">My own asset</option>
+                  <option value="bug_bounty">Bug-bounty programme</option>
+                  <option value="client">Authorized client</option>
+                  <option value="lab">Local lab</option>
+                </select>
+                <label className="tool-help-label" htmlFor="authorization-reference">
+                  {authorizationType === "bug_bounty" ? "Programme URL or scope reference" : "Reference (optional)"}
+                </label>
+                <input
+                  id="authorization-reference"
+                  className="tool-help-command-search"
+                  type="text"
+                  value={authorizationReference}
+                  onChange={(event) => setAuthorizationReference(event.target.value)}
+                  placeholder={authorizationType === "bug_bounty" ? "https://program.example/scope" : "Contract, ticket, or lab reference"}
+                  required={authorizationType === "bug_bounty"}
+                  disabled={busy}
+                />
+                <div className="authorization-actions">
+                  <button type="submit" className="send-btn" disabled={busy}>
+                    {busy ? "Saving…" : "Record permission · Continue"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    disabled={busy}
+                    onClick={() => {
+                      setAuthorizationForm(null);
+                      setAuthorizationReference("");
+                      pushLine("system", "Authorization cancelled. No scan was run.");
+                    }}
+                  >Cancel</button>
+                </div>
+              </form>
+            </section>
+          </div>
+        ) : null}
+
+        {activeRun ? (
+          <div className="authorization-card active-run-card" role="status" aria-live="polite">
+            <div>
+              <strong>{activeRun.status === "interrupted" ? "Previous task status unknown" : "Task running"}</strong>
+              <span>{activeRun.text}</span>
+              <span>{activeRun.status === "interrupted"
+                ? "The browser cannot reconnect to this run yet. Check its server log before retrying."
+                : "Keep this page open. OPOSITE will preserve this terminal while the request runs."}</span>
+            </div>
+            {activeRun.status === "interrupted" ? (
+              <button type="button" className="btn-ghost" onClick={() => setActiveRun(null)}>Dismiss</button>
+            ) : null}
+          </div>
+        ) : null}
 
         {toolHelp ? (
           <div className="tool-help-backdrop" onClick={() => setToolHelp(null)} aria-hidden="true" />
@@ -2878,6 +3052,12 @@ export default function AppPage() {
           background: rgba(0, 0, 0, 0.45);
           z-index: 39;
         }
+        .authorization-modal { max-height: 88dvh; overflow-y: auto; }
+        .authorization-modal form { display: grid; gap: 6px; margin-top: 12px; }
+        .authorization-modal .authorization-actions { margin-top: 8px; }
+        .active-run-card { align-items: flex-start; }
+        .active-run-card > div { min-width: 0; flex: 1; }
+        .active-run-card span { overflow-wrap: anywhere; }
         .tool-help-card {
           position: fixed;
           left: 50%;
