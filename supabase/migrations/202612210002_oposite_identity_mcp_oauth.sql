@@ -127,3 +127,29 @@ alter table public.oposite_oauth_grants enable row level security;
 alter table public.oposite_oauth_tokens enable row level security;
 alter table public.oposite_auth_events enable row level security;
 -- Deliberately no anon/authenticated policies. Access is backend-only.
+
+-- RLS is defense in depth; remove direct table privileges from browser roles.
+revoke all on table
+  public.oposite_users,
+  public.oposite_user_identities,
+  public.oposite_auth_sessions,
+  public.oposite_email_verifications,
+  public.oposite_google_auth_states,
+  public.oposite_oauth_clients,
+  public.oposite_oauth_authorization_codes,
+  public.oposite_oauth_grants,
+  public.oposite_oauth_tokens,
+  public.oposite_auth_events
+from anon, authenticated;
+grant all on table
+  public.oposite_users,
+  public.oposite_user_identities,
+  public.oposite_auth_sessions,
+  public.oposite_email_verifications,
+  public.oposite_google_auth_states,
+  public.oposite_oauth_clients,
+  public.oposite_oauth_authorization_codes,
+  public.oposite_oauth_grants,
+  public.oposite_oauth_tokens,
+  public.oposite_auth_events
+to service_role;
