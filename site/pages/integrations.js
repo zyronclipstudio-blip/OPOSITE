@@ -1,0 +1,221 @@
+import Head from "next/head";
+import { useCallback, useEffect, useState } from "react";
+
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
+const MCP_ENDPOINT = "https://oposite-production.up.railway.app/mcp/";
+
+function readCookie(name) {
+  if (typeof document === "undefined") return "";
+  const part = document.cookie.split("; ").find((item) => item.startsWith(name + "="));
+  return part ? decodeURIComponent(part.slice(name.length + 1)) : "";
+}
+
+export default function IntegrationsPage() {
+  const [mode, setMode] = useState("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [user, setUser] = useState(null);
+  const [connections, setConnections] = useState([]);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+  const api = API_BASE;
+
+  const request = useCallback(async (path, options = {}) => {
+    const response = await fetch(api + path, {
+      credentials: "include",
+      ...options,
+      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || data.error_description || data.error || "Request failed.");
+    return data;
+  }, [api]);
+
+  const loadAccount = useCallback(async () => {
+    try {
+      const data = await request("/auth/me");
+      setUser(data.user);
+      const connected = await request("/auth/connections");
+      setConnections(connected.connections || []);
+    } catch {
+      setUser(null);
+      setConnections([]);
+    }
+  }, [request]);
+
+  useEffect(() => {
+    if (API_BASE && window.location.origin !== API_BASE) {
+      window.location.replace(API_BASE + "/integrations/");
+      return;
+    }
+    loadAccount();
+    request("/auth/providers").then((data) => setGoogleEnabled(Boolean(data.google))).catch(() => setGoogleEnabled(false));
+  }, [loadAccount, request]);
+
+  async function submit(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const payload = { email, password };
+      if (mode === "register") payload.display_name = displayName;
+      const data = await request(mode === "register" ? "/auth/register" : "/auth/login", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      setMessage(data.message || (mode === "register" ? "Check your inbox to verify your email." : "Signed in."));
+      if (mode === "login") await loadAccount();
+      else setMode("login");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resendVerification() {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const data = await request("/auth/resend-verification", {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      });
+      setMessage(data.message);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function disconnect(clientId) {
+    setBusy(true);
+    setError("");
+    try {
+      await request("/auth/connections/" + encodeURIComponent(clientId), {
+        method: "DELETE",
+        headers: { "X-OPOSITE-CSRF": readCookie("oposite_csrf") },
+      });
+      await loadAccount();
+      setMessage("AI client disconnected. Its OPOSITE tokens have been revoked.");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function logout() {
+    setBusy(true);
+    try {
+      await request("/auth/logout", { method: "POST", body: "{}" });
+      setUser(null);
+      setConnections([]);
+      setMessage("Signed out.");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyEndpoint() {
+    try {
+      await navigator.clipboard.writeText(MCP_ENDPOINT);
+      setMessage("MCP endpoint copied.");
+    } catch {
+      setError("Clipboard access was blocked. Copy the endpoint manually.");
+    }
+  }
+
+  return (
+    <>
+      <Head>
+        <title>AI Connections · OPOSITE</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#090909" />
+      </Head>
+      <main className="wrap">
+        <header className="top">
+          <a className="brand" href="/">OPOSITE<span>.</span></a>
+          <a className="back" href="/app/">Back to workspace</a>
+        </header>
+        <section className="hero">
+          <p className="eyebrow">INTEGRATIONS / MCP</p>
+          <h1>Connect your AI tools.</h1>
+          <p className="sub">Give compatible AI assistants a secure, account-scoped connection to OPOSITE. You control the access and can revoke it whenever you want.</p>
+        </section>
+
+        {message ? <div className="notice">{message}</div> : null}
+        {error ? <div className="error">{error}</div> : null}
+
+        {user ? (
+          <section className="panel">
+            <div className="panelHead">
+              <div><p className="eyebrow">SIGNED IN</p><h2>{user.email}</h2></div>
+              <button className="quiet" onClick={logout} disabled={busy}>Sign out</button>
+            </div>
+            <div className="connect">
+              <div><p className="eyebrow">REMOTE MCP SERVER</p><h3>OPOSITE MCP</h3><p className="muted">Use this single endpoint in a compatible MCP client. The client will open OPOSITE's authorization page for consent.</p></div>
+              <div className="endpoint"><code>{MCP_ENDPOINT}</code><button onClick={copyEndpoint}>Copy endpoint</button></div>
+            </div>
+            <div className="clientList">
+              <div className="listHead"><h3>Connected AI clients</h3><span>{connections.length} active</span></div>
+              {connections.length ? connections.map((item) => (
+                <article className="connection" key={item.client_id}>
+                  <div><strong>{item.client_name}</strong><p className="muted">{(item.scopes || []).join(", ")}</p><small>Connected {item.connected_at ? new Date(item.connected_at).toLocaleDateString() : "recently"}</small></div>
+                  <button className="danger" onClick={() => disconnect(item.client_id)} disabled={busy}>Revoke</button>
+                </article>
+              )) : <p className="muted empty">No AI clients are connected yet. Add the endpoint above in an MCP-compatible client to start authorization.</p>}
+            </div>
+          </section>
+        ) : (
+          <section className="panel authPanel">
+            <div className="switch">
+              <button className={mode === "login" ? "selected" : ""} onClick={() => {setMode("login");setError("");setMessage("");}}>Sign in</button>
+              <button className={mode === "register" ? "selected" : ""} onClick={() => {setMode("register");setError("");setMessage("");}}>Create account</button>
+            </div>
+            <h2>{mode === "login" ? "Welcome back." : "Create your OPOSITE account."}</h2>
+            <p className="muted">Email verification is required before an AI client can be authorized.</p>
+            <form onSubmit={submit}>
+              {mode === "register" ? <label>Display name<input value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={80} autoComplete="name" /></label> : null}
+              <label>Email address<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label>
+              <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={12} maxLength={1024} autoComplete={mode === "login" ? "current-password" : "new-password"} /></label>
+              <button className="primary" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}</button>
+            </form>
+            {googleEnabled ? <a className="google" href={api + "/auth/google/start"}>Continue with Google</a> : <p className="muted foot">Google sign-in becomes available when OPOSITE finishes its Google provider configuration.</p>}
+            {mode === "login" ? <button className="textButton" onClick={resendVerification} disabled={busy || !email}>Resend verification email</button> : <p className="muted foot">Use at least 12 characters.</p>}
+          </section>
+        )}
+
+        <section className="safety">
+          <h3>What access does this grant?</h3>
+          <p>Current scope: <code>oposite:tools:read</code>. It allows tool discovery and status metadata only. It does not authorize scans or tool execution. Execution access will require a separate permission scope and Guardian checks.</p>
+        </section>
+        <footer>OPOSITE · You stay in control of connected clients.</footer>
+      </main>
+      <style jsx>{`
+        :global(*){box-sizing:border-box}:global(body){margin:0;background:#090909;color:#f2eee4;font-family:Inter,system-ui,-apple-system,sans-serif}
+        .wrap{max-width:920px;margin:0 auto;padding:28px 22px 60px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #29251c;padding-bottom:18px}
+        .brand{font-weight:900;letter-spacing:.12em;color:#f3eee3;text-decoration:none;font-size:19px}.brand span{color:#c8a34e}.back{color:#cbb77f;text-decoration:none;font-size:13px}
+        .hero{padding:48px 0 24px}.eyebrow{color:#c7a34f;font-size:10px;font-weight:800;letter-spacing:.18em;margin:0 0 10px}.hero h1{font-size:clamp(32px,6vw,52px);letter-spacing:-.045em;margin:0}.sub{color:#a7a197;max-width:620px;line-height:1.7}
+        .panel{border:1px solid #3b3323;background:#111;padding:26px;border-radius:18px;margin-top:16px}.authPanel{max-width:540px}.panelHead,.listHead,.connection,.connect{display:flex;justify-content:space-between;gap:20px;align-items:center}
+        h2{font-size:23px;margin:0 0 8px}h3{font-size:16px;margin:0 0 8px}.muted{color:#9d988d;line-height:1.6;font-size:13px}.quiet,.danger,.endpoint button,.primary{border:1px solid #66532b;border-radius:9px;padding:10px 14px;background:#17140d;color:#e7d4a0;cursor:pointer}
+        .connect{padding:22px 0;border-bottom:1px solid #302a1e;align-items:flex-start}.endpoint{display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:100%}.endpoint code{overflow-wrap:anywhere;color:#e5d39f;font-size:12px}
+        .clientList{padding-top:22px}.listHead{margin-bottom:10px}.listHead span,.connection small{color:#8d877c;font-size:12px}.connection{padding:16px 0;border-top:1px solid #29251d}.connection p{margin:4px 0}.danger{border-color:#673c35;color:#e3a69a}.empty{padding:14px 0}
+        .switch{display:flex;gap:8px;margin-bottom:26px}.switch button{background:#191919;border:1px solid #333;color:#aaa;padding:9px 15px;border-radius:8px;cursor:pointer}.switch .selected{border-color:#a98a45;color:#e9d59e}
+        form{margin-top:20px}label{display:block;color:#c9c2b4;font-size:13px;margin:16px 0}input{display:block;width:100%;margin-top:7px;padding:13px;background:#080808;border:1px solid #393327;border-radius:9px;color:white;font:inherit}
+        .primary{width:100%;background:#c8a34e;color:#111;font-weight:800;margin-top:8px}.google{display:block;text-align:center;margin-top:14px;padding:12px;border:1px solid #51472f;border-radius:9px;color:#eee2c2;text-decoration:none}.textButton{margin-top:15px;border:0;background:none;color:#cbb77f;cursor:pointer;padding:0}
+        .notice,.error{padding:13px 16px;border-radius:10px;margin:12px 0;font-size:13px}.notice{background:#17180f;border:1px solid #62542e;color:#dfcb91}.error{background:#211211;border:1px solid #75443e;color:#edaaa0}
+        .safety{border-left:2px solid #8c7037;padding:16px 18px;margin-top:28px;background:#10100d}.safety p{color:#aaa497;font-size:13px;line-height:1.7;margin-bottom:0}.safety code{color:#e4d09b}footer{color:#666;font-size:12px;margin-top:40px;text-align:center}
+        button:disabled{opacity:.5;cursor:not-allowed}@media(max-width:640px){.panel{padding:18px}.connect,.panelHead,.connection{align-items:flex-start;flex-direction:column}.endpoint{width:100%}.endpoint button{width:100%}.back{font-size:12px}}
+      `}</style>
+    </>
+  );
+}
