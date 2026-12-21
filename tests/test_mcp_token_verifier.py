@@ -17,6 +17,7 @@ class _Response:
 
 class _Client:
     payload = []
+    last_params = None
 
     def __init__(self, *args, **kwargs):
         pass
@@ -28,6 +29,7 @@ class _Client:
         return None
 
     async def get(self, *args, **kwargs):
+        _Client.last_params = kwargs.get("params")
         return _Response(self.payload)
 
 
@@ -61,6 +63,8 @@ class OpositeTokenVerifierTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.subject, "user-123")
         self.assertEqual(result.client_id, "client-123")
         self.assertEqual(result.resource, "https://oposite.example/mcp")
+        self.assertIn("user:oposite_users", _Client.last_params["select"])
+        self.assertIn("client:oposite_oauth_clients", _Client.last_params["select"])
 
     async def test_rejects_disabled_account(self):
         _Client.payload = [{
@@ -111,6 +115,8 @@ class OpositeTokenVerifierTests(unittest.IsolatedAsyncioTestCase):
                 "client_id": "client-123",
                 "scopes": ["oposite:tools:read"],
                 "revoked_at": "2026-12-21T00:00:00+00:00",
+                "user": {"disabled_at": None, "email_verified_at": "2026-12-21T00:00:00+00:00"},
+                "client": {"disabled_at": None},
             },
         }]
         from unittest.mock import patch
