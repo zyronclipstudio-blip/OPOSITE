@@ -191,7 +191,7 @@ class OAuthRequestValidationTests(unittest.TestCase):
         }
         with (
             patch.object(oauth, "_auth_rate_limit", return_value=None),
-            patch.object(oauth, "_client", return_value=self.client),
+            patch.object(oauth, "_client", return_value={**self.client, "token_endpoint_auth_method": "none"}),
             patch.object(oauth, "_select", side_effect=[[token_row], [grant_row]]),
             patch.object(oauth, "_patch") as patch_row,
             patch.object(oauth, "_event") as audit,
