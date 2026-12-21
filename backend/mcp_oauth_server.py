@@ -455,14 +455,18 @@ def authorize(request: Request):
     user, csrf = _session(request)
     encoded = urlencode(dict(request.query_params))
     if not user:
+        login_csrf = secrets.token_urlsafe(24)
         body = (
             "<p>Sign in to OPOSITE to connect this AI client.</p>"
             f"<form method='post' action='/oauth/login-form'><input type='hidden' name='authorize_query' value='{html.escape(encoded, quote=True)}'>"
+            f"<input type='hidden' name='login_csrf' value='{login_csrf}'>"
             "<label>Email</label><input name='email' type='email' autocomplete='username' required>"
             "<label>Password</label><input name='password' type='password' autocomplete='current-password' required>"
             "<button>Sign in and continue</button></form><p class='muted'>Only verified OPOSITE accounts can authorize a client.</p>"
         )
-        return _html_page("Connect an AI client", body)
+        response = _html_page("Connect an AI client", body)
+        response.set_cookie("oposite_login_csrf", login_csrf, max_age=600, httponly=False, secure=True, samesite="lax", path="/")
+        return response
     body = (
         f"<p><strong>{html.escape(params['client'].get('client_name','AI client'))}</strong> is requesting access to your OPOSITE account.</p>"
         "<p>Requested permission: read tool names and availability metadata. This does not authorize tool execution.</p>"
@@ -482,6 +486,9 @@ async def authorize_login_form(request: Request):
     try:
         form = _parse_form(await request.body())
         query_text = form.get("authorize_query", "")
+        login_cookie = request.cookies.get("oposite_login_csrf", "")
+        if not login_cookie or not secrets.compare_digest(login_cookie, form.get("login_csrf", "")):
+            return _safe_json_error(403, "invalid_request", "Login form expired. Restart the connection.")
         params, error = _authorize_params({k: v[0] for k, v in parse_qs(query_text).items() if v})
         if error:
             return _safe_json_error(400, error, "The authorization request is invalid.")
@@ -493,6 +500,7 @@ async def authorize_login_form(request: Request):
         response = RedirectResponse("/oauth/authorize?" + query_text, status_code=303)
         _cookie(response, cookie)
         response.set_cookie("oposite_csrf", _csrf, max_age=SESSION_TTL, httponly=False, secure=True, samesite="lax", path="/")
+        response.delete_cookie("oposite_login_csrf", path="/", secure=True, httponly=False, samesite="lax")
         return response
     except Exception:
         return JSONResponse(status_code=503, content={"ok": False, "message": "Sign-in is temporarily unavailable."})
