@@ -151,7 +151,7 @@ returns integer
 language plpgsql
 security definer
 set search_path = public
-as $
+as $oposite$
 declare
   recovered_count integer;
 begin
@@ -169,7 +169,7 @@ begin
   get diagnostics recovered_count = row_count;
   return recovered_count;
 end;
-$;
+$oposite$;
 
 revoke all on function public.recover_expired_oposite_jobs() from public, anon, authenticated;
 grant execute on function public.recover_expired_oposite_jobs() to service_role;
