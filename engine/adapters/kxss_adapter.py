@@ -7,7 +7,7 @@ further.
 """
 
 import subprocess
-from .base import ToolResult, check_binary
+from .base import ToolResult, check_binary, run
 
 
 def scan(target: str) -> ToolResult:
@@ -21,16 +21,14 @@ def scan(target: str) -> ToolResult:
     url = target if target.startswith(("http://", "https://")) else f"https://{target}"
 
     try:
-        proc = subprocess.run(
-            ["kxss"], input=url + "\n", capture_output=True, text=True, timeout=45,
-        )
+        proc = run(["kxss"], timeout=45, input_text=url + "\n")
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="kxss", target=target, ok=False, raw_output="",
             error="The reflected-parameter check took longer than 45 seconds and was stopped.",
         )
-    except Exception as e:
-        return ToolResult(tool="kxss", target=target, ok=False, raw_output="", error=str(e))
+    except Exception:
+        return ToolResult(tool="kxss", target=target, ok=False, raw_output="", error="The reflected-parameter check could not be completed.")
 
     findings = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
     if not findings:
