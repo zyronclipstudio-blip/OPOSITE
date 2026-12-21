@@ -34,6 +34,8 @@ This is a hardened milestone, not a finished abuse-proof service.
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+
 import hashlib
 import os
 import re
@@ -809,6 +811,10 @@ def api_run(body: RunIn, request: Request):
         "message": result.error if not result.ok else None,
         "formatted": format_result(result),
     }
+
+# Mount MCP before the catch-all static website route. The app is None unless explicitly enabled.
+if mcp_http_app is not None:
+    app.mount("/mcp", mcp_http_app, name="mcp")
 
 # Serve the statically-exported Next.js website from this same Railway service.
 # API routes above take precedence; all remaining paths/assets are served here.
