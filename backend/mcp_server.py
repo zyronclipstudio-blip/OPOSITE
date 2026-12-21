@@ -1,10 +1,9 @@
-"""OPOSITE's read-only MCP discovery layer.
+"""OPOSITE's remote MCP resource server.
 
-Execution is intentionally not exposed here yet. The current web backend uses
-anonymous sessions rather than authenticated user accounts, so a public MCP
-client cannot safely be mapped to an individual OPOSITE user. Tool execution
-must wait for account linking/OAuth and must reuse the existing /api/run and
-Guardian checks.
+The MCP endpoint stays disabled by default. When enabled, it requires the
+separate OPOSITE OAuth authorization server to issue database-backed tokens.
+Execution tools are not exposed until they can reuse the authenticated user's
+existing authorization, Guardian, and per-run confirmation checks.
 """
 from __future__ import annotations
 
@@ -12,22 +11,52 @@ import json
 import os
 
 from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
 from mcp.server.transport_security import TransportSecuritySettings
+from pydantic import AnyHttpUrl
 
 from engine import registry
+from backend.mcp_token_verifier import OpositeTokenVerifier
 
-mcp_server = MCPServer(
-    "OPOSITE",
-    instructions=(
-        "OPOSITE provides plain-English security tooling for authorized testing "
-        "and learning. This initial MCP integration is read-only: it can discover "
-        "registered tools and inspect their declared metadata, but cannot execute scans."
-    ),
-)
+_ISSUER_URL = os.environ.get("OPOSITE_MCP_ISSUER_URL", "").strip()
+_RESOURCE_URL = os.environ.get("OPOSITE_MCP_RESOURCE_URL", "").strip()
+
+
+def _build_server() -> MCPServer:
+    if not _ISSUER_URL or not _RESOURCE_URL:
+        # Construct an unauthenticated in-process server for local discovery
+        # tests only. The HTTP app factory below refuses to expose it.
+        return MCPServer(
+            "OPOSITE",
+            instructions=(
+                "OPOSITE provides plain-English security tooling for authorized "
+                "testing and learning. Discovery is read-only; execution is not "
+                "available until authenticated account linking is complete."
+            ),
+        )
+    return MCPServer(
+        "OPOSITE",
+        instructions=(
+            "OPOSITE provides plain-English security tooling for authorized "
+            "testing and learning. This integration currently exposes read-only "
+            "tool discovery and status metadata."
+        ),
+        token_verifier=OpositeTokenVerifier(resource_url=_RESOURCE_URL),
+        auth=AuthSettings(
+            issuer_url=AnyHttpUrl(_ISSUER_URL),
+            resource_server_url=AnyHttpUrl(_RESOURCE_URL),
+            required_scopes=["oposite:tools:read"],
+            validate_token_resource=True,
+        ),
+    )
+
+
+mcp_server = _build_server()
+
 
 @mcp_server.tool()
 def list_oposite_tools() -> str:
-    """List OPOSITE's registered tools and declared tier metadata.
+    """List registered OPOSITE tools and their declared tier metadata.
 
     Registration does not mean a tool is installed, available, tested, or working.
     Runtime availability is deliberately reported as not_checked.
@@ -80,6 +109,12 @@ def build_mcp_http_app():
     """Build the remote Streamable HTTP app only when explicitly enabled."""
     if os.environ.get("OPOSITE_MCP_ENABLED", "").lower() != "true":
         return None
+
+    if not _ISSUER_URL or not _RESOURCE_URL:
+        raise RuntimeError(
+            "OPOSITE_MCP_ENABLED requires OPOSITE_MCP_ISSUER_URL and "
+            "OPOSITE_MCP_RESOURCE_URL; refusing to expose an unauthenticated MCP server."
+        )
 
     hosts = [
         value.strip()
