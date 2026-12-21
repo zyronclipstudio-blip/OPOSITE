@@ -133,6 +133,14 @@ def _require_csrf(request: Request, form_token: str = "") -> bool:
     return bool(cookie and form_token and secrets.compare_digest(cookie, form_token) and len(cookie) <= 256)
 
 
+def _google_state_matches(request_state: str, cookie_state: str) -> bool:
+    return bool(
+        isinstance(request_state, str) and isinstance(cookie_state, str)
+        and request_state and cookie_state and len(request_state) <= 256
+        and secrets.compare_digest(request_state, cookie_state)
+    )
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -278,7 +286,7 @@ def google_callback(request: Request, code: str = "", state: str = "", error: st
     state_cookie = request.cookies.get("oposite_google_state", "")
     if (
         error or not code or not state or len(code) > 4096 or len(state) > 256
-        or not state_cookie or not secrets.compare_digest(state_cookie, state)
+        or not _google_state_matches(state, state_cookie)
     ):
         return _html_page("Google sign-in cancelled", "<p>Google sign-in was cancelled or the callback was invalid.</p><p><a href='/integrations/'>Return to OPOSITE</a></p>")
     try:
