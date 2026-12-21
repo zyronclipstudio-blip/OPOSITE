@@ -1672,35 +1672,6 @@ function normalizeHelpPhrase(value) {
   return String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-function findToolHelpRequest(value) {
-  const query = normalizeHelpPhrase(value);
-  const asksForHelp =
-    /\b(help|commands?|usage|examples?|guide)\b/.test(query) ||
-    /^how (to|do|can|should) .+ use /.test(query) ||
-    /\bwhat can .+ do\b/.test(query);
-  if (!asksForHelp) return null;
-
-  let bestMatch = null;
-  let bestLength = 0;
-  for (const tier of ["standard", "pro", "pro_max"]) {
-    for (const name of CATALOG[tier]) {
-      const parenthetical = (name.match(/\(([^)]+)\)/) || [])[1] || "";
-      const aliases = [
-        ...parenthetical.split(/[\/,]/),
-        name.replace(/\([^)]*\)/g, ""),
-        name,
-      ].map(normalizeHelpPhrase).filter(Boolean);
-      for (const alias of new Set(aliases)) {
-        if (alias.length > bestLength && (" " + query + " ").includes(" " + alias + " ")) {
-          bestMatch = name;
-          bestLength = alias.length;
-        }
-      }
-    }
-  }
-  return bestMatch;
-}
-
 function getToolTargetExamples(toolName) {
   const name = toolName.toLowerCase();
   if (/email account discovery/.test(name)) {
@@ -2072,14 +2043,6 @@ export default function AppPage() {
     }
 
     pushLine("user", text);
-
-    const requestedToolHelp = findToolHelpRequest(text);
-    if (requestedToolHelp) {
-      setToolCommandQuery("");
-      setToolHelp(requestedToolHelp);
-      pushLine("system", "Opening help for " + requestedToolHelp + ". No tool was run.");
-      return;
-    }
 
     if (!API_BASE) {
       pushLine("error", "The backend isn't configured on this deployment yet.");
