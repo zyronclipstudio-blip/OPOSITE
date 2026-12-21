@@ -518,8 +518,10 @@ async def consent(request: Request):
         if form.get("decision") != "approve":
             target = params["redirect_uri"]
             return RedirectResponse(target + ("&" if "?" in target else "?") + urlencode({"error":"access_denied","state":params["state"]}), status_code=303)
-        existing = _select("oposite_oauth_grants", "grant_id", f"user_id=eq.{user['user_id']}", f"client_id=eq.{params['client_id']}", "revoked_at=is.null")
-        if not existing:
+        existing = _select("oposite_oauth_grants", "grant_id,revoked_at", f"user_id=eq.{user['user_id']}", f"client_id=eq.{params['client_id']}")
+        if existing and existing[0].get("revoked_at"):
+            _patch("oposite_oauth_grants", {"grant_id": f"eq.{existing[0]['grant_id']}"}, {"revoked_at": None, "scopes": params["scope"], "granted_at": _iso(_now())})
+        elif not existing:
             _insert("oposite_oauth_grants", {"user_id": user["user_id"], "client_id": params["client_id"], "scopes": params["scope"]})
         code, _ = new_opaque_token()
         _insert("oposite_oauth_authorization_codes", {
