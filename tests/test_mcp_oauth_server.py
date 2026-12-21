@@ -67,6 +67,21 @@ class OAuthRequestValidationTests(unittest.TestCase):
         self.assertEqual(params["client_id"], "client-safe")
         self.assertEqual(params["scope"], ["oposite:tools:read"])
 
+    def test_authorization_requires_state(self):
+        request = {
+            "response_type": "code",
+            "client_id": "client-safe",
+            "redirect_uri": "https://client.example/callback",
+            "code_challenge": "A" * 43,
+            "code_challenge_method": "S256",
+            "scope": "oposite:tools:read",
+            "resource": oauth.MCP_RESOURCE,
+        }
+        with patch.object(oauth, "_client", return_value=self.client):
+            params, error = oauth._authorize_params(request)
+        self.assertIsNone(params)
+        self.assertEqual(error, "invalid_request")
+
     def test_authorization_rejects_unregistered_redirect(self):
         request = {
             "response_type": "code",
@@ -147,6 +162,21 @@ class OAuthRequestValidationTests(unittest.TestCase):
         self.assertEqual(values["status"], "approved")
         self.assertEqual(values["decision_user_id"], "user-owned")
         audit.assert_called_once()
+
+    def test_logout_rejects_missing_csrf(self):
+        from starlette.requests import Request
+        request = Request({
+            "type": "http", "method": "POST", "path": "/auth/logout",
+            "headers": [(b"cookie", b"oposite_auth=session-token")],
+            "query_string": b"", "server": ("test", 80),
+            "client": ("127.0.0.1", 1234), "scheme": "https",
+        })
+        with patch.object(oauth, "_session", return_value=({"user_id": "user-owned"}, "")), \
+             patch.object(oauth, "_session_csrf_valid", return_value=False), \
+             patch.object(oauth, "_patch") as patch_row:
+            response = oauth.logout(request)
+        self.assertEqual(response.status_code, 403)
+        patch_row.assert_not_called()
 
     def test_approval_decision_rejects_missing_csrf(self):
         import asyncio
