@@ -90,13 +90,14 @@ class OAuthRequestValidationTests(unittest.TestCase):
             return {"type": "http.request", "body": body, "more_body": False}
         request = Request({
             "type": "http", "method": "POST", "path": "/auth/approvals/00000000-0000-0000-0000-000000000001/decision",
-            "headers": [(b"x-oposite-csrf", b"csrf-token")], "query_string": b"",
+            "headers": [(b"x-oposite-csrf", b"csrf-token"), (b"cookie", b"oposite_auth=opaque-cookie; oposite_csrf=csrf-token")], "query_string": b"",
             "server": ("test", 80), "client": ("127.0.0.1", 1234), "scheme": "https",
         }, receive)
         approval = {"approval_id": "00000000-0000-0000-0000-000000000001", "client_id": "client-safe", "tool": "port_scan"}
         with patch.object(oauth, "_auth_rate_limit", return_value=None), \
              patch.object(oauth, "_session", return_value=({"user_id": "user-owned", "email": "owner@example.com"}, "csrf-token")), \
              patch.object(oauth, "_require_csrf", return_value=True), \
+             patch.object(oauth, "_select", return_value=[{"csrf_hash": oauth.token_digest("csrf-token")}]), \
              patch.object(oauth, "_patch", return_value=[approval]) as patch_row, \
              patch.object(oauth, "_event") as audit:
             response = asyncio.run(oauth.decide_approval(approval["approval_id"], request))
