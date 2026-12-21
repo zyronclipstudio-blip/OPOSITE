@@ -15,10 +15,57 @@ INTENTIONALLY_DEFERRED = {
     "zap-baseline.py": "Runs in the dedicated Java/ZAP worker built from tools_service/Dockerfile.zap.",
     "zap-full-scan.py": "Runs in the dedicated Java/ZAP worker built from tools_service/Dockerfile.zap.",
     "changeme": "Legacy default-credential scanner remains deferred pending a maintained, isolated runtime review.",
-    "docker-bench-security.sh": "Local-only: requires the user's own Docker daemon/socket and is never mounted into Railway.",
-    "prowler": "Local-only: requires each user's own cloud-provider credentials; shared cloud execution is not supported.",
-    "scout": "Local-only: requires each user's own cloud-provider credentials; shared cloud execution is not supported.",
 }
+
+
+def local_only_binaries() -> set[str]:
+    base_path = Path(__file__).resolve().parents[1] / "engine" / "adapters" / "base.py"
+    tree = ast.parse(base_path.read_text(encoding="utf-8"), filename=str(base_path))
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == "LOCAL_ONLY_BINARIES"
+            for target in node.targets
+        ):
+            value = node.value
+            if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == "frozenset":
+                return set(ast.literal_eval(value.args[0]))
+    raise RuntimeError("LOCAL_ONLY_BINARIES was not found in engine/adapters/base.py")
+
+
+def classify_inventory(expected: dict[str, str], inventory: dict) -> dict:
+    local_only = local_only_binaries()
+    deferred_binaries = set(INTENTIONALLY_DEFERRED)
+    available = inventory.get("available", {})
+    missing = inventory.get("missing", [])
+
+    hosted_tools = {
+        tool: binary for tool, binary in expected.items()
+        if binary not in local_only and binary not in deferred_binaries
+    }
+    hosted_available = {
+        tool: available[tool] for tool in hosted_tools if tool in available
+    }
+    local_only_tools = [
+        {"tool": tool, "binary": binary, "installed": tool in available}
+        for tool, binary in expected.items()
+        if binary in local_only and binary not in deferred_binaries
+    ]
+    deferred_tools = [
+        {"tool": tool, "binary": binary, "installed": tool in available}
+        for tool, binary in expected.items()
+        if binary in deferred_binaries
+    ]
+    unexpected = [
+        item for item in missing
+        if item["binary"] not in local_only and item["binary"] not in deferred_binaries
+    ]
+    return {
+        "hosted_expected": hosted_tools,
+        "hosted_available": hosted_available,
+        "local_only": local_only_tools,
+        "deferred": deferred_tools,
+        "unexpected": unexpected,
+    }
 
 
 def registered_binaries() -> dict[str, str]:
@@ -66,23 +113,31 @@ print(json.dumps({"available": available, "missing": missing}, sort_keys=True))
         return result.returncode
 
     inventory = json.loads(result.stdout.strip().splitlines()[-1])
-    missing = inventory["missing"]
-    deferred = [item for item in missing if item["binary"] in INTENTIONALLY_DEFERRED]
-    unexpected = [item for item in missing if item["binary"] not in INTENTIONALLY_DEFERRED]
+    classified = classify_inventory(expected, inventory)
+    hosted_expected = classified["hosted_expected"]
+    hosted_available = classified["hosted_available"]
+    local_only = classified["local_only"]
+    deferred = classified["deferred"]
+    unexpected = classified["unexpected"]
 
     print(
-        f"Cloud worker inventory: {len(inventory['available'])}/{len(expected)} "
-        f"binary-backed tools available."
+        f"Hosted worker inventory: {len(hosted_available)}/{len(hosted_expected)} "
+        f"cloud-routable binary-backed tools available."
     )
+    print(f"Local-only (never routed to hosted workers): {len(local_only)}")
+    for item in local_only:
+        state = "binary present but blocked" if item["installed"] else "not installed; local execution only"
+        print(f"LOCAL ONLY {item['tool']}: {item['binary']} - {state}")
     print(f"Intentionally deferred: {len(deferred)}")
     for item in deferred:
-        print(f"DEFERRED {item['tool']}: {item['binary']} - {INTENTIONALLY_DEFERRED[item['binary']]}")
+        reason = INTENTIONALLY_DEFERRED[item["binary"]]
+        print(f"DEFERRED {item['tool']}: {item['binary']} - {reason}")
     for item in unexpected:
         print(f"MISSING {item['tool']}: {item['binary']}")
 
     if unexpected:
         print(
-            f"FAIL: {len(unexpected)} registered tools are missing from the worker image.",
+            f"FAIL: {len(unexpected)} hosted tools are missing from the worker image.",
             file=sys.stderr,
         )
         return 1
