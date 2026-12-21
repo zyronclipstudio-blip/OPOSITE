@@ -61,7 +61,7 @@ The database migration remains staged and is not applied. The MCP endpoint remai
 - `GOOGLE_CLIENT_SECRET` (Railway secret only)
 - `OPOSITE_GOOGLE_REDIRECT_URI` (must match the Google OAuth console callback)
 - `OPOSITE_MCP_ISSUER_URL`: same canonical origin as the OAuth issuer.
-- `OPOSITE_MCP_RESOURCE_URL`: exact MCP resource URL, normally the canonical origin plus `/mcp`.
+- `OPOSITE_MCP_RESOURCE_URL`: exact MCP resource URL, normally the canonical origin plus `/mcp/`; it must exactly match the endpoint URL copied in the dashboard.
 - `OPOSITE_MCP_ALLOWED_HOSTS`: exact public Host value accepted by the MCP transport.
 - `OPOSITE_MCP_ENABLED`: keep false until all staging checks pass.
 
