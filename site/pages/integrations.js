@@ -21,7 +21,7 @@ export default function IntegrationsPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [googleEnabled, setGoogleEnabled] = useState(false);
-  const api = API_BASE || (typeof window !== "undefined" ? window.location.origin : "");
+  const api = API_BASE;
 
   const request = useCallback(async (path, options = {}) => {
     const response = await fetch(api + path, {
