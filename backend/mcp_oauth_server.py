@@ -572,10 +572,17 @@ async def token(request: Request):
         elif grant_type == "refresh_token":
             raw = form.get("refresh_token", "")
             old_hash = token_digest(raw)
-            tokens = _select("oposite_oauth_tokens", "token_id,grant_id,scopes,expires_at,revoked_at", f"token_hash=eq.{old_hash}", "token_type=eq.refresh", "revoked_at=is.null")
-            if len(tokens) != 1 or datetime.fromisoformat(tokens[0]["expires_at"].replace("Z","+00:00")) <= _now():
+            tokens = _select("oposite_oauth_tokens", "token_id,grant_id,scopes,expires_at,revoked_at", f"token_hash=eq.{old_hash}", "token_type=eq.refresh")
+            if len(tokens) != 1:
                 return _safe_json_error(400, "invalid_grant", "The refresh token is invalid or expired.")
             old = tokens[0]
+            if old.get("revoked_at"):
+                _patch("oposite_oauth_grants", {"grant_id": f"eq.{old['grant_id']}", "revoked_at": "is.null"}, {"revoked_at": _iso(_now())})
+                _patch("oposite_oauth_tokens", {"grant_id": f"eq.{old['grant_id']}", "revoked_at": "is.null"}, {"revoked_at": _iso(_now())})
+                _event("oauth_refresh_reuse_detected", client_id=client_id)
+                return _safe_json_error(400, "invalid_grant", "Refresh token reuse was detected. Reconnect this client.")
+            if datetime.fromisoformat(old["expires_at"].replace("Z","+00:00")) <= _now():
+                return _safe_json_error(400, "invalid_grant", "The refresh token is invalid or expired.")
             grants = _select("oposite_oauth_grants", "grant_id,client_id,revoked_at", f"grant_id=eq.{old['grant_id']}")
             if len(grants) != 1 or grants[0].get("revoked_at") or grants[0]["client_id"] != client_id:
                 return _safe_json_error(400, "invalid_grant", "The refresh token grant is invalid.")
@@ -612,8 +619,10 @@ async def revoke(request: Request):
         if rows:
             grant = _select("oposite_oauth_grants", "client_id", f"grant_id=eq.{rows[0]['grant_id']}")
             if len(grant) == 1 and grant[0]["client_id"] == client_id:
-                _patch("oposite_oauth_tokens", {"token_id":f"eq.{rows[0]['token_id']}"}, {"revoked_at":_iso(_now())})
-                _event("oauth_token_revoked", client_id=client_id)
+                grant_id = rows[0]["grant_id"]
+                _patch("oposite_oauth_grants", {"grant_id":f"eq.{grant_id}", "revoked_at":"is.null"}, {"revoked_at":_iso(_now())})
+                _patch("oposite_oauth_tokens", {"grant_id":f"eq.{grant_id}", "revoked_at":"is.null"}, {"revoked_at":_iso(_now())})
+                _event("oauth_grant_revoked", client_id=client_id)
         return JSONResponse(status_code=200, content={})
     except Exception:
         return JSONResponse(status_code=503, content={"error":"server_error","error_description":"Revocation is temporarily unavailable."})
