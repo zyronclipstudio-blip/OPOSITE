@@ -419,9 +419,9 @@ class OpositeApp:
             relief=tk.GROOVE, padx=10, command=self._open_audit_wizard,
         ).pack(side=tk.RIGHT, padx=(0, 6))
         tk.Button(
-            header, text="Scope", font=("Segoe UI", 10, "bold"),
+            header, text="Saved Targets", font=("Segoe UI", 10, "bold"),
             bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
-            relief=tk.GROOVE, padx=10, command=self._open_scope_manager,
+            relief=tk.GROOVE, padx=10, command=self._open_saved_targets_manager,
         ).pack(side=tk.RIGHT, padx=(0, 6))
         tk.Button(
             header, text="History", font=("Segoe UI", 10, "bold"),
@@ -455,7 +455,7 @@ class OpositeApp:
         ).pack(fill=tk.X, side=tk.TOP, pady=(6, 0))
         tk.Label(
             banner_frame,
-            text="Type 'help' for what you can ask, or 'authorize <target>' to get started.",
+            text="Type 'help' for commands. Save dashboard targets with 'scope add <target>'.",
             bg=_BG, fg="#7a8699", font=_FONT, anchor="w", padx=12,
         ).pack(fill=tk.X, side=tk.TOP, pady=(0, 4))
 
@@ -733,10 +733,9 @@ class OpositeApp:
 
         self._work_queue.put(("output", buf.getvalue()))
 
-    def _open_scope_manager(self):
-        # A real list view for authorized targets, instead of typing
-        # "authorize <target>" blind with no way to see or remove what's
-        # already there.
+    def _open_saved_targets_manager(self):
+        # An optional saved-target list for dashboard and reports. It is not
+        # an allowlist and does not restrict which external targets can be scanned.
         existing = getattr(self, "_scope_win", None)
         if existing is not None and existing.winfo_exists():
             existing.deiconify()
@@ -745,18 +744,18 @@ class OpositeApp:
             return
         win = tk.Toplevel(self.root)
         self._scope_win = win
-        win.title("OPOSITE - authorized targets")
+        win.title("OPOSITE - saved targets")
         win.configure(bg=_PANEL)
         win.geometry("420x380")
         win.transient(self.root)
         self._add_exit_controls(win)
 
         tk.Label(
-            win, text="Authorized targets", bg=_PANEL, fg=_FG,
+            win, text="Saved targets", bg=_PANEL, fg=_FG,
             font=_FONT_BOLD, anchor="w",
         ).pack(fill=tk.X, padx=14, pady=(14, 2))
         tk.Label(
-            win, text="Only domains/URLs listed here can be scanned - this is Guardian's hard gate.",
+            win, text="Save targets here for the dashboard and reports. This list does not block scans or prove permission.",
             bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9), anchor="w", justify=tk.LEFT,
             wraplength=390,
         ).pack(fill=tk.X, padx=14, pady=(0, 10))
@@ -982,9 +981,8 @@ class OpositeApp:
         do_search()
 
     def _open_dashboard(self):
-        # One screen, worst-first: every authorized target's health
-        # score in one place, instead of running "health" on each one
-        # separately and holding the numbers in your head.
+        # One screen, worst-first: every saved target's health score in one
+        # place, instead of running "health" on each one separately.
         existing = getattr(self, "_dashboard_win", None)
         if existing is not None and existing.winfo_exists():
             existing.deiconify()
@@ -1000,7 +998,7 @@ class OpositeApp:
         self._add_exit_controls(win)
 
         tk.Label(
-            win, text="Health across every authorized target", bg=_PANEL,
+            win, text="Health across saved targets", bg=_PANEL,
             fg=_FG, font=_FONT_BOLD, anchor="w",
         ).pack(fill=tk.X, padx=14, pady=(14, 10))
 
@@ -1013,7 +1011,7 @@ class OpositeApp:
         targets = guardian.load_scope()
         box.configure(state=tk.NORMAL)
         if not targets:
-            box.insert(tk.END, "No authorized targets yet - add one from Scope.")
+            box.insert(tk.END, "No saved targets yet - add one from Saved Targets.")
         else:
             scored = [(t, compute_for_target(t)) for t in targets]
             # Worst (lowest score) first - that's the one that needs

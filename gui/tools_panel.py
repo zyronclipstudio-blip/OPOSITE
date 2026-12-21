@@ -5,11 +5,10 @@ the ones that aren't, and - the main point of this window - a Run
 button so using a tool is "pick it from the list, type the target,
 go," not "remember the right English phrase."
 
-Run still goes through every safety step the typed-phrase path in
-cli.py does, in the same order: Guardian's scope gate (confirmed every
-time, no override), the install-if-missing prompt, then the real scan.
-Picking a tool from a list is a different way to name what you want;
-it does not skip anything cli.py would have checked.
+Run still goes through the same steps as the typed-phrase path:
+active/intrusive confirmation, install-if-missing prompt, then the
+real scan. External targets do not need to be pre-registered.
+Picking a tool from a list is just another way to name the operation.
 """
 
 import io
@@ -575,7 +574,7 @@ class ToolsPanel(tk.Toplevel):
             ).pack(anchor="w", padx=16, pady=(0, 10))
 
         tk.Label(
-            dialog, text="Target (domain, URL, or IP you're authorized to test):",
+            dialog, text="Target (domain, URL, or IP):",
             bg=_PANEL, fg=_FG, font=_FONT,
         ).pack(anchor="w", padx=16)
 
@@ -623,11 +622,9 @@ class ToolsPanel(tk.Toplevel):
 
     def _run_tool(self, tool_key: str, target: str) -> str:
         """
-        Same safety sequence cli.py's typed-phrase path uses, in the
-        same order: scope gate first (offering to add the target to
-        scope inline if it isn't there yet, rather than silently
-        failing), then the confirm-before-run gate, then install if
-        missing, then the actual scan.
+        Active/intrusive operations require a clear yes/no confirmation;
+        then the tool is checked/installed and run. External targets do
+        not need to be added to a list first.
         """
         explanation = get_explanation(tool_key)
         description = (
@@ -640,16 +637,6 @@ class ToolsPanel(tk.Toplevel):
             risk=risk_for(tool_key),
             raw_phrase=f"[tools panel] {tool_key} {target}",
         )
-
-        if not guardian.check_scope(target):
-            added = self._confirm_intent_for_scope(target)
-            if not added:
-                history.record(tool_key, target, intent.raw_phrase, "blocked")
-                return (
-                    f"'{target}' isn't in your authorized-testing scope, and "
-                    "you chose not to add it - nothing was run."
-                )
-            guardian.add_to_scope(target)
 
         allowed = guardian.gate(intent, confirm_callback=self._confirm_intent)
         if not allowed:
@@ -665,18 +652,6 @@ class ToolsPanel(tk.Toplevel):
         result = registry.run(tool_key, target)
         self.after(0, lambda: self._refresh_row(tool_key, binary))
         return format_result(result)
-
-    def _confirm_intent_for_scope(self, target: str) -> bool:
-        # Reuses the same yes/no dialog Guardian's own confirm uses,
-        # just with a scope-specific message - adding a target to
-        # scope is itself something the person must explicitly agree
-        # to, same as cli.py's "scope add" command requires.
-        class _ScopeIntent:
-            description = (
-                f"Add '{target}' to your authorized-testing scope.\n\n"
-                "Only add targets you actually have permission to test."
-            )
-        return self._confirm_intent(_ScopeIntent())
 
     def _show_result(self, display_name: str, target: str, output: str, parent_dialog: tk.Toplevel):
         parent_dialog.destroy()

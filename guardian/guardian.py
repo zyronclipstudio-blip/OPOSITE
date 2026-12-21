@@ -1,30 +1,17 @@
-"""
-Guardian — OPOSITE's independent safety/control subsystem.
+"""OPOSITE confirmation and audit gate.
 
-Responsibilities implemented here (v1 scope):
-  - Scope enforcement: an intent's target MUST be in the authorized
-    scope file, or execution is refused outright.
-  - Confirmation gate: any "active" or "intrusive" intent must be
-    explicitly previewed and confirmed by the operator before it runs.
-  - Audit logging: every decision (allowed, blocked, confirmed,
-    cancelled) is appended to an audit log, independent of the tool
-    modules themselves.
-
-Guardian does not know how to run any tool. It only decides whether
-a given Intent is allowed to proceed, and records that it did.
+Active and intrusive operations are previewed and require explicit
+operator confirmation. Decisions are recorded in a local audit log.
+External targets do not need to be pre-registered. The registry and
+remote worker separately protect OPOSITE-owned infrastructure.
 """
 
 import json
-import os
 from datetime import datetime, timezone
 from pathlib import Path
 
 SCOPE_FILE = Path.home() / ".oposite" / "scope.json"
 AUDIT_LOG = Path.home() / ".oposite" / "audit.log"
-
-
-class ScopeError(Exception):
-    pass
 
 
 def _ensure_storage():
@@ -36,6 +23,7 @@ def _ensure_storage():
 
 
 def load_scope() -> list[str]:
+    """Load optional saved targets for dashboard use; this list never gates scans."""
     _ensure_storage()
     data = json.loads(SCOPE_FILE.read_text())
     return data.get("authorized_targets", [])
@@ -71,21 +59,6 @@ def _audit(event: str, target: str, detail: str):
         f.write(json.dumps(entry) + "\n")
 
 
-def check_scope(target: str) -> bool:
-    """Hard gate: target must be explicitly authorized."""
-    if target is None:
-        return True  # non-target intents (report, show findings) pass through
-    authorized = load_scope()
-    allowed = target in authorized
-    _audit(
-        "scope_check",
-        target,
-        "ALLOWED - target is in authorized scope" if allowed
-        else "BLOCKED - target is NOT in authorized scope",
-    )
-    return allowed
-
-
 def requires_confirmation(intent) -> bool:
     return intent.risk in ("active", "intrusive")
 
@@ -119,13 +92,13 @@ def confirm_message(intent) -> str:
             f"{base}\n\n"
             "This is an ACTIVE, intrusive test - it sends real traffic/requests "
             "at the target, not just passive observation.\n\n"
-            "Proceed only if you're certain this target is in your authorized scope."
+            "Proceed only if you own this target or have explicit permission to test it."
         )
     if intent.risk == "active":
         return (
             f"{base}\n\n"
             "This actively probes the target (not just passive observation).\n\n"
-            "Proceed with this operation?"
+            "Proceed only if you own this target or have explicit permission to test it."
         )
     return f"{base}\n\nProceed with this operation?"
 
@@ -142,14 +115,8 @@ def gate(intent, confirm_callback) -> bool:
     returns True/False (how the CLI actually asks the user).
     Returns True if the intent may proceed, False otherwise.
     """
-    # 1. Scope check — hard block, no override
-    if intent.target and not check_scope(intent.target):
-        print(f"\n[GUARDIAN] BLOCKED: '{intent.target}' is not in your authorized scope.")
-        print("Add it first with: oposite scope add <target>\n")
-        record_decision(intent, "blocked")
-        return False
-
-    # 2. Confirmation gate for active/intrusive operations
+    # Active/intrusive operations need one explicit per-run confirmation.
+    # Passive lookups pass through and are recorded without a prompt.
     if requires_confirmation(intent):
         print("\n" + preview(intent))
         proceed = confirm_callback(intent)

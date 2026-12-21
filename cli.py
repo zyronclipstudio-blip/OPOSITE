@@ -6,7 +6,7 @@ Flow for every command:
   1. Parse the English input into a structured Intent (parser/dictionary.py)
      -> if unrecognized, show friendly help, never guess.
   2. Pass the Intent through Guardian (guardian/guardian.py)
-     -> scope check (hard gate) + confirm-before-run for risky ops.
+     -> confirm-before-run for active/intrusive operations.
   3. If allowed, run the real tool via the registry (engine/registry.py).
   4. Format and display the result with plain-English explanation
      (reporting/formatter.py).
@@ -74,17 +74,13 @@ _HEALTH_SCORE_PATTERNS = [
     r"^what('s| is)\s+(the\s+)?(health\s+)?score\s+for\s+(?P<target>\S+)$",
 ]
 
-_SCOPE_ADD_PATTERNS = [
+_TARGET_SAVE_PATTERNS = [
     r"^scope add (?P<target>\S+)$",
-    r"^add (?P<target>\S+) to (my )?scope$",
-    r"^authorize (?P<target>\S+)$",
-    r"^i(\'m| am)? authorized( to test)? (?P<target>\S+)$",
+    r"^save target (?P<target>\S+)$",
 ]
 
-_SCOPE_LIST_PATTERNS = [
-    r"^scope$", r"^(show|what('s| is)) (my )?scope$",
-    r"^what('s| is) (in )?my authorized scope$",
-    r"^what am i authorized (for|to test)$",
+_SAVED_TARGET_LIST_PATTERNS = [
+    r"^scope$", r"^saved targets$", r"^show (my )?saved targets$",
 ]
 
 _EXPLAIN_PATTERNS = [
@@ -173,19 +169,19 @@ def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback
         print(format_health_score(result, target))
         return
 
-    m = _matches_any(normalized, _SCOPE_ADD_PATTERNS)
+    m = _matches_any(normalized, _TARGET_SAVE_PATTERNS)
     if m:
         target = m.group("target")
         guardian.add_to_scope(target)
-        print(f"\nAdded '{target}' to your authorized scope.")
+        print(f"\nSaved '{target}' for your dashboard. This does not restrict or authorize scans.")
         return
 
-    if _matches_any(normalized, _SCOPE_LIST_PATTERNS):
+    if _matches_any(normalized, _SAVED_TARGET_LIST_PATTERNS):
         targets = guardian.load_scope()
         if not targets:
-            print("\nNo authorized targets yet. Try: \"authorize example.com\"")
+            print("\nNo saved targets yet. Try: \"scope add example.com\"")
         else:
-            print("\nYou're authorized to test:")
+            print("\nSaved targets:")
             for t in targets:
                 print(f"  - {t}")
         return
@@ -237,7 +233,7 @@ def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback
 
 def main():
     print("OPOSITE - plain-English security testing")
-    print("Type 'help' for what you can ask, or 'scope add <target>' to get started.\n")
+    print("Type 'help' for commands. Save dashboard targets with 'scope add <target>'.\n")
 
     if len(sys.argv) > 1:
         # allow: oposite "scan example.com for open ports"

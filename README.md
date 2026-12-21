@@ -55,7 +55,7 @@ Most security tooling assumes you've already memorized dozens of
 tools' individual flags and syntax before you can even start learning
 the actual skill: how to think about vulnerabilities, risk, and
 systems. OPOSITE removes that syntax barrier without removing you
-from the loop — every action is previewed and confirmed, every result
+from the loop — active and intrusive actions are previewed and confirmed, every result
 comes with a plain-English explanation of what it means and why it
 matters.
 
@@ -65,9 +65,12 @@ matters.
   deterministic phrase dictionary — not an LLM guessing intent. If a
   command isn't recognized, OPOSITE says so and suggests what it does
   understand, rather than improvising.
-- **Guardian: scope is a hard gate.** No operation runs against a
-  target that isn't explicitly in your authorized scope. No override,
-  no exceptions.
+- **No target pre-registration.** External targets do not need to be
+  added to a list before scanning. Active and intrusive operations
+  still show a preview and require explicit confirmation.
+- **Protect OPOSITE itself.** Known/configured OPOSITE domains and IPs
+  are blocked at the registry and worker boundary; unrelated targets
+  are not blanket-blocked.
 - **Confirm before anything risky runs.** Active and intrusive
   operations are always previewed in full before execution.
 - **You stay in control.** OPOSITE never decides something is a
@@ -85,7 +88,7 @@ oposite/
 ├── parser/          # English phrase -> structured intent
 │   ├── dictionary.py
 │   └── explanations.py
-├── guardian/         # Scope enforcement, confirmation gate, audit log
+├── guardian/         # Confirmation gate, OPOSITE asset denylist, audit log
 │   └── guardian.py
 ├── engine/
 │   └── adapters/     # One thin wrapper per real tool (nmap, nuclei, etc.)
