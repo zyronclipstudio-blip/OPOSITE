@@ -159,7 +159,11 @@ def execute_job(store: JobStore, job: dict[str, Any]):
 
     try:
         intent = _validate_job(job)
-        # Cancellation is checked immediately before starting the tool.
+        # Check the database immediately before execution. The background
+        # heartbeat loop sleeps between renewals, so relying on its first tick
+        # here would leave a cancellation race immediately after claim.
+        if not store.heartbeat(job_id):
+            raise InterruptedError("The job was cancelled or its worker lease was lost before execution began.")
         if cancel_requested.is_set():
             raise InterruptedError("The job was cancelled before execution began.")
         result = registry.run(intent.tool, intent.target)
