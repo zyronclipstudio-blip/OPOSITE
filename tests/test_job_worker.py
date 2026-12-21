@@ -33,6 +33,18 @@ class JobWorkerTests(unittest.TestCase):
             patch.object(job_worker.registry, "binary_for", return_value=None),
         ]
 
+    def test_expired_lease_recovery_returns_count_without_retrying(self):
+        store = object.__new__(job_worker.JobStore)
+        store.rpc = Mock(return_value=2)
+        self.assertEqual(store.recover_expired(), 2)
+        store.rpc.assert_called_once_with("recover_expired_oposite_jobs", {})
+
+    def test_expired_lease_recovery_rejects_invalid_database_response(self):
+        store = object.__new__(job_worker.JobStore)
+        store.rpc = Mock(return_value=True)
+        with self.assertRaises(RuntimeError):
+            store.recover_expired()
+
     def test_validation_rechecks_session_and_target(self):
         patches = self._validation_patches()
         with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6], patches[7]:
