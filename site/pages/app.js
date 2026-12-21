@@ -2259,6 +2259,7 @@ export default function AppPage() {
           <span className="dot dot-green" />
         </div>
         <span className="titlebar-name">OPOSITE — terminal.ops</span>
+        <Link href="/integrations/" className="titlebar-exit">AI connections</Link>
         <Link href="/" className="titlebar-exit">
           ← Back
         </Link>
