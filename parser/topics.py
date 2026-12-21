@@ -121,30 +121,31 @@ TOPIC_TO_TOOL = {
 }
 
 
+def _matching_topic_keys(text: str) -> list[tuple[str, str]]:
+    """Return keyword matches on token boundaries, longest phrase first.
+
+    Substring matching made short keywords fire inside unrelated words
+    and allowed arbitrary sentence fragments to select the wrong tool.
+    """
+    normalized = text.strip().lower()
+    matches = []
+    for key, tool in TOPIC_TO_TOOL.items():
+        pattern = r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])"
+        if re.search(pattern, normalized):
+            matches.append((key, tool))
+    return sorted(matches, key=lambda item: len(item[0]), reverse=True)
+
+
 def resolve_topic(topic: str) -> str | None:
-    """Exact match first, then "does this phrase contain a known key"."""
+    """Resolve an exact topic or a bounded keyword phrase."""
     topic = topic.strip().rstrip("?").lower()
     if topic in TOPIC_TO_TOOL:
         return TOPIC_TO_TOOL[topic]
-    for key, tool in TOPIC_TO_TOOL.items():
-        if key in topic:
-            return tool
-    return None
+    matches = _matching_topic_keys(topic)
+    return matches[0][1] if matches else None
 
 
 def find_tool_in_text(text: str) -> str | None:
-    """
-    Same idea as resolve_topic, but for a whole free-form sentence
-    rather than an isolated topic word - picks the LONGEST matching
-    keyword so "check example.com for sql injection" matches
-    "sql injection" (-> sqli_scan) rather than something shorter and
-    less specific that happens to also appear in the sentence.
-    """
-    text = text.lower()
-    best_tool = None
-    best_len = 0
-    for key, tool in TOPIC_TO_TOOL.items():
-        if key in text and len(key) > best_len:
-            best_tool = tool
-            best_len = len(key)
-    return best_tool
+    """Find the most specific registered topic in a natural-language sentence."""
+    matches = _matching_topic_keys(text)
+    return matches[0][1] if matches else None
