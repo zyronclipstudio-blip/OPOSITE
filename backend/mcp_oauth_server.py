@@ -383,7 +383,10 @@ async def register(request: Request):
         if not RESEND_KEY or not EMAIL_FROM:
             return JSONResponse(status_code=503, content={"ok": False, "message": "Email verification delivery is not configured. Registration is unavailable."})
         if _select("oposite_users", "user_id", f"email_normalized=eq.{email}"):
-            return _safe_json_error(409, "account_exists", "An account with this email already exists.")
+            return JSONResponse(status_code=202, content={
+                "ok": True,
+                "message": "If this address can be registered, check your email for next steps.",
+            })
         created = _insert("oposite_users", {"email": email, "display_name": display_name, "password_hash": password_hash})
         if len(created) != 1:
             raise StoreError("Account could not be created.")
@@ -395,7 +398,7 @@ async def register(request: Request):
         })
         _send_verification(email, token)
         _event("account_registered", user_id)
-        return JSONResponse(status_code=202, content={"ok": True, "message": "Check your email to verify your OPOSITE account."})
+        return JSONResponse(status_code=202, content={"ok": True, "message": "If this address can be registered, check your email for next steps."})
     except (ValueError, TypeError):
         return _safe_json_error(400, "invalid_request", "Enter a valid email address and a password of at least 12 characters.")
     except Exception:
