@@ -132,13 +132,13 @@ _PATTERNS = [
 
     # Certificate inspection is distinct from a general TLS configuration audit.
     (
-        r"^check\\s+tls\\s+certificate\\s+for\\s+(?P<target>\\S+)$",
+        r"^check\s+tls\s+certificate\s+for\s+(?P<target>\S+)$",
         "cert_scan",
         "Check the TLS certificate for {target}",
         "passive",
     ),
     (
-        r"^check\\s+ssl\\s+certificate\\s+for\\s+(?P<target>\\S+)$",
+        r"^check\s+ssl\s+certificate\s+for\s+(?P<target>\S+)$",
         "cert_scan",
         "Check the TLS certificate for {target}",
         "passive",
