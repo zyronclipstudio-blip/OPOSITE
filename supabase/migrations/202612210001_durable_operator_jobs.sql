@@ -37,3 +37,117 @@ create index if not exists oposite_jobs_expired_lease_idx
 alter table public.oposite_jobs enable row level security;
 
 -- Deliberately no anon/authenticated policies. The backend service role owns access.
+
+
+-- Claim one queued job atomically. Multiple worker replicas can safely poll this function.
+create or replace function public.claim_oposite_job(
+  p_worker_id text,
+  p_lease_seconds integer default 420
+)
+returns setof public.oposite_jobs
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if p_worker_id is null or length(trim(p_worker_id)) = 0 then
+    raise exception 'worker id is required';
+  end if;
+  if p_lease_seconds < 30 or p_lease_seconds > 600 then
+    raise exception 'lease duration must be between 30 and 600 seconds';
+  end if;
+
+  return query
+  with candidate as (
+    select job_id
+    from public.oposite_jobs
+    where status = 'queued' and cancel_requested = false
+    order by created_at
+    for update skip locked
+    limit 1
+  )
+  update public.oposite_jobs as jobs
+  set status = 'running',
+      lease_owner = p_worker_id,
+      lease_expires_at = now() + make_interval(secs => p_lease_seconds),
+      started_at = coalesce(started_at, now()),
+      attempt_count = attempt_count + 1,
+      updated_at = now()
+  from candidate
+  where jobs.job_id = candidate.job_id
+  returning jobs.*;
+end;
+$$;
+
+-- Renew a worker lease and expose cancellation requests to the worker.
+create or replace function public.heartbeat_oposite_job(
+  p_job_id uuid,
+  p_worker_id text,
+  p_lease_seconds integer default 420
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  updated_count integer;
+begin
+  if p_lease_seconds < 30 or p_lease_seconds > 600 then
+    raise exception 'lease duration must be between 30 and 600 seconds';
+  end if;
+
+  update public.oposite_jobs
+  set lease_expires_at = now() + make_interval(secs => p_lease_seconds),
+      status = case when cancel_requested then 'cancelling' else status end,
+      updated_at = now()
+  where job_id = p_job_id
+    and lease_owner = p_worker_id
+    and status in ('running', 'cancelling')
+    and cancel_requested = false;
+
+  get diagnostics updated_count = row_count;
+  return updated_count = 1;
+end;
+$$;
+
+-- A worker may finish only the job it currently owns.
+create or replace function public.finish_oposite_job(
+  p_job_id uuid,
+  p_worker_id text,
+  p_result jsonb,
+  p_error_message text default null
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  updated_count integer;
+begin
+  update public.oposite_jobs
+  set status = case when cancel_requested then 'cancelled'
+                    when p_error_message is null then 'succeeded'
+                    else 'failed' end,
+      result = p_result,
+      error_message = p_error_message,
+      finished_at = now(),
+      lease_owner = null,
+      lease_expires_at = null,
+      updated_at = now()
+  where job_id = p_job_id
+    and lease_owner = p_worker_id
+    and status in ('running', 'cancelling');
+
+  get diagnostics updated_count = row_count;
+  return updated_count = 1;
+end;
+$$;
+
+revoke all on function public.claim_oposite_job(text, integer) from public, anon, authenticated;
+revoke all on function public.heartbeat_oposite_job(uuid, text, integer) from public, anon, authenticated;
+revoke all on function public.finish_oposite_job(uuid, text, jsonb, text) from public, anon, authenticated;
+grant execute on function public.claim_oposite_job(text, integer) to service_role;
+grant execute on function public.heartbeat_oposite_job(uuid, text, integer) to service_role;
+grant execute on function public.finish_oposite_job(uuid, text, jsonb, text) to service_role;
