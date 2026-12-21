@@ -77,6 +77,36 @@ class OAuthRequestValidationTests(unittest.TestCase):
         self.assertEqual(patch_row.call_count, 2)
         audit.assert_called_once_with("email_verified", "user-1")
 
+    def test_registration_rejects_malformed_or_non_absolute_redirect_uris(self):
+        import asyncio
+        import json
+        from starlette.requests import Request
+
+        invalid_uris = [
+            "https:client.example/callback",
+            "https:///callback",
+            "https://client.example:bad/callback",
+            "https://client.example:99999/callback",
+            "https://[::1/callback",
+        ]
+        for uri in invalid_uris:
+            with self.subTest(uri=uri):
+                body = json.dumps({"client_name": "Test client", "redirect_uris": [uri]}).encode()
+                async def receive():
+                    return {"type": "http.request", "body": body, "more_body": False}
+                request = Request({
+                    "type": "http", "method": "POST", "path": "/oauth/register",
+                    "headers": [(b"content-type", b"application/json")],
+                    "query_string": b"", "server": ("test", 80),
+                    "client": ("127.0.0.1", 1234), "scheme": "https",
+                }, receive)
+                with patch.object(oauth, "_auth_rate_limit", return_value=None), \
+                     patch.object(oauth, "_insert") as insert:
+                    response = asyncio.run(oauth.register_client(request))
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("invalid_redirect_uri", response.body.decode())
+                insert.assert_not_called()
+
     def test_authorization_accepts_registered_https_redirect_and_resource(self):
         request = {
             "response_type": "code",
