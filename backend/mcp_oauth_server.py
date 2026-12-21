@@ -11,6 +11,7 @@ import base64
 import hashlib
 import html
 import os
+import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
@@ -163,7 +164,7 @@ def _parse_form(request_body: bytes) -> dict[str, str]:
 
 
 def _client(client_id: str) -> dict | None:
-    if not isinstance(client_id, str) or not __import__("re").fullmatch(r"[A-Za-z0-9_-]{20,128}", client_id):
+    if not isinstance(client_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{20,128}", client_id):
         return None
     rows = _select("oposite_oauth_clients", "client_id,client_name,redirect_uris,grant_types,response_types,token_endpoint_auth_method,disabled_at", f"client_id=eq.{client_id}")
     return rows[0] if len(rows) == 1 and not rows[0].get("disabled_at") else None
