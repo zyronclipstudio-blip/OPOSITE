@@ -39,6 +39,11 @@ class MCPRegistryToolsTests(unittest.TestCase):
         self.assertFalse(payload["ok"])
         self.assertIn("authenticated", payload["message"])
 
+    def test_action_approval_request_requires_separate_scope_and_authentication(self):
+        payload = json.loads(mcp_module.request_oposite_action_approval("scan example.com"))
+        self.assertFalse(payload["ok"])
+        self.assertIn("permission", payload["message"])
+
     def test_paused_tool_is_reported_as_paused(self):
         payload = json.loads(mcp_module.check_oposite_tool("phone_scan"))
 
