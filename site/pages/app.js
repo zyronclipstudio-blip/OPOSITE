@@ -18,6 +18,21 @@ function redactWorkspaceText(value) {
     .replace(/\b([^@\s/:]+):([^@\s]+)@/g, "$1:[redacted]@");
 }
 
+
+function buildPersistedLines(lines) {
+  let remaining = 1_000_000;
+  const source = Array.isArray(lines) ? lines.slice(-200) : [];
+  const kept = [];
+  for (let index = source.length - 1; index >= 0 && remaining > 0; index -= 1) {
+    const line = source[index];
+    if (!line || typeof line.text !== "string") continue;
+    const text = redactWorkspaceText(line.text).slice(0, Math.min(12000, remaining));
+    kept.push({ kind: String(line.kind || "system"), text });
+    remaining -= text.length;
+  }
+  return kept.reverse();
+}
+
 const EXAMPLES = [
   "check example.com for open ports",
   "look for leaked api keys on example.com",
@@ -1904,10 +1919,7 @@ export default function AppPage() {
       const saved = JSON.parse(localStorage.getItem("oposite_workspace_v1") || "null");
       if (saved && saved.version === 1 && Date.now() - Number(saved.updatedAt || 0) < 7 * 24 * 60 * 60 * 1000) {
         if (Array.isArray(saved.lines)) {
-          const restoredLines = saved.lines
-            .filter((line) => line && typeof line.text === "string")
-            .map((line) => ({ ...line, text: redactWorkspaceText(line.text) }))
-            .slice(-250);
+          const restoredLines = buildPersistedLines(saved.lines);
           if (restoredLines.length) setLines(restoredLines);
         }
         if (typeof saved.input === "string") setInput(redactWorkspaceText(saved.input));
@@ -1948,10 +1960,7 @@ export default function AppPage() {
       localStorage.setItem("oposite_workspace_v1", JSON.stringify({
         version: 1,
         updatedAt: Date.now(),
-        lines: lines.slice(-250).map((line) => ({
-          kind: String(line.kind || "system"),
-          text: redactWorkspaceText(line.text).slice(0, 40000),
-        })),
+        lines: buildPersistedLines(lines),
         input: redactWorkspaceText(input),
         pendingConfirm: pendingConfirm ? { ...pendingConfirm, text: redactWorkspaceText(pendingConfirm.text), target: redactWorkspaceText(pendingConfirm.target || "") } : null,
         authorizationForm: authorizationForm ? { ...authorizationForm, text: redactWorkspaceText(authorizationForm.text), target: redactWorkspaceText(authorizationForm.target || "") } : null,
