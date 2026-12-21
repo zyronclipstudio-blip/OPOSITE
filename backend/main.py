@@ -57,6 +57,8 @@ from guardian.protected_assets import (
     is_non_public_ip_target, non_public_target_message,
 )
 from engine import registry, installer
+from backend.mcp_server import mcp_server, mcp_http_app
+from backend.mcp_oauth_server import router as mcp_oauth_router
 from engine.adapters.base import LOCAL_ONLY_BINARIES
 from reporting.formatter import format_result
 from .workspace_uploads import (
@@ -78,7 +80,17 @@ def _is_hosted_runtime() -> bool:
     ))
 
 
-app = FastAPI(title="OPOSITE backend")
+@asynccontextmanager
+async def _app_lifespan(app):
+    if mcp_http_app is not None:
+        async with mcp_server.session_manager.run():
+            yield
+    else:
+        yield
+
+
+app = FastAPI(title="OPOSITE backend", lifespan=_app_lifespan)
+app.include_router(mcp_oauth_router)
 _MAX_RUN_REQUEST_BYTES = 30 * 1024 * 1024
 
 
