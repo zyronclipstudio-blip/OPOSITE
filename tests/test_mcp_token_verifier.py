@@ -50,6 +50,8 @@ class OpositeTokenVerifierTests(unittest.IsolatedAsyncioTestCase):
                 "client_id": "client-123",
                 "scopes": ["oposite:tools:read"],
                 "revoked_at": None,
+                "user": {"disabled_at": None, "email_verified_at": "2026-12-21T00:00:00+00:00"},
+                "client": {"disabled_at": None},
             },
         }]
         from unittest.mock import patch
@@ -59,6 +61,25 @@ class OpositeTokenVerifierTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.subject, "user-123")
         self.assertEqual(result.client_id, "client-123")
         self.assertEqual(result.resource, "https://oposite.example/mcp")
+
+    async def test_rejects_disabled_account(self):
+        _Client.payload = [{
+            "token_type": "access",
+            "scopes": ["oposite:tools:read"],
+            "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat(),
+            "revoked_at": None,
+            "grant": {
+                "user_id": "user-123",
+                "client_id": "client-123",
+                "scopes": ["oposite:tools:read"],
+                "revoked_at": None,
+                "user": {"disabled_at": "2026-12-21T00:00:00+00:00", "email_verified_at": "2026-12-21T00:00:00+00:00"},
+                "client": {"disabled_at": None},
+            },
+        }]
+        from unittest.mock import patch
+        with patch("backend.mcp_token_verifier.httpx.AsyncClient", _Client):
+            self.assertIsNone(await self.verifier.verify_token("opaque-access-token"))
 
     async def test_rejects_expired_token(self):
         _Client.payload = [{
@@ -71,6 +92,8 @@ class OpositeTokenVerifierTests(unittest.IsolatedAsyncioTestCase):
                 "client_id": "client-123",
                 "scopes": ["oposite:tools:read"],
                 "revoked_at": None,
+                "user": {"disabled_at": None, "email_verified_at": "2026-12-21T00:00:00+00:00"},
+                "client": {"disabled_at": None},
             },
         }]
         from unittest.mock import patch
