@@ -26,4 +26,4 @@ alter table public.oposite_mcp_action_approvals enable row level security;
 
 -- Keep approval records inaccessible to browser roles even if policies change.
 revoke all on table public.oposite_mcp_action_approvals from anon, authenticated;
-grant all on table public.oposite_mcp_action_approvals to service_role;
+grant select, insert, update, delete on table public.oposite_mcp_action_approvals to service_role;
