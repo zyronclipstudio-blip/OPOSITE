@@ -57,14 +57,26 @@ from guardian.protected_assets import (
     is_non_public_ip_target, non_public_target_message,
 )
 from engine import registry, installer
+from engine.adapters.base import LOCAL_ONLY_BINARIES
 from reporting.formatter import format_result
 from .workspace_uploads import (
     FILE_WORKSPACE_TOOLS,
     REPO_FILE_TOOLS,
+    REMOTE_REPO_TOOLS,
     is_remote_repository_target,
     select_uploaded_target,
     write_uploaded_workspace,
 )
+
+PAUSED_TOOLS = {"phone_scan", "default_creds_scan"}
+
+def _is_hosted_runtime() -> bool:
+    return any(os.environ.get(name) for name in (
+        "RAILWAY_ENVIRONMENT_NAME", "RAILWAY_PROJECT_ID", "VERCEL",
+        "TOOLS_SERVICE_URL", "TOOLS_SERVICE_STANDARD_URL",
+        "TOOLS_SERVICE_PRO_URL", "TOOLS_SERVICE_PRO_MAX_URL",
+    ))
+
 
 app = FastAPI(title="OPOSITE backend")
 _MAX_RUN_REQUEST_BYTES = 30 * 1024 * 1024
@@ -623,6 +635,8 @@ def api_parse(body: RequestIn, request: Request):
                        "Try phrasing it like \"check example.com for open ports\".",
         }
 
+    if intent.tool in PAUSED_TOOLS:
+        return {"ok": False, "recognized": True, "message": "This tool is paused and cannot currently be run."}
     if not registry.is_registered(intent.tool):
         return {
             "ok": False,
@@ -659,9 +673,13 @@ def api_parse(body: RequestIn, request: Request):
             intent.tool in FILE_WORKSPACE_TOOLS
             or (
                 intent.tool in REPO_FILE_TOOLS
-                and not is_remote_repository_target(intent.target or "")
+                and (
+                    intent.tool not in REMOTE_REPO_TOOLS
+                    or not is_remote_repository_target(intent.target or "")
+                )
             )
         ),
+        "local_only": registry.binary_for(intent.tool) in LOCAL_ONLY_BINARIES and _is_hosted_runtime(),
     }
 
 
@@ -682,6 +700,8 @@ def api_run(body: RunIn, request: Request):
 
     if intent is None or not registry.is_registered(intent.tool):
         return {"ok": False, "message": "Nothing to run - re-check with /api/parse first."}
+    if intent.tool in PAUSED_TOOLS:
+        return {"ok": False, "message": "This tool is paused and cannot currently be run."}
     if intent.target and is_non_public_ip_target(intent.target):
         return {"ok": False, "blocked": True, "message": non_public_target_message()}
     if intent.target and is_protected_target(intent.target):
@@ -705,6 +725,8 @@ def api_run(body: RunIn, request: Request):
             }
 
     binary = registry.binary_for(intent.tool)
+    if binary in LOCAL_ONLY_BINARIES and _is_hosted_runtime():
+        return {"ok": False, "local_only": True, "message": "This tool requires local credentials or local machine resources and cannot run on OPOSITE hosted workers."}
     if binary:
         try:
             installed = installer.offer_install(binary, confirm_callback=_auto_confirm_install)
@@ -732,11 +754,15 @@ def api_run(body: RunIn, request: Request):
                 "ok": False,
                 "message": "This tool analyzes local files. Attach the project or file to the request, then run it again.",
             }
-        elif intent.tool in REPO_FILE_TOOLS and not is_remote_repository_target(intent.target or ""):
-            return {
-                "ok": False,
-                "message": "This tool needs either an uploaded local repository or a Git/HTTP repository URL.",
-            }
+        elif intent.tool in REPO_FILE_TOOLS and not (
+            intent.tool in REMOTE_REPO_TOOLS and is_remote_repository_target(intent.target or "")
+        ):
+            message = (
+                "Gitleaks requires an uploaded local Git repository. Attach the repository folder; use TruffleHog for a remote Git URL."
+                if intent.tool == "secret_scan"
+                else "TruffleHog needs an uploaded local repository or a public Git/HTTP repository URL."
+            )
+            return {"ok": False, "message": message}
         else:
             result = registry.run(intent.tool, intent.target)
     except (ValueError, OSError) as e:

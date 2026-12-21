@@ -27,7 +27,7 @@ def scan(target: str) -> ToolResult:
     if not check_binary("cloudsplaining"):
         return ToolResult(
             tool="cloudsplaining", target=target, ok=False, raw_output="",
-            error="Cloudsplaining is not installed. Install with: pip install cloudsplaining",
+            error="Cloudsplaining is local-only because it needs your own AWS credentials. It cannot run on OPOSITE hosted workers.",
         )
 
     output_dir = os.path.join(os.getcwd(), "cloudsplaining-report")

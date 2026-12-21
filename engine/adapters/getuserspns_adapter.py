@@ -23,7 +23,7 @@ def scan(target: str) -> ToolResult:
     if not check_binary("GetUserSPNs.py"):
         return ToolResult(
             tool="GetUserSPNs", target=target, ok=False, raw_output="",
-            error="Impacket's GetUserSPNs is not installed. Install with: pip install impacket",
+            error="GetUserSPNs is local-only. Use a local OPOSITE installation with an authorized domain account; hosted mode does not accept embedded credentials.",
         )
 
     m = _TARGET_PATTERN.match(target)

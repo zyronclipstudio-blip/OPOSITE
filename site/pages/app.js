@@ -31,13 +31,13 @@ const TOOL_HELP = {
   "DNS Reconnaissance (dnsrecon)": { example: "check dns records for example.com", description: "Check DNS records for example.com", risk: "passive" },
   "Document Metadata Harvesting (metagoofil)": { example: "find document metadata for example.com", description: "Harvest public document metadata for example.com", risk: "passive" },
   "Drupal Security Scan (droopescan)": { example: "check example.com drupal", description: "Scan example.com for Drupal-specific issues", risk: "active" },
-  "Email Account Discovery (holehe)": { example: "check which sites example.com is registered on", description: "Check which services the email example.com is registered on", risk: "passive" },
+  "Email Account Discovery (holehe)": { example: "check which sites analyst@example.com is registered on", description: "Check which services are registered to an email address you control or are authorized to assess.", risk: "passive" },
   "Exposed .git Folder Check (git-dumper)": { example: "check example.com for an exposed git folder", description: "Check example.com for an exposed .git folder", risk: "passive" },
   "Fast Port Scan (naabu)": { example: "do a quick port scan on example.com", description: "Run a quick port scan on example.com", risk: "active" },
   "Hidden Parameter Discovery (arjun)": { example: "find hidden parameters on example.com", description: "Discover hidden parameters on example.com", risk: "active" },
   "Historical URL Discovery (waybackurls)": { example: "find old urls for example.com", description: "Find historical/archived URLs for example.com", risk: "passive" },
   "Joomla Security Scan (JoomScan)": { example: "check example.com for joomla vulnerability", description: "Scan example.com for Joomla-specific issues", risk: "active" },
-  "JWT Security Testing (jwt_tool)": { example: "check this jwt example.com", description: "Check JWT token for common weaknesses", risk: "active" },
+  "JWT Security Testing (jwt_tool)": { example: "check this jwt <paste-your-jwt>", description: "Check a JWT token you control for common weaknesses. Paste the token itself, not a domain.", risk: "active" },
   "Live Host Probing (httpx)": { example: "check example.com alive", description: "Check if example.com is alive and responding", risk: "passive" },
   "NoSQL Injection Testing (NoSQLMap)": { example: "check example.com for nosql injection", description: "Test example.com for NoSQL injection vulnerabilities", risk: "intrusive" },
   "Open Redirect Testing (Oralyzer)": { example: "check example.com for open redirects", description: "Test example.com for open redirect vulnerabilities", risk: "active" },
@@ -46,7 +46,7 @@ const TOOL_HELP = {
   "Public Info Gathering (theHarvester)": { example: "find emails for example.com", description: "Gather public emails and hosts for example.com", risk: "passive" },
   "Quick TLS Check (sslscan)": { example: "do a quick tls check for example.com", description: "Run a quick TLS check on example.com", risk: "passive" },
   "robots.txt Analysis (Parsero)": { example: "check robots.txt for example.com", description: "Check robots.txt for example.com", risk: "passive" },
-  "Secret & Credential Scanning (gitleaks)": { example: "scan example.com for exposed secrets", description: "Scan example.com repository for leaked secrets/credentials", risk: "passive" },
+  "Secret & Credential Scanning (gitleaks)": { example: "scan ./repo for exposed secrets", description: "Scan an uploaded local Git repository for exposed secrets. Attach the repository folder first.", risk: "passive" },
   "Security Headers Check (shcheck)": { example: "check example.com for security headers", description: "Check security headers for example.com", risk: "passive" },
   "Server-Side Template Injection Testing (tplmap)": { example: "check example.com for ssti", description: "Test example.com for server-side template injection", risk: "intrusive" },
   "Site Crawling (katana)": { example: "crawl example.com", description: "Crawl example.com to map its pages and endpoints", risk: "active" },
@@ -58,7 +58,7 @@ const TOOL_HELP = {
   "Templated Vulnerability Scan (Nuclei)": { example: "check example.com for common web vulnerability", description: "Run templated vulnerability checks against example.com", risk: "active" },
   "TLS/SSL Configuration Check (testssl.sh)": { example: "check tls for example.com", description: "Audit TLS/SSL configuration for example.com", risk: "passive" },
   "Typosquatting Domain Detection (dnstwist)": { example: "find lookalike domains for example.com", description: "Find lookalike/typosquatting domains for example.com", risk: "passive" },
-  "Verified Secret Scanning (TruffleHog)": { example: "deep scan example.com for secrets", description: "Deep scan example.com for verified secrets/credentials", risk: "passive" },
+  "Verified Secret Scanning (TruffleHog)": { example: "deep scan https://github.com/owner/repo for secrets", description: "Scan a public Git repository URL or an uploaded repository for verified secrets. Only use repositories you own or are authorized to review.", risk: "passive" },
   "Virtual Host Discovery (gobuster)": { example: "find virtual hosts on example.com", description: "Discover virtual hosts on example.com", risk: "active" },
   "Vulnerable JS Library Detection (retire.js)": { example: "check example.com for vulnerable js library", description: "Check example.com for vulnerable JavaScript libraries", risk: "passive" },
   "WAF Detection (wafw00f)": { example: "check example.com behind a waf", description: "Check if example.com is behind a WAF", risk: "passive" },
@@ -67,54 +67,54 @@ const TOOL_HELP = {
   "WordPress Security Scan (wpscan)": { example: "check example.com for wordpress vulnerability", description: "Scan example.com for WordPress-specific issues", risk: "active" },
   "XXE Testing (XXExploiter)": { example: "check example.com for xxe", description: "Test example.com for XXE (XML External Entity) vulnerabilities", risk: "intrusive" },
   "ZAP Baseline Scan (OWASP ZAP)": { example: "run a zap baseline scan on example.com", description: "Run an OWASP ZAP baseline scan against example.com", risk: "active" },
-  "API Schema Fuzz Testing (Schemathesis)": { example: "fuzz the api schema at example.com", description: "Generate test cases from the API schema at example.com", risk: "active" },
-  "AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining)": { example: "check aws iam risk", description: "Audit AWS IAM permissions for privilege-escalation risk", risk: "passive" },
+  "API Schema Fuzz Testing (Schemathesis)": { example: "fuzz the api schema at https://example.com/openapi.json", description: "Generate test cases from an OpenAPI or Swagger schema URL. Supply the schema URL, not just the API homepage.", risk: "active" },
+  "AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining)": { example: "check aws iam risk", description: "Audit AWS IAM policies using credentials configured on the local machine. Not available in hosted mode.", risk: "passive" },
   "Certificate Transparency Lookup (crt.sh)": { example: "check certificate transparency for example.com", description: "Look up certificate transparency logs for example.com", risk: "passive" },
-  "Cloud Security Audit (Prowler)": { example: "audit my aws account", description: "Audit the connected cloud account for misconfigurations", risk: "passive" },
-  "Container Image Scanning (Trivy)": { example: "scan the container image example.com", description: "Scan the container image example.com for vulnerabilities", risk: "passive" },
-  "Credential Audit (Impacket secretsdump)": { example: "dump the secrets on example.com", description: "Audit the credentials an account can read on example.com", risk: "active" },
-  "Dependency Vulnerability Scan (OSV-Scanner)": { example: "check my dependencies at example.com", description: "Check the dependencies at example.com for known vulnerabilities", risk: "passive" },
+  "Cloud Security Audit (Prowler)": { example: "audit my aws account", description: "Audit an AWS account using credentials configured on the local machine. Not available in hosted mode.", risk: "passive" },
+  "Container Image Scanning (Trivy)": { example: "scan the container image nginx:latest", description: "Scan a container image reference such as nginx:latest for known vulnerabilities.", risk: "passive" },
+  "Credential Audit (Impacket secretsdump)": { example: "dump the secrets on auditor:<password>@192.0.2.10", description: "Local-only credential audit. Requires an authorized account; never paste real passwords into the hosted terminal.", risk: "active" },
+  "Dependency Vulnerability Scan (OSV-Scanner)": { example: "check my dependencies in ./project", description: "Scan dependency manifests in an uploaded project folder. Attach the project folder first.", risk: "passive" },
   "DNSSEC Check (dig)": { example: "check dnssec for example.com", description: "Check whether DNSSEC is set up for example.com", risk: "passive" },
   "Docker Host Compliance Check (Docker Bench)": { example: "check my docker host", description: "Check the local Docker host's configuration", risk: "passive" },
   "Full Active Web App Scan (OWASP ZAP)": { example: "run a full active web app scan on example.com", description: "Run OWASP ZAP Full Scan against example.com", risk: "intrusive" },
   "Domain Registration Lookup (whois)": { example: "check whois for example.com", description: "Look up registration info for example.com", risk: "passive" },
-  "Domain Relationship Mapping (BloodHound collector)": { example: "map the active directory for example.com", description: "Map Active Directory trust relationships for example.com", risk: "active" },
+  "Domain Relationship Mapping (BloodHound collector)": { example: "map the active directory for auditor:<password>@corp.example.com", description: "Local-only Active Directory mapping. Requires an authorized domain account and a machine with the necessary network access.", risk: "active" },
   "Exposed Sensitive File Check (Snallygaster)": { example: "check exposed files on example.com", description: "Check example.com for commonly-exposed sensitive files", risk: "passive" },
   "Firebase Database Exposure Check (Firebase Scanner)": { example: "check example.com's firebase", description: "Check example.com for an exposed Firebase database", risk: "passive" },
   "Full Active Web App Scan (Wapiti)": { example: "run a full web app scan on example.com", description: "Run a full active web app vulnerability scan on example.com", risk: "intrusive" },
   "GitHub Leak Search (GitGraber)": { example: "check github for example.com", description: "Search public GitHub for leaks mentioning example.com", risk: "passive" },
-  "Go Code Security Scan (gosec)": { example: "check my go code at example.com", description: "Scan the Go code at example.com for insecure patterns", risk: "passive" },
+  "Go Code Security Scan (gosec)": { example: "check my go code at ./project", description: "Scan Go source code in an uploaded project folder. Attach the project folder first.", risk: "passive" },
   "GraphQL Security Check (graphql-cop)": { example: "check example.com graphql", description: "Check example.com's GraphQL endpoint for issues", risk: "passive" },
-  "Infrastructure-as-Code Scan (Checkov)": { example: "check my infrastructure code at example.com", description: "Scan the infrastructure config at example.com for security issues", risk: "passive" },
+  "Infrastructure-as-Code Scan (Checkov)": { example: "check my infrastructure code at ./infra", description: "Scan uploaded Terraform, Kubernetes, CloudFormation, or Docker configuration. Attach the project folder first.", risk: "passive" },
   "JavaScript Endpoint Discovery (LinkFinder)": { example: "find hidden endpoints in example.com's javascript", description: "Find hidden endpoints in example.com's JavaScript", risk: "passive" },
-  "Kubernetes CIS Compliance Check (kube-bench)": { example: "check kubernetes compliance for example.com", description: "Check Kubernetes CIS compliance for example.com", risk: "passive" },
+  "Kubernetes CIS Compliance Check (kube-bench)": { example: "check kubernetes compliance for current-context", description: "Run kube-bench against the currently configured local Kubernetes context. This is not a website scan.", risk: "passive" },
   "Kubernetes Security Scan (kube-hunter)": { example: "check example.com for kubernetes issues", description: "Scan a Kubernetes cluster reachable via example.com for security issues", risk: "active" },
-  "LDAP Directory Dump (ldapdomaindump)": { example: "dump the ldap for example.com", description: "Dump the readable LDAP directory at example.com", risk: "active" },
+  "LDAP Directory Dump (ldapdomaindump)": { example: "dump the ldap for auditor:<password>@dc.example.com", description: "Local-only LDAP directory audit. Requires an authorized directory account and must not be run from the shared hosted worker.", risk: "active" },
   "Live JavaScript Secret Scan (SecretFinder)": { example: "check example.com's javascript for secrets", description: "Check example.com's live JavaScript for leaked secrets", risk: "passive" },
   "Login Brute-Forcing (Hydra)": { example: "test example.com for weak login", description: "Test example.com's login for weak passwords", risk: "intrusive" },
   "Mail Server User Enumeration (smtp-user-enum)": { example: "check mail server users on example.com", description: "Check which usernames the mail server at example.com confirms", risk: "active" },
-  "Mobile App Static Scan (mobsfscan)": { example: "check the mobile app at example.com", description: "Scan the mobile app at example.com for insecure code", risk: "passive" },
-  "Multi-Cloud Config Audit (ScoutSuite)": { example: "audit my aws config", description: "Audit the connected aws account for misconfigurations", risk: "passive" },
+  "Mobile App Static Scan (mobsfscan)": { example: "check the mobile app at ./app.apk", description: "Scan an uploaded Android or iOS source folder or package file. Attach the app files first.", risk: "passive" },
+  "Multi-Cloud Config Audit (ScoutSuite)": { example: "audit my aws config", description: "Audit AWS, Azure, or GCP credentials configured on the local machine. Not available in hosted mode.", risk: "passive" },
   "Multi-Cloud Storage Discovery (CloudBrute)": { example: "check example.com's cloud storage", description: "Check for exposed cloud storage matching example.com", risk: "passive" },
   "Network Share Enumeration (CrackMapExec)": { example: "check example.com for shared network shares", description: "Enumerate network shares and domain info for example.com", risk: "active" },
-  "Node.js Code Security Scan (njsscan)": { example: "check node.js code at example.com", description: "Scan the Node.js code at example.com for insecure patterns", risk: "passive" },
+  "Node.js Code Security Scan (njsscan)": { example: "check node.js code at ./project", description: "Scan Node.js source code in an uploaded project folder. Attach the project folder first.", risk: "passive" },
   "Out-of-Band Interaction Testing (interactsh)": { example: "listen for a callback", description: "Generate a one-time callback URL and listen for interactions", risk: "passive" },
   "Passive Parameter Discovery (ParamSpider)": { example: "find archived parameters for example.com", description: "Find archived parameters for example.com", risk: "passive" },
-  "Password Hash Strength Check (hashcat)": { example: "check the passwords in example.com", description: "Check how weak the hashes in example.com are", risk: "passive" },
+  "Password Hash Strength Check (hashcat)": { example: "check the hashes in ./hashes.txt", description: "Check an uploaded text file containing one password hash per line. Attach the hash file first.", risk: "passive" },
   "Phone Number OSINT (PhoneInfoga)": { example: "look up phone number +1-202-555-0100", description: "Paused until number-specific ownership or consent checks exist. This command is not executable yet.", risk: "passive" },
   "Public Exposure Lookup (Shodan InternetDB)": { example: "check example.com's exposure", description: "Look up example.com's public exposure via Shodan InternetDB", risk: "passive" },
-  "Python Code Security Scan (Bandit)": { example: "check my python code at example.com", description: "Scan the Python code at example.com for insecure patterns", risk: "passive" },
-  "Rails Code Security Scan (Brakeman)": { example: "check my ruby code at example.com", description: "Scan the Rails code at example.com for insecure patterns", risk: "passive" },
+  "Python Code Security Scan (Bandit)": { example: "check my python code at ./project", description: "Scan Python source code in an uploaded project folder. Attach the project folder first.", risk: "passive" },
+  "Rails Code Security Scan (Brakeman)": { example: "check my ruby code at ./project", description: "Scan a Ruby on Rails project in an uploaded folder. Attach the project folder first.", risk: "passive" },
   "RDP Configuration Check (rdp-sec-check)": { example: "check rdp on example.com", description: "Check the RDP configuration on example.com", risk: "passive" },
   "Reflected Parameter Discovery (kxss)": { example: "find reflected params on example.com", description: "Find reflected parameters on example.com", risk: "active" },
   "Smart Directory Discovery (Dirhunt)": { example: "do a smart directory scan on example.com", description: "Run a smart directory search on example.com", risk: "active" },
   "SSH Configuration Check (ssh-audit)": { example: "check ssh on example.com", description: "Check the SSH configuration on example.com", risk: "passive" },
   "SSL Labs Grade (ssllabs-scan)": { example: "get the ssl grade for example.com", description: "Get the SSL Labs grade for example.com", risk: "passive" },
   "SSRF Testing (SSRFmap)": { example: "check example.com for ssrf", description: "Test example.com for server-side request forgery (SSRF)", risk: "intrusive" },
-  "Static Code Security Scan (Semgrep)": { example: "check example.com for code issues", description: "Scan the code at example.com for security issues", risk: "passive" },
+  "Static Code Security Scan (Semgrep)": { example: "check ./project for code issues", description: "Scan a local codebase in an uploaded project folder, not a website. Attach the project folder first.", risk: "passive" },
   "Subdomain Permutation Discovery (altdns)": { example: "find subdomain permutations for example.com", description: "Find subdomain permutations for example.com", risk: "passive" },
   "Ultra-Fast Port Scan (RustScan)": { example: "run an ultra-fast port scan on example.com", description: "Run an ultra-fast port scan on example.com", risk: "active" },
-  "Username OSINT (Sherlock)": { example: "check the username example.com", description: "Check where the username example.com has public accounts", risk: "passive" },
+  "Username OSINT (Sherlock)": { example: "check the username sampleuser", description: "Check where the username example.com has public accounts", risk: "passive" },
   "VPN/IPSec Endpoint Check (ike-scan)": { example: "check example.com for a vpn", description: "Check example.com for an exposed VPN/IPSec service", risk: "passive" },
   "Web Security Grade (Mozilla Observatory)": { example: "get the security grade for example.com", description: "Get the Mozilla Observatory security grade for example.com", risk: "passive" },
   "Archived URL Collection (gau)": { example: "collect archived urls for example.com from multiple sources", description: "Collect archived URLs for example.com from multiple sources", risk: "passive" },
@@ -122,10 +122,39 @@ const TOOL_HELP = {
   "DNS Toolkit Lookup (dnsx)": { example: "look up all dns records for example.com", description: "Look up DNS records for example.com", risk: "passive" },
   "WAF Bypass Assessment (WhatWaf)": { example: "test example.com for waf bypass", description: "Test whether example.com’s WAF can be bypassed", risk: "active" },
   "Prototype Pollution Check (PPMap)": { example: "check example.com for prototype pollution", description: "Check example.com for prototype pollution", risk: "active" },
-  "Kerberoasting Audit (GetUserSPNs.py)": { example: "run a kerberoasting check against example.com", description: "Run a Kerberoasting audit against example.com", risk: "active" },
+  "Kerberoasting Audit (GetUserSPNs.py)": { example: "run a kerberoasting check against auditor:<password>@corp.example.com", description: "Local-only Kerberoasting audit using an account you are authorized to use. Never paste real passwords into the hosted terminal.", risk: "active" },
 };
 
 // Parser-backed English command forms, grouped by the tool whose ? button opens them.
+
+const PAUSED_TOOL_NAMES = new Set([
+  "Default Credential Scanning (Changeme)",
+  "Phone Number OSINT (PhoneInfoga)",
+]);
+const LOCAL_ONLY_TOOL_NAMES = new Set([
+  "AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining)",
+  "Cloud Security Audit (Prowler)",
+  "Credential Audit (Impacket secretsdump)",
+  "Docker Host Compliance Check (Docker Bench)",
+  "Domain Relationship Mapping (BloodHound collector)",
+  "Kerberoasting Audit (GetUserSPNs.py)",
+  "Kubernetes CIS Compliance Check (kube-bench)",
+  "LDAP Directory Dump (ldapdomaindump)",
+  "Multi-Cloud Config Audit (ScoutSuite)",
+]);
+const UPLOAD_REQUIRED_TOOL_NAMES = new Set([
+  "Dependency Vulnerability Scan (OSV-Scanner)",
+  "Go Code Security Scan (gosec)",
+  "Infrastructure-as-Code Scan (Checkov)",
+  "Mobile App Static Scan (mobsfscan)",
+  "Node.js Code Security Scan (njsscan)",
+  "Password Hash Strength Check (hashcat)",
+  "Python Code Security Scan (Bandit)",
+  "Rails Code Security Scan (Brakeman)",
+  "Secret & Credential Scanning (gitleaks)",
+  "Static Code Security Scan (Semgrep)",
+]);
+
 const TOOL_COMMANDS = {
   "API Endpoint Discovery (kiterunner)": [
     "find api endpoints on example.com",
@@ -293,7 +322,7 @@ const TOOL_COMMANDS = {
     "scan <target> for drupal vulnerabilities"
   ],
   "Email Account Discovery (holehe)": [
-    "check which sites example.com is registered on",
+    "check which sites analyst@example.com is registered on",
     "check which sites <target> is registered on",
     "check which sites <target> is used on",
     "check which services <target> is registered on",
@@ -382,7 +411,7 @@ const TOOL_COMMANDS = {
     "scan <target> joomla"
   ],
   "JWT Security Testing (jwt_tool)": [
-    "check this jwt example.com",
+    "check this jwt <paste-your-jwt>",
     "check this jwt <target>",
     "check jwt <target>",
     "test this jwt <target>",
@@ -540,7 +569,7 @@ const TOOL_COMMANDS = {
     "read robots txt on <target>"
   ],
   "Secret & Credential Scanning (gitleaks)": [
-    "scan example.com for exposed secrets",
+    "scan ./repo for exposed secrets",
     "scan <target> for exposed secrets",
     "check <target> for exposed secrets",
     "scan <target> for leaked secrets",
@@ -809,7 +838,7 @@ const TOOL_COMMANDS = {
     "check typosquat domains of <target>"
   ],
   "Verified Secret Scanning (TruffleHog)": [
-    "deep scan example.com for secrets",
+    "deep scan https://github.com/owner/repo for secrets",
     "deep scan <target> for secrets",
     "verify scan <target> for secrets"
   ],
@@ -900,7 +929,7 @@ const TOOL_COMMANDS = {
     "do a zap scan against <target>"
   ],
   "API Schema Fuzz Testing (Schemathesis)": [
-    "fuzz the api schema at example.com",
+    "fuzz the api schema at https://example.com/openapi.json",
     "fuzz the api schema at <target>",
     "fuzz the api schema for <target>",
     "fuzz api schema at <target>",
@@ -942,7 +971,7 @@ const TOOL_COMMANDS = {
     "check cloud setup"
   ],
   "Container Image Scanning (Trivy)": [
-    "scan the container image example.com",
+    "scan the container image nginx:latest",
     "check <target> image for vulnerabilities (container)",
     "check <target> for vulnerabilities (container)",
     "scan <target> image for vulnerabilities (container)",
@@ -951,7 +980,7 @@ const TOOL_COMMANDS = {
     "scan container image <target>"
   ],
   "Credential Audit (Impacket secretsdump)": [
-    "dump the secrets on example.com",
+    "dump the secrets on auditor:<password>@192.0.2.10",
     "dump the saved secrets on <target>",
     "dump the saved secrets at <target>",
     "dump the secrets on <target>",
@@ -970,7 +999,7 @@ const TOOL_COMMANDS = {
     "check secrets at <target>"
   ],
   "Dependency Vulnerability Scan (OSV-Scanner)": [
-    "check my dependencies at example.com",
+    "check my dependencies in ./project",
     "check my dependencies at <target>",
     "check my dependencies in <target>",
     "check dependencies at <target>",
@@ -1016,7 +1045,7 @@ const TOOL_COMMANDS = {
     "look up whois on <target>"
   ],
   "Domain Relationship Mapping (BloodHound collector)": [
-    "map the active directory for example.com",
+    "map the active directory for auditor:<password>@corp.example.com",
     "map the domain for <target>",
     "map the domain at <target>",
     "map the ad for <target>",
@@ -1067,7 +1096,7 @@ const TOOL_COMMANDS = {
     "search github for <target>"
   ],
   "Go Code Security Scan (gosec)": [
-    "check my go code at example.com",
+    "check my go code at ./project",
     "check my go code at <target>",
     "check my go code in <target>",
     "check go code at <target>",
@@ -1085,7 +1114,7 @@ const TOOL_COMMANDS = {
     "test <target> for graphql issues"
   ],
   "Infrastructure-as-Code Scan (Checkov)": [
-    "check my infrastructure code at example.com",
+    "check my infrastructure code at ./infra",
     "check my infrastructure code at <target>",
     "check my infrastructure code in <target>",
     "check my iac at <target>",
@@ -1147,7 +1176,7 @@ const TOOL_COMMANDS = {
     "check endpoint in <target> javascript"
   ],
   "Kubernetes CIS Compliance Check (kube-bench)": [
-    "check kubernetes compliance for example.com",
+    "check kubernetes compliance for current-context",
     "check my kubernetes compliance for <target>",
     "check kubernetes compliance for <target>",
     "audit my kubernetes compliance for <target>",
@@ -1159,7 +1188,7 @@ const TOOL_COMMANDS = {
     "scan <target> for kubernetes issues"
   ],
   "LDAP Directory Dump (ldapdomaindump)": [
-    "dump the ldap for example.com",
+    "dump the ldap for auditor:<password>@dc.example.com",
     "dump the ldap for <target>",
     "dump the ldap at <target>",
     "dump the directory for <target>",
@@ -1217,7 +1246,7 @@ const TOOL_COMMANDS = {
     "enumerate user for <target>"
   ],
   "Mobile App Static Scan (mobsfscan)": [
-    "check the mobile app at example.com",
+    "check the mobile app at ./app.apk",
     "check the mobile app at <target>",
     "check the mobile app in <target>",
     "check the app at <target>",
@@ -1283,7 +1312,7 @@ const TOOL_COMMANDS = {
     "scan <target> for ad issues"
   ],
   "Node.js Code Security Scan (njsscan)": [
-    "check node.js code at example.com",
+    "check node.js code at ./project",
     "check my node.js code at <target>",
     "check my node.js code in <target>",
     "check my nodejs code at <target>",
@@ -1333,7 +1362,7 @@ const TOOL_COMMANDS = {
     "check archived parameter for <target>"
   ],
   "Password Hash Strength Check (hashcat)": [
-    "check the passwords in example.com",
+    "check the hashes in ./hashes.txt",
     "check the passwords in <target>",
     "check the passwords at <target>",
     "check the password in <target>",
@@ -1394,7 +1423,7 @@ const TOOL_COMMANDS = {
     "look up <target> exposure"
   ],
   "Python Code Security Scan (Bandit)": [
-    "check my python code at example.com",
+    "check my python code at ./project",
     "check my python code at <target>",
     "check my python code in <target>",
     "check python code at <target>",
@@ -1405,7 +1434,7 @@ const TOOL_COMMANDS = {
     "scan python code in <target>"
   ],
   "Rails Code Security Scan (Brakeman)": [
-    "check my ruby code at example.com",
+    "check my ruby code at ./project",
     "check my ruby code at <target>",
     "check my ruby code in <target>",
     "check my rails code at <target>",
@@ -1472,7 +1501,7 @@ const TOOL_COMMANDS = {
     "test <target> for ssrf"
   ],
   "Static Code Security Scan (Semgrep)": [
-    "check example.com for code issues",
+    "check ./project for code issues",
     "check <target> for code issues",
     "scan <target> for code issues",
     "scan my code at <target>",
@@ -1495,7 +1524,7 @@ const TOOL_COMMANDS = {
     "run an ultra fast port scan on <target>"
   ],
   "Username OSINT (Sherlock)": [
-    "check the username example.com",
+    "check the username sampleuser",
     "check the username <target>",
     "check username <target>",
     "find the username <target>",
@@ -1607,7 +1636,7 @@ const TOOL_COMMANDS = {
     "scan <target> for prototype pollution"
   ],
   "Kerberoasting Audit (GetUserSPNs.py)": [
-    "run a kerberoasting check against example.com",
+    "run a kerberoasting check against auditor:<password>@corp.example.com",
     "run a kerberoasting check on <target>",
     "run a kerberoasting check for <target>",
     "run a kerberoasting check against <target>",
@@ -2405,21 +2434,23 @@ export default function AppPage() {
         ) : null}
         {toolHelp && TOOL_HELP[toolHelp] ? (() => {
           const info = TOOL_HELP[toolHelp];
-          const paused = toolHelp.startsWith("Phone Number OSINT");
-          const commands = paused ? [] : (TOOL_COMMANDS[toolHelp] || [info.example]);
-          const examples = paused ? [] : buildToolHelpExamples(toolHelp, info, commands);
+          const paused = PAUSED_TOOL_NAMES.has(toolHelp);
+          const localOnly = LOCAL_ONLY_TOOL_NAMES.has(toolHelp);
+          const unavailable = paused || localOnly;
+          const commands = unavailable ? [] : (TOOL_COMMANDS[toolHelp] || [info.example]);
+          const examples = unavailable ? [] : buildToolHelpExamples(toolHelp, info, commands);
           const visibleExamples = examples.filter((example) =>
             (example.label + " " + example.explanation + " " + example.command)
               .toLowerCase().includes(toolCommandQuery.trim().toLowerCase())
           );
-          const helpDescription = getToolHelpDescription(toolHelp, info);
+          const helpDescription = localOnly ? "This tool needs local machine credentials, a local cluster context, or a local daemon. It is not executable from the hosted OPOSITE website." : getToolHelpDescription(toolHelp, info);
           return (
             <div className="tool-help-backdrop" onClick={() => { setToolHelp(null); setToolCommandQuery(""); }}>
               <section className="tool-help-card" role="dialog" aria-modal="true" aria-label={"Commands for " + toolHelp} onClick={(event) => event.stopPropagation()}>
                 <div className="tool-help-head">
                   <div className="tool-help-status">
-                    <span className={"risk-pill " + (paused ? "" : "risk-" + info.risk)}>{paused ? "PAUSED" : info.risk}</span>
-                    <span className="tool-help-count">{paused ? "Not executable" : "One supported check"}</span>
+                    <span className={"risk-pill " + (unavailable ? "" : "risk-" + info.risk)}>{paused ? "PAUSED" : localOnly ? "LOCAL ONLY" : info.risk}</span>
+                    <span className="tool-help-count">{paused ? "Not executable" : localOnly ? "Requires local execution" : "One supported check"}</span>
                   </div>
                   <button type="button" className="help-close" onClick={() => { setToolHelp(null); setToolCommandQuery(""); }} aria-label="Close">×</button>
                 </div>
@@ -2433,8 +2464,13 @@ export default function AppPage() {
                 </div>
                 {paused ? (
                   <p className="tool-help-paused">This tool is paused and cannot currently be run. No executable examples are offered.</p>
+                ) : localOnly ? (
+                  <p className="tool-help-paused">This tool is local-only and is disabled on the hosted website. It needs credentials, a local cluster context, or a local daemon that must not be shared with OPOSITE cloud workers.</p>
                 ) : (
                   <>
+                    {UPLOAD_REQUIRED_TOOL_NAMES.has(toolHelp) ? (
+                      <p className="tool-help-note">Attach the matching project folder or file before running this command. The target path must match a path inside the uploaded workspace.</p>
+                    ) : null}
                     <p className="tool-help-label">Examples of when to use it</p>
                     <input
                       className="tool-help-command-search"
@@ -2628,18 +2664,20 @@ export default function AppPage() {
                       {tierNames.map((name) => {
                         const info = TOOL_HELP[name];
                         if (!info) return null;
-                        const paused = name.startsWith("Phone Number OSINT");
-                        const commands = paused ? [] : [info.example];
+                        const paused = PAUSED_TOOL_NAMES.has(name);
+                        const localOnly = LOCAL_ONLY_TOOL_NAMES.has(name);
+                        const unavailable = paused || localOnly;
+                        const commands = unavailable ? [] : [info.example];
                         return (
                           <details className="help-tool" key={name}>
-                            <summary><strong>{name}</strong><span className={"risk-pill risk-" + info.risk}>{paused ? "paused" : info.risk}</span></summary>
-                            <p>{paused ? "Not currently executable. Number-specific ownership or consent checks are still required." : info.description}</p>
+                            <summary><strong>{name}</strong><span className={"risk-pill " + (unavailable ? "" : "risk-" + info.risk)}>{paused ? "paused" : localOnly ? "local only" : info.risk}</span></summary>
+                            <p>{paused ? "Not currently executable. A required safety or maintenance gate has not been completed." : localOnly ? "Not executable on the hosted website. Requires a local machine, local credentials, or a local daemon/cluster context." : info.description}</p>
                             <div className="help-command-list">
                               {commands.map((command, index) => (
                                 <div className="help-command" key={command}>
                                   <code>{command}</code>
                                   <div>
-                                    <button type="button" disabled={paused} onClick={() => { setInput(command); setHelpOpen(false); }}>Use</button>
+                                    <button type="button" disabled={unavailable} onClick={() => { setInput(command); setHelpOpen(false); }}>Use</button>
                                     <button type="button" onClick={() => { if (navigator.clipboard?.writeText) navigator.clipboard.writeText(command).catch(() => {}); }}>Copy</button>
                                   </div>
                                 </div>

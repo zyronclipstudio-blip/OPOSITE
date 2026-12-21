@@ -21,8 +21,7 @@ def scan(target: str) -> ToolResult:
     if not check_binary("kube-bench"):
         return ToolResult(
             tool="kube-bench", target=target, ok=False, raw_output="",
-            error="kube-bench is not installed. Install from: "
-                  "https://github.com/aquasecurity/kube-bench",
+            error="kube-bench is local-only because it needs your own kubeconfig and cluster context. It cannot run on OPOSITE hosted workers.",
         )
 
     try:

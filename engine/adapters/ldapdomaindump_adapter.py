@@ -21,7 +21,7 @@ def scan(target: str) -> ToolResult:
     if not check_binary("ldapdomaindump"):
         return ToolResult(
             tool="ldapdomaindump", target=target, ok=False, raw_output="",
-            error="ldapdomaindump is not installed. Install with: pip install ldapdomaindump",
+            error="LDAP directory dumping is local-only. Use a local OPOSITE installation with an authorized directory account; hosted mode does not accept embedded credentials.",
         )
 
     m = _TARGET_PATTERN.match(target)

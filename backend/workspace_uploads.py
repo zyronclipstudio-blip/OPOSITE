@@ -21,6 +21,7 @@ FILE_WORKSPACE_TOOLS = {
     "mobile_scan",
 }
 REPO_FILE_TOOLS = {"secret_scan", "verified_secret_scan"}
+REMOTE_REPO_TOOLS = {"verified_secret_scan"}
 
 
 def is_remote_repository_target(target: str) -> bool:
