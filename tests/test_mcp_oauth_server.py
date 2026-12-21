@@ -157,6 +157,51 @@ class OAuthRequestValidationTests(unittest.TestCase):
         self.assertIsNone(params)
         self.assertEqual(error, "invalid_scope")
 
+    def test_foreign_client_cannot_trigger_refresh_token_reuse_revocation(self):
+        import asyncio
+        from urllib.parse import urlencode
+        from starlette.requests import Request
+
+        raw_refresh = "stolen-refresh-token"
+        body = urlencode({
+            "grant_type": "refresh_token",
+            "resource": oauth.MCP_RESOURCE,
+            "client_id": "client-safe",
+            "refresh_token": raw_refresh,
+        }).encode()
+        async def receive():
+            return {"type": "http.request", "body": body, "more_body": False}
+        request = Request({
+            "type": "http", "method": "POST", "path": "/oauth/token",
+            "headers": [(b"content-type", b"application/x-www-form-urlencoded")],
+            "query_string": b"", "server": ("test", 80),
+            "client": ("127.0.0.1", 1234), "scheme": "https",
+        }, receive)
+        token_row = {
+            "token_id": "token-1",
+            "grant_id": "grant-owned-by-another-client",
+            "scopes": ["oposite:tools:read"],
+            "expires_at": (oauth._now() + oauth.timedelta(minutes=5)).isoformat(),
+            "revoked_at": oauth._iso(oauth._now()),
+        }
+        grant_row = {
+            "grant_id": token_row["grant_id"],
+            "client_id": "different-client",
+            "revoked_at": None,
+        }
+        with (
+            patch.object(oauth, "_auth_rate_limit", return_value=None),
+            patch.object(oauth, "_client", return_value=self.client),
+            patch.object(oauth, "_select", side_effect=[[token_row], [grant_row]]),
+            patch.object(oauth, "_patch") as patch_row,
+            patch.object(oauth, "_event") as audit,
+        ):
+            response = asyncio.run(oauth.token(request))
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("invalid_grant", response.body.decode())
+        patch_row.assert_not_called()
+        audit.assert_not_called()
+
     def test_form_parser_preserves_encoded_values(self):
         result = oauth._parse_form(b"client_id=abc&scope=oposite%3Atools%3Aread")
         self.assertEqual(result["scope"], "oposite:tools:read")
