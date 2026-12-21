@@ -24,6 +24,14 @@ class TopicMatchingTests(unittest.TestCase):
             "xss_scan",
         )
 
+    def test_terminal_input_never_auto_opens_tool_help(self):
+        from pathlib import Path
+        source = (
+            Path(__file__).resolve().parents[1] / "site" / "pages" / "app.js"
+        ).read_text(encoding="utf-8")
+        self.assertNotIn("findToolHelpRequest", source)
+        self.assertNotIn("Opening help for ", source)
+
     def test_complete_topic_still_resolves(self):
         self.assertEqual(resolve_topic("sql injection"), "sqli_scan")
         self.assertEqual(find_tool_in_text("please check for sql injection"), "sqli_scan")
