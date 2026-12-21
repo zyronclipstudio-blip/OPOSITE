@@ -44,6 +44,18 @@ class DurableJobApiTests(unittest.TestCase):
     def tearDown(self):
         self.feature_flag.stop()
 
+    def test_queue_is_disabled_until_worker_and_migration_are_verified(self):
+        self.feature_flag.stop()
+        try:
+            with patch.object(api, "_rate_limit_response", return_value=None), \
+                 patch.object(api, "_session_exists", return_value=True), \
+                 patch.object(api, "_table") as table:
+                result = api.api_create_job(self.body, make_request())
+            self.assertEqual(result.status_code, 503)
+            table.assert_not_called()
+        finally:
+            self.feature_flag.start()
+
     def test_passive_request_is_queued_without_running_tool_inline(self):
         table = Mock()
         table.insert.return_value = [{
