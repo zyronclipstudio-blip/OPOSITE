@@ -28,6 +28,17 @@ class MCPRegistryToolsTests(unittest.TestCase):
         self.assertFalse(payload["ok"])
         self.assertFalse(payload["registered"])
 
+    def test_connection_status_does_not_claim_anonymous_in_memory_auth(self):
+        payload = json.loads(mcp_module.get_oposite_connection_status())
+
+        self.assertFalse(payload["connected"])
+
+    def test_action_preview_never_executes_without_authenticated_request(self):
+        payload = json.loads(mcp_module.preview_oposite_action("scan example.com"))
+
+        self.assertFalse(payload["ok"])
+        self.assertIn("authenticated", payload["message"])
+
     def test_paused_tool_is_reported_as_paused(self):
         payload = json.loads(mcp_module.check_oposite_tool("phone_scan"))
 
