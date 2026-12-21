@@ -71,6 +71,58 @@ def _protected_networks() -> tuple[ipaddress._BaseNetwork, ...]:
     return tuple(networks)
 
 
+
+_NON_PUBLIC_HOST_SUFFIXES = (
+    ".localhost", ".local", ".internal", ".lan", ".home.arpa",
+)
+
+
+def is_non_public_ip_target(target: str | None) -> bool:
+    """Reject direct private/reserved IPs and local-only hostnames in cloud scans.
+
+    This is a cloud-runner guard, not a complete DNS-rebinding defence.
+    Network egress rules must still prevent access to private address ranges.
+    """
+    host = _extract_host(target or "")
+    if not host:
+        return False
+    if host == "localhost" or any(host.endswith(suffix) for suffix in _NON_PUBLIC_HOST_SUFFIXES):
+        return True
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return not address.is_global
+
+
+def command_targets_non_public_ip(command: list[str]) -> bool:
+    """Reject non-public IP literals embedded in scanner arguments."""
+    for argument in command:
+        value = str(argument).strip().strip(chr(34) + chr(39))
+        candidates = [value]
+        for separator in ("=", ",", ";"):
+            if separator in value:
+                candidates.extend(
+                    part.strip().strip(chr(34) + chr(39))
+                    for part in value.split(separator)
+                )
+        if any(is_non_public_ip_target(candidate) for candidate in candidates):
+            return True
+    return False
+
+
+def text_targets_non_public_ip(value: str | None) -> bool:
+    """Inspect newline/whitespace-delimited stdin for private targets."""
+    return bool(value) and command_targets_non_public_ip(str(value).split())
+
+
+def non_public_target_message() -> str:
+    return (
+        "Hosted OPOSITE cannot scan private, loopback, link-local, or local-only "
+        "targets. Use the desktop app for an authorized local lab."
+    )
+
+
 def is_protected_target(target: str | None) -> bool:
     """Return True for OPOSITE identity, registered domains, or protected IPs.
 
