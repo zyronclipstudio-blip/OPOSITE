@@ -15,7 +15,7 @@ Client setup differs. The dashboard must show client-specific instructions and m
 ## Identity choices
 
 - Email/password: OPOSITE-owned credentials, scrypt password hashes, verified email before MCP authorization, rate limits, secure sessions, password reset and account recovery.
-- Google: Google OpenID Connect Authorization Code flow. Validate issuer, audience, signature, nonce, expiry, and verified email server-side. Link identities only after proving control of both accounts; never auto-link solely because email strings match.
+- Google: Google OpenID Connect Authorization Code flow is implemented with server-side JWKS signature, issuer, audience, nonce, expiry, and verified-email checks. It has not yet been exercised with real Google credentials. Link identities only after proving control of both accounts; never auto-link solely because email strings match.
 - No Supabase Auth. Railway remains the application host. Existing backend-only database REST persistence is retained unless a separately approved database migration changes it.
 
 ## OAuth and token requirements
@@ -44,7 +44,7 @@ Implemented on the feature branch (not yet run or deployed):
 - Rate-limit calls use the existing atomic `rate_limit_hit` database RPC.
 
 Not implemented:
-- Google OpenID Connect sign-in and identity linking.
+- Authenticated linking of a Google identity to an existing email/password account. Google sign-in can create a new account, but matching emails are never auto-linked.
 - Password reset and account recovery.
 - Integrations dashboard UI with account sign-in/registration, MCP endpoint copy, active connection listing, and per-client revocation.
 - MCP execution tools and job monitoring through Guardian.
