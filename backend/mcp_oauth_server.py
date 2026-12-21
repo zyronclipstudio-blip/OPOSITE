@@ -100,6 +100,34 @@ def _event(event_type: str, user_id: str | None = None, client_id: str | None = 
         pass
 
 
+
+
+def _auth_rate_limit(request: Request, action: str, limit: int, window_seconds: int = 900):
+    """Use the same atomic database rate limiter as the main API; fail closed."""
+    if not DB_URL or not DB_KEY:
+        return JSONResponse(status_code=503, content={"ok": False, "message": "Authentication rate limiting is unavailable."})
+    ip = request.client.host if request.client else "unknown"
+    key = "oposite:identity:" + hashlib.sha256(f"{action}:{ip}".encode()).hexdigest()
+    try:
+        response = httpx.post(
+            f"{DB_URL}/rest/v1/rpc/rate_limit_hit",
+            headers={"apikey": DB_KEY, "Authorization": f"Bearer {DB_KEY}", "Content-Type": "application/json"},
+            json={"p_key": key, "p_max": limit, "p_window_seconds": window_seconds},
+            timeout=8,
+        )
+        response.raise_for_status()
+        if response.json() is not True:
+            return JSONResponse(status_code=429, content={"ok": False, "message": "Too many attempts. Try again later."})
+        return None
+    except Exception:
+        return JSONResponse(status_code=503, content={"ok": False, "message": "Authentication rate limiting is unavailable."})
+
+
+def _require_csrf(request: Request, form_token: str = "") -> bool:
+    cookie = request.cookies.get("oposite_csrf", "")
+    return bool(cookie and form_token and secrets.compare_digest(cookie, form_token) and len(cookie) <= 256)
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -199,6 +227,9 @@ def _send_verification(email: str, token: str) -> None:
 
 @router.post("/auth/register")
 async def register(request: Request):
+    limited = _auth_rate_limit(request, "register", 5, 3600)
+    if limited:
+        return limited
     try:
         body = await request.json()
         email = normalize_email(body.get("email", ""))
@@ -251,6 +282,9 @@ def verify_email(token: str):
 
 @router.post("/auth/login")
 async def login(request: Request):
+    limited = _auth_rate_limit(request, "login", 10, 900)
+    if limited:
+        return limited
     try:
         body = await request.json()
         email = normalize_email(body.get("email", ""))
@@ -284,6 +318,49 @@ def logout(request: Request):
     return response
 
 
+@router.get("/auth/me")
+def auth_me(request: Request):
+    user, _csrf = _session(request)
+    if not user:
+        return JSONResponse(status_code=401, content={"ok": False, "message": "Sign in required."})
+    return {"ok": True, "user": {"id": user["user_id"], "email": user["email"], "display_name": user.get("display_name")}}
+
+
+@router.get("/auth/connections")
+def auth_connections(request: Request):
+    user, _csrf = _session(request)
+    if not user:
+        return JSONResponse(status_code=401, content={"ok": False, "message": "Sign in required."})
+    grants = _select("oposite_oauth_grants", "grant_id,client_id,scopes,granted_at,revoked_at", f"user_id=eq.{user['user_id']}", "revoked_at=is.null")
+    result = []
+    for grant in grants:
+        clients = _select("oposite_oauth_clients", "client_name", f"client_id=eq.{grant['client_id']}")
+        result.append({
+            "client_id": grant["client_id"],
+            "client_name": clients[0]["client_name"] if clients else "Unknown client",
+            "scopes": grant["scopes"],
+            "connected_at": grant["granted_at"],
+        })
+    return {"ok": True, "connections": result}
+
+
+@router.delete("/auth/connections/{client_id}")
+async def disconnect_client(client_id: str, request: Request):
+    user, _csrf = _session(request)
+    if not user:
+        return JSONResponse(status_code=401, content={"ok": False, "message": "Sign in required."})
+    if not _require_csrf(request, request.headers.get("x-oposite-csrf", "")):
+        return JSONResponse(status_code=403, content={"ok": False, "message": "CSRF validation failed."})
+    grants = _select("oposite_oauth_grants", "grant_id", f"user_id=eq.{user['user_id']}", f"client_id=eq.{client_id}", "revoked_at=is.null")
+    if not grants:
+        return JSONResponse(status_code=404, content={"ok": False, "message": "Connection not found."})
+    grant_id = grants[0]["grant_id"]
+    _patch("oposite_oauth_grants", {"grant_id": f"eq.{grant_id}", "revoked_at": "is.null"}, {"revoked_at": _iso(_now())})
+    _patch("oposite_oauth_tokens", {"grant_id": f"eq.{grant_id}", "revoked_at": "is.null"}, {"revoked_at": _iso(_now())})
+    _event("oauth_client_disconnected", user["user_id"], client_id)
+    return {"ok": True}
+
+
 @router.get("/.well-known/oauth-authorization-server")
 def authorization_server_metadata():
     base = PUBLIC_ORIGIN
@@ -315,6 +392,9 @@ def protected_resource_metadata():
 
 @router.post("/oauth/register")
 async def register_client(request: Request):
+    limited = _auth_rate_limit(request, "client-register", 20, 3600)
+    if limited:
+        return limited
     try:
         body = await request.json()
         name = str(body.get("client_name", "")).strip()[:120]
@@ -415,17 +495,20 @@ async def authorize_login_form(request: Request):
 
 @router.post("/oauth/consent")
 async def consent(request: Request):
+    limited = _auth_rate_limit(request, "consent", 20, 900)
+    if limited:
+        return limited
     try:
         form = _parse_form(await request.body())
         query_text = form.get("authorize_query", "")
-        params, error = _authorize_params(dict(parse_qs(query_text)))
+        params, error = _authorize_params({k: v[0] for k, v in parse_qs(query_text).items() if v})
         if error:
             return _safe_json_error(400, error, "The authorization request is invalid.")
         user, _csrf = _session(request)
         if not user:
             return _safe_json_error(401, "login_required", "Sign in to OPOSITE first.")
         session_rows = _select("oposite_auth_sessions", "session_hash,csrf_hash", f"session_hash=eq.{token_digest(request.cookies.get(COOKIE_NAME,''))}")
-        if len(session_rows) != 1 or not secrets.compare_digest(session_rows[0]["csrf_hash"], token_digest(form.get("csrf", ""))):
+        if len(session_rows) != 1 or not _require_csrf(request, form.get("csrf", "")) or not secrets.compare_digest(session_rows[0]["csrf_hash"], token_digest(form.get("csrf", ""))):
             return _safe_json_error(403, "invalid_request", "The consent form expired. Restart the connection.")
         if form.get("decision") != "approve":
             target = params["redirect_uri"]
@@ -448,6 +531,9 @@ async def consent(request: Request):
 
 @router.post("/oauth/token")
 async def token(request: Request):
+    limited = _auth_rate_limit(request, "token", 60, 60)
+    if limited:
+        return limited
     try:
         form = _parse_form(await request.body())
         grant_type = form.get("grant_type")
@@ -504,6 +590,9 @@ async def token(request: Request):
 
 @router.post("/oauth/revoke")
 async def revoke(request: Request):
+    limited = _auth_rate_limit(request, "revoke", 30, 900)
+    if limited:
+        return limited
     try:
         form = _parse_form(await request.body())
         client_id = form.get("client_id", "")
@@ -512,8 +601,10 @@ async def revoke(request: Request):
         digest = token_digest(form.get("token", ""))
         rows = _select("oposite_oauth_tokens", "token_id,grant_id", f"token_hash=eq.{digest}", "revoked_at=is.null")
         if rows:
-            _patch("oposite_oauth_tokens", {"token_id":f"eq.{rows[0]['token_id']}"}, {"revoked_at":_iso(_now())})
-            _event("oauth_token_revoked", client_id=client_id)
+            grant = _select("oposite_oauth_grants", "client_id", f"grant_id=eq.{rows[0]['grant_id']}")
+            if len(grant) == 1 and grant[0]["client_id"] == client_id:
+                _patch("oposite_oauth_tokens", {"token_id":f"eq.{rows[0]['token_id']}"}, {"revoked_at":_iso(_now())})
+                _event("oauth_token_revoked", client_id=client_id)
         return JSONResponse(status_code=200, content={})
     except Exception:
         return JSONResponse(status_code=503, content={"error":"server_error","error_description":"Revocation is temporarily unavailable."})
