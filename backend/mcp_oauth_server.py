@@ -729,7 +729,8 @@ def authorize(request: Request):
         response.set_cookie("oposite_login_csrf", login_csrf, max_age=600, httponly=False, secure=True, samesite="lax", path="/")
         return response
     body = (
-        f"<p><strong>{html.escape(params['client'].get('client_name','AI client'))}</strong> is requesting access to your OPOSITE account.</p>"
+        f"<p><strong>{html.escape(params['client'].get('client_name','AI client'))}</strong> is requesting access to your OPOSITE account. This name is supplied by the client and is not independently verified.</p>"
+        f"<p>OAuth redirect destination: <code>{html.escape(params['redirect_uri'])}</code></p>"
         "<p>Requested permissions:</p><ul>" + "".join("<li>" + html.escape(scope) + "</li>" for scope in params["scope"]) + "</ul><p>Action requests only create a pending approval for you to review in OPOSITE. They never run tools or authorize a target.</p>"
         f"<form method='post' action='/oauth/consent'><input type='hidden' name='authorize_query' value='{html.escape(encoded, quote=True)}'>"
         f"<input type='hidden' name='csrf' value='{html.escape(csrf, quote=True)}'>"
