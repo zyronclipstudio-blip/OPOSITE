@@ -188,5 +188,18 @@ class TLSCertificatePhraseTests(unittest.TestCase):
         self.assertIsNone(find_tool_in_text("the help panel is annoying"))
 
 
+    def test_negated_tool_is_not_selected(self):
+        intent = parse("do not run sql injection against example.com")
+        self.assertIsNone(intent)
+
+    def test_conflicting_tool_mentions_are_not_guessed(self):
+        intent = parse("check example.com for sql injection and xss")
+        self.assertIsNone(intent)
+
+    def test_tool_names_inside_target_are_not_intent(self):
+        from parser.topics import find_tool_in_text
+        self.assertIsNone(find_tool_in_text("check https://sql-injection.example.com"))
+
+
 if __name__ == "__main__":
     unittest.main()
