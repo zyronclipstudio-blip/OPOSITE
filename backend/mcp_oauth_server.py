@@ -163,6 +163,8 @@ def _parse_form(request_body: bytes) -> dict[str, str]:
 
 
 def _client(client_id: str) -> dict | None:
+    if not isinstance(client_id, str) or not __import__("re").fullmatch(r"[A-Za-z0-9_-]{20,128}", client_id):
+        return None
     rows = _select("oposite_oauth_clients", "client_id,client_name,redirect_uris,grant_types,response_types,token_endpoint_auth_method,disabled_at", f"client_id=eq.{client_id}")
     return rows[0] if len(rows) == 1 and not rows[0].get("disabled_at") else None
 
@@ -256,6 +258,30 @@ async def register(request: Request):
         return _safe_json_error(400, "invalid_request", "Enter a valid email address and a password of at least 12 characters.")
     except Exception:
         return JSONResponse(status_code=503, content={"ok": False, "message": "Registration is temporarily unavailable. No login session was created."})
+
+
+@router.post("/auth/resend-verification")
+async def resend_verification(request: Request):
+    limited = _auth_rate_limit(request, "resend-verification", 5, 3600)
+    if limited:
+        return limited
+    try:
+        body = await request.json()
+        email = normalize_email(body.get("email", ""))
+        rows = _select("oposite_users", "user_id,email_verified_at,disabled_at", f"email_normalized=eq.{email}")
+        # Avoid disclosing whether an account exists or is already verified.
+        if len(rows) == 1 and not rows[0].get("email_verified_at") and not rows[0].get("disabled_at"):
+            token, _ = new_opaque_token()
+            _insert("oposite_email_verifications", {
+                "token_hash": token_digest(token), "user_id": rows[0]["user_id"],
+                "expires_at": _iso(_now() + timedelta(minutes=30)),
+            })
+            _send_verification(email, token)
+        return JSONResponse(status_code=202, content={"ok": True, "message": "If the account needs verification, an email will be sent."})
+    except (ValueError, TypeError):
+        return _safe_json_error(400, "invalid_request", "Enter a valid email address.")
+    except Exception:
+        return JSONResponse(status_code=503, content={"ok": False, "message": "Verification email service is temporarily unavailable."})
 
 
 @router.get("/auth/verify-email")
