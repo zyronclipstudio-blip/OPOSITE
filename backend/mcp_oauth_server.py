@@ -167,7 +167,8 @@ def _html_page(title: str, body: str) -> HTMLResponse:
         "border:1px solid #51472f;border-radius:8px}button{margin-top:18px;width:100%;padding:13px;"
         "background:#c5a45a;color:#111;border:0;border-radius:8px;font-weight:700;cursor:pointer}"
         "a{color:#d9bd78}.muted{font-size:13px;color:#999}</style>"
-        f"<main class='card'><h1>{html.escape(title)}</h1>{body}</main></html>"
+        f"<main class='card'><h1>{html.escape(title)}</h1>{body}</main></html>",
+        headers={"Referrer-Policy": "no-referrer", "Cache-Control": "no-store"},
     )
 
 
@@ -429,26 +430,63 @@ async def resend_verification(request: Request):
         return JSONResponse(status_code=503, content={"ok": False, "message": "Verification email service is temporarily unavailable."})
 
 
-@router.get("/auth/verify-email")
-def verify_email(token: str):
+def _valid_email_verification(token: str):
     if not token or len(token) > 256:
-        return _html_page("Invalid link", "<p>This verification link is invalid.</p>")
+        return None
     digest = token_digest(token)
     rows = _select("oposite_email_verifications", "token_hash,user_id,expires_at,consumed_at", f"token_hash=eq.{digest}", "consumed_at=is.null")
     if len(rows) != 1:
-        return _html_page("Link expired", "<p>This verification link is invalid or has already been used.</p>")
+        return None
     row = rows[0]
     try:
         if datetime.fromisoformat(row["expires_at"].replace("Z", "+00:00")) <= _now():
-            return _html_page("Link expired", "<p>Request a new verification email.</p>")
+            return None
     except (KeyError, ValueError, TypeError):
-        return _html_page("Invalid link", "<p>This verification link is invalid.</p>")
-    changed = _patch("oposite_email_verifications", {"token_hash": f"eq.{digest}", "consumed_at": "is.null"}, {"consumed_at": _iso(_now())})
-    if len(changed) != 1:
-        return _html_page("Link expired", "<p>This verification link was already used.</p>")
-    _patch("oposite_users", {"user_id": f"eq.{row['user_id']}", "email_verified_at": "is.null"}, {"email_verified_at": _iso(_now())})
-    _event("email_verified", row["user_id"])
-    return _html_page("Email verified", "<p>Your OPOSITE account is verified. You can now connect an AI client.</p><p><a href='/'>Return to OPOSITE</a></p>")
+        return None
+    return digest, row
+
+
+@router.get("/auth/verify-email")
+def verify_email(token: str):
+    # Email security scanners often prefetch GET links. Never consume a token here.
+    if _valid_email_verification(token) is None:
+        return _html_page("Link expired", "<p>This verification link is invalid or has already been used.</p>")
+    safe_token = html.escape(token, quote=True)
+    body = (
+        "<p>Confirm that you want to verify this email address.</p>"
+        "<form method='post' action='/auth/verify-email/confirm'>"
+        f"<input type='hidden' name='token' value='{safe_token}'>"
+        "<button type='submit'>Verify email</button></form>"
+        "<p class='muted'>Opening this page does not verify your account.</p>"
+    )
+    return _html_page("Confirm your email", body)
+
+
+@router.post("/auth/verify-email/confirm")
+async def verify_email_confirm(request: Request):
+    try:
+        form = _parse_form(await request.body())
+        token = form.get("token", "")
+        verified = _valid_email_verification(token)
+        if verified is None:
+            return _html_page("Link expired", "<p>This verification link is invalid or has already been used.</p>")
+        digest, row = verified
+        changed = _patch(
+            "oposite_email_verifications",
+            {"token_hash": f"eq.{digest}", "consumed_at": "is.null"},
+            {"consumed_at": _iso(_now())},
+        )
+        if len(changed) != 1:
+            return _html_page("Link expired", "<p>This verification link was already used.</p>")
+        _patch(
+            "oposite_users",
+            {"user_id": f"eq.{row['user_id']}", "email_verified_at": "is.null"},
+            {"email_verified_at": _iso(_now())},
+        )
+        _event("email_verified", row["user_id"])
+        return _html_page("Email verified", "<p>Your OPOSITE account is verified. You can now connect an AI client.</p><p><a href='/'>Return to OPOSITE</a></p>")
+    except Exception:
+        return _html_page("Verification unavailable", "<p>We could not verify this link right now. Please try again.</p>")
 
 
 @router.post("/auth/login")
