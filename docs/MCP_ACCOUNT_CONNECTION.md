@@ -46,7 +46,7 @@ Implemented on the feature branch (not yet run or deployed):
 Not implemented:
 - Google OpenID Connect sign-in and identity linking.
 - Password reset and account recovery.
-- User-facing Integrations dashboard UI.
+- Integrations dashboard UI with account sign-in/registration, MCP endpoint copy, active connection listing, and per-client revocation.
 - MCP execution tools and job monitoring through Guardian.
 - Full end-to-end MCP Inspector / ChatGPT / Claude / Cursor validation.
 
@@ -66,9 +66,9 @@ Never paste credentials into GitHub or chat. Do not set production variables unt
 
 ## Before production
 
-- Add and test email verification, password reset, Google OIDC callback, secure cookie sessions, and account recovery.
+- Add and test Google OIDC callback and password reset/account recovery; secure email/password sessions and verification routes now exist but still need staging integration tests.
 - Implement MCP OAuth discovery, authorization, token, refresh, revocation, and dynamic registration as required by supported clients.
-- Add consent and integrations/revocation UI.
+- Add Google OIDC sign-in and password reset/account recovery; validate the dashboard on the Railway-served static export.
 - Add MCP tools for safe workflow preview, tool status, execution, and job monitoring through shared guarded services.
 - Test cross-account isolation, token expiry/revocation, PKCE, CSRF, replay, rate limiting, and Guardian enforcement with at least two test accounts and MCP Inspector.
 - Apply database migration only after review and explicit approval.
