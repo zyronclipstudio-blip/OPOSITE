@@ -1,5 +1,6 @@
 """Regression tests for the OPOSITE protected-assets denylist."""
 import os
+import socket
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -47,6 +48,20 @@ class ProtectedAssetsTests(unittest.TestCase):
     def test_cloud_guard_allows_public_ip_literals(self):
         self.assertFalse(is_non_public_ip_target("https://1.1.1.1"))
         self.assertFalse(is_non_public_ip_target("8.8.8.8"))
+
+    def test_cloud_guard_rejects_hostname_resolving_to_private_address(self):
+        private_record = (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.12.0.8", 0))
+        with patch("guardian.protected_assets.socket.getaddrinfo", return_value=[private_record]):
+            self.assertTrue(is_non_public_ip_target("https://rebind.example.net"))
+
+    def test_cloud_guard_allows_hostname_resolving_only_to_public_addresses(self):
+        public_record = (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 0))
+        with patch("guardian.protected_assets.socket.getaddrinfo", return_value=[public_record]):
+            self.assertFalse(is_non_public_ip_target("https://example.com"))
+
+    def test_cloud_guard_fails_closed_when_hostname_cannot_be_verified(self):
+        with patch("guardian.protected_assets.socket.getaddrinfo", side_effect=socket.gaierror):
+            self.assertTrue(is_non_public_ip_target("unresolvable.example.net"))
 
     def test_cloud_guard_blocks_local_only_hostnames(self):
         for target in ("localhost", "service.internal", "printer.local", "box.home.arpa"):

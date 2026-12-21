@@ -12,6 +12,8 @@ import hashlib
 import ipaddress
 import logging
 import os
+import re
+import socket
 from urllib.parse import urlsplit
 
 # Known deployment hostnames from the current OPOSITE configuration.
@@ -21,6 +23,9 @@ _DEFAULT_PROTECTED_DOMAINS = {
     "oposite-site-zyronclipstudio-blip.vercel.app",
     "oposite-site-git-main-zyronclipstudio-blip.vercel.app",
     "oposite-backend-production.up.railway.app",
+    "oposite-production.up.railway.app",
+    "oposite.railway.internal",
+    "oposite-zap.railway.internal",
     "oposite-tools.railway.internal",
     "oposite-zap-tools.railway.internal",
 }
@@ -75,13 +80,65 @@ def _protected_networks() -> tuple[ipaddress._BaseNetwork, ...]:
 _NON_PUBLIC_HOST_SUFFIXES = (
     ".localhost", ".local", ".internal", ".lan", ".home.arpa",
 )
+_NON_PUBLIC_HOSTS = {"localhost", "oposite", "oposite-tools", "oposite-zap"}
+_FILE_SUFFIXES = {
+    ".apk", ".aab", ".cer", ".conf", ".crt", ".csv", ".dex", ".env",
+    ".go", ".gradle", ".gz", ".html", ".ipa", ".jar", ".java", ".js",
+    ".json", ".key", ".lock", ".md", ".pem", ".php", ".py", ".rb",
+    ".sh", ".sql", ".tf", ".toml", ".ts", ".txt", ".xml", ".yaml",
+    ".yml", ".zip",
+}
+_HOSTNAME_RE = re.compile(
+    r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$",
+    re.IGNORECASE,
+)
+
+
+def _is_dns_hostname(host: str) -> bool:
+    if not host or "/" in host or "\\\\" in host:
+        return False
+    try:
+        ipaddress.ip_address(host.strip("[]"))
+        return False
+    except ValueError:
+        pass
+    if host.rsplit(".", 1)[-1] and "." in host:
+        if "." + host.rsplit(".", 1)[-1].lower() in _FILE_SUFFIXES:
+            return False
+    return bool(_HOSTNAME_RE.fullmatch(host))
+
+
+def _resolves_to_non_public_ip(host: str) -> bool:
+    """Resolve immediately before execution and reject any private/reserved answer.
+
+    This narrows DNS-rebinding exposure but does not replace an outbound firewall:
+    a hostname can change its DNS answer after this check and before a tool connects.
+    """
+    try:
+        records = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+    except OSError:
+        # If a hostname cannot be verified as public, fail closed. A tool could
+        # not reliably reach it either, and private split-horizon DNS is unsafe.
+        return True
+
+    addresses = set()
+    for record in records:
+        try:
+            address = ipaddress.ip_address(str(record[4][0]).split("%", 1)[0])
+        except (ValueError, IndexError, TypeError):
+            continue
+        addresses.add(address)
+        if not address.is_global:
+            return True
+    return not addresses
 
 
 def is_non_public_ip_target(target: str | None) -> bool:
-    """Reject direct private/reserved IPs and local-only hostnames in cloud scans.
+    """Reject private/reserved IP literals, local-only names, and unsafe DNS answers.
 
-    This is a cloud-runner guard, not a complete DNS-rebinding defence.
-    Network egress rules must still prevent access to private address ranges.
+    DNS is resolved at the backend and again by the worker immediately before
+    process execution. A network-level egress firewall is still required to close
+    the DNS-rebinding time-of-check/time-of-use gap completely.
     """
     value = str(target or "").strip()
     if not value:
@@ -97,13 +154,17 @@ def is_non_public_ip_target(target: str | None) -> bool:
     host = _extract_host(value)
     if not host:
         return False
-    if host == "localhost" or any(host.endswith(suffix) for suffix in _NON_PUBLIC_HOST_SUFFIXES):
+    if host in _NON_PUBLIC_HOSTS or any(host.endswith(suffix) for suffix in _NON_PUBLIC_HOST_SUFFIXES):
         return True
     try:
         address = ipaddress.ip_address(host)
+        return not address.is_global
     except ValueError:
+        pass
+
+    if not _is_dns_hostname(host):
         return False
-    return not address.is_global
+    return _resolves_to_non_public_ip(host)
 
 
 def command_targets_non_public_ip(command: list[str]) -> bool:
