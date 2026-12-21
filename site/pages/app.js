@@ -2165,7 +2165,7 @@ export default function AppPage() {
       try {
         const healthResponse = await fetch(`${API_BASE}/api/health`, { cache: "no-store" });
         const health = await healthResponse.json();
-        if (health.durable_jobs_enabled === true) {
+        if (health.durable_jobs_enabled === true && sessionId) {
           const queuedResponse = await fetch(`${API_BASE}/api/jobs`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
