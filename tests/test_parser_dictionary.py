@@ -49,6 +49,12 @@ class TLSCertificatePhraseTests(unittest.TestCase):
         self.assertIn("controller.abort()", preview_source)
         self.assertIn("if (controller.signal.aborted) return;", preview_source)
 
+    def test_terminal_shows_legacy_backend_error_field(self):
+        app_source = (
+            Path(__file__).resolve().parents[1] / "site" / "pages" / "app.js"
+        ).read_text(encoding="utf-8")
+        self.assertIn("data.message || data.error ||", app_source)
+
     def test_service_worker_does_not_cache_html_navigation(self):
         worker_source = (
             Path(__file__).resolve().parents[1] / "site" / "public" / "sw.js"
