@@ -39,7 +39,7 @@ class ProtectedAssetsTests(unittest.TestCase):
     def test_cloud_guard_blocks_non_public_ip_literals(self):
         for target in (
             "127.0.0.1", "http://10.0.0.8", "192.168.1.20:8080",
-            "169.254.169.254", "[::1]", "http://[fc00::1]",
+            "169.254.169.254", "::1", "[::1]", "http://[fc00::1]",
         ):
             with self.subTest(target=target):
                 self.assertTrue(is_non_public_ip_target(target))
