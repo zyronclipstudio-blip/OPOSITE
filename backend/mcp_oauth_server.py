@@ -12,6 +12,7 @@ import html
 import os
 import re
 import secrets
+import uuid
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 
@@ -526,6 +527,83 @@ async def disconnect_client(client_id: str, request: Request):
     _patch("oposite_oauth_tokens", {"grant_id": f"eq.{grant_id}", "revoked_at": "is.null"}, {"revoked_at": _iso(_now())})
     _event("oauth_client_disconnected", user["user_id"], client_id)
     return {"ok": True}
+
+
+@router.get("/auth/approvals")
+def auth_approvals(request: Request):
+    """List only the signed-in user's pending and recently decided MCP requests."""
+    limited = _auth_rate_limit(request, "approval-list", 60, 60)
+    if limited:
+        return limited
+    user, _csrf = _session(request)
+    if not user:
+        return JSONResponse(status_code=401, content={"ok": False, "message": "Sign in required."})
+    now = _iso(_now())
+    try:
+        _patch(
+            "oposite_mcp_action_approvals",
+            {"user_id": f"eq.{user['user_id']}", "status": "eq.pending", "expires_at": f"lte.{now}"},
+            {"status": "expired"},
+        )
+        rows = _select(
+            "oposite_mcp_action_approvals",
+            "approval_id,client_id,request_text,tool,target,risk,status,created_at,expires_at,decided_at,decision_note",
+            f"user_id=eq.{user['user_id']}",
+            "order=created_at.desc",
+        )
+        result = []
+        for row in rows:
+            clients = _select("oposite_oauth_clients", "client_name", f"client_id=eq.{row['client_id']}")
+            result.append({
+                **row,
+                "client_name": clients[0]["client_name"] if clients else "Unknown client",
+            })
+        return {"ok": True, "approvals": result}
+    except Exception:
+        return JSONResponse(status_code=503, content={"ok": False, "message": "Approval requests are temporarily unavailable."})
+
+
+@router.post("/auth/approvals/{approval_id}/decision")
+async def decide_approval(approval_id: str, request: Request):
+    """Record the account owner's decision. Approval never executes a tool."""
+    limited = _auth_rate_limit(request, "approval-decision", 30, 900)
+    if limited:
+        return limited
+    user, _csrf = _session(request)
+    if not user:
+        return JSONResponse(status_code=401, content={"ok": False, "message": "Sign in required."})
+    if not _require_csrf(request, request.headers.get("x-oposite-csrf", "")):
+        return JSONResponse(status_code=403, content={"ok": False, "message": "CSRF validation failed."})
+    try:
+        approval_id = str(uuid.UUID(approval_id))
+        body = await request.json()
+        decision = body.get("decision") if isinstance(body, dict) else None
+        if decision not in {"approve", "deny"}:
+            return JSONResponse(status_code=400, content={"ok": False, "message": "Choose approve or deny."})
+        now = _now()
+        rows = _patch(
+            "oposite_mcp_action_approvals",
+            {
+                "approval_id": f"eq.{approval_id}",
+                "user_id": f"eq.{user['user_id']}",
+                "status": "eq.pending",
+                "expires_at": f"gt.{_iso(now)}",
+            },
+            {
+                "status": "approved" if decision == "approve" else "denied",
+                "decided_at": _iso(now),
+                "decision_user_id": user["user_id"],
+                "decision_note": "Approved in OPOSITE dashboard; execution still requires workspace authorization and per-run confirmation." if decision == "approve" else "Denied in OPOSITE dashboard.",
+            },
+        )
+        if len(rows) != 1:
+            return JSONResponse(status_code=409, content={"ok": False, "message": "This request is no longer pending, has expired, or does not belong to this account."})
+        _event("mcp_action_approval_" + decision, user["user_id"], rows[0].get("client_id"), {"approval_id": approval_id, "tool": rows[0].get("tool")})
+        return {"ok": True, "approval": rows[0], "will_execute": False}
+    except ValueError:
+        return JSONResponse(status_code=400, content={"ok": False, "message": "Invalid approval request ID."})
+    except Exception:
+        return JSONResponse(status_code=503, content={"ok": False, "message": "Could not record the approval decision. No tool was run."})
 
 
 @router.get("/.well-known/oauth-authorization-server")
