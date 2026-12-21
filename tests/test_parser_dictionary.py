@@ -171,5 +171,22 @@ class TLSCertificatePhraseTests(unittest.TestCase):
                     self.assertEqual(intent.tool, expected[phrase])
 
 
+    def test_tls_certificate_patterns_use_valid_regex_whitespace(self):
+        for phrase in (
+            "check tls certificate for example.com",
+            "check ssl certificate for example.com",
+        ):
+            with self.subTest(phrase=phrase):
+                intent = parse(phrase)
+                self.assertIsNotNone(intent)
+                self.assertEqual(intent.tool, "cert_scan")
+                self.assertEqual(intent.target, "example.com")
+
+    def test_topic_matching_does_not_match_inside_unrelated_words(self):
+        from parser.topics import find_tool_in_text
+        self.assertIsNone(find_tool_in_text("this sentence mentions portsomething"))
+        self.assertIsNone(find_tool_in_text("the help panel is annoying"))
+
+
 if __name__ == "__main__":
     unittest.main()
