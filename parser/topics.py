@@ -8,6 +8,8 @@ someone's exact wording doesn't match one of the strict phrase
 patterns there.
 """
 
+import re
+
 TOPIC_TO_TOOL = {
     "subdomain": "subdomain_scan", "subdomains": "subdomain_scan", "subdomain scan": "subdomain_scan",
     "port scan": "port_scan", "port": "port_scan", "ports": "port_scan", "open ports": "port_scan",
