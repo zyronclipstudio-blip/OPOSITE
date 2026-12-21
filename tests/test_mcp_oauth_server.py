@@ -13,6 +13,27 @@ class OAuthRequestValidationTests(unittest.TestCase):
             "disabled_at": None,
         }
 
+    def test_registration_does_not_disclose_existing_email(self):
+        import asyncio
+        import json
+        from starlette.requests import Request
+
+        body = json.dumps({"email": "existing@example.com", "password": "a-long-safe-password"}) .encode()
+        async def receive():
+            return {"type": "http.request", "body": body, "more_body": False}
+        request = Request({
+            "type": "http", "method": "POST", "path": "/auth/register",
+            "headers": [(b"content-type", b"application/json")], "query_string": b"",
+            "server": ("test", 80), "client": ("127.0.0.1", 1234), "scheme": "https",
+        }, receive)
+        with patch.object(oauth, "_auth_rate_limit", return_value=None), \\
+             patch.object(oauth, "_select", return_value=[{"user_id": "existing-user"}]), \\
+             patch.object(oauth, "_insert") as insert:
+            response = asyncio.run(oauth.register(request))
+        self.assertEqual(response.status_code, 202)
+        self.assertIn("If this address can be registered", response.body.decode())
+        insert.assert_not_called()
+
     def test_authorization_accepts_registered_https_redirect_and_resource(self):
         request = {
             "response_type": "code",
