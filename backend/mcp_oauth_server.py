@@ -55,8 +55,13 @@ def _url(table: str) -> str:
     return f"{DB_URL}/rest/v1/{table}"
 
 
-def _select(table: str, select: str = "*", **filters) -> list[dict]:
+def _select(table: str, select: str = "*", *raw_filters: str, **filters) -> list[dict]:
     params = {"select": select, "limit": "2"}
+    for item in raw_filters:
+        if "=" not in item:
+            raise ValueError("Invalid database filter.")
+        key, value = item.split("=", 1)
+        params[key] = value
     params.update(filters)
     response = httpx.get(_url(table), headers=_headers(), params=params, timeout=10)
     response.raise_for_status()
@@ -155,9 +160,7 @@ def _session(request: Request) -> tuple[dict | None, str | None]:
     users = _select("oposite_users", "user_id,email,display_name,email_verified_at,disabled_at", f"user_id=eq.{row['user_id']}")
     if len(users) != 1 or users[0].get("disabled_at"):
         return None, None
-    csrf, _ = new_opaque_token()
-    # The stable CSRF value is stored as a hash; expose a fresh one only by replacing it.
-    _patch("oposite_auth_sessions", {"session_hash": f"eq.{digest}"}, {"csrf_hash": token_digest(csrf)})
+    csrf = request.cookies.get("oposite_csrf", "")
     return users[0], csrf
 
 
@@ -202,6 +205,8 @@ async def register(request: Request):
         password = body.get("password", "")
         display_name = str(body.get("display_name", "")).strip()[:80] or None
         password_hash = hash_password(password)
+        if not RESEND_KEY or not EMAIL_FROM:
+            return JSONResponse(status_code=503, content={"ok": False, "message": "Email verification delivery is not configured. Registration is unavailable."})
         if _select("oposite_users", "user_id", f"email_normalized=eq.{email}"):
             return _safe_json_error(409, "account_exists", "An account with this email already exists.")
         created = _insert("oposite_users", {"email": email, "display_name": display_name, "password_hash": password_hash})
@@ -259,7 +264,9 @@ async def login(request: Request):
         cookie, _csrf = _new_session(user["user_id"])
         _event("account_login", user["user_id"])
         response = JSONResponse({"ok": True, "user": {"id": user["user_id"], "email": user["email"]}})
-        return _cookie(response, cookie)
+        _cookie(response, cookie)
+        response.set_cookie("oposite_csrf", _csrf, max_age=SESSION_TTL, httponly=False, secure=True, samesite="lax", path="/")
+        return response
     except (ValueError, TypeError):
         return _safe_json_error(400, "invalid_request", "Enter a valid email and password.")
     except Exception:
@@ -273,6 +280,7 @@ def logout(request: Request):
         _patch("oposite_auth_sessions", {"session_hash": f"eq.{token_digest(raw)}", "revoked_at": "is.null"}, {"revoked_at": _iso(_now())})
     response = JSONResponse({"ok": True})
     response.delete_cookie(COOKIE_NAME, path="/", secure=True, httponly=True, samesite="lax")
+    response.delete_cookie("oposite_csrf", path="/", secure=True, httponly=False, samesite="lax")
     return response
 
 
@@ -389,7 +397,7 @@ async def authorize_login_form(request: Request):
     try:
         form = _parse_form(await request.body())
         query_text = form.get("authorize_query", "")
-        params, error = _authorize_params(dict(parse_qs(query_text)))
+        params, error = _authorize_params({k: v[0] for k, v in parse_qs(query_text).items() if v})
         if error:
             return _safe_json_error(400, error, "The authorization request is invalid.")
         email = normalize_email(form.get("email", ""))
@@ -398,7 +406,9 @@ async def authorize_login_form(request: Request):
             return _html_page("Sign-in failed", "<p>Credentials are incorrect or the email is not verified.</p><p><a href='/oauth/authorize?" + html.escape(query_text, quote=True) + "'>Try again</a></p>")
         cookie, _csrf = _new_session(rows[0]["user_id"])
         response = RedirectResponse("/oauth/authorize?" + query_text, status_code=303)
-        return _cookie(response, cookie)
+        _cookie(response, cookie)
+        response.set_cookie("oposite_csrf", _csrf, max_age=SESSION_TTL, httponly=False, secure=True, samesite="lax", path="/")
+        return response
     except Exception:
         return JSONResponse(status_code=503, content={"ok": False, "message": "Sign-in is temporarily unavailable."})
 
