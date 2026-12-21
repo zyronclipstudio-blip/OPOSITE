@@ -690,6 +690,8 @@ def api_parse(body: RequestIn, request: Request):
 @app.post("/api/jobs")
 def api_create_job(body: RunIn, request: Request):
     """Validate and enqueue a durable job; workers execute it separately."""
+    if os.environ.get("OPOSITE_DURABLE_JOBS_ENABLED", "").lower() != "true":
+        return JSONResponse(status_code=503, content={"ok": False, "message": "Durable jobs are not enabled until the database migration and worker service are verified."})
     limited = _rate_limit_response(request, "jobs-ip", limit=30, window_seconds=60)
     if limited:
         return limited
