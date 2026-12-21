@@ -18,6 +18,28 @@ class TLSCertificatePhraseTests(unittest.TestCase):
                 self.assertEqual(intent.tool, "cert_scan")
                 self.assertEqual(intent.target, "example.com")
 
+    def test_whois_lookup_phrase_maps_to_passive_whois_scanner(self):
+        intent = parse("whois lookup for example.com")
+        self.assertIsNotNone(intent)
+        self.assertEqual(intent.tool, "whois_scan")
+        self.assertEqual(intent.target, "example.com")
+        self.assertEqual(intent.risk, "passive")
+
+    def test_terminal_commands_are_not_redirected_to_help(self):
+        app_source = (
+            Path(__file__).resolve().parents[1] / "site" / "pages" / "app.js"
+        ).read_text(encoding="utf-8")
+        self.assertNotIn("findToolHelpRequest", app_source)
+        self.assertNotIn("Opening help for ", app_source)
+
+    def test_service_worker_does_not_cache_html_navigation(self):
+        worker_source = (
+            Path(__file__).resolve().parents[1] / "site" / "public" / "sw.js"
+        ).read_text(encoding="utf-8")
+        self.assertIn('const CACHE_NAME = "oposite-shell-v2";', worker_source)
+        self.assertIn('event.request.mode === "navigate"', worker_source)
+        self.assertNotIn('const CACHE_NAME = "oposite-shell-v1";', worker_source)
+
     def test_newly_exposed_tool_examples_reach_their_registered_adapters(self):
         expected = {
             "find archived urls for example.com from all sources": "archive_url_scan",

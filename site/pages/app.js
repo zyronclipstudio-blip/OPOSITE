@@ -215,7 +215,7 @@ export default function AppPage() {
   const filePickerRef = useRef(null);
   const folderPickerRef = useRef(null);
   const [busy, setBusy] = useState(false);
-  const [pendingConfirm, setPendingConfirm] = useState(null); // { text, target }
+  const [pendingConfirm, setPendingConfirm] = useState(null); // { text, requiresUpload }
   const [preview, setPreview] = useState(null); // { description, risk } while typing
   const [helpOpen, setHelpOpen] = useState(false);
 
@@ -309,7 +309,7 @@ export default function AppPage() {
         signal: controller.signal,
       });
       const data = await resp.json();
-      if (!data.ok && data.needs_authorization) {
+      if (!data.ok && data.needs_permission_confirmation) {
         pushLine("error", data.message);
       } else if (!data.ok) {
         pushLine("error", data.message || "Something went wrong running that.");
@@ -387,7 +387,7 @@ export default function AppPage() {
         pushLine("system", "The selected attachments are not needed for this command and will not be uploaded.");
       }
 
-      if (data.needs_authorization) {
+      if (data.needs_permission_confirmation) {
         pushLine(
           "system",
           `"${data.description}" — this actively checks ${data.target}. Reply "yes" to confirm you own it or have explicit permission to test it.`

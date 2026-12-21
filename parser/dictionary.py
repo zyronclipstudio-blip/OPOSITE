@@ -964,6 +964,12 @@ _PATTERNS = [
 
     # --- whois_scan ---
     (
+        r"^(?:whois\s+lookup|lookup\s+whois)\s+(?:for|on|of)\s+(?P<target>\S+)$",
+        "whois_scan",
+        "Look up registration info for {target}",
+        "passive",
+    ),
+    (
         r"^(check|look\s+up)\s+whois\s+(for|on)\s+(?P<target>\S+)$",
         "whois_scan",
         "Look up registration info for {target}",

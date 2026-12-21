@@ -7,8 +7,8 @@
 // visit, and let the browser treat this as a real installable app
 // ("Add to Home Screen") instead of just a bookmark.
 
-const CACHE_NAME = "oposite-shell-v1";
-const SHELL_FILES = ["/", "/manifest.json", "/icon-192.png", "/icon-512.png", "/favicon.png"];
+const CACHE_NAME = "oposite-shell-v2";
+const SHELL_FILES = ["/manifest.json", "/icon-192.png", "/icon-512.png", "/favicon.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -30,7 +30,11 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
   // Never cache API calls to the backend - those must always be live.
-  if (url.pathname.startsWith("/api/") || event.request.method !== "GET") {
+  if (
+    url.pathname.startsWith("/api/") ||
+    event.request.method !== "GET" ||
+    event.request.mode === "navigate"
+  ) {
     return;
   }
 

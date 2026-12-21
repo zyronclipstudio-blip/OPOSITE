@@ -52,6 +52,52 @@ class BackendSafetyTests(unittest.TestCase):
         self.assertNotIn("hunter2", redacted)
         self.assertIn("[REDACTED]", redacted)
 
+    def test_passive_whois_preview_does_not_request_permission_confirmation(self):
+        from types import SimpleNamespace
+
+        intent = SimpleNamespace(
+            tool="whois_scan", target="example.com",
+            description="Look up registration info for example.com", risk="passive",
+        )
+        with patch.object(api, "_rate_limit_response", return_value=None), patch.object(
+            api, "parse", return_value=intent
+        ), patch.object(api.registry, "is_registered", return_value=True), patch.object(
+            api, "is_protected_target", return_value=False
+        ), patch.object(api, "_has_embedded_credentials", return_value=False):
+            result = api.api_parse(api.RequestIn(text="whois lookup for example.com"), make_request())
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["tool"], "whois_scan")
+        self.assertFalse(result["needs_permission_confirmation"])
+        self.assertNotIn("needs_authorization", result)
+
+    def test_passive_whois_runs_without_permission_confirmation(self):
+        from types import SimpleNamespace
+
+        intent = SimpleNamespace(tool="whois_scan", target="example.com", risk="passive")
+        body = api.RunIn(
+            text="whois lookup for example.com",
+            session_id="12345678-1234-1234-1234-123456789012",
+            permission_confirmed=False,
+        )
+        tool_result = SimpleNamespace(ok=True, findings=["Registrar: Example"], error="")
+        with patch.object(api, "_rate_limit_response", return_value=None), patch.object(
+            api, "_session_exists", return_value=True
+        ), patch.object(api, "parse", return_value=intent), patch.object(
+            api.registry, "is_registered", return_value=True
+        ), patch.object(api, "is_protected_target", return_value=False), patch.object(
+            api, "_has_embedded_credentials", return_value=False
+        ), patch.object(api.registry, "binary_for", return_value=None), patch.object(
+            api.registry, "run", return_value=tool_result
+        ) as run, patch.object(api, "_supabase_configured", False), patch.object(
+            api, "format_result", return_value="WHOIS lookup complete"
+        ):
+            result = api.api_run(body, make_request())
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["formatted"], "WHOIS lookup complete")
+        run.assert_called_once_with("whois_scan", "example.com")
+
     def test_active_api_run_requires_explicit_permission_confirmation(self):
         from types import SimpleNamespace
 

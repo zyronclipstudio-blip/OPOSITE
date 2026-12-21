@@ -16,8 +16,8 @@ from tools_service import app as worker
 
 
 class ProtectedAssetsTests(unittest.TestCase):
-    def test_brand_marker_is_case_insensitive_in_target_hostname(self):
-        self.assertTrue(is_protected_target("https://OPOSITE-staging.example.net/health"))
+    def test_unregistered_hostname_with_brand_word_is_not_blocked(self):
+        self.assertFalse(is_protected_target("https://OPOSITE-staging.example.net/health"))
 
     def test_known_oposite_deployments_are_blocked(self):
         self.assertTrue(is_protected_target("oposite-site.vercel.app"))
@@ -41,7 +41,7 @@ class ProtectedAssetsTests(unittest.TestCase):
     def test_registry_blocks_before_calling_any_adapter(self):
         handler = Mock(return_value=SimpleNamespace(ok=True))
         with patch.dict(registry._REGISTRY, {"protected_test": handler}):
-            result = registry.run("protected_test", "https://oposite-attacker.example")
+            result = registry.run("protected_test", "https://oposite-site.vercel.app")
         self.assertFalse(result.ok)
         self.assertIn("OPOSITE", result.error)
         handler.assert_not_called()
@@ -49,7 +49,7 @@ class ProtectedAssetsTests(unittest.TestCase):
     def test_web_preview_blocks_protected_target(self):
         intent = SimpleNamespace(
             tool="port_scan",
-            target="https://oposite-preview.example",
+            target="https://oposite-site.vercel.app",
             description="Scan protected target",
             risk="active",
         )
@@ -66,7 +66,7 @@ class ProtectedAssetsTests(unittest.TestCase):
         self.assertFalse(result["ok"])
 
     def test_worker_rejects_protected_target_before_spawning_process(self):
-        body = worker.ExecuteIn(cmd=["nmap", "oposite-target.example"], target="oposite-target.example")
+        body = worker.ExecuteIn(cmd=["nmap", "oposite-backend-production.up.railway.app"], target="oposite-backend-production.up.railway.app")
         with patch.object(worker, "_TOKEN", "internal-secret"), patch.object(
             worker.subprocess, "run"
         ) as run_process:

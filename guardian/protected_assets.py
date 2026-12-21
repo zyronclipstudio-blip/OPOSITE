@@ -80,11 +80,6 @@ def is_protected_target(target: str | None) -> bool:
     if not host:
         return False
 
-    # The brand marker is intentionally broad and case-insensitive. This
-    # catches alternate domains whose hostname still identifies OPOSITE.
-    if "oposite" in host:
-        return True
-
     domains = _DEFAULT_PROTECTED_DOMAINS | _csv_values("OPOSITE_PROTECTED_DOMAINS")
     if any(host == domain or host.endswith("." + domain) for domain in domains):
         return True

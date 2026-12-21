@@ -381,7 +381,7 @@ def api_parse(body: RequestIn, request: Request):
         "target": intent.target,
         "description": intent.description,
         "risk": intent.risk,
-        "needs_authorization": intent.risk in ("active", "intrusive"),
+        "needs_permission_confirmation": intent.risk in ("active", "intrusive"),
         "requires_upload": (
             intent.tool in FILE_WORKSPACE_TOOLS
             or (
