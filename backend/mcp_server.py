@@ -97,3 +97,7 @@ def build_mcp_http_app():
         streamable_http_path="/",
         transport_security=security,
     )
+
+
+# Construct once: the mounted ASGI app and its lifespan must share this manager.
+mcp_http_app = build_mcp_http_app()
