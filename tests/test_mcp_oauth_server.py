@@ -80,5 +80,55 @@ class OAuthRequestValidationTests(unittest.TestCase):
         self.assertEqual(result["scope"], "oposite:tools:read")
 
 
+    def test_approval_decision_is_account_scoped_and_never_executes(self):
+        import asyncio
+        import json
+        from starlette.requests import Request
+
+        body = json.dumps({"decision": "approve"}).encode()
+        async def receive():
+            return {"type": "http.request", "body": body, "more_body": False}
+        request = Request({
+            "type": "http", "method": "POST", "path": "/auth/approvals/00000000-0000-0000-0000-000000000001/decision",
+            "headers": [(b"x-oposite-csrf", b"csrf-token")], "query_string": b"",
+            "server": ("test", 80), "client": ("127.0.0.1", 1234), "scheme": "https",
+        }, receive)
+        approval = {"approval_id": "00000000-0000-0000-0000-000000000001", "client_id": "client-safe", "tool": "port_scan"}
+        with patch.object(oauth, "_auth_rate_limit", return_value=None), \
+             patch.object(oauth, "_session", return_value=({"user_id": "user-owned", "email": "owner@example.com"}, "csrf-token")), \
+             patch.object(oauth, "_require_csrf", return_value=True), \
+             patch.object(oauth, "_patch", return_value=[approval]) as patch_row, \
+             patch.object(oauth, "_event") as audit:
+            response = asyncio.run(oauth.decide_approval(approval["approval_id"], request))
+        self.assertEqual(response["will_execute"], False)
+        self.assertEqual(response["approval"], approval)
+        filters = patch_row.call_args.args[1]
+        values = patch_row.call_args.args[2]
+        self.assertEqual(filters["user_id"], "eq.user-owned")
+        self.assertEqual(filters["status"], "eq.pending")
+        self.assertEqual(values["status"], "approved")
+        self.assertEqual(values["decision_user_id"], "user-owned")
+        audit.assert_called_once()
+
+    def test_approval_decision_rejects_missing_csrf(self):
+        import asyncio
+        from starlette.requests import Request
+
+        async def receive():
+            return {"type": "http.request", "body": b'{"decision":"approve"}', "more_body": False}
+        request = Request({
+            "type": "http", "method": "POST", "path": "/auth/approvals/00000000-0000-0000-0000-000000000001/decision",
+            "headers": [], "query_string": b"", "server": ("test", 80),
+            "client": ("127.0.0.1", 1234), "scheme": "https",
+        }, receive)
+        with patch.object(oauth, "_auth_rate_limit", return_value=None), \
+             patch.object(oauth, "_session", return_value=({"user_id": "user-owned"}, "")), \
+             patch.object(oauth, "_require_csrf", return_value=False), \
+             patch.object(oauth, "_patch") as patch_row:
+            response = asyncio.run(oauth.decide_approval("00000000-0000-0000-0000-000000000001", request))
+        self.assertEqual(response.status_code, 403)
+        patch_row.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
