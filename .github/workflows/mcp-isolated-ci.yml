@@ -1,0 +1,45 @@
+name: OPOSITE MCP isolated CI
+
+on:
+  push:
+    branches:
+      - feature/mcp-clean-main-2026-12
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  mcp-auth-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m py_compile backend/mcp_auth.py backend/mcp_token_verifier.py backend/mcp_server.py backend/mcp_oauth_server.py backend/main.py tests/test_mcp_auth.py tests/test_mcp_server.py tests/test_mcp_token_verifier.py tests/test_mcp_oauth_server.py
+      - run: python -m pytest -q tests/test_mcp_auth.py tests/test_mcp_server.py tests/test_mcp_token_verifier.py tests/test_mcp_oauth_server.py
+
+  integrations-ui-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: https://oposite-production.up.railway.app
