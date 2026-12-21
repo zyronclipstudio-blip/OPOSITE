@@ -23,3 +23,7 @@ create index if not exists oposite_mcp_approvals_expiry_idx
   on public.oposite_mcp_action_approvals(expires_at) where status = 'pending';
 alter table public.oposite_mcp_action_approvals enable row level security;
 -- Backend service-role only. No browser/anon/authenticated policies.
+
+-- Keep approval records inaccessible to browser roles even if policies change.
+revoke all on table public.oposite_mcp_action_approvals from anon, authenticated;
+grant all on table public.oposite_mcp_action_approvals to service_role;
