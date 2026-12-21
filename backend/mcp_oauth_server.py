@@ -56,7 +56,7 @@ def _url(table: str) -> str:
 
 
 def _select(table: str, select: str = "*", *raw_filters: str, **filters) -> list[dict]:
-    params = {"select": select, "limit": "2"}
+    params = {"select": select, "limit": "100"}
     for item in raw_filters:
         if "=" not in item:
             raise ValueError("Invalid database filter.")
@@ -441,6 +441,8 @@ def _authorize_params(query: dict[str, str]) -> tuple[dict | None, str | None]:
         return None, "invalid_scope"
     if len(query["code_challenge"]) != 43:
         return None, "invalid_request"
+    if query.get("resource") != MCP_RESOURCE:
+        return None, "invalid_target"
     return {"client": client, "client_id": query["client_id"], "redirect_uri": query["redirect_uri"],
             "challenge": query["code_challenge"], "scope": scopes, "state": query.get("state", "")}, None
 
@@ -474,6 +476,9 @@ def authorize(request: Request):
 
 @router.post("/oauth/login-form")
 async def authorize_login_form(request: Request):
+    limited = _auth_rate_limit(request, "oauth-login", 10, 900)
+    if limited:
+        return limited
     try:
         form = _parse_form(await request.body())
         query_text = form.get("authorize_query", "")
@@ -537,6 +542,8 @@ async def token(request: Request):
     try:
         form = _parse_form(await request.body())
         grant_type = form.get("grant_type")
+        if form.get("resource") != MCP_RESOURCE:
+            return _safe_json_error(400, "invalid_target", "The requested MCP resource is invalid.")
         client_id = form.get("client_id", "")
         client = _client(client_id)
         if not client or client.get("token_endpoint_auth_method") != "none":
