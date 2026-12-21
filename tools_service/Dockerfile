@@ -7,7 +7,7 @@
 # pushed fine every time, but Railway could never start the container -
 # confirmed by a minimal test image deploying fine on the same service).
 # ---------------------------------------------------------------------------
-FROM python:3.14-slim AS builder
+FROM python:3.11-slim AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     perl \
@@ -215,8 +215,11 @@ RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
     && ln -sf /opt/toolsenv/bin/snallygaster /usr/local/bin/snallygaster
 RUN $TOOLSENV_PIP install --no-cache-dir py-altdns \
     && ln -sf /opt/toolsenv/bin/altdns /usr/local/bin/altdns
-RUN $TOOLSENV_PIP install --no-cache-dir dirhunt \
-    && ln -sf /opt/toolsenv/bin/dirhunt /usr/local/bin/dirhunt
+# Dirhunt currently breaks with Click 8.2+; keep its isolated environment on
+# the compatible Click API until upstream fixes the integration.
+RUN $TOOLSENV_PIP install --no-cache-dir dirhunt "click<8.2" \
+    && ln -sf /opt/toolsenv/bin/dirhunt /usr/local/bin/dirhunt \
+    && /opt/toolsenv/bin/dirhunt --help >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir ssh-audit \
     && ln -sf /opt/toolsenv/bin/ssh-audit /usr/local/bin/ssh-audit
 RUN $TOOLSENV_PIP install --no-cache-dir wapiti3 \
@@ -383,7 +386,7 @@ RUN find /opt/tools -maxdepth 2 -type d -name ".git" -exec rm -rf {} + \
 # plus the compiled binaries, the isolated Python venv, and the cloned
 # script repos copied over from the builder stage above.
 # ---------------------------------------------------------------------------
-FROM python:3.14-slim
+FROM python:3.11-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     perl \
@@ -425,7 +428,9 @@ ENV PATH="/opt/node24/bin:${PATH}"
 RUN /usr/local/bin/nxc smb -h >/dev/null \
     && /usr/local/bin/theHarvester -h >/dev/null \
     && /usr/local/bin/observatory --help >/dev/null \
-    && /usr/local/bin/rustscan --version >/dev/null
+    && /usr/local/bin/rustscan --version >/dev/null \
+    && /usr/local/bin/droopescan --help >/dev/null \
+    && /usr/local/bin/dirhunt --help >/dev/null
 
 ENV PORT=8080
 EXPOSE 8080
