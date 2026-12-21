@@ -58,7 +58,7 @@ from guardian.protected_assets import (
     is_non_public_ip_target, non_public_target_message,
 )
 from engine import registry, installer
-from backend.mcp_server import mcp_server, build_mcp_http_app
+from backend.mcp_server import mcp_server, mcp_http_app
 from engine.adapters.base import LOCAL_ONLY_BINARIES
 from reporting.formatter import format_result
 from .workspace_uploads import (
@@ -82,7 +82,6 @@ def _is_hosted_runtime() -> bool:
 
 @asynccontextmanager
 async def _app_lifespan(app):
-    mcp_http_app = build_mcp_http_app()
     if mcp_http_app is not None:
         async with mcp_server.session_manager.run():
             yield
@@ -984,9 +983,8 @@ def api_run(body: RunIn, request: Request):
 
 # Mount MCP before the static site catch-all. The endpoint remains disabled unless
 # OPOSITE_MCP_ENABLED=true and an explicit OPOSITE_MCP_ALLOWED_HOSTS allowlist exists.
-_mcp_http_app = build_mcp_http_app()
-if _mcp_http_app is not None:
-    app.mount("/mcp", _mcp_http_app)
+if mcp_http_app is not None:
+    app.mount("/mcp", mcp_http_app)
 
 
 # Serve the statically-exported Next.js website from this same Railway service.
