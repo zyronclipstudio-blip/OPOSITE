@@ -32,6 +32,23 @@ class TLSCertificatePhraseTests(unittest.TestCase):
         self.assertNotIn("findToolHelpRequest", app_source)
         self.assertNotIn("Opening help for ", app_source)
 
+    def test_run_help_is_not_a_tool_command(self):
+        for phrase in ("run help", "help", "run help for example.com"):
+            with self.subTest(phrase=phrase):
+                self.assertIsNone(parse(phrase))
+
+    def test_terminal_preview_cancels_stale_parse_responses(self):
+        app_source = (
+            Path(__file__).resolve().parents[1] / "site" / "pages" / "app.js"
+        ).read_text(encoding="utf-8")
+        preview_start = app_source.index("// Inline hint while typing")
+        preview_end = app_source.index("async function runIntent", preview_start)
+        preview_source = app_source[preview_start:preview_end]
+        self.assertIn("new AbortController()", preview_source)
+        self.assertIn("signal: controller.signal", preview_source)
+        self.assertIn("controller.abort()", preview_source)
+        self.assertIn("if (controller.signal.aborted) return;", preview_source)
+
     def test_service_worker_does_not_cache_html_navigation(self):
         worker_source = (
             Path(__file__).resolve().parents[1] / "site" / "public" / "sw.js"
