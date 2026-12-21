@@ -143,7 +143,11 @@ export default function IntegrationsPage() {
   async function logout() {
     setBusy(true);
     try {
-      await request("/auth/logout", { method: "POST", body: "{}" });
+      await request("/auth/logout", {
+        method: "POST",
+        headers: { "X-OPOSITE-CSRF": readCookie("oposite_csrf") },
+        body: "{}",
+      });
       setUser(null);
       setConnections([]);
       setMessage("Signed out.");
