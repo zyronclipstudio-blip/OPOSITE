@@ -215,11 +215,13 @@ RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
     && ln -sf /opt/toolsenv/bin/snallygaster /usr/local/bin/snallygaster
 RUN $TOOLSENV_PIP install --no-cache-dir py-altdns \
     && ln -sf /opt/toolsenv/bin/altdns /usr/local/bin/altdns
-# Dirhunt currently breaks with Click 8.2+; keep its isolated environment on
-# the compatible Click API until upstream fixes the integration.
-RUN $TOOLSENV_PIP install --no-cache-dir dirhunt "click<8.2" \
-    && ln -sf /opt/toolsenv/bin/dirhunt /usr/local/bin/dirhunt \
-    && /opt/toolsenv/bin/dirhunt --help >/dev/null
+# Dirhunt needs the pre-8.2 Click API. Keep it in a dedicated venv so
+# later installs for unrelated tools cannot silently upgrade its Click version.
+RUN python3 -m venv /opt/dirhunt-venv \
+    && /opt/dirhunt-venv/bin/pip install --no-cache-dir dirhunt "click<8.2" \
+    && /opt/dirhunt-venv/bin/pip check \
+    && ln -sf /opt/dirhunt-venv/bin/dirhunt /usr/local/bin/dirhunt \
+    && /opt/dirhunt-venv/bin/dirhunt --help >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir ssh-audit \
     && ln -sf /opt/toolsenv/bin/ssh-audit /usr/local/bin/ssh-audit
 RUN $TOOLSENV_PIP install --no-cache-dir wapiti3 \
@@ -414,6 +416,7 @@ RUN pip install --no-cache-dir fastapi "uvicorn[standard]"
 COPY --from=builder /usr/local/bin /usr/local/bin
 COPY --from=builder /opt/node24 /opt/node24
 COPY --from=builder /opt/toolsenv /opt/toolsenv
+COPY --from=builder /opt/dirhunt-venv /opt/dirhunt-venv
 COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
 COPY --from=builder /opt/uv-python /opt/uv-python
 COPY --from=builder /opt/netexec-venv /opt/netexec-venv
