@@ -26,11 +26,54 @@ class OAuthRequestValidationTests(unittest.TestCase):
             "headers": [(b"content-type", b"application/json")], "query_string": b"",
             "server": ("test", 80), "client": ("127.0.0.1", 1234), "scheme": "https",
         }, receive)
-        with patch.object(oauth, "_auth_rate_limit", return_value=None), patch.object(oauth, "_select", return_value=[{"user_id": "existing-user"}]), patch.object(oauth, "_insert") as insert:
+        with patch.object(oauth, "RESEND_KEY", "test-key"), patch.object(oauth, "EMAIL_FROM", "test@example.com"), patch.object(oauth, "_auth_rate_limit", return_value=None), patch.object(oauth, "_select", return_value=[{"user_id": "existing-user"}]), patch.object(oauth, "_insert") as insert:
             response = asyncio.run(oauth.register(request))
         self.assertEqual(response.status_code, 202)
         self.assertIn("If this address can be registered", response.body.decode())
         insert.assert_not_called()
+
+
+    def test_email_verification_get_does_not_consume_token(self):
+        row = {
+            "token_hash": oauth.token_digest("verification-token"),
+            "user_id": "user-1",
+            "expires_at": (oauth._now() + oauth.timedelta(minutes=5)).isoformat(),
+            "consumed_at": None,
+        }
+        with patch.object(oauth, "_select", return_value=[row]), patch.object(oauth, "_patch") as patch_row:
+            response = oauth.verify_email("verification-token")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("method='post'", response.body.decode())
+        self.assertIn("verification-token", response.body.decode())
+        self.assertEqual(response.headers.get("referrer-policy"), "no-referrer")
+        patch_row.assert_not_called()
+
+    def test_email_verification_post_consumes_token_once(self):
+        import asyncio
+        from starlette.requests import Request
+
+        body = b"token=verification-token"
+        async def receive():
+            return {"type": "http.request", "body": body, "more_body": False}
+        request = Request({
+            "type": "http", "method": "POST", "path": "/auth/verify-email/confirm",
+            "headers": [(b"content-type", b"application/x-www-form-urlencoded")],
+            "query_string": b"", "server": ("test", 80),
+            "client": ("127.0.0.1", 1234), "scheme": "https",
+        }, receive)
+        row = {
+            "token_hash": oauth.token_digest("verification-token"),
+            "user_id": "user-1",
+            "expires_at": (oauth._now() + oauth.timedelta(minutes=5)).isoformat(),
+            "consumed_at": None,
+        }
+        with patch.object(oauth, "_select", return_value=[row]), \\
+             patch.object(oauth, "_patch", side_effect=[[{"token_hash": row["token_hash"]}], [{"user_id": "user-1"}]]) as patch_row, \\
+             patch.object(oauth, "_event") as audit:
+            response = asyncio.run(oauth.verify_email_confirm(request))
+        self.assertIn("Email verified", response.body.decode())
+        self.assertEqual(patch_row.call_count, 2)
+        audit.assert_called_once_with("email_verified", "user-1")
 
     def test_authorization_accepts_registered_https_redirect_and_resource(self):
         request = {
