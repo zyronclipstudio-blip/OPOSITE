@@ -431,6 +431,10 @@ class VerifyIn(BaseModel):
     target: str = Field(min_length=1, max_length=2048)
 
 
+class JobCancelIn(BaseModel):
+    session_id: str = Field(min_length=1, max_length=64)
+
+
 def _auto_confirm_install(prompt_text: str) -> bool:
     """Never install packages automatically in response to a public request."""
     return False
@@ -775,7 +779,7 @@ def api_get_job(job_id: str, session_id: str, request: Request):
 
 
 @app.post("/api/jobs/{job_id}/cancel")
-def api_cancel_job(job_id: str, body: VerifyIn, request: Request):
+def api_cancel_job(job_id: str, body: JobCancelIn, request: Request):
     """Cancel a queued job or signal its active worker to stop."""
     if not _is_valid_session(body.session_id) or not _session_exists(body.session_id):
         return JSONResponse(status_code=401, content={"ok": False, "message": "This session is invalid or expired."})
