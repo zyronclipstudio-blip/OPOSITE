@@ -573,7 +573,22 @@ async def decide_approval(approval_id: str, request: Request):
     user, _csrf = _session(request)
     if not user:
         return JSONResponse(status_code=401, content={"ok": False, "message": "Sign in required."})
-    if not _require_csrf(request, request.headers.get("x-oposite-csrf", "")):
+    csrf_token = request.headers.get("x-oposite-csrf", "")
+    raw_session = request.cookies.get(COOKIE_NAME, "")
+    try:
+        session_rows = _select(
+            "oposite_auth_sessions", "session_hash,csrf_hash",
+            f"session_hash=eq.{token_digest(raw_session)}",
+            f"user_id=eq.{user['user_id']}",
+            "revoked_at=is.null",
+        ) if raw_session else []
+    except Exception:
+        return JSONResponse(status_code=503, content={"ok": False, "message": "Could not validate the approval session."})
+    if (
+        len(session_rows) != 1
+        or not _require_csrf(request, csrf_token)
+        or not secrets.compare_digest(session_rows[0].get("csrf_hash", ""), token_digest(csrf_token))
+    ):
         return JSONResponse(status_code=403, content={"ok": False, "message": "CSRF validation failed."})
     try:
         approval_id = str(uuid.UUID(approval_id))
