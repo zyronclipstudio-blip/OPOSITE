@@ -69,6 +69,19 @@ class JobWorkerTests(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 job_worker._validate_job(self.job)
 
+    def test_worker_checks_cancellation_before_starting_tool(self):
+        store = Mock()
+        store.heartbeat.return_value = False
+        store.finish.return_value = True
+        patches = self._validation_patches()
+        with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6], patches[7], \
+             patch.object(job_worker.registry, "run") as run:
+            job_worker.execute_job(store, self.job)
+
+        run.assert_not_called()
+        store.finish.assert_called_once()
+        self.assertIn("cancelled or its worker lease was lost", store.finish.call_args.args[2])
+
     def test_worker_commits_tool_result(self):
         store = Mock()
         store.finish.return_value = True
