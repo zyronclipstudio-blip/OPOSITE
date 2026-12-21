@@ -34,13 +34,15 @@ def local_only_binaries() -> set[str]:
 
 def classify_inventory(expected: dict[str, str], inventory: dict) -> dict:
     local_only = local_only_binaries()
-    deferred_binaries = set(INTENTIONALLY_DEFERRED)
+    dedicated_binaries = {"zap-baseline.py", "zap-full-scan.py"}
+    paused_binaries = {"changeme"}
+    special_binaries = dedicated_binaries | paused_binaries
     available = inventory.get("available", {})
     missing = inventory.get("missing", [])
 
     hosted_tools = {
         tool: binary for tool, binary in expected.items()
-        if binary not in local_only and binary not in deferred_binaries
+        if binary not in local_only and binary not in special_binaries
     }
     hosted_available = {
         tool: available[tool] for tool in hosted_tools if tool in available
@@ -48,22 +50,28 @@ def classify_inventory(expected: dict[str, str], inventory: dict) -> dict:
     local_only_tools = [
         {"tool": tool, "binary": binary, "installed": tool in available}
         for tool, binary in expected.items()
-        if binary in local_only and binary not in deferred_binaries
+        if binary in local_only and binary not in special_binaries
     ]
-    deferred_tools = [
+    dedicated_worker_tools = [
         {"tool": tool, "binary": binary, "installed": tool in available}
         for tool, binary in expected.items()
-        if binary in deferred_binaries
+        if binary in dedicated_binaries
+    ]
+    paused_tools = [
+        {"tool": tool, "binary": binary, "installed": tool in available}
+        for tool, binary in expected.items()
+        if binary in paused_binaries
     ]
     unexpected = [
         item for item in missing
-        if item["binary"] not in local_only and item["binary"] not in deferred_binaries
+        if item["binary"] not in local_only and item["binary"] not in special_binaries
     ]
     return {
         "hosted_expected": hosted_tools,
         "hosted_available": hosted_available,
         "local_only": local_only_tools,
-        "deferred": deferred_tools,
+        "dedicated_worker": dedicated_worker_tools,
+        "paused": paused_tools,
         "unexpected": unexpected,
     }
 
@@ -117,7 +125,8 @@ print(json.dumps({"available": available, "missing": missing}, sort_keys=True))
     hosted_expected = classified["hosted_expected"]
     hosted_available = classified["hosted_available"]
     local_only = classified["local_only"]
-    deferred = classified["deferred"]
+    dedicated_worker = classified["dedicated_worker"]
+    paused = classified["paused"]
     unexpected = classified["unexpected"]
 
     print(
@@ -128,10 +137,14 @@ print(json.dumps({"available": available, "missing": missing}, sort_keys=True))
     for item in local_only:
         state = "binary present but blocked" if item["installed"] else "not installed; local execution only"
         print(f"LOCAL ONLY {item['tool']}: {item['binary']} - {state}")
-    print(f"Intentionally deferred: {len(deferred)}")
-    for item in deferred:
+    print(f"Dedicated Java/ZAP worker: {len(dedicated_worker)}")
+    for item in dedicated_worker:
         reason = INTENTIONALLY_DEFERRED[item["binary"]]
-        print(f"DEFERRED {item['tool']}: {item['binary']} - {reason}")
+        print(f"DEDICATED {item['tool']}: {item['binary']} - {reason}")
+    print(f"Paused: {len(paused)}")
+    for item in paused:
+        reason = INTENTIONALLY_DEFERRED[item["binary"]]
+        print(f"PAUSED {item['tool']}: {item['binary']} - {reason}")
     for item in unexpected:
         print(f"MISSING {item['tool']}: {item['binary']}")
 

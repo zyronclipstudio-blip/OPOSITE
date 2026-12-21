@@ -37,6 +37,8 @@ class ToolAvailabilityTests(unittest.TestCase):
             "ldap_scan": "ldapdomaindump",
             "default_creds_scan": "changeme",
             "gitleaks": "gitleaks",
+            "zap_scan": "zap-baseline.py",
+            "dom_webapp_scan": "zap-full-scan.py",
         }
         inventory = {
             "available": {
@@ -47,6 +49,8 @@ class ToolAvailabilityTests(unittest.TestCase):
                 {"tool": "ldap_scan", "binary": "ldapdomaindump"},
                 {"tool": "default_creds_scan", "binary": "changeme"},
                 {"tool": "gitleaks", "binary": "gitleaks"},
+                {"tool": "zap_scan", "binary": "zap-baseline.py"},
+                {"tool": "dom_webapp_scan", "binary": "zap-full-scan.py"},
             ],
         }
 
@@ -58,5 +62,6 @@ class ToolAvailabilityTests(unittest.TestCase):
             [(item["tool"], item["installed"]) for item in summary["local_only"]],
             [("iam_scan", True), ("ldap_scan", False)],
         )
-        self.assertEqual([item["tool"] for item in summary["deferred"]], ["default_creds_scan"])
+        self.assertEqual([item["tool"] for item in summary["dedicated_worker"]], ["zap_scan", "dom_webapp_scan"])
+        self.assertEqual([item["tool"] for item in summary["paused"]], ["default_creds_scan"])
         self.assertEqual(summary["unexpected"], [{"tool": "gitleaks", "binary": "gitleaks"}])
