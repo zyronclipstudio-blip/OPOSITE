@@ -57,6 +57,9 @@ The database migration remains staged and is not applied. The MCP endpoint remai
 - `OPOSITE_PUBLIC_ORIGIN`: canonical public HTTPS origin for OPOSITE.
 - `OPOSITE_EMAIL_FROM`: verified sender address for email verification.
 - `RESEND_API_KEY`: secret API key stored only in Railway variables.
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET` (Railway secret only)
+- `OPOSITE_GOOGLE_REDIRECT_URI` (must match the Google OAuth console callback)
 - `OPOSITE_MCP_ISSUER_URL`: same canonical origin as the OAuth issuer.
 - `OPOSITE_MCP_RESOURCE_URL`: exact MCP resource URL, normally the canonical origin plus `/mcp`.
 - `OPOSITE_MCP_ALLOWED_HOSTS`: exact public Host value accepted by the MCP transport.
@@ -66,7 +69,7 @@ Never paste credentials into GitHub or chat. Do not set production variables unt
 
 ## Before production
 
-- Add and test Google OIDC callback and password reset/account recovery; secure email/password sessions and verification routes now exist but still need staging integration tests.
+- Add explicit authenticated Google-account linking and password reset/account recovery; email/password and Google sign-in routes still need staging integration tests.
 - Implement MCP OAuth discovery, authorization, token, refresh, revocation, and dynamic registration as required by supported clients.
 - Add Google OIDC sign-in and password reset/account recovery; validate the dashboard on the Railway-served static export.
 - Add MCP tools for safe workflow preview, tool status, execution, and job monitoring through shared guarded services.
