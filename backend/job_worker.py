@@ -52,6 +52,12 @@ class JobStore:
         response.raise_for_status()
         return response.json()
 
+    def recover_expired(self) -> int:
+        result = self.rpc("recover_expired_oposite_jobs", {})
+        if isinstance(result, bool) or not isinstance(result, int):
+            raise RuntimeError("Supabase returned an invalid recovery count")
+        return result
+
     def claim(self):
         rows = self.rpc("claim_oposite_job", {
             "p_worker_id": WORKER_ID,
@@ -191,6 +197,9 @@ def run_forever():
     LOG.info("OPOSITE job worker started: %s", WORKER_ID)
     while not _STOP.is_set():
         try:
+            recovered = store.recover_expired()
+            if recovered:
+                LOG.warning("Marked %s expired job lease(s) as interrupted; no automatic retry", recovered)
             job = store.claim()
             if job:
                 execute_job(store, job)
