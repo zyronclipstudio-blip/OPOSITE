@@ -1,0 +1,288 @@
+"""OPOSITE's remote MCP resource server.
+
+The MCP endpoint stays disabled by default. When enabled, it requires the
+separate OPOSITE OAuth authorization server to issue database-backed tokens.
+Execution tools are not exposed until they can reuse the authenticated user's
+existing authorization, Guardian, and per-run confirmation checks.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
+
+import httpx
+
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.transport_security import TransportSecuritySettings
+from pydantic import AnyHttpUrl
+
+from engine import registry
+from parser.dictionary import parse
+from guardian.protected_assets import is_protected_target, record_blocked_attempt, is_non_public_ip_target
+from backend.mcp_token_verifier import OpositeTokenVerifier
+
+_ISSUER_URL = os.environ.get("OPOSITE_MCP_ISSUER_URL", "").strip()
+_RESOURCE_URL = os.environ.get("OPOSITE_MCP_RESOURCE_URL", "").strip()
+
+
+def _build_server() -> MCPServer:
+    if not _ISSUER_URL or not _RESOURCE_URL:
+        # Construct an unauthenticated in-process server for local discovery
+        # tests only. The HTTP app factory below refuses to expose it.
+        return MCPServer(
+            "OPOSITE",
+            instructions=(
+                "OPOSITE provides plain-English security tooling for authorized "
+                "testing and learning. Discovery is read-only; execution is not "
+                "available until authenticated account linking is complete."
+            ),
+        )
+    return MCPServer(
+        "OPOSITE",
+        instructions=(
+            "OPOSITE provides plain-English security tooling for authorized "
+            "testing and learning. This integration currently exposes read-only "
+            "tool discovery and status metadata."
+        ),
+        token_verifier=OpositeTokenVerifier(resource_url=_RESOURCE_URL),
+        auth=AuthSettings(
+            issuer_url=AnyHttpUrl(_ISSUER_URL),
+            resource_server_url=AnyHttpUrl(_RESOURCE_URL),
+            required_scopes=["oposite:tools:read"],
+            validate_token_resource=True,
+        ),
+    )
+
+
+mcp_server = _build_server()
+
+
+@mcp_server.tool()
+def list_oposite_tools() -> str:
+    """List registered OPOSITE tools and their declared tier metadata.
+
+    Registration does not mean a tool is installed, available, tested, or working.
+    Runtime availability is deliberately reported as not_checked.
+    """
+    tools = []
+    for name in registry.list_registered():
+        binary = registry.binary_for(name)
+        tools.append({
+            "name": name,
+            "tier": registry.tier_for(name),
+            "paused": registry.is_paused(name),
+            "binary_required": binary is not None,
+            "binary": binary,
+            "runtime_availability": "not_checked",
+        })
+    return json.dumps({"count": len(tools), "tools": tools}, separators=(",", ":"))
+
+
+@mcp_server.tool()
+def check_oposite_tool(tool_name: str) -> str:
+    """Inspect one registered OPOSITE tool without running or installing it."""
+    name = tool_name.strip()
+    if not name or len(name) > 100:
+        return json.dumps({"ok": False, "message": "Provide a valid tool name."})
+    if not registry.is_registered(name):
+        return json.dumps({
+            "ok": False,
+            "registered": False,
+            "message": "No tool with that name is registered in OPOSITE.",
+        })
+
+    binary = registry.binary_for(name)
+    return json.dumps({
+        "ok": True,
+        "name": name,
+        "registered": True,
+        "tier": registry.tier_for(name),
+        "paused": registry.is_paused(name),
+        "binary_required": binary is not None,
+        "binary": binary,
+        "runtime_availability": "not_checked",
+        "note": (
+            "This is registry metadata only. It does not prove that the executable "
+            "is installed, available, tested, or working."
+        ),
+    }, separators=(",", ":"))
+
+
+
+@mcp_server.tool()
+def get_oposite_connection_status() -> str:
+    """Confirm which OPOSITE OAuth client is connected without exposing account secrets."""
+    token = get_access_token()
+    if token is None:
+        return json.dumps({"connected": False, "message": "An authenticated remote MCP connection is required."})
+    return json.dumps({
+        "connected": True,
+        "client_id": token.client_id,
+        "scopes": sorted(token.scopes),
+        "account_linked": bool(token.subject),
+    }, separators=(",", ":"))
+
+
+@mcp_server.tool()
+def preview_oposite_action(text: str) -> str:
+    """Parse a requested OPOSITE action without executing, installing, or authorizing anything."""
+    token = get_access_token()
+    if token is None or "oposite:tools:read" not in token.scopes:
+        return json.dumps({"ok": False, "message": "An authenticated OPOSITE connection is required."})
+    if not isinstance(text, str) or not text.strip() or len(text) > 4096:
+        return json.dumps({"ok": False, "message": "Provide a request between 1 and 4096 characters."})
+    intent = parse(text.strip())
+    if intent is None or not registry.is_registered(intent.tool):
+        return json.dumps({"ok": False, "recognized": False, "message": "OPOSITE could not map that request to a registered tool."})
+    paused = registry.is_paused(intent.tool)
+    return json.dumps({
+        "ok": True,
+        "recognized": True,
+        "tool": intent.tool,
+        "target": intent.target,
+        "risk": intent.risk,
+        "paused": paused,
+        "will_execute": False,
+        "requires_oposite_approval": True,
+        "message": (
+            "This is a preview only. No tool was run. Execution must be separately approved in OPOSITE."
+            if not paused else
+            "This tool is paused. No tool was run."
+        ),
+    }, separators=(",", ":"))
+
+
+@mcp_server.tool()
+def request_oposite_action_approval(text: str) -> str:
+    """Create a pending human approval request. This tool NEVER executes a scan."""
+    token = get_access_token()
+    if token is None or "oposite:actions:request" not in token.scopes:
+        return json.dumps({"ok": False, "message": "Reconnect OPOSITE and explicitly grant the action-request permission first."})
+    if not isinstance(text, str) or not text.strip() or len(text) > 4096:
+        return json.dumps({"ok": False, "message": "Provide a request between 1 and 4096 characters."})
+
+    intent = parse(text.strip())
+    if intent is None or not registry.is_registered(intent.tool):
+        return json.dumps({"ok": False, "recognized": False, "message": "OPOSITE could not map that request to a registered tool."})
+    if registry.is_paused(intent.tool):
+        return json.dumps({"ok": False, "paused": True, "message": "This tool is paused and cannot be requested."})
+    target = (intent.target or "").strip()
+    if not target:
+        return json.dumps({"ok": False, "message": "This tool request needs an explicit target."})
+    if is_non_public_ip_target(target):
+        return json.dumps({"ok": False, "blocked": True, "message": "Private, local, and non-public IP targets are blocked."})
+    if is_protected_target(target):
+        record_blocked_attempt(target, "mcp_approval_request")
+        return json.dumps({"ok": False, "blocked": True, "message": "This protected target is blocked by OPOSITE Guardian."})
+    try:
+        parsed = urlsplit(target if "://" in target else "https://" + target)
+        if parsed.username or parsed.password:
+            return json.dumps({"ok": False, "message": "Targets containing embedded credentials are not accepted."})
+    except ValueError:
+        return json.dumps({"ok": False, "message": "The target is invalid."})
+
+    db_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    db_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+    if not db_url or not db_key or not token.subject or not token.client_id:
+        return json.dumps({"ok": False, "message": "Approval storage or authenticated account identity is unavailable. No action was queued."})
+
+    # Rate-limit pending approval creation per authenticated user and client.
+    # Fail closed if the shared atomic limiter is unavailable.
+    rate_subject = hashlib.sha256(f"{token.subject}:{token.client_id}".encode("utf-8")).hexdigest()
+    try:
+        rate_response = httpx.post(
+            f"{db_url}/rest/v1/rpc/rate_limit_hit",
+            headers={
+                "apikey": db_key,
+                "Authorization": f"Bearer {db_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "p_key": f"oposite:mcp_approval:{rate_subject}",
+                "p_max": 5,
+                "p_window_seconds": 60,
+            },
+            timeout=8,
+        )
+        rate_response.raise_for_status()
+        if rate_response.json() is not True:
+            return json.dumps({"ok": False, "rate_limited": True, "message": "Too many approval requests. Wait a minute before trying again."})
+    except Exception:
+        return json.dumps({"ok": False, "message": "OPOSITE approval rate limiting is unavailable. No request was queued."})
+
+    now = datetime.now(timezone.utc)
+    row = {
+        "user_id": token.subject,
+        "client_id": token.client_id,
+        "request_text": f"{intent.tool} {target}"[:4096],
+        "tool": intent.tool,
+        "target": target,
+        "risk": intent.risk if intent.risk in {"passive", "active", "intrusive"} else "active",
+        "expires_at": (now + timedelta(minutes=15)).isoformat(),
+    }
+    try:
+        response = httpx.post(
+            f"{db_url}/rest/v1/oposite_mcp_action_approvals",
+            headers={
+                "apikey": db_key,
+                "Authorization": f"Bearer {db_key}",
+                "Content-Type": "application/json",
+                "Prefer": "return=representation",
+            },
+            json=row,
+            timeout=8,
+        )
+        response.raise_for_status()
+        rows = response.json()
+        if not isinstance(rows, list) or len(rows) != 1 or not rows[0].get("approval_id"):
+            raise RuntimeError("Invalid approval response.")
+    except Exception:
+        return json.dumps({"ok": False, "message": "OPOSITE could not store the approval request. No tool was run."})
+    return json.dumps({
+        "ok": True,
+        "approval_id": rows[0]["approval_id"],
+        "status": "pending",
+        "tool": intent.tool,
+        "target": target,
+        "risk": row["risk"],
+        "expires_at": row["expires_at"],
+        "will_execute": False,
+        "message": "Approval request recorded. Open OPOSITE to review it. This request does not execute the tool.",
+    }, separators=(",", ":"))
+
+def build_mcp_http_app():
+    """Build the remote Streamable HTTP app only when explicitly enabled."""
+    if os.environ.get("OPOSITE_MCP_ENABLED", "").lower() != "true":
+        return None
+
+    if not _ISSUER_URL or not _RESOURCE_URL:
+        raise RuntimeError(
+            "OPOSITE_MCP_ENABLED requires OPOSITE_MCP_ISSUER_URL and "
+            "OPOSITE_MCP_RESOURCE_URL; refusing to expose an unauthenticated MCP server."
+        )
+
+    hosts = [
+        value.strip()
+        for value in os.environ.get("OPOSITE_MCP_ALLOWED_HOSTS", "").split(",")
+        if value.strip()
+    ]
+    if not hosts:
+        raise RuntimeError(
+            "OPOSITE_MCP_ENABLED requires OPOSITE_MCP_ALLOWED_HOSTS; refusing "
+            "to expose MCP without an explicit Host allowlist."
+        )
+
+    security = TransportSecuritySettings(allowed_hosts=hosts)
+    return mcp_server.streamable_http_app(
+        streamable_http_path="/",
+        transport_security=security,
+    )
+
+
+# Construct once: the mounted ASGI app and its lifespan must share this manager.
+mcp_http_app = build_mcp_http_app()
