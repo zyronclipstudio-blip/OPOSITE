@@ -70,9 +70,9 @@ Never paste credentials into GitHub or chat. Do not set production variables unt
 ## Before production
 
 - Add explicit authenticated Google-account linking and password reset/account recovery; email/password and Google sign-in routes still need staging integration tests.
-- Implement MCP OAuth discovery, authorization, token, refresh, revocation, and dynamic registration as required by supported clients.
-- Add Google OIDC sign-in and password reset/account recovery; validate the dashboard on the Railway-served static export.
-- Add MCP tools for safe workflow preview, tool status, execution, and job monitoring through shared guarded services.
+- Validate the implemented MCP OAuth discovery, authorization, token, refresh, revocation, and dynamic registration against supported clients.
+- Validate Google OIDC with real provider credentials; add password reset/account recovery and test the dashboard on the Railway-served static export.
+- Add Guardian-protected execution and job monitoring through shared guarded services; preview and tool-status tools are already implemented.
 - Test cross-account isolation, token expiry/revocation, PKCE, CSRF, replay, rate limiting, and Guardian enforcement with at least two test accounts and MCP Inspector.
 - Apply database migration only after review and explicit approval.
 - Enable the endpoint on Railway only after staging tests and explicit deployment approval.
