@@ -1,9 +1,8 @@
 """OPOSITE-owned account and OAuth 2.1 authorization server.
 
 This is deliberately separate from the MCP resource server. It implements
-email/password identity, verified-email gating, authorization-code + PKCE,
-refresh rotation, client registration and revocation. Google OIDC is a
-separate provider integration and is not silently emulated here.
+email/password identity, verified-email gating, Google OIDC sign-in,
+authorization-code + PKCE, refresh rotation, client registration and revocation.
 """
 from __future__ import annotations
 
