@@ -34,7 +34,7 @@ COOKIE_NAME = "oposite_auth"
 SESSION_TTL = 60 * 60 * 24 * 14
 ACCESS_TTL = 60 * 15
 REFRESH_TTL = 60 * 60 * 24 * 30
-ALLOWED_SCOPES = {"oposite:tools:read"}
+ALLOWED_SCOPES = {"oposite:tools:read", "oposite:actions:request"}
 EMAIL_FROM = os.environ.get("OPOSITE_EMAIL_FROM", "")
 RESEND_KEY = os.environ.get("RESEND_API_KEY", "")
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
@@ -636,7 +636,7 @@ def authorize(request: Request):
         return response
     body = (
         f"<p><strong>{html.escape(params['client'].get('client_name','AI client'))}</strong> is requesting access to your OPOSITE account.</p>"
-        "<p>Requested permission: read tool names and availability metadata. This does not authorize tool execution.</p>"
+        "<p>Requested permissions:</p><ul>" + "".join("<li>" + html.escape(scope) + "</li>" for scope in params["scope"]) + "</ul><p>Action requests only create a pending approval for you to review in OPOSITE. They never run tools or authorize a target.</p>"
         f"<form method='post' action='/oauth/consent'><input type='hidden' name='authorize_query' value='{html.escape(encoded, quote=True)}'>"
         f"<input type='hidden' name='csrf' value='{html.escape(csrf, quote=True)}'>"
         "<button name='decision' value='approve'>Approve connection</button>"
