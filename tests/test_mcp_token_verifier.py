@@ -123,6 +123,25 @@ class OpositeTokenVerifierTests(unittest.IsolatedAsyncioTestCase):
         with patch("backend.mcp_token_verifier.httpx.AsyncClient", _Client):
             self.assertIsNone(await self.verifier.verify_token("opaque-access-token"))
 
+    async def test_rejects_token_scope_removed_from_current_grant(self):
+        _Client.payload = [{
+            "token_type": "access",
+            "scopes": ["oposite:tools:read", "oposite:actions:request"],
+            "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat(),
+            "revoked_at": None,
+            "grant": {
+                "user_id": "user-123",
+                "client_id": "client-123",
+                "scopes": ["oposite:tools:read"],
+                "revoked_at": None,
+                "user": {"disabled_at": None, "email_verified_at": "2026-12-21T00:00:00+00:00"},
+                "client": {"disabled_at": None},
+            },
+        }]
+        from unittest.mock import patch
+        with patch("backend.mcp_token_verifier.httpx.AsyncClient", _Client):
+            self.assertIsNone(await self.verifier.verify_token("opaque-access-token"))
+
     async def test_rejects_missing_token(self):
         from unittest.mock import patch
         with patch("backend.mcp_token_verifier.httpx.AsyncClient", _Client):
