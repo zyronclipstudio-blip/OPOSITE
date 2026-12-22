@@ -2085,6 +2085,48 @@ function buildNaabuOperationExamples() {
   return examples;
 }
 
+function buildFfufOperationExamples() {
+  const wordlists = [
+    { label: "Common paths", phrase: "", detail: "Uses the small bundled common-path list." },
+    { label: "API paths", phrase: "using the api wordlist", detail: "Uses the focused API route wordlist." },
+    { label: "Admin paths", phrase: "using the admin wordlist", detail: "Uses the focused administrative-path wordlist." },
+    { label: "Backup paths", phrase: "using the backup wordlist", detail: "Uses the focused backup and archive wordlist." },
+  ];
+  const extensions = [
+    { label: "No extension filter", phrase: "", detail: "" },
+    { label: "Web extensions", phrase: "with the web extension profile", detail: "Adds common web-page extensions." },
+    { label: "Script extensions", phrase: "with the scripts extension profile", detail: "Adds JavaScript, JSON, and XML extensions." },
+    { label: "Backup extensions", phrase: "with the backup extension profile", detail: "Adds common backup and archive extensions." },
+  ];
+  const examples = [];
+  for (const wordlist of wordlists) {
+    for (const extension of extensions) {
+      for (const rate of [null, 5, 20]) {
+        const details = [wordlist.detail, extension.detail];
+        if (rate !== null) details.push("Caps requests at " + rate + " per second.");
+        examples.push({
+          label: wordlist.label + " · " + extension.label + (rate === null ? "" : " · " + rate + "/s"),
+          explanation: details.filter(Boolean).join(" ") || "Uses the default bounded directory-discovery profile.",
+          command: [
+            "scan example.com for hidden files",
+            wordlist.phrase,
+            extension.phrase,
+            rate === null ? "" : "at " + rate + " requests per second",
+          ].filter(Boolean).join(" "),
+        });
+      }
+    }
+  }
+  for (const rate of [1, 10]) {
+    examples.push({
+      label: "Common paths · " + rate + "/s",
+      explanation: "Uses the common-path list and caps requests at " + rate + " per second.",
+      command: "scan example.com for hidden files at " + rate + " requests per second",
+    });
+  }
+  return examples;
+}
+
 const TOOL_OPERATIONS = {
   "Port & Service Scan (Nmap)": buildNmapOperationExamples(),
 
@@ -2177,17 +2219,7 @@ const TOOL_OPERATIONS = {
   ],
 
 
-  "Directory & File Discovery (ffuf)": [
-    { label: "Common paths", explanation: "Checks a small bundled list of common directories and files. This remains the default quick profile.", command: "check example.com for hidden files" },
-    { label: "API route wordlist", explanation: "Uses a focused list of API routes, documentation endpoints, and common API resources.", command: "scan example.com for hidden files using the api wordlist" },
-    { label: "Admin path wordlist", explanation: "Uses a focused list of administrative, management, and sign-in paths.", command: "scan example.com for hidden files using the admin wordlist" },
-    { label: "Backup path wordlist", explanation: "Checks a small list of backup, archive, export, and old-file names.", command: "scan example.com for hidden files using the backup wordlist" },
-    { label: "Web file extensions", explanation: "Adds common web page extensions such as HTML, PHP, ASP, and ASPX to the discovered paths.", command: "scan example.com for hidden files with the web extension profile" },
-    { label: "Script and data extensions", explanation: "Adds JavaScript, JSON, and XML extensions to the discovered paths.", command: "scan example.com for hidden files with the scripts extension profile" },
-    { label: "Backup extensions", explanation: "Adds common backup archive extensions such as BAK, OLD, ZIP, TAR, and GZ.", command: "scan example.com for hidden files with the backup extension profile" },
-    { label: "Gentle request rate", explanation: "Caps the scan at a maximum of 5 requests per second. OPOSITE limits this profile to 1–20 requests per second.", command: "scan example.com for hidden files at 5 requests per second" },
-  ],
-
+  "Directory & File Discovery (ffuf)": buildFfufOperationExamples(),
 
   "Deep Subdomain Discovery (amass)": [
     { label: "Passive subdomain enumeration", explanation: "Runs Amass in passive mode using its configured data sources. It does not switch to active DNS brute force or validation.", command: "do a deep subdomain scan for example.com" },
