@@ -24,7 +24,19 @@ class Intent:
 # Each entry: (regex pattern, tool name, description template, risk level)
 # Patterns are intentionally simple and explicit — no fuzzy LLM guessing.
 _PATTERNS = [
-    # --- subdomain_scan ---
+        (
+        r"^find\\s+subdomains?\\s+for\\s+(?P<target>\\S+)\\s+recursively$",
+        "subdomain_scan",
+        "Recursively enumerate passive subdomains for {target}",
+        "passive",
+    ),
+    (
+        r"^find\\s+subdomains?\\s+for\\s+(?P<target>\\S+)\\s+using\\s+all\\s+passive\\s+sources$",
+        "subdomain_scan",
+        "Enumerate subdomains for {target} using all configured passive sources",
+        "passive",
+    ),
+# --- subdomain_scan ---
     (
         r"^(find|enumerate|discover|list)\s+(?P<target>\S+)\s+subdomains?$",
         "subdomain_scan",
@@ -425,7 +437,37 @@ _PATTERNS = [
         "active",
     ),
 
-    # --- fast_port_scan ---
+        (
+        r"^(do\\s+)?(a\\s+)?(quick|fast)\\s+port\\s+scan\\s+(on|for)\\s+(?P<target>\\S+)\\s+for\\s+(all|every)\\s+ports$",
+        "fast_port_scan",
+        "Scan all TCP ports on {target} with Naabu",
+        "active",
+    ),
+    (
+        r"^(do\\s+)?(a\\s+)?(quick|fast)\\s+port\\s+scan\\s+(on|for)\\s+(?P<target>\\S+)\\s+for\\s+top\\s+(100|1000)\\s+ports$",
+        "fast_port_scan",
+        "Scan a selected top-port set on {target} with Naabu",
+        "active",
+    ),
+    (
+        r"^(do\\s+)?(a\\s+)?(quick|fast)\\s+port\\s+scan\\s+(on|for)\\s+(?P<target>\\S+)\\s+ports\\s+\\d{1,5}(?:-\\d{1,5})?(?:,\\d{1,5}(?:-\\d{1,5})?)*$",
+        "fast_port_scan",
+        "Scan selected TCP ports on {target} with Naabu",
+        "active",
+    ),
+    (
+        r"^(do\\s+)?(a\\s+)?(quick|fast)\\s+port\\s+scan\\s+(on|for)\\s+(?P<target>\\S+)\\s+with\\s+service\\s+discovery$",
+        "fast_port_scan",
+        "Identify likely service names for discovered ports on {target}",
+        "active",
+    ),
+    (
+        r"^(do\\s+)?(a\\s+)?(quick|fast)\\s+port\\s+scan\\s+(on|for)\\s+(?P<target>\\S+)\\s+at\\s+\\d{2,4}\\s+probes?\\s+per\\s+second$",
+        "fast_port_scan",
+        "Run a rate-limited Naabu port scan against {target}",
+        "active",
+    ),
+# --- fast_port_scan ---
     (
         r"^(do\s+)?(a\s+)?(quick|fast)\s+port\s+scan\s+(on|for)\s+(?P<target>\S+)$",
         "fast_port_scan",
@@ -903,7 +945,19 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- iac_scan ---
+        (
+        r"^(check|scan)\\s+(my\\s+)?(kubernetes|k8s|dockerfile|cloudformation|helm|serverless|openapi)\\s+(at|in)\\s+(?P<target>\\S+)$",
+        "iac_scan",
+        "Scan {target} using the selected infrastructure framework",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\\s+(my\\s+)?infrastructure\\s+code\\s+(at|in)\\s+(?P<target>\\S+)\\s+with\\s+(low|medium|high|critical)\\s+minimum\\s+severity$",
+        "iac_scan",
+        "Scan {target} and filter Checkov checks by minimum severity",
+        "passive",
+    ),
+# --- iac_scan ---
     (
         r"^(check|scan)\s+(my\s+)?(infrastructure\s+code|iac|terraform)\s+(at|in)\s+(?P<target>\S+)$",
         "iac_scan",
@@ -1249,7 +1303,25 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- spider_scan ---
+        (
+        r"^(run\\s+)?(a\\s+)?spider\\s+(on|against)\\s+(?P<target>\\S+)\\s+to\\s+depth\\s+[1-4]$",
+        "spider_scan",
+        "Crawl {target} to a selected depth with GoSpider",
+        "active",
+    ),
+    (
+        r"^(run\\s+)?(a\\s+)?spider\\s+(on|against)\\s+(?P<target>\\S+)\\s+and\\s+include\\s+sitemap$",
+        "spider_scan",
+        "Crawl {target} and include sitemap discovery",
+        "active",
+    ),
+    (
+        r"^(run\\s+)?(a\\s+)?spider\\s+(on|against)\\s+(?P<target>\\S+)\\s+with\\s+(web|mobile)\\s+user\\s+agent$",
+        "spider_scan",
+        "Crawl {target} using the selected GoSpider user agent",
+        "active",
+    ),
+# --- spider_scan ---
     (
         r"^(run\s+)?(a\s+)?(second\s+)?spider\s+(on|against)\s+(?P<target>\S+)$",
         "spider_scan",
@@ -1337,6 +1409,69 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
     """Extract only explicitly supported, typed options; never pass raw CLI text."""
     text = raw_input.lower()
     options: dict = {}
+
+    if tool == "subdomain_scan":
+        if re.search(r"\\brecursiv(e|ely)\\b", text):
+            options["recursive"] = True
+        if "all passive sources" in text:
+            options["all_sources"] = True
+        return options
+
+    if tool == "fast_port_scan":
+        if re.search(r"\\b(all|every)\\s+ports?\\b", text):
+            options["top_ports"] = "full"
+        top_match = re.search(r"\\btop\\s+(100|1000)\\s+ports?\\b", text)
+        if top_match:
+            options["top_ports"] = top_match.group(1)
+        port_match = re.search(r"\\bports\\s+((?:\\d{1,5}(?:-\\d{1,5})?)(?:,\\d{1,5}(?:-\\d{1,5})?)*)", text)
+        if port_match:
+            spec = port_match.group(1)
+            for item in spec.split(","):
+                parts = [int(value) for value in item.split("-")]
+                if any(value < 1 or value > 65535 for value in parts) or (len(parts) == 2 and parts[0] > parts[1]):
+                    return None
+            options["ports"] = spec
+        rate_match = re.search(r"\\bat\\s+(\\d{2,4})\\s+probes?\\s+per\\s+second\\b", text)
+        if rate_match:
+            rate = int(rate_match.group(1))
+            if not 25 <= rate <= 1000:
+                return None
+            options["rate"] = rate
+        if "service discovery" in text:
+            options["service_discovery"] = True
+        if "top_ports" in options and "ports" in options:
+            return None
+        return options
+
+    if tool == "iac_scan":
+        framework_map = {
+            "terraform": "terraform",
+            "kubernetes": "kubernetes",
+            "k8s": "kubernetes",
+            "dockerfile": "dockerfile",
+            "cloudformation": "cloudformation",
+            "helm": "helm",
+            "serverless": "serverless",
+            "openapi": "openapi",
+        }
+        matches = [value for phrase, value in framework_map.items() if re.search(r"\\b" + re.escape(phrase) + r"\\b", text)]
+        if matches:
+            options["frameworks"] = [matches[0]]
+        severity = re.search(r"\\b(low|medium|high|critical)\\s+minimum\\s+severity\\b", text)
+        if severity:
+            options["minimum_severity"] = severity.group(1).upper()
+        return options
+
+    if tool == "spider_scan":
+        depth = re.search(r"\\bto\\s+depth\\s+([1-4])\\b", text)
+        if depth:
+            options["depth"] = int(depth.group(1))
+        if "include sitemap" in text:
+            options["sitemap"] = True
+        agent = re.search(r"\\b(web|mobile)\\s+user\\s+agent\\b", text)
+        if agent:
+            options["user_agent"] = "mobi" if agent.group(1) == "mobile" else "web"
+        return options
 
     if tool == "port_scan":
         # These options remain unavailable until their safety and execution
