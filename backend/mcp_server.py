@@ -2,8 +2,8 @@
 
 The MCP endpoint stays disabled by default. When enabled, it requires the
 separate OPOSITE OAuth authorization server to issue database-backed tokens.
-Execution tools are not exposed until they can reuse the authenticated user's
-existing authorization, Guardian, and per-run confirmation checks.
+Action execution is single-use, requires a separate OAuth scope, and reuses the backend's
+account-bound approval, Guardian, and per-run confirmation checks.
 """
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def _build_server() -> MCPServer:
         instructions=(
             "OPOSITE provides plain-English security tooling for authorized "
             "testing and learning. This integration currently exposes read-only "
-            "tool discovery and status metadata."
+            "tool discovery and one-time execution of actions explicitly approved in OPOSITE."
         ),
         token_verifier=OpositeTokenVerifier(resource_url=_RESOURCE_URL),
         auth=AuthSettings(
