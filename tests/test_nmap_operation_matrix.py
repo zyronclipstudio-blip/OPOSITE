@@ -3,6 +3,7 @@
 import unittest
 
 from parser.dictionary import parse
+from engine.adapters.nmap_adapter import _build_command
 
 
 class NmapOperationMatrixTests(unittest.TestCase):
@@ -44,10 +45,10 @@ class NmapOperationMatrixTests(unittest.TestCase):
 
     def test_unsupported_evasion_modes_are_rejected(self):
         for command in (
-            "scan example.com with stealth scan",
-            "scan example.com with decoy scan",
-            "scan example.com with packet fragmentation",
-            "scan example.com with aggressive scan",
+            "scan example.com for open ports with stealth scan",
+            "scan example.com for open ports with decoy scan",
+            "scan example.com for open ports with packet fragmentation",
+            "scan example.com for open ports with aggressive scan",
         ):
             with self.subTest(command=command):
                 self.assertIsNone(parse(command))
