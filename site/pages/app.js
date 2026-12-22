@@ -2138,7 +2138,7 @@ function buildPhotonOperationExamples() {
             onlyUrls ? "and only extract urls" : "",
           ].filter(Boolean);
           examples.push({
-            label: "Depth " + depth + " · " + threads + " thread(s)" +
+            label: "Depth " + depth + " · " + threads + (threads === 1 ? " thread" : " threads") +
               (wayback ? " · Archive seeds" : "") + (onlyUrls ? " · URLs only" : ""),
             explanation: "Crawls to depth " + depth + " using " + threads + " thread(s)" +
               (wayback ? ", adding archived URLs as seeds" : "") +
