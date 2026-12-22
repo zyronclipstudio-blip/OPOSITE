@@ -6,6 +6,7 @@ versions, internal paths - info that's rarely meant to be public.
 """
 
 import os
+import shutil
 import subprocess
 import tempfile
 from .base import ToolResult, check_binary, run
@@ -44,6 +45,10 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
         )
     except Exception as e:
         return ToolResult(tool="metagoofil", target=target, ok=False, raw_output="", error=str(e))
+    finally:
+        # Harvested documents may contain personal metadata. Never retain them
+        # in the shared worker's temporary filesystem after the scan.
+        shutil.rmtree(out_dir, ignore_errors=True)
 
     findings = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
     if not findings:
