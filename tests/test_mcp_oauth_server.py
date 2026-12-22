@@ -257,30 +257,52 @@ class OAuthRequestValidationTests(unittest.TestCase):
         import json
         from starlette.requests import Request
 
+        approval_id = "00000000-0000-0000-0000-000000000001"
+        session_id = "00000000-0000-4000-8000-000000000002"
         body = json.dumps({"decision": "approve"}).encode()
+
         async def receive():
             return {"type": "http.request", "body": body, "more_body": False}
+
         request = Request({
-            "type": "http", "method": "POST", "path": "/auth/approvals/00000000-0000-0000-0000-000000000001/decision",
-            "headers": [(b"x-oposite-csrf", b"csrf-token"), (b"cookie", b"oposite_auth=opaque-cookie; oposite_csrf=csrf-token")], "query_string": b"",
-            "server": ("test", 80), "client": ("127.0.0.1", 1234), "scheme": "https",
+            "type": "http", "method": "POST", "path": f"/auth/approvals/{approval_id}/decision",
+            "headers": [(b"x-oposite-csrf", b"csrf-token"), (b"cookie", b"oposite_auth=opaque-cookie; oposite_csrf=csrf-token")],
+            "query_string": b"", "server": ("test", 80), "client": ("127.0.0.1", 1234), "scheme": "https",
         }, receive)
-        approval = {"approval_id": "00000000-0000-0000-0000-000000000001", "client_id": "client-safe", "tool": "port_scan"}
-        with patch.object(oauth, "_auth_rate_limit", return_value=None), \
-             patch.object(oauth, "_session", return_value=({"user_id": "user-owned", "email": "owner@example.com"}, "csrf-token")), \
-             patch.object(oauth, "_require_csrf", return_value=True), \
-             patch.object(oauth, "_select", return_value=[{"csrf_hash": oauth.token_digest("csrf-token")}]), \
-             patch.object(oauth, "_patch", return_value=[approval]) as patch_row, \
-             patch.object(oauth, "_event") as audit:
-            response = asyncio.run(oauth.decide_approval(approval["approval_id"], request))
+        approval = {
+            "approval_id": approval_id,
+            "user_id": "user-owned",
+            "client_id": "client-safe",
+            "request_text": "check example.com for security headers",
+            "tool": "headers_scan",
+            "target": "example.com",
+            "risk": "passive",
+            "status": "pending",
+            "expires_at": (oauth._now() + oauth.timedelta(minutes=5)).isoformat(),
+        }
+        session_row = {"csrf_hash": oauth.token_digest("csrf-token")}
+        decided = {**approval, "status": "approved", "execution_session_id": session_id}
+        with (
+            patch.object(oauth, "_auth_rate_limit", return_value=None),
+            patch.object(oauth, "_session", return_value=({"user_id": "user-owned", "email": "owner@example.com"}, "csrf-token")),
+            patch.object(oauth, "_require_csrf", return_value=True),
+            patch.object(oauth, "_select", side_effect=[[session_row], [approval]]),
+            patch.object(oauth, "_insert", return_value=[{"session_id": session_id}]) as insert_session,
+            patch.object(oauth, "_patch", return_value=[decided]) as patch_row,
+            patch.object(oauth, "_event") as audit,
+        ):
+            response = asyncio.run(oauth.decide_approval(approval_id, request))
         self.assertEqual(response["will_execute"], False)
-        self.assertEqual(response["approval"], approval)
+        self.assertTrue(response["execution_ready"])
+        self.assertEqual(response["approval"], decided)
+        self.assertEqual(insert_session.call_args.args[0], "oposite_web_sessions")
         filters = patch_row.call_args.args[1]
         values = patch_row.call_args.args[2]
         self.assertEqual(filters["user_id"], "eq.user-owned")
         self.assertEqual(filters["status"], "eq.pending")
         self.assertEqual(values["status"], "approved")
         self.assertEqual(values["decision_user_id"], "user-owned")
+        self.assertEqual(values["execution_session_id"], session_id)
         audit.assert_called_once()
 
     def test_logout_rejects_missing_csrf(self):
