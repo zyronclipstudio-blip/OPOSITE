@@ -43,6 +43,10 @@ LOCAL_ONLY_BINARIES = frozenset({
     "GetUserSPNs.py",
 })
 _ZAP_BINARIES = frozenset({"zap-baseline.py", "zap-full-scan.py"})
+# The Python package dependency also installs an executable named "httpx"
+# on the API image. OPOSITE's probe adapter needs ProjectDiscovery httpx,
+# which lives on the tools worker, so prefer that worker when configured.
+_REMOTE_FIRST_BINARIES = frozenset({"httpx"})
 
 
 def _service_url_for_binary(name: str) -> str:
@@ -141,10 +145,13 @@ def check_binary(name: str) -> bool:
     A configured tools-service URL is not sufficient: ask that service
     whether this exact command exists before claiming the adapter is ready.
     """
-    if shutil.which(name) is not None or name in _resolved_commands():
-        return True
     if name in LOCAL_ONLY_BINARIES:
         return False
+    service_url = _service_url_for_binary(name)
+    if name in _REMOTE_FIRST_BINARIES and service_url and _TOOLS_SERVICE_TOKEN:
+        return _remote_binary_available(name)
+    if shutil.which(name) is not None or name in _resolved_commands():
+        return True
     return _remote_binary_available(name)
 
 
@@ -159,19 +166,42 @@ def _run_remote(
     if workspace_zip_b64 is not None:
         payload["workspace_zip_b64"] = workspace_zip_b64
 
-    try:
-        resp = httpx.post(
-            f"{(service_url or _LEGACY_TOOLS_SERVICE_URL)}/execute",
-            json=payload,
-            headers={"x-internal-token": _TOOLS_SERVICE_TOKEN},
-            timeout=timeout + 20,
-        )
-        resp.raise_for_status()
-        body = resp.json()
-    except (httpx.HTTPError, ValueError):
-        return _RemoteCompletedProcess(
-            returncode=-1, stdout="", stderr="Couldn't reach the tools-service. Please try again."
-        )
+    endpoint = f"{(service_url or _LEGACY_TOOLS_SERVICE_URL)}/execute"
+    # A 429 is an explicit refusal before the worker starts a process, so
+    # retrying it is safe. Never replay a request after an ambiguous 5xx or
+    # connection failure: the remote process may already have started.
+    for attempt in range(3):
+        try:
+            resp = httpx.post(
+                endpoint,
+                json=payload,
+                headers={"x-internal-token": _TOOLS_SERVICE_TOKEN},
+                timeout=timeout + 20,
+            )
+            if resp.status_code == 429 and attempt < 2:
+                retry_after = resp.headers.get("Retry-After", "")
+                try:
+                    delay = min(max(float(retry_after), 1.0), 10.0)
+                except (TypeError, ValueError):
+                    delay = 2.0 * (attempt + 1)
+                time.sleep(delay)
+                continue
+            resp.raise_for_status()
+            body = resp.json()
+            break
+        except httpx.HTTPStatusError as exc:
+            status = exc.response.status_code
+            if status == 401 or status == 403:
+                detail = f"Tools-service rejected the request (HTTP {status}). Check its internal authorization and target-scope configuration."
+            elif status == 429:
+                detail = "Tools-service is busy and its execution queue is full. Retry shortly."
+            else:
+                detail = f"Tools-service returned HTTP {status}. Check worker health and deployment logs."
+            return _RemoteCompletedProcess(returncode=-1, stdout="", stderr=detail)
+        except (httpx.HTTPError, ValueError):
+            return _RemoteCompletedProcess(
+                returncode=-1, stdout="", stderr="Tools-service connection or response failed. Check worker health and network routing."
+            )
 
     # Treat the remote service as an untrusted boundary: malformed JSON
     # must become a controlled tool failure, never an exception in an adapter.
@@ -227,6 +257,17 @@ def run(cmd: list[str], timeout: int = 120, input_text: str | None = None):
     During migration, TOOLS_SERVICE_URL remains a fallback for the old
     single-worker deployment.
     """
+    if cmd and cmd[0] in _REMOTE_FIRST_BINARIES:
+        service_url = _service_url_for_binary(cmd[0])
+        if service_url and _TOOLS_SERVICE_TOKEN:
+            remote_cmd, workspace_zip_b64, workspace_error = prepare_workspace(cmd)
+            if workspace_error:
+                return _RemoteCompletedProcess(returncode=-1, stdout="", stderr=workspace_error)
+            return _run_remote(
+                remote_cmd, timeout, input_text, workspace_zip_b64,
+                service_url=service_url,
+            )
+
     if cmd and shutil.which(cmd[0]) is None and cmd[0] not in LOCAL_ONLY_BINARIES:
         resolved = _resolved_commands().get(cmd[0])
         if resolved:
