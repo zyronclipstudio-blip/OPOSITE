@@ -180,6 +180,7 @@ const UPLOAD_REQUIRED_TOOL_NAMES = new Set([
   "Static Code Security Scan (Semgrep)",
 ]);
 
+const TOOL_COMMANDS = {
   "API Endpoint Discovery (kiterunner)": [
     "find api endpoints on example.com",
     "find api routes on <target>",
