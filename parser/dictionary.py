@@ -1271,6 +1271,12 @@ _PATTERNS = [
     ),
 # --- iac_scan ---
     (
+        r"^(check|scan)\s+my\s+infrastructure\s+code\s+at\s+(?P<target>\S+)\s+for\s+.+$",
+        "iac_scan",
+        "Scan {target} using the selected infrastructure frameworks",
+        "passive",
+    ),
+    (
         r"^(check|scan)\s+(my\s+)?(infrastructure\s+code|iac|terraform)\s+(at|in)\s+(?P<target>\S+)$",
         "iac_scan",
         "Scan the infrastructure config at {target} for security issues",
@@ -2082,18 +2088,30 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
 
     if tool == "iac_scan":
         framework_map = {
-            "terraform": "terraform",
+            "terraform plan": "terraform_plan",
+            "cloudformation": "cloudformation",
             "kubernetes": "kubernetes",
             "k8s": "kubernetes",
             "dockerfile": "dockerfile",
-            "cloudformation": "cloudformation",
             "helm": "helm",
             "serverless": "serverless",
             "openapi": "openapi",
+            "secrets": "secrets",
+            "arm": "arm",
+            "bicep": "bicep",
+            "argo workflows": "argo_workflows",
+            "github actions": "github_actions",
+            "gitlab ci": "gitlab_ci",
+            "terraform": "terraform",
         }
-        matches = [value for phrase, value in framework_map.items() if re.search(r"\b" + re.escape(phrase) + r"\b", text)]
+        matches = []
+        for phrase, value in framework_map.items():
+            if re.search(r"\b" + re.escape(phrase) + r"\b", text) and value not in matches:
+                matches.append(value)
+        if "terraform_plan" in matches and "terraform" in matches:
+            matches.remove("terraform")
         if matches:
-            options["frameworks"] = [matches[0]]
+            options["frameworks"] = matches
         return options
 
     if tool == "spider_scan":
