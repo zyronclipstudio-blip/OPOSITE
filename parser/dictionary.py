@@ -56,6 +56,49 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- port_scan operation profiles ---
+    (
+        r"^(scan|check)\\s+(?P<target>\\S+)\\s+for\\s+(all|every)\\s+(tcp\\s+)?ports$",
+        "port_scan",
+        "Scan {target} across all TCP ports",
+        "active",
+    ),
+    (
+        r"^(scan|check)\\s+(?P<target>\\S+)\\s+for\\s+(top|first)\\s+\\d{1,4}\\s+ports$",
+        "port_scan",
+        "Scan {target} across a selected number of common ports",
+        "active",
+    ),
+    (
+        r"^(scan|check)\\s+(?P<target>\\S+)\\s+(tcp\\s+)?ports\\s+\\d{1,5}(?:\\s*-\\s*\\d{1,5})?(?:\\s*,\\s*\\d{1,5}(?:\\s*-\\s*\\d{1,5})?)*$",
+        "port_scan",
+        "Scan selected ports on {target}",
+        "active",
+    ),
+    (
+        r"^(scan|check)\\s+(?P<target>\\S+)\\s+for\\s+udp\\s+ports$",
+        "port_scan",
+        "Scan UDP ports on {target}",
+        "active",
+    ),
+    (
+        r"^scan\\s+(?P<target>\\S+)\\s+for\\s+open\\s+ports\\s+and\\s+(service\\s+version|version)\\s+detection$",
+        "port_scan",
+        "Scan {target} and identify service versions",
+        "active",
+    ),
+    (
+        r"^scan\\s+(?P<target>\\S+)\\s+for\\s+open\\s+ports\\s+and\\s+(os|operating\\s+system)\\s+detection$",
+        "port_scan",
+        "Scan {target} and identify its operating system",
+        "active",
+    ),
+    (
+        r"^scan\\s+(?P<target>\\S+)\\s+for\\s+open\\s+ports\\s+with\\s+a\\s+slow\\s+scan$",
+        "port_scan",
+        "Run a slower port scan against {target}",
+        "active",
+    ),
     # --- port_scan ---
     (
         r"^(scan|check)\s+(?P<target>\S+)\s+for\s+open\s+ports$",
