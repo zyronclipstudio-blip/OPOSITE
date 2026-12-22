@@ -322,7 +322,43 @@ _PATTERNS = [
         "active",
     ),
 
-    # --- param_scan ---
+        (
+        r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)\s+using\s+(get|post|json|xml)$",
+        "param_scan",
+        "Discover hidden parameters on {target} using a selected HTTP method",
+        "active",
+    ),
+    (
+        r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)\s+at\s+[1-5]\s+requests?\s+per\s+second$",
+        "param_scan",
+        "Discover hidden parameters on {target} with a bounded request rate",
+        "active",
+    ),
+    (
+        r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)\s+with\s+(?:a\s+)?stable\s+request\s+mode$",
+        "param_scan",
+        "Discover hidden parameters on {target} using Arjun's low-rate stable mode",
+        "active",
+    ),
+    (
+        r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)\s+with\s+passive\s+sources$",
+        "param_scan",
+        "Discover likely parameter names for {target} using passive public sources",
+        "active",
+    ),
+    (
+        r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)\s+with\s+(?:a\s+)?chunk\s+size\s+(25|50|100|250|500)$",
+        "param_scan",
+        "Discover hidden parameters on {target} using a selected request chunk size",
+        "active",
+    ),
+    (
+        r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)\s+with\s+(?:a\s+)?([1-3])\s+second\s+delay$",
+        "param_scan",
+        "Discover hidden parameters on {target} with a request delay",
+        "active",
+    ),
+# --- param_scan ---
     (
         r"^(find|check)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)$",
         "param_scan",
@@ -1695,6 +1731,27 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             options["delay_seconds"] = int(delay.group(1))
         if "without following subdomains" in text:
             options["same_site_only"] = True
+        return options
+
+    if tool == "param_scan":
+        method = re.search(r"\busing\s+(get|post|json|xml)\b", text)
+        chunk = re.search(r"\bchunk\s+size\s+(25|50|100|250|500)\b", text)
+        rate = re.search(r"\bat\s+([1-5])\s+requests?\s+per\s+second\b", text)
+        delay = re.search(r"\b([1-3])\s+second\s+delay\b", text)
+        if method:
+            options["method"] = method.group(1).upper()
+        if chunk:
+            options["chunk_size"] = int(chunk.group(1))
+        if rate:
+            options["rate_limit"] = int(rate.group(1))
+        if delay:
+            options["delay_seconds"] = int(delay.group(1))
+        if "stable request mode" in text:
+            options["stable"] = True
+        if "passive sources" in text:
+            options["passive_sources"] = True
+        if options.get("stable") and ("rate_limit" in options or "delay_seconds" in options):
+            return None
         return options
 
     if tool == "port_scan":
