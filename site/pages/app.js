@@ -1572,7 +1572,11 @@ const TOOL_COMMANDS = {
     "scan my code at <target>",
     "scan my code in <target>",
     "scan code at <target>",
-    "scan code in <target>"
+    "scan code in <target>",
+    "scan my code at <target> with security audit rules",
+    "scan my code at <target> with owasp top ten rules",
+    "scan my code at <target> with secrets rules",
+    "scan my code at <target> with default rules"
   ],
   "Subdomain Permutation Discovery (altdns)": [
     "find subdomain permutations for example.com",
@@ -1677,7 +1681,10 @@ const TOOL_COMMANDS = {
     "look up dns records for <target>",
     "look up dns records on <target>",
     "check all dns records for <target>",
-    "check all dns records on <target>"
+    "check all dns records on <target>",
+    "look up A and MX DNS records for <target>",
+    "look up SRV and SOA records for <target>",
+    "look up all dns records for <target> at 25 queries per second"
   ],
   "WAF Bypass Assessment (WhatWaf)": [
     "test example.com for waf bypass",
@@ -1869,6 +1876,21 @@ const TOOL_OPERATIONS = {
     { label: "Depth four", explanation: "Allows the crawl to follow links up to four levels deep.", command: "run a spider on example.com to depth 4" },
     { label: "Sitemap discovery", explanation: "Adds GoSpider's sitemap.xml discovery option.", command: "run a spider on example.com and include sitemap" },
     { label: "Mobile user agent", explanation: "Uses GoSpider's built-in mobile user-agent profile.", command: "run a spider on example.com with mobile user agent" },
+  ],
+
+
+  "DNS Toolkit Lookup (dnsx)": [
+    { label: "Common DNS records", explanation: "Queries A, AAAA, CNAME, MX, TXT, and NS records, matching OPOSITE's existing default.", command: "look up all dns records for example.com" },
+    { label: "Selected record types", explanation: "Queries only the record types you name. Supported types are A, AAAA, CNAME, MX, TXT, NS, SRV, PTR, SOA, and CAA.", command: "look up A and MX DNS records for example.com" },
+    { label: "Service and authority records", explanation: "Checks SRV and SOA records without running DNS brute-force or zone-transfer checks.", command: "look up SRV and SOA records for example.com" },
+    { label: "Rate-limited query", explanation: "Sets a maximum DNS query rate between 1 and 100 queries per second.", command: "look up all dns records for example.com at 25 queries per second" },
+  ],
+  "Static Code Security Scan (Semgrep)": [
+    { label: "Auto rules", explanation: "Uses Semgrep's auto configuration to select an appropriate default ruleset.", command: "scan my code at ./project" },
+    { label: "Security audit rules", explanation: "Runs Semgrep's security-audit ruleset against the local code folder.", command: "scan my code at ./project with security audit rules" },
+    { label: "OWASP Top 10 rules", explanation: "Runs the Semgrep OWASP Top 10 ruleset.", command: "scan my code at ./project with owasp top ten rules" },
+    { label: "Secrets rules", explanation: "Runs Semgrep's secrets ruleset against the local code folder.", command: "scan my code at ./project with secrets rules" },
+    { label: "Default ruleset", explanation: "Runs Semgrep's default ruleset explicitly.", command: "scan my code at ./project with default rules" },
   ],
 
 };
