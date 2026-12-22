@@ -194,6 +194,14 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Server defaults", "check tls for {target} and server defaults"),
         ("HTTP security headers", "check tls for {target} and security headers"),
     ),
+    "cloud_bucket_scan": (
+        ("Storage discovery across configured providers", "find cloud storage for {target}"),
+        ("Application resource discovery", "find cloud apps for {target}"),
+        ("Amazon only", "find AWS cloud storage for {target}"),
+        ("Google only", "find GCP cloud storage for {target}"),
+        ("Microsoft only", "find Azure cloud storage for {target}"),
+        ("DigitalOcean only", "find DigitalOcean cloud storage for {target}"),
+    ),
     "waf_scan": (
         ("Detect a WAF", "check if {target} is behind a WAF"),
         ("Find all matching WAFs", "detect all WAFs for {target}"),
