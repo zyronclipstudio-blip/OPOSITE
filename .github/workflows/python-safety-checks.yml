@@ -8,9 +8,11 @@ on:
     branches:
       - repair/security-tool-audit-2026-12
       - feature/english-command-expansion-67-2026-12-22
+      - feature/real-command-operations-2026-12-22
   pull_request:
     branches:
       - main
+      - feature/english-command-expansion-67-2026-12-22
   workflow_dispatch: {}
 
 jobs:
