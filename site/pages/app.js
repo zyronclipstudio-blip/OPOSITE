@@ -1819,7 +1819,7 @@ const TOOL_OPERATIONS = {
     { label: "Misconfiguration scan", explanation: "Adds image misconfiguration checks.", command: "scan the container image nginx:latest for misconfigurations" },
     { label: "Secret scan", explanation: "Scans the image for embedded secrets. OPOSITE shows rule summaries, not secret values.", command: "scan the container image nginx:latest for secrets" },
     { label: "License scan", explanation: "Scans detected packages for license information.", command: "scan the container image nginx:latest for licenses" },
-    { label: "Combined scan", explanation: "Runs vulnerability, misconfiguration, and secret scanners together.", command: "scan the container image nginx:latest for vulnerabilities and misconfigurations and secrets" },
+    { label: "Combined scan", explanation: "Runs misconfiguration and secret scanners together.", command: "scan the container image nginx:latest for misconfigurations and secrets" },
   ],
 
 };
