@@ -84,6 +84,10 @@ jobs:
             GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO anon, authenticated, service_role;
           SQL
 
+          # The live schema already contains this legacy workspace-session table.
+          # CI creates its minimal equivalent so the execution migration can verify its FK.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE TABLE public.oposite_web_sessions (session_id uuid PRIMARY KEY DEFAULT gen_random_uuid());"
+
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612210002_oposite_identity_mcp_oauth.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612210003_mcp_action_approvals.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612220001_mcp_approved_action_execution.sql
