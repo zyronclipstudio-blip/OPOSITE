@@ -2032,7 +2032,7 @@ _COMMAND_ALIAS_EXAMPLES = [
     ("check for javascript prototype pollution on <target>", "proto_pollution_scan", "Run Prototype Pollution Check (PPMap) for {target}", "active"),
 ]
 for _phrase, _tool, _description, _risk in _COMMAND_ALIAS_EXAMPLES:
-    _pattern = r"(?P<target>\\S+)".join(re.escape(part) for part in _phrase.split("<target>"))
+    _pattern = r"(?P<target>\S+)".join(re.escape(part) for part in _phrase.split("<target>"))
     _PATTERNS.append((rf"^{_pattern}$", _tool, _description, _risk))
 
 
