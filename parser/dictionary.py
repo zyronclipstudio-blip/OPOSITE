@@ -2530,7 +2530,7 @@ def parse(raw_input: str) -> Optional[Intent]:
     # but pull the actual target text back out of the ORIGINAL, un-lowered
     # input - lowercasing a captured target would silently mangle anything
     # case-sensitive inside it, like a password in "user:Secret123@host".
-    raw_stripped = raw_input.strip()
+    raw_stripped = _normalize_natural_command(raw_input)
     # Presentation-only result caps are safe for every registered tool.
     limit_match = re.search(r"\s+and\s+limit\s+findings\s+to\s+(10|25|50|100)\s*$", raw_stripped, re.IGNORECASE)
     if limit_match:
