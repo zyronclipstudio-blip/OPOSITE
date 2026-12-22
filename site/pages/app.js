@@ -1624,7 +1624,11 @@ const TOOL_COMMANDS = {
     "do an ultra-fast port scan on <target>",
     "run an ultra-fast port scan on <target>",
     "do an ultra fast port scan on <target>",
-    "run an ultra fast port scan on <target>"
+    "run an ultra fast port scan on <target>",
+    "run an ultra-fast port scan on <target> for ports 22,80,443",
+    "run an ultra-fast port scan on <target> for port range 8000-9000",
+    "run an ultra-fast port scan on <target> using 250 port batches",
+    "run an ultra-fast port scan on <target> and only list open ports"
   ],
   "Username OSINT (Sherlock)": [
     "check the username sampleuser",
@@ -2013,6 +2017,15 @@ const TOOL_OPERATIONS = {
     { label: "Exclude subdomains", explanation: "Limits collection to the supplied domain rather than including its subdomains.", command: "collect archived urls for example.com without subdomains" },
     { label: "Skip static files", explanation: "Filters common image, stylesheet, font, and SVG extensions from the URL list.", command: "collect archived urls for example.com and skip static files" },
     { label: "Three workers", explanation: "Uses a bounded maximum of three gau workers. The default is left unchanged when no concurrency is requested.", command: "collect archived urls for example.com using 3 workers" },
+  ],
+
+
+  "Ultra-Fast Port Scan (RustScan)": [
+    { label: "Default full-range scan", explanation: "Scans the default full TCP port range in batches of 500, then asks Nmap to identify services and versions.", command: "run an ultra-fast port scan on example.com" },
+    { label: "Selected ports", explanation: "Checks only the comma-separated ports you name, instead of the full port range.", command: "run an ultra-fast port scan on example.com for ports 22,80,443" },
+    { label: "Selected port range", explanation: "Checks an ascending range no wider than 5,000 ports. This helps avoid a full-range scan when you know where to look.", command: "run an ultra-fast port scan on example.com for port range 8000-9000" },
+    { label: "Smaller batches", explanation: "Uses a smaller RustScan batch size of 250 to reduce simultaneous connection pressure. Supported sizes are 100, 250 and 500.", command: "run an ultra-fast port scan on example.com using 250 port batches" },
+    { label: "Ports only", explanation: "Lists discovered open ports without launching the secondary Nmap service/version scan.", command: "run an ultra-fast port scan on example.com and only list open ports" },
   ],
 
 };
