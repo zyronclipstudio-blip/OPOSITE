@@ -284,10 +284,19 @@ def _safe_untrusted_value(value, depth: int = 0):
     if isinstance(value, list):
         return [_safe_untrusted_value(item, depth + 1) for item in value[:100]]
     if isinstance(value, dict):
-        return {
-            str(key)[:100]: _safe_untrusted_value(item, depth + 1)
-            for key, item in list(value.items())[:50]
-        }
+        safe = {}
+        sensitive_key = re.compile(
+            r"(?i)(password|passwd|secret|api[_-]?key|authorization|cookie|"
+            r"(?:access|refresh|id)?[_-]?token|private[_-]?key)"
+        )
+        for key, item in list(value.items())[:50]:
+            safe_key = str(key)[:100]
+            safe[safe_key] = (
+                "[REDACTED]"
+                if sensitive_key.search(safe_key)
+                else _safe_untrusted_value(item, depth + 1)
+            )
+        return safe
     if value is None or isinstance(value, (bool, int, float)):
         return value
     return str(value)[:1000]
