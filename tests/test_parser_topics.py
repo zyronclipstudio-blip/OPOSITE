@@ -38,7 +38,7 @@ class TopicMatchingTests(unittest.TestCase):
             Path(__file__).resolve().parents[1] / "site" / "pages" / "app.js"
         ).read_text(encoding="utf-8")
         local_only_guard = source.index("if (data.local_only)")
-        upload_guard = source.index("if (data.requires_upload)", local_only_guard)
+        upload_guard = source.index("if (data.requires_upload", local_only_guard)
         run_call = source.index("await runIntent(text, Boolean(data.requires_upload))", upload_guard)
         guard_body = source[local_only_guard:upload_guard]
         self.assertLess(local_only_guard, upload_guard)

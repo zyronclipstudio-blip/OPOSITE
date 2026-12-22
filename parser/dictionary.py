@@ -2520,6 +2520,13 @@ def _normalize_natural_command(raw_input: str) -> str:
     return command.strip().rstrip(".!?").strip()
 
 
+def _clean_target(target: Optional[str]) -> Optional[str]:
+    """Remove a trailing English possessive marker from a captured target."""
+    if target and target.lower().endswith("'s"):
+        return target[:-2]
+    return target
+
+
 def parse(raw_input: str) -> Optional[Intent]:
     """
     Match raw English input against the phrase dictionary.
@@ -2553,7 +2560,7 @@ def parse(raw_input: str) -> Optional[Intent]:
         if match:
             groups = match.groupdict()
             if "target" in groups and groups["target"] is not None:
-                target = raw_stripped[match.start("target"):match.end("target")]
+                target = _clean_target(raw_stripped[match.start("target"):match.end("target")])
             else:
                 target = None
             description = desc_template.format(target=target) if target else desc_template
@@ -2623,7 +2630,7 @@ def _fallback_parse(raw_input: str) -> Optional[Intent]:
     target_match = _TARGET_TOKEN_RE.search(raw_input)
     if not target_match:
         return None
-    target = target_match.group(0)
+    target = _clean_target(target_match.group(0))
 
     # Do not let tool names embedded in a target hostname/URL influence intent.
     topic_text = _TARGET_TOKEN_RE.sub(" ", raw_input)
