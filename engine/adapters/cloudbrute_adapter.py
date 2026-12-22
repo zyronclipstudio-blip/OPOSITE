@@ -31,9 +31,6 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
     if provider is not None and (not isinstance(provider, str) or provider not in _ALLOWED_PROVIDERS):
         return ToolResult(tool="cloudbrute", target=target, ok=False, raw_output="", error="Choose a supported provider: Amazon, Google, Microsoft, DigitalOcean, Alibaba, Vultr, or Linode.")
 
-    if not os.path.isfile(_WORDLIST) or not os.path.isfile(os.path.join(_CONFIG_DIR, "config.yaml")):
-        return ToolResult(tool="cloudbrute", target=target, ok=False, raw_output="", error="CloudBrute wordlist/config assets are missing from the tools image.")
-
     output_path = None
     try:
         with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as tmp:
