@@ -43,14 +43,17 @@ Implemented on the feature branch (not yet run or deployed):
 - Database-backed MCP access-token verification and fail-closed remote MCP startup configuration.
 - Rate-limit calls use the existing atomic `rate_limit_hit` database RPC.
 
-Not implemented:
-- Authenticated linking of a Google identity to an existing email/password account. Google sign-in can create a new account, but matching emails are never auto-linked.
+Still not implemented or not fully verified:
+- Authenticated linking of a Google identity to an existing email/password account. Google sign-in can create a new account, but matching email strings are never auto-linked.
 - Password reset and account recovery.
-- Integrations dashboard UI with account sign-in/registration, MCP endpoint copy, active connection listing, and per-client revocation.
-- Approved-action execution and job monitoring through Guardian are not implemented. The account-scoped browser approval queue records approve/deny decisions only; it does not bind a workspace session, authorize a target, or execute a tool.
-- Full end-to-end MCP Inspector / ChatGPT / Claude / Cursor validation.
+- Durable background job execution/monitoring for long-running scans. The current MCP execution call is synchronous.
+- MCP file upload support. Tools that require local files or a repository upload must still be run through the OPOSITE workspace.
+- Full end-to-end validation with MCP Inspector, ChatGPT, Claude, Cursor, and real provider credentials.
+- Runtime availability verification for every one of the 106 registered adapters. Registry presence does not prove the required binary is installed or that the adapter works.
 
-The database migration remains staged and is not applied. The MCP endpoint remains disabled by default. This is an implementation milestone, not production-ready authentication: the code and tests still need to be executed, reviewed, and exercised against a staging database before any production change.
+The feature branch now includes a guarded execution tool. It requires a separate `oposite:actions:execute` OAuth scope, consumes a user/client-bound approved action exactly once, checks that the original request still resolves to the approved tool/target/risk, and routes it through the existing guarded `/api/run` pipeline. Active/intrusive requests require an explicit account-owner authorization attestation and a backend-created session-bound target record. Tool output is bounded, credential-redacted, and marked as untrusted.
+
+Migration `202612220001_mcp_approved_action_execution.sql` extends the approval record with a session binding and single-use execution states. Migrations 002, 003, and 004 remain unapplied to the live database. The MCP endpoint remains disabled by default. These changes are not a claim of production readiness: CI and staging validation must pass before enabling the endpoint.
 
 ### Required Railway configuration before staging validation
 
@@ -69,17 +72,17 @@ Never paste credentials into GitHub or chat. Do not set production variables unt
 
 ## Pending action requests (new milestone)
 
-The MCP server exposes `request_oposite_action_approval` behind the separate `oposite:actions:request` OAuth scope. It parses the request, rejects paused/protected/non-public targets, applies a per-user/per-client limit of five requests per minute using the shared atomic database limiter, and stores a 15-minute pending record tied to the OAuth user and client. It returns an approval ID but never starts a tool. The new `oposite_mcp_action_approvals` table is defined in migration `202612210003_mcp_action_approvals.sql`; that migration is not applied. The signed-in browser approval UI can approve or deny the request, but approval is only a decision record and never executes a tool. Do not mark a request approved by editing its database status directly.
+The MCP server exposes `request_oposite_action_approval` behind `oposite:actions:request`. It parses the request, rejects paused/protected/non-public targets, applies a per-user/per-client limit of five requests per minute, and stores a 15-minute request bound to the OAuth user/client. It does not execute. The signed-in browser approval UI shows the exact target; active/intrusive requests require an explicit authorization attestation and a fresh server-created workspace session. Approval alone still does not execute a tool. The connected client must separately have `oposite:actions:execute` and call `execute_approved_oposite_action`; the backend atomically consumes the approval once and uses the existing guarded `/api/run` pipeline. Never mark a request approved by editing its database status directly.
 
 ## Browser approval review
 
-The signed-in integrations dashboard exposes `GET /auth/approvals` and `POST /auth/approvals/{approval_id}/decision`. Both resolve the account from the HttpOnly OPOSITE auth cookie; the browser cannot choose a user ID. Decisions require the CSRF cookie/header pair to match the hash stored against the current authenticated session, and update only a still-pending, unexpired row belonging to that account. The API records an audit event. The dashboard limits the displayed history to the latest 25 requests and expires overdue pending requests before returning the list. An approved request is only a human decision record: it does not create a workspace session, authorize a target, invoke Guardian execution, or run a tool. The user must still use the normal workspace authorization flow and separately confirm each run.
+The signed-in integrations dashboard exposes `GET /auth/approvals` and `POST /auth/approvals/{approval_id}/decision`. Both resolve the account from the HttpOnly OPOSITE auth cookie; the browser cannot choose a user ID. Decisions require the CSRF cookie/header pair to match the hash stored against the current authenticated session, and update only a still-pending, unexpired row belonging to that account. The API records an audit event. The dashboard limits the displayed history to the latest 25 requests and derives expired status for overdue pending requests. On approval, the server creates a dedicated workspace session and, for active/intrusive actions, a session-bound authorization attestation. This is not a general authorization grant; it is tied to that one target and that one approval.
 
 ## Before production
 - Add explicit authenticated Google-account linking and password reset/account recovery; email/password and Google sign-in routes still need staging integration tests.
 - Validate the implemented MCP OAuth discovery, authorization, token, refresh, revocation, and dynamic registration against supported clients.
 - Validate Google OIDC with real provider credentials; add password reset/account recovery and test the dashboard on the Railway-served static export.
-- Add Guardian-protected execution and job monitoring through shared guarded services; preview and tool-status tools are already implemented.
+- Validate the feature-branch guarded execution bridge, including single-use replay protection, account/client isolation, target authorization, Guardian blocking, rate limits, and run logging.
 - Test cross-account isolation, token expiry/revocation, PKCE, CSRF, replay, rate limiting, and Guardian enforcement with at least two test accounts and MCP Inspector.
 - Apply database migration only after review and explicit approval.
 - Enable the endpoint on Railway only after staging tests and explicit deployment approval.
