@@ -1296,7 +1296,7 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
 
     if re.search(r"\b(service version|version detection|identify service versions?|detect service versions?|service detection)\b", text):
         options["service_detection"] = True
-    if re.search(r"\b(os detection|detect the operating system|identify the operating system|identify operating system)\b", text):
+    if re.search(r"\b(os detection|operating system detection|detect the operating system|identify the operating system|identify operating system)\b", text):
         options["os_detection"] = True
 
     if re.search(r"\b(slow|less intrusive|careful) scan\b", text):
