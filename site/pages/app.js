@@ -245,6 +245,11 @@ const TOOL_COMMANDS = {
     "check example.com for command injection",
     "check <target> for command injection",
     "test <target> for command injection"
+    "inspect <target> for command injection",
+    "look for command injection on <target>",
+    "identify command injection on <target>",
+    "run a command injection check on <target>",
+    "check command injection on <target>"
   ],
   "CORS Misconfiguration Check (Corsy)": [
     "check example.com for cors issues",
@@ -254,6 +259,7 @@ const TOOL_COMMANDS = {
     "test <target> for cors issues",
     "test <target> for cors misconfigurations",
     "test <target> for cors misconfiguration"
+    "inspect <target> for cors configuration"
   ],
   "Cross-Site Scripting Test (dalfox)": [
     "check example.com for xss",
@@ -261,6 +267,9 @@ const TOOL_COMMANDS = {
     "test <target> for xss",
     "check <target> for cross.site scripting",
     "test <target> for cross.site scripting"
+    "inspect <target> for xss",
+    "look for cross-site scripting on <target>",
+    "run an xss check on <target>"
   ],
   "Deep OSINT Crawl (Photon)": [
     "do a deep crawl of example.com",
@@ -488,6 +497,7 @@ const TOOL_COMMANDS = {
     "test jwt <target>",
     "check <target> jwt token",
     "test <target> jwt token"
+    "audit jwt token <target>"
   ],
   "Live Host Probing (httpx)": [
     "check example.com alive",
@@ -525,6 +535,11 @@ const TOOL_COMMANDS = {
     "check example.com for nosql injection",
     "check <target> for nosql injection",
     "test <target> for nosql injection"
+    "inspect <target> for nosql injection",
+    "look for nosql injection on <target>",
+    "identify nosql injection issues on <target>",
+    "run a nosql injection check on <target>",
+    "check nosql injection on <target>"
   ],
   "Open Redirect Testing (Oralyzer)": [
     "check example.com for open redirects",
@@ -532,6 +547,9 @@ const TOOL_COMMANDS = {
     "check <target> for open redirect",
     "test <target> for open redirects",
     "test <target> for open redirect"
+    "inspect <target> for open redirects",
+    "look for open redirect issues on <target>",
+    "run an open redirect check on <target>"
   ],
   "Origin IP Discovery (CloudFail)": [
     "find the real ip for example.com",
@@ -677,6 +695,9 @@ const TOOL_COMMANDS = {
     "check <target> security headers",
     "scan <target> for security headers",
     "scan <target> security headers"
+    "inspect <target> security headers",
+    "review security headers on <target>",
+    "audit http security headers for <target>"
   ],
   "Server-Side Template Injection Testing (tplmap)": [
     "check example.com for ssti",
@@ -684,6 +705,9 @@ const TOOL_COMMANDS = {
     "test <target> for ssti",
     "check <target> for template injection",
     "test <target> for template injection"
+    "inspect <target> for ssti",
+    "look for server-side template injection on <target>",
+    "run an ssti check on <target>"
   ],
   "Site Crawling (katana)": [
     "crawl example.com",
@@ -807,6 +831,11 @@ const TOOL_COMMANDS = {
     "check example.com for subdomain takeover",
     "check <target> for subdomain takeover",
     "test <target> for subdomain takeover"
+    "inspect <target> for subdomain takeover",
+    "look for subdomain takeover on <target>",
+    "identify takeover risk on <target>",
+    "check takeover risk for <target>",
+    "run a subdomain takeover check on <target>"
   ],
   "Technology Fingerprinting (whatweb)": [
     "find the technology on example.com",
@@ -951,6 +980,11 @@ const TOOL_COMMANDS = {
     "deep scan https://github.com/owner/repo for secrets",
     "deep scan <target> for secrets",
     "verify scan <target> for secrets"
+    "inspect repository <target> for secrets",
+    "find verified secrets in <target>",
+    "check <target> repository for exposed credentials",
+    "run verified secret scanning on <target>",
+    "look for leaked secrets in repository <target>"
   ],
   "Virtual Host Discovery (gobuster)": [
     "find virtual hosts on example.com",
@@ -1044,6 +1078,11 @@ const TOOL_COMMANDS = {
     "check example.com for xxe",
     "check <target> for xxe",
     "test <target> for xxe"
+    "inspect <target> for xxe",
+    "look for xml external entity issues on <target>",
+    "identify xxe issues on <target>",
+    "run an xxe check on <target>",
+    "check xml external entity issues on <target>"
   ],
   "ZAP Baseline Scan (OWASP ZAP)": [
     "run a zap baseline scan on example.com",
@@ -1072,6 +1111,10 @@ const TOOL_COMMANDS = {
     "check my aws iam risk",
     "audit my aws iam risk",
     "audit aws iam risk"
+    "review aws iam risk",
+    "assess aws iam permissions",
+    "find aws iam privilege escalation risks",
+    "audit aws iam for privilege escalation"
   ],
   "Certificate Transparency Lookup (crt.sh)": [
     "check certificate transparency for example.com",
@@ -1079,6 +1122,9 @@ const TOOL_COMMANDS = {
     "check certificate history for <target>",
     "find certificate transparency for <target>",
     "find certificate history for <target>"
+    "look up certificate transparency entries for <target>",
+    "search certificate logs for <target>",
+    "find certificates issued for <target>"
   ],
   "Cloud Security Audit (Prowler)": [
     "audit my aws account",
@@ -1146,6 +1192,11 @@ const TOOL_COMMANDS = {
     "check dnssec for example.com",
     "check dnssec for <target>",
     "verify dnssec for <target>"
+    "verify dnssec records for <target>",
+    "inspect dnssec configuration for <target>",
+    "check dns security extensions on <target>",
+    "audit dnssec for <target>",
+    "look up dnssec status for <target>"
   ],
   "Docker Host Compliance Check (Docker Bench)": [
     "check my docker host",
@@ -1176,6 +1227,9 @@ const TOOL_COMMANDS = {
     "check whois on <target>",
     "look up whois for <target>",
     "look up whois on <target>"
+    "look up registration information for <target>",
+    "find domain owner details for <target>",
+    "retrieve whois registration data for <target>"
   ],
   "Domain Relationship Mapping (BloodHound collector)": [
     "map the active directory for auditor:<password>@corp.example.com",
@@ -1200,6 +1254,7 @@ const TOOL_COMMANDS = {
     "find exposed files on <target>",
     "find exposed files at <target>",
     "find exposed files for <target>"
+    "inspect <target> for exposed sensitive files"
   ],
   "Firebase Database Exposure Check (Firebase Scanner)": [
     "check example.com's firebase",
@@ -1207,6 +1262,9 @@ const TOOL_COMMANDS = {
     "check <target> firebase",
     "find <target>'s firebase",
     "find <target> firebase"
+    "inspect firebase exposure for <target>",
+    "check <target> for exposed firebase data",
+    "look for public firebase databases for <target>"
   ],
   "Full Active Web App Scan (Wapiti)": [
     "run a full web app scan on example.com",
@@ -1223,6 +1281,11 @@ const TOOL_COMMANDS = {
     "check github for example.com",
     "check github for <target>",
     "search github for <target>"
+    "look for <target> on github for exposed secrets",
+    "search public github for leaks related to <target>",
+    "find public github secrets for <target>",
+    "check github repositories for <target> leaks",
+    "search github code for exposed data about <target>"
   ],
   "Go Code Security Scan (gosec)": [
     "check my go code at ./project",
@@ -1245,6 +1308,9 @@ const TOOL_COMMANDS = {
     "test <target> graphql",
     "check <target> for graphql issues",
     "test <target> for graphql issues"
+    "inspect <target> graphql",
+    "review graphql security on <target>",
+    "run a graphql security check on <target>"
   ],
   "Infrastructure-as-Code Scan (Checkov)": [
     "check my infrastructure code at ./infra",
@@ -1304,11 +1370,19 @@ const TOOL_COMMANDS = {
     "check kubernetes compliance for <target>",
     "audit my kubernetes compliance for <target>",
     "audit kubernetes compliance for <target>"
+    "review kubernetes cis compliance for <target>",
+    "assess cis benchmark compliance for kubernetes <target>",
+    "run a kubernetes compliance audit for <target>"
   ],
   "Kubernetes Security Scan (kube-hunter)": [
     "check example.com for kubernetes issues",
     "check <target> for kubernetes issues",
     "scan <target> for kubernetes issues"
+    "inspect <target> for kubernetes issues",
+    "check kubernetes exposure on <target>",
+    "look for exposed kubernetes services on <target>",
+    "run a kubernetes security check on <target>",
+    "identify kubernetes security issues on <target>"
   ],
   "LDAP Directory Dump (ldapdomaindump)": [
     "dump the ldap for auditor:<password>@dc.example.com",
@@ -1327,6 +1401,9 @@ const TOOL_COMMANDS = {
     "find <target> javascript for secrets",
     "check <target>'s javascript for secrets",
     "check <target> javascript for secrets"
+    "inspect javascript on <target> for secrets",
+    "look for exposed secrets in <target> javascript",
+    "scan javascript files on <target> for secrets"
   ],
   "Login Brute-Forcing (Hydra)": [
     "test example.com for weak login",
@@ -1336,6 +1413,7 @@ const TOOL_COMMANDS = {
     "test <target> for weak login",
     "test <target> for weak passwords",
     "test <target> for weak password"
+    "audit login strength on <target>"
   ],
   "Mail Server User Enumeration (smtp-user-enum)": [
     "check mail server users on example.com",
@@ -1430,6 +1508,7 @@ const TOOL_COMMANDS = {
     "scan <target> for network shares",
     "check <target> for ad issues",
     "scan <target> for ad issues"
+    "inspect <target> for network shares"
   ],
   "Node.js Code Security Scan (njsscan)": [
     "check node.js code at ./project",
@@ -1480,6 +1559,9 @@ const TOOL_COMMANDS = {
     "find archived parameter for <target>",
     "check archived parameters for <target>",
     "check archived parameter for <target>"
+    "discover archived url parameters for <target>",
+    "find historical parameters for <target>",
+    "search archived urls for parameters on <target>"
   ],
   "Password Hash Strength Check (hashcat)": [
     "check the hashes in ./hashes.txt",
@@ -1522,6 +1604,9 @@ const TOOL_COMMANDS = {
     "check phone number <target>",
     "look up the phone number <target>",
     "look up phone number <target>"
+    "look up public information for phone number <target>",
+    "search public sources for phone number <target>",
+    "check phone number details for <target>"
   ],
   "Public Exposure Lookup (Shodan InternetDB)": [
     "check example.com's exposure",
@@ -1574,6 +1659,9 @@ const TOOL_COMMANDS = {
     "check rdp for <target>",
     "audit rdp on <target>",
     "audit rdp for <target>"
+    "inspect rdp security on <target>",
+    "review remote desktop configuration for <target>",
+    "check remote desktop security on <target>"
   ],
   "Reflected Parameter Discovery (kxss)": [
     "find reflected params on example.com",
@@ -1617,11 +1705,19 @@ const TOOL_COMMANDS = {
     "get ssl grade for <target>",
     "check the ssl grade for <target>",
     "check ssl grade for <target>"
+    "look up ssl labs rating for <target>",
+    "retrieve the ssl labs grade for <target>",
+    "check tls grade for <target>"
   ],
   "SSRF Testing (SSRFmap)": [
     "check example.com for ssrf",
     "check <target> for ssrf",
     "test <target> for ssrf"
+    "inspect <target> for ssrf",
+    "look for server-side request forgery on <target>",
+    "identify ssrf issues on <target>",
+    "run an ssrf check on <target>",
+    "check server-side request forgery on <target>"
   ],
   "Static Code Security Scan (Semgrep)": [
     "check ./project for code issues",
@@ -1661,6 +1757,9 @@ const TOOL_COMMANDS = {
     "check username <target>",
     "find the username <target>",
     "find username <target>"
+    "look up accounts for username <target>",
+    "search public sites for username <target>",
+    "find public profiles for username <target>"
   ],
   "VPN/IPSec Endpoint Check (ike-scan)": [
     "check example.com for a vpn",
@@ -1668,6 +1767,9 @@ const TOOL_COMMANDS = {
     "check <target> for vpn",
     "scan <target> for a vpn",
     "scan <target> for vpn"
+    "inspect <target> for vpn endpoints",
+    "check ipsec availability on <target>",
+    "identify vpn services on <target>"
   ],
   "Web Security Grade (Mozilla Observatory)": [
     "get the security grade for example.com",
@@ -1779,6 +1881,11 @@ const TOOL_COMMANDS = {
     "check example.com for prototype pollution",
     "check <target> for prototype pollution",
     "scan <target> for prototype pollution"
+    "inspect <target> for prototype pollution",
+    "look for prototype pollution issues on <target>",
+    "identify prototype pollution on <target>",
+    "run a prototype pollution check on <target>",
+    "check for javascript prototype pollution on <target>"
   ],
   "Kerberoasting Audit (GetUserSPNs.py)": [
     "run a kerberoasting check against auditor:<password>@corp.example.com",

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from engine import registry
 from parser.dictionary import _PATTERNS, parse
+from gui.tool_operations import SINGLE_MODE_OPERATION_LABELS
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -99,6 +100,22 @@ class UiCommandCatalogTests(unittest.TestCase):
                     self.assertEqual(intent.target, expected.target)
                     self.assertEqual(intent.extra, expected.extra)
                     self.assertEqual(intent.risk, expected.risk)
+
+
+    def test_all_67_single_mode_tools_have_at_least_eight_distinct_commands(self):
+        examples = _help_examples()
+        groups = _command_groups()
+        for tool in SINGLE_MODE_OPERATION_LABELS:
+            matches = [
+                (name, phrases)
+                for name, phrases in groups.items()
+                if parse(examples[name][0]).tool == tool
+            ]
+            with self.subTest(tool=tool):
+                self.assertEqual(len(matches), 1, f"Expected one command group for {tool}")
+                name, phrases = matches[0]
+                self.assertGreaterEqual(len(phrases), 8, f"{name} needs more English command variants")
+                self.assertEqual(len(phrases), len(set(phrases)), f"{name} has duplicate commands")
 
     def test_every_command_phrase_routes_only_to_its_intended_adapter(self):
         examples = _help_examples()
