@@ -1919,6 +1919,12 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
                 break
         return options
 
+    if tool == "ruby_code_scan":
+        confidence = re.search(r"\b(low|medium|high) confidence\b", text)
+        if confidence:
+            options["confidence"] = confidence.group(1)
+        return options
+
     if tool == "go_code_scan":
         severity = re.search(r"\b(low|medium|high)\s+severity\b", text)
         confidence = re.search(r"\b(low|medium|high)\s+confidence\b", text)
