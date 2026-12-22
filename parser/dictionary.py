@@ -1595,6 +1595,13 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- subdomain_permutation_scan operation profile ---
+    (
+        r"^generate\s+subdomain\s+permutations\s+for\s+(?P<target>\S+)\s+without\s+resolving\s+them$",
+        "subdomain_permutation_scan",
+        "Generate candidate subdomain permutations for {target} without DNS lookups",
+        "passive",
+    ),
     # --- subdomain_permutation_scan ---
     (
         r"^(find|check)\s+subdomain\s+permutations?\s+for\s+(?P<target>\S+)$",
@@ -2010,6 +2017,11 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             if phrase in text:
                 options["checks"] = [check]
                 break
+        return options
+
+    if tool == "subdomain_permutation_scan":
+        if "without resolving" in text:
+            options["resolve"] = False
         return options
 
     if tool == "screenshot_scan":
