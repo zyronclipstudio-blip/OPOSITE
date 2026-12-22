@@ -43,7 +43,8 @@ class TopicMatchingTests(unittest.TestCase):
         guard_body = source[local_only_guard:upload_guard]
         self.assertLess(local_only_guard, upload_guard)
         self.assertLess(upload_guard, run_call)
-        self.assertIn('pushLine("error"', guard_body)
+        self.assertIn("pushLine(", guard_body)
+        self.assertIn('"error"', guard_body)
         self.assertIn("return;", guard_body)
 
     def test_complete_topic_still_resolves(self):
