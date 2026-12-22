@@ -470,7 +470,11 @@ const TOOL_COMMANDS = {
     "is <target> is up",
     "is <target> is live?",
     "is <target> is live",
-    "probe <target>"
+    "probe <target>",
+    "probe <target> and include content length",
+    "probe <target> and include content type",
+    "probe <target> and include response time",
+    "probe <target> and include redirect location"
   ],
   "NoSQL Injection Testing (NoSQLMap)": [
     "check example.com for nosql injection",
@@ -664,7 +668,10 @@ const TOOL_COMMANDS = {
     "show endpoints on <target>",
     "show endpoints for <target>",
     "show urls on <target>",
-    "show urls for <target>"
+    "show urls for <target>",
+    "crawl <target> to depth 4",
+    "crawl <target> and include javascript endpoints",
+    "crawl <target> and include robots.txt"
   ],
   "SMB Network Enumeration (enum4linux-ng)": [
     "check example.com for smb shares",
@@ -766,7 +773,8 @@ const TOOL_COMMANDS = {
     "what is <target> built with?",
     "what is <target> built with",
     "scan <target> for technology",
-    "check <target> for technology"
+    "check <target> for technology",
+    "identify technology on <target> using a low-impact request"
   ],
   "Templated Vulnerability Scan (Nuclei)": [
     "check example.com for common web vulnerability",
@@ -803,7 +811,12 @@ const TOOL_COMMANDS = {
     "do a vulnerability scan on <target>",
     "do a vulnerability scan against <target>",
     "do a vulnerability check on <target>",
-    "do a vulnerability check against <target>"
+    "do a vulnerability check against <target>",
+    "check <target> for high severity vulnerabilities",
+    "check <target> for critical severity vulnerabilities",
+    "check <target> for cve vulnerabilities",
+    "check <target> for misconfiguration templates",
+    "check <target> for exposure templates"
   ],
   "TLS/SSL Configuration Check (testssl.sh)": [
     "check tls for example.com",
@@ -1009,7 +1022,11 @@ const TOOL_COMMANDS = {
     "scan <target> image for vulnerabilities (container)",
     "scan <target> for vulnerabilities (container)",
     "scan the container image <target>",
-    "scan container image <target>"
+    "scan container image <target>",
+    "scan the container image <target> for misconfigurations",
+    "scan the container image <target> for secrets",
+    "scan the container image <target> for licenses",
+    "scan the container image <target> for vulnerabilities and misconfigurations and secrets"
   ],
   "Credential Audit (Impacket secretsdump)": [
     "dump the secrets on auditor:<password>@192.0.2.10",
@@ -1463,7 +1480,9 @@ const TOOL_COMMANDS = {
     "scan my python code at <target>",
     "scan my python code in <target>",
     "scan python code at <target>",
-    "scan python code in <target>"
+    "scan python code in <target>",
+    "scan python code at <target> and show high severity findings",
+    "scan python code at <target> and show high confidence findings"
   ],
   "Rails Code Security Scan (Brakeman)": [
     "check my ruby code at ./project",
@@ -1764,6 +1783,45 @@ const TOOL_OPERATIONS = {
       command: "scan example.com for open ports with a slow scan",
     },
   ],
+
+  "Templated Vulnerability Scan (Nuclei)": [
+    { label: "Default template scan", explanation: "Runs the current default Nuclei template set against the authorized target.", command: "check example.com for common web vulnerabilities" },
+    { label: "High-severity findings", explanation: "Filters Nuclei templates to high-severity results.", command: "check example.com for high severity vulnerabilities" },
+    { label: "Critical findings", explanation: "Filters Nuclei templates to critical-severity results.", command: "check example.com for critical severity vulnerabilities" },
+    { label: "CVE templates", explanation: "Runs templates tagged for known CVEs.", command: "check example.com for cve vulnerabilities" },
+    { label: "Misconfiguration templates", explanation: "Runs templates focused on common security misconfigurations.", command: "check example.com for misconfiguration templates" },
+    { label: "Exposure templates", explanation: "Runs templates tagged for exposed services or resources.", command: "check example.com for exposure templates" },
+  ],
+  "Live Host Probing (httpx)": [
+    { label: "Default live-host details", explanation: "Reports status code, page title, and detected technology.", command: "check example.com alive" },
+    { label: "Content length", explanation: "Adds the HTTP response body length to the default probe output.", command: "probe example.com and include content length" },
+    { label: "Content type", explanation: "Adds the HTTP response content type to the default probe output.", command: "probe example.com and include content type" },
+    { label: "Response time", explanation: "Adds the HTTP response time to the default probe output.", command: "probe example.com and include response time" },
+    { label: "Redirect location", explanation: "Adds the redirect Location header to the default probe output.", command: "probe example.com and include redirect location" },
+  ],
+  "Site Crawling (katana)": [
+    { label: "Quick crawl", explanation: "Crawls to the default depth of two levels.", command: "crawl example.com" },
+    { label: "Deeper crawl", explanation: "Crawls up to four levels deep. Larger sites may take longer.", command: "crawl example.com to depth 4" },
+    { label: "JavaScript endpoint parsing", explanation: "Enables JavaScript crawling and endpoint extraction.", command: "crawl example.com and include javascript endpoints" },
+    { label: "Known discovery files", explanation: "Includes robots.txt and sitemap.xml in the crawl.", command: "crawl example.com and include robots.txt" },
+  ],
+  "Technology Fingerprinting (whatweb)": [
+    { label: "Standard fingerprint", explanation: "Uses OPOSITE's current standard WhatWeb profile.", command: "find the technology on example.com" },
+    { label: "Low-impact fingerprint", explanation: "Uses WhatWeb's one-request aggression level to reduce additional requests.", command: "identify technology on example.com using a low-impact request" },
+  ],
+  "Python Code Security Scan (Bandit)": [
+    { label: "All findings", explanation: "Runs Bandit across the project and reports findings at all severity and confidence levels.", command: "check my python code at ./project" },
+    { label: "High severity only", explanation: "Filters the report to high-severity findings.", command: "scan python code at ./project and show high severity findings" },
+    { label: "High confidence only", explanation: "Filters the report to high-confidence findings.", command: "scan python code at ./project and show high confidence findings" },
+  ],
+  "Container Image Scanning (Trivy)": [
+    { label: "Default image scan", explanation: "Runs Trivy's default image scanners for vulnerability and secret findings.", command: "scan the container image nginx:latest" },
+    { label: "Misconfiguration scan", explanation: "Adds image misconfiguration checks.", command: "scan the container image nginx:latest for misconfigurations" },
+    { label: "Secret scan", explanation: "Scans the image for embedded secrets. OPOSITE shows rule summaries, not secret values.", command: "scan the container image nginx:latest for secrets" },
+    { label: "License scan", explanation: "Scans detected packages for license information.", command: "scan the container image nginx:latest for licenses" },
+    { label: "Combined scan", explanation: "Runs vulnerability, misconfiguration, and secret scanners together.", command: "scan the container image nginx:latest for vulnerabilities and misconfigurations and secrets" },
+  ],
+
 };
 
 
