@@ -7,7 +7,8 @@ from .base import ToolResult, check_binary, run
 
 def _build_command(target: str, options: dict | None = None) -> tuple[list[str], int]:
     """Build Nmap argv from a strict allow-list of typed, non-shell options."""
-    options = options or {}
+    if options is None:
+        options = {}
     allowed = {"port_spec", "ports", "top_ports", "transport", "service_detection", "os_detection", "timing"}
     if not isinstance(options, dict) or set(options) - allowed:
         raise ValueError("Unsupported Nmap options were supplied.")
@@ -15,24 +16,23 @@ def _build_command(target: str, options: dict | None = None) -> tuple[list[str],
     port_spec = options.get("port_spec", "top")
     transport = options.get("transport", "tcp")
     timing = options.get("timing", 4)
-    if port_spec not in {"top", "all", "explicit"}:
+    if not isinstance(port_spec, str) or port_spec not in {"top", "all", "explicit"}:
         raise ValueError("Choose top ports, all ports, or an explicit port list.")
-    if transport not in {"tcp", "udp"}:
+    if not isinstance(transport, str) or transport not in {"tcp", "udp"}:
         raise ValueError("Nmap transport must be TCP or UDP.")
-    if isinstance(timing, bool) or timing not in {2, 3, 4}:
+    if isinstance(timing, bool) or not isinstance(timing, int) or timing not in {2, 3, 4}:
         raise ValueError("Nmap timing must be slow, normal, or fast (T2–T4).")
 
     command = ["nmap", f"-T{timing}", "-Pn"]
     if transport == "udp":
         command.append("-sU")
-    if options.get("service_detection") is True:
+    for key in ("service_detection", "os_detection"):
+        if key in options and not isinstance(options[key], bool):
+            raise ValueError(f"{key} must be a true/false option.")
+    if options.get("service_detection"):
         command.append("-sV")
-    elif options.get("service_detection", False) not in (False, None):
-        raise ValueError("Service detection must be a true/false option.")
-    if options.get("os_detection") is True:
+    if options.get("os_detection"):
         command.append("-O")
-    elif options.get("os_detection", False) not in (False, None):
-        raise ValueError("OS detection must be a true/false option.")
 
     timeout = 90
     if port_spec == "all":
