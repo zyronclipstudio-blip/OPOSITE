@@ -11,7 +11,10 @@ import subprocess
 import tempfile
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
-from urllib.request import Request, urlopen
+from urllib.error import URLError
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from guardian.protected_assets import is_non_public_ip_target, is_protected_target
 
 from .base import ToolResult, check_binary, run
 
@@ -55,7 +58,16 @@ class _ScriptCollector(HTMLParser):
             self._inline_parts.append(data)
 
 
+class _SafeRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if is_non_public_ip_target(newurl) or is_protected_target(newurl):
+            raise URLError("Redirect to a private or protected host was blocked.")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def _fetch_text(url: str, max_bytes: int) -> tuple[str, str]:
+    if is_non_public_ip_target(url) or is_protected_target(url):
+        raise ValueError("Requests to private or protected hosts are blocked.")
     request = Request(
         url,
         headers={
@@ -64,11 +76,15 @@ def _fetch_text(url: str, max_bytes: int) -> tuple[str, str]:
             "Accept-Encoding": "identity",
         },
     )
-    with urlopen(request, timeout=15) as response:
+    opener = build_opener(_SafeRedirectHandler())
+    with opener.open(request, timeout=15) as response:
+        final_url = response.geturl()
+        if is_non_public_ip_target(final_url) or is_protected_target(final_url):
+            raise ValueError("Redirect to a private or protected host was blocked.")
         data = response.read(max_bytes + 1)
         if len(data) > max_bytes:
             raise ValueError(f"Response exceeded the {max_bytes // (1024 * 1024)} MB size limit.")
-        return data.decode("utf-8", errors="replace"), response.geturl()
+        return data.decode("utf-8", errors="replace"), final_url
 
 
 def _format_json_findings(report: dict) -> list[str]:
