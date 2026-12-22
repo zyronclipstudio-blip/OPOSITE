@@ -466,6 +466,13 @@ _PATTERNS = [
         "active",
     ),
 
+    # --- waf_scan operation profile ---
+    (
+        r"^(detect|find)\s+all\s+wafs\s+(for|on)\s+(?P<target>\S+)$",
+        "waf_scan",
+        "Detect all matching WAF signatures for {target}",
+        "passive",
+    ),
     # --- waf_scan ---
     (
         r"^(check|is)\s+(?P<target>\S+)\s+(behind\s+a\s+waf|for\s+a\s+waf)\??$",
@@ -1971,6 +1978,11 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             if phrase in text:
                 options["checks"] = [check]
                 break
+        return options
+
+    if tool == "waf_scan":
+        if "all wafs" in text:
+            options["find_all"] = True
         return options
 
     if tool == "typosquat_scan":
