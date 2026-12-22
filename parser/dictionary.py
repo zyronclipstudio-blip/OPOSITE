@@ -770,6 +770,19 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- metadata_scan operation profiles ---
+    (
+        r"^(find|check)\s+document\s+metadata\s+(for|on)\s+(?P<target>\S+)\s+using\s+(pdf|word|spreadsheet|presentation)\s+files$",
+        "metadata_scan",
+        "Harvest selected public document metadata for {target}",
+        "passive",
+    ),
+    (
+        r"^(find|check)\s+document\s+metadata\s+(for|on)\s+(?P<target>\S+)\s+with\s+a\s+limit\s+of\s+(10|20|50)\s+documents$",
+        "metadata_scan",
+        "Harvest a bounded number of public document metadata records for {target}",
+        "passive",
+    ),
     # --- metadata_scan ---
     (
         r"^(find|check)\s+document\s+metadata\s+(for|on)\s+(?P<target>\S+)$",
@@ -1924,6 +1937,20 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             if phrase in text:
                 options["checks"] = [check]
                 break
+        return options
+
+    if tool == "metadata_scan":
+        file_type = re.search(r"\busing\s+(pdf|word|spreadsheet|presentation)\s+files\b", text)
+        if file_type:
+            options["file_types"] = {
+                "pdf": ["pdf"],
+                "word": ["doc", "docx"],
+                "spreadsheet": ["xls", "xlsx"],
+                "presentation": ["ppt", "pptx"],
+            }[file_type.group(1)]
+        limit = re.search(r"\bwith\s+a\s+limit\s+of\s+(10|20|50)\s+documents\b", text)
+        if limit:
+            options["limit"] = int(limit.group(1))
         return options
 
     if tool == "ruby_code_scan":
