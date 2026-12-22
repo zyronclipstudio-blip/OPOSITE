@@ -399,6 +399,19 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- osint_scan operation profiles ---
+    (
+        r"^(find|gather)\s+emails\s+(for|on)\s+(?P<target>\S+)\s+using\s+(crtsh|certspotter)\s+only$",
+        "osint_scan",
+        "Gather public email and host evidence from one selected passive source for {target}",
+        "passive",
+    ),
+    (
+        r"^(find|gather)\s+emails\s+(for|on)\s+(?P<target>\S+)\s+with\s+a\s+limit\s+of\s+(50|100|250|500)\s+results$",
+        "osint_scan",
+        "Gather a bounded number of public email and host findings for {target}",
+        "passive",
+    ),
     # --- osint_scan ---
     (
         r"^(find|gather)\s+emails\s+(for|on)\s+(?P<target>\S+)$",
@@ -1944,6 +1957,15 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             if phrase in text:
                 options["checks"] = [check]
                 break
+        return options
+
+    if tool == "osint_scan":
+        source = re.search(r"\\busing\\s+(crtsh|certspotter)\\s+only\\b", text)
+        if source:
+            options["sources"] = [source.group(1)]
+        limit = re.search(r"\\bwith\\s+a\\s+limit\\s+of\\s+(50|100|250|500)\\s+results\\b", text)
+        if limit:
+            options["limit"] = int(limit.group(1))
         return options
 
     if tool == "dependency_scan":
