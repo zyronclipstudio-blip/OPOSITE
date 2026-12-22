@@ -318,5 +318,29 @@ class OAuthRequestValidationTests(unittest.TestCase):
         patch_row.assert_not_called()
 
 
+    def test_mcp_audit_identity_sequence_is_backend_only(self):
+        from pathlib import Path
+
+        migration = (
+            Path(__file__).resolve().parents[1]
+            / "supabase"
+            / "migrations"
+            / "202612210002_oposite_identity_mcp_oauth.sql"
+        )
+        sql = migration.read_text(encoding="utf-8")
+        self.assertRegex(
+            sql,
+            r"(?is)revoke\\s+all\\s+on\\s+sequence\\s+"
+            r"public\\.oposite_auth_events_event_id_seq\\s+"
+            r"from\\s+anon\\s*,\\s*authenticated\\s*;",
+        )
+        self.assertRegex(
+            sql,
+            r"(?is)grant\\s+usage\\s*,\\s*select\\s*,\\s*update\\s+"
+            r"on\\s+sequence\\s+public\\.oposite_auth_events_event_id_seq\\s+"
+            r"to\\s+service_role\\s*;",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
