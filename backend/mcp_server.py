@@ -292,6 +292,38 @@ def _safe_untrusted_value(value, depth: int = 0):
     return str(value)[:1000]
 
 
+def _record_execution_audit(db_url: str, db_key: str, approval: dict, status: str) -> None:
+    """Persist a minimal execution event without storing raw findings or secrets."""
+    try:
+        response = httpx.post(
+            f"{db_url}/rest/v1/oposite_auth_events",
+            headers={
+                "apikey": db_key,
+                "Authorization": f"Bearer {db_key}",
+                "Content-Type": "application/json",
+                "Prefer": "return=minimal",
+            },
+            json={
+                "event_type": "mcp_action_execution_" + status,
+                "user_id": approval.get("user_id"),
+                "client_id": approval.get("client_id"),
+                "details": {
+                    "approval_id": approval.get("approval_id"),
+                    "tool": approval.get("tool"),
+                    "target": approval.get("target"),
+                    "risk": approval.get("risk"),
+                    "status": status,
+                },
+            },
+            timeout=8,
+        )
+        response.raise_for_status()
+    except Exception:
+        # The approval row remains the source of execution status if event
+        # persistence is temporarily unavailable.
+        pass
+
+
 @mcp_server.tool()
 def execute_approved_oposite_action(approval_id: str) -> str:
     """Execute one unexpired action only after its owner approved it in OPOSITE.
@@ -424,6 +456,7 @@ def execute_approved_oposite_action(approval_id: str) -> str:
         finalized_rows = finalized.json()
         if not isinstance(finalized_rows, list) or len(finalized_rows) != 1:
             raise RuntimeError("The approval execution result could not be persisted.")
+        _record_execution_audit(db_url, db_key, approval, final_status)
         safe_result = _safe_untrusted_value({
             "tool": result.get("tool"),
             "target": result.get("target"),
@@ -456,6 +489,7 @@ def execute_approved_oposite_action(approval_id: str) -> str:
                 },
                 timeout=8,
             ).raise_for_status()
+            _record_execution_audit(db_url, db_key, approval, "failed")
         except Exception:
             pass
         return json.dumps({
