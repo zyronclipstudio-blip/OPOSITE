@@ -205,7 +205,7 @@ _PATTERNS = [
     ),
 
         (
-        r"^(check|test|scan)\\s+(tls|ssl)\\s+(for|on)\\s+(?P<target>\\S+)\\s+and\\s+(protocols|cipher suites|forward secrecy|server preference|server defaults|security headers)$",
+        r"^(check|test|scan)\s+(tls|ssl)\s+(for|on)\s+(?P<target>\S+)\s+and\s+(protocols|cipher suites|forward secrecy|server preference|server defaults|security headers)$",
         "tls_scan",
         "Run the selected TLS configuration check against {target}",
         "active",
