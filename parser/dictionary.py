@@ -1411,19 +1411,19 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
     options: dict = {}
 
     if tool == "subdomain_scan":
-        if re.search(r"\\brecursiv(e|ely)\\b", text):
+        if re.search(r"\brecursiv(e|ely)\b", text):
             options["recursive"] = True
         if "all passive sources" in text:
             options["all_sources"] = True
         return options
 
     if tool == "fast_port_scan":
-        if re.search(r"\\b(all|every)\\s+ports?\\b", text):
+        if re.search(r"\b(all|every)\s+ports?\b", text):
             options["top_ports"] = "full"
-        top_match = re.search(r"\\btop\\s+(100|1000)\\s+ports?\\b", text)
+        top_match = re.search(r"\btop\s+(100|1000)\s+ports?\b", text)
         if top_match:
             options["top_ports"] = top_match.group(1)
-        port_match = re.search(r"\\bports\\s+((?:\\d{1,5}(?:-\\d{1,5})?)(?:,\\d{1,5}(?:-\\d{1,5})?)*)", text)
+        port_match = re.search(r"\bports\s+((?:\d{1,5}(?:-\d{1,5})?)(?:,\d{1,5}(?:-\d{1,5})?)*)", text)
         if port_match:
             spec = port_match.group(1)
             for item in spec.split(","):
@@ -1431,7 +1431,7 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
                 if any(value < 1 or value > 65535 for value in parts) or (len(parts) == 2 and parts[0] > parts[1]):
                     return None
             options["ports"] = spec
-        rate_match = re.search(r"\\bat\\s+(\\d{2,4})\\s+probes?\\s+per\\s+second\\b", text)
+        rate_match = re.search(r"\bat\s+(\d{2,4})\s+probes?\s+per\s+second\b", text)
         if rate_match:
             rate = int(rate_match.group(1))
             if not 25 <= rate <= 1000:
@@ -1454,21 +1454,21 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             "serverless": "serverless",
             "openapi": "openapi",
         }
-        matches = [value for phrase, value in framework_map.items() if re.search(r"\\b" + re.escape(phrase) + r"\\b", text)]
+        matches = [value for phrase, value in framework_map.items() if re.search(r"\b" + re.escape(phrase) + r"\b", text)]
         if matches:
             options["frameworks"] = [matches[0]]
-        severity = re.search(r"\\b(low|medium|high|critical)\\s+minimum\\s+severity\\b", text)
+        severity = re.search(r"\b(low|medium|high|critical)\s+minimum\s+severity\b", text)
         if severity:
             options["minimum_severity"] = severity.group(1).upper()
         return options
 
     if tool == "spider_scan":
-        depth = re.search(r"\\bto\\s+depth\\s+([1-4])\\b", text)
+        depth = re.search(r"\bto\s+depth\s+([1-4])\b", text)
         if depth:
             options["depth"] = int(depth.group(1))
         if "include sitemap" in text:
             options["sitemap"] = True
-        agent = re.search(r"\\b(web|mobile)\\s+user\\s+agent\\b", text)
+        agent = re.search(r"\b(web|mobile)\s+user\s+agent\b", text)
         if agent:
             options["user_agent"] = "mobi" if agent.group(1) == "mobile" else "web"
         return options
