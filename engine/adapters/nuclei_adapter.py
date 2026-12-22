@@ -11,18 +11,24 @@ def scan(target: str, templates: str = "", options: dict | None = None) -> ToolR
             error="nuclei is not installed. See: github.com/projectdiscovery/nuclei",
         )
 
-    options = options or {}
+    options = {} if options is None else options
     allowed = {"tags", "severity"}
     if not isinstance(options, dict) or set(options) - allowed:
         return ToolResult(tool="nuclei", target=target, ok=False, raw_output="", error="Unsupported Nuclei options were supplied.")
 
     allowed_tags = {"cves", "misconfig", "exposure", "tech", "ssl", "dns"}
     tags = options.get("tags", templates)
+    if isinstance(tags, str) and tags:
+        # Preserve the legacy comma-separated templates argument.
+        tags = [part.strip().lower() for part in tags.split(",") if part.strip()]
     if tags:
-        if not isinstance(tags, list) or not tags or any(tag not in allowed_tags for tag in tags):
+        if not isinstance(tags, list) or not tags or any(not isinstance(tag, str) or tag not in allowed_tags for tag in tags):
             return ToolResult(tool="nuclei", target=target, ok=False, raw_output="", error="Choose supported Nuclei tags: cves, misconfig, exposure, tech, ssl, or dns.")
     severity = options.get("severity")
-    if severity is not None and severity not in {"info", "low", "medium", "high", "critical"}:
+    if severity is not None and (
+        not isinstance(severity, str)
+        or severity not in {"info", "low", "medium", "high", "critical"}
+    ):
         return ToolResult(tool="nuclei", target=target, ok=False, raw_output="", error="Nuclei severity must be info, low, medium, high, or critical.")
 
     url = target if target.startswith("http") else f"https://{target}"
