@@ -118,7 +118,7 @@ class UiCommandCatalogTests(unittest.TestCase):
         }
         for label, tool in expected_tools.items():
             match = re.search(
-                rf'"{re.escape(label)}": \\[(.*?)^  \\],',
+                rf'"{re.escape(label)}": \[(.*?)^  \],',
                 block,
                 flags=re.MULTILINE | re.DOTALL,
             )
