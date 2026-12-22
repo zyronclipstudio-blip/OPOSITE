@@ -1335,26 +1335,26 @@ _PATTERNS = [
         r"^(find|check)\s+(?P<provider>amazon|aws|google|gcp|microsoft|azure|digitalocean|alibaba|vultr|linode)\s+cloud\s+storage\s+(for|of)\s+(?P<target>\S+)$",
         "cloud_bucket_scan",
         "Find exposed cloud storage for {target} on a selected provider",
-        "passive",
+        "active",
     ),
     (
         r"^(find|check)\s+cloud\s+apps\s+(for|of)\s+(?P<target>\S+)$",
         "cloud_bucket_scan",
         "Find exposed cloud application resources for {target}",
-        "passive",
+        "active",
     ),
     (
         r"^(find|check)\s+cloud\s+storage\s+(for|of)\s+(?P<target>\S+)$",
         "cloud_bucket_scan",
         "Find exposed cloud storage for {target}",
-        "passive",
+        "active",
     ),
     # --- cloud_bucket_scan ---
     (
         r"^(find|check)\s+(?P<target>[^\s']+)'?s?\s+cloud\s+storage$",
         "cloud_bucket_scan",
         "Check for exposed cloud storage matching {target}",
-        "passive",
+        "active",
     ),
 
     # --- dependency_scan operation profile ---
