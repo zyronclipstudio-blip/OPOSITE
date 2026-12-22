@@ -349,7 +349,7 @@ _OPTION_CAPABLE_TOOLS = frozenset({
     "port_scan", "vuln_scan", "tech_scan", "probe_scan",
     "crawl_scan", "python_code_scan", "container_scan",
     "fast_port_scan", "subdomain_scan", "iac_scan", "spider_scan",
-    "dns_toolkit_scan", "code_scan",
+    "dns_toolkit_scan", "code_scan", "tls_scan",
 })
 
 
