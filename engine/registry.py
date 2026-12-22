@@ -344,7 +344,7 @@ def binary_for(tool: str) -> str | None:
     return _BINARY_NAMES.get(tool)
 
 
-def run(tool: str, target: str) -> ToolResult:
+def run(tool: str, target: str, options: dict | None = None) -> ToolResult:
     """
     Execute the adapter registered for this tool name.
     Returns a ToolResult even on failure (never raises) so the CLI can
@@ -369,6 +369,15 @@ def run(tool: str, target: str) -> ToolResult:
 
     active_target_token = ACTIVE_TARGET.set(target)
     try:
+        if options:
+            # Only tools with an explicitly implemented option contract may
+            # receive modifiers. Never forward arbitrary flags to a binary.
+            if tool != "port_scan":
+                return ToolResult(
+                    tool=tool, target=target, ok=False, raw_output="",
+                    error=f"Custom operation options are not implemented for '{tool}'.",
+                )
+            return handler(target, options=options)
         return handler(target)
     except Exception:
         # Keep internal exception details out of user-visible tool output.
