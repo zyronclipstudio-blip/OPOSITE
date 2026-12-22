@@ -449,8 +449,9 @@ class ToolsPanel(tk.Toplevel):
         dialog = tk.Toplevel(self)
         dialog.title(f"How it works - {display_name}")
         dialog.configure(bg=_PANEL)
-        dialog.geometry("460x320")
-        dialog.resizable(False, False)
+        operations = TOOL_OPERATION_COMMANDS.get(tool_key, ())
+        dialog.geometry("520x640" if operations else "460x320")
+        dialog.resizable(True, bool(operations))
         dialog.transient(self)
         _add_exit_controls(dialog)
 
@@ -491,6 +492,25 @@ class ToolsPanel(tk.Toplevel):
                 dialog, text=body, bg=_PANEL, fg=_FG, font=_FONT,
                 wraplength=420, justify=tk.LEFT,
             ).pack(anchor="w", padx=16, pady=(2, 0))
+
+        if operations:
+            tk.Label(
+                dialog, text="Supported operations and example commands",
+                bg=_PANEL, fg=_GOLD_SOFT, font=_FONT_BOLD,
+            ).pack(anchor="w", padx=16, pady=(12, 4))
+            sample_target = (
+                "./project" if tool_key in {"python_code_scan", "iac_scan", "code_scan", "go_code_scan"}
+                else "nginx:latest" if tool_key == "container_scan"
+                else "example.com"
+            )
+            for operation_label, phrase in operations:
+                example = phrase.format(target=sample_target)
+                tk.Label(
+                    dialog,
+                    text=f"{operation_label}\n  {example}",
+                    bg=_PANEL, fg=_FG, font=("Segoe UI", 9),
+                    wraplength=480, justify=tk.LEFT,
+                ).pack(anchor="w", padx=16, pady=(2, 3))
 
         close_btn = tk.Button(
             dialog, text="Got it", font=_FONT, bg=_GOLD, fg="#161200",
