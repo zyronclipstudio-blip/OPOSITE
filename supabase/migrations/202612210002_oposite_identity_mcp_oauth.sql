@@ -153,3 +153,8 @@ grant select, insert, update, delete on table
   public.oposite_oauth_tokens,
   public.oposite_auth_events
 to service_role;
+
+-- The audit event table uses an identity sequence. Supabase's default
+-- sequence privileges include browser roles, so explicitly lock this down too.
+revoke all on sequence public.oposite_auth_events_event_id_seq from anon, authenticated;
+grant usage, select, update on sequence public.oposite_auth_events_event_id_seq to service_role;
