@@ -86,6 +86,14 @@ RUN set -eux; \
     go install -v github.com/PentestPad/subzy@latest; \
     go install -v github.com/Emoe/kxss@latest
 
+# CloudBrute's release archive contains only the binary in this image.
+# Its runtime also needs the matching provider configuration and wordlists.
+RUN git clone --depth 1 --branch v1.0.7 https://github.com/0xsha/CloudBrute.git /tmp/cloudbrute-assets \
+    && mkdir -p /opt/cloudbrute \
+    && cp -a /tmp/cloudbrute-assets/config /opt/cloudbrute/config \
+    && cp -a /tmp/cloudbrute-assets/data /opt/cloudbrute/data \
+    && rm -rf /tmp/cloudbrute-assets
+
 # phoneinfoga: its module embeds a prebuilt web frontend ("client/dist/*")
 # that isn't included in the published Go module, so "go install" can't
 # build it at all - skipped, this one genuinely needs its own release
@@ -409,6 +417,7 @@ WORKDIR /app
 RUN pip install --no-cache-dir fastapi "uvicorn[standard]"
 
 COPY --from=builder /usr/local/bin /usr/local/bin
+COPY --from=builder /opt/cloudbrute /opt/cloudbrute
 COPY --from=builder /opt/node24 /opt/node24
 COPY --from=builder /opt/toolsenv /opt/toolsenv
 COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
@@ -428,7 +437,9 @@ RUN /usr/local/bin/nxc smb -h >/dev/null \
     && /usr/local/bin/theHarvester -h >/dev/null \
     && /usr/local/bin/observatory --help >/dev/null \
     && /usr/local/bin/rustscan --version >/dev/null \
-    && /usr/local/bin/paramspider-isolated --help >/dev/null
+    && /usr/local/bin/paramspider-isolated --help >/dev/null \
+    && test -s /opt/cloudbrute/data/storage_small.txt \
+    && test -f /opt/cloudbrute/config/config.yaml
 
 ENV PORT=8080
 EXPOSE 8080
