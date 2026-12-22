@@ -473,7 +473,43 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- dns_scan ---
+        (
+        r"^(check|find|get)\s+srv\s+records\s+(for|on)\s+(?P<target>\S+)$",
+        "dns_scan",
+        "Check DNS SRV service records for {target}",
+        "passive",
+    ),
+    (
+        r"^(find|discover)\s+subdomains\s+for\s+(?P<target>\S+)\s+using\s+certificate\s+transparency$",
+        "dns_scan",
+        "Find subdomains for {target} using certificate-transparency records",
+        "passive",
+    ),
+    (
+        r"^(check|get|find)\s+dns\s+records\s+(for|on)\s+(?P<target>\S+)\s+using\s+dns\s+server\s+\d{1,3}(?:\.\d{1,3}){3}$",
+        "dns_scan",
+        "Check DNS records for {target} using a selected DNS server",
+        "passive",
+    ),
+    (
+        r"^(check|get|find)\s+dns\s+records\s+(for|on)\s+(?P<target>\S+)\s+over\s+tcp$",
+        "dns_scan",
+        "Check DNS records for {target} over TCP",
+        "passive",
+    ),
+    (
+        r"^(check|get|find)\s+dns\s+records\s+(for|on)\s+(?P<target>\S+)\s+with\s+[1-3]\s+threads$",
+        "dns_scan",
+        "Check DNS records for {target} using bounded concurrency",
+        "passive",
+    ),
+    (
+        r"^(check|get|find)\s+dns\s+records\s+(for|on)\s+(?P<target>\S+)\s+with\s+[1-5]\s+second\s+timeout$",
+        "dns_scan",
+        "Check DNS records for {target} with a bounded DNS timeout",
+        "passive",
+    ),
+# --- dns_scan ---
     (
         r"^(check|get|find)\s+dns\s+records\s+(for|on)\s+(?P<target>\S+)$",
         "dns_scan",
@@ -1864,6 +1900,24 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             options["batch_size"] = int(batch.group(1))
         if "only list open ports" in text:
             options["ports_only"] = True
+        return options
+
+    if tool == "dns_scan":
+        if re.search(r"\bsrv\s+records\b", text):
+            options["type"] = "srv"
+        elif "using certificate transparency" in text:
+            options["type"] = "crt"
+        server = re.search(r"\busing dns server\s+(\d{1,3}(?:\.\d{1,3}){3})\b", text)
+        if server:
+            options["name_server"] = server.group(1)
+        if "over tcp" in text:
+            options["tcp"] = True
+        threads = re.search(r"\bwith\s+([1-3])\s+threads\b", text)
+        if threads:
+            options["threads"] = int(threads.group(1))
+        lifetime = re.search(r"\bwith\s+([1-5])\s+second\s+timeout\b", text)
+        if lifetime:
+            options["lifetime"] = int(lifetime.group(1))
         return options
 
     if tool == "port_scan":
