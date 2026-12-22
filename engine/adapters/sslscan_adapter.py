@@ -9,19 +9,39 @@ import subprocess
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     if not check_binary("sslscan"):
         return ToolResult(
             tool="sslscan", target=target, ok=False, raw_output="",
             error="sslscan is not installed. Install with: sudo apt install sslscan",
         )
 
+    options = {} if options is None else options
+    allowed_flags = {
+        "full_certificate_chain": "--show-certificates",
+        "show_rejected_ciphers": "--failed",
+        "iana_cipher_names": "--iana-names",
+        "force_ipv6": "--ipv6",
+        "show_client_cas": "--show-client-cas",
+        "cipher_details": "--cipher-details",
+        "rdp": "--rdp",
+    }
+    if (
+        not isinstance(options, dict)
+        or set(options) - set(allowed_flags)
+        or any(not isinstance(value, bool) for value in options.values())
+    ):
+        return ToolResult(tool="sslscan", target=target, ok=False, raw_output="", error="Choose supported SSLScan display/connection options only.")
+
+    command = ["sslscan", "--no-colour"]
+    command.extend(flag for key, flag in allowed_flags.items() if options.get(key))
+    command.append(target)
     try:
-        proc = run(["sslscan", "--no-colour", target], timeout=60)
+        proc = run(command, timeout=90 if options.get("full_certificate_chain") or options.get("show_rejected_ciphers") else 60)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="sslscan", target=target, ok=False, raw_output="",
-            error="The quick TLS check took longer than 60 seconds and was stopped.",
+            error="The SSLScan check exceeded its configured time limit and was stopped.",
         )
     except Exception as e:
         return ToolResult(tool="sslscan", target=target, ok=False, raw_output="", error=str(e))
