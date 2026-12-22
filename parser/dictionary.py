@@ -1370,6 +1370,13 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- ruby_code_scan operation profile ---
+    (
+        r"^(check|scan)\s+(my\s+)?(ruby|rails)\s+code\s+(at|in)\s+(?P<target>\S+)\s+and\s+show\s+(low|medium|high)\s+confidence\s+findings$",
+        "ruby_code_scan",
+        "Scan the Rails code at {target} and filter by Brakeman confidence",
+        "passive",
+    ),
     # --- ruby_code_scan ---
     (
         r"^(check|scan)\s+(my\s+)?(ruby|rails)\s+code\s+(at|in)\s+(?P<target>\S+)$",
