@@ -363,7 +363,12 @@ const TOOL_COMMANDS = {
     "check <target> for drupal vulnerabilities",
     "scan <target> for drupal issues",
     "scan <target> for drupal vulnerability",
-    "scan <target> for drupal vulnerabilities"
+    "scan <target> for drupal vulnerabilities",
+    "check <target> for drupal plugins only",
+    "check <target> for drupal themes only",
+    "check <target> for drupal versions only",
+    "check <target> for interesting drupal urls only",
+    "check <target> for drupal plugins with 2 threads"
   ],
   "Email Account Discovery (holehe)": [
     "check which sites analyst@example.com is registered on",
@@ -2079,6 +2084,16 @@ const TOOL_OPERATIONS = {
     { label: "Interesting files only", explanation: "Checks for interesting files and items that may appear in logs.", command: "check example.com for nikto interesting files only" },
     { label: "Information disclosure only", explanation: "Restricts checks to information-disclosure tests.", command: "check example.com for nikto information disclosure only" },
     { label: "Software identification only", explanation: "Restricts checks to software and version identification tests.", command: "check example.com for nikto software identification only" },
+  ],
+
+
+  "Drupal Security Scan (droopescan)": [
+    { label: "Full Drupal scan", explanation: "Runs Droopescan's default Drupal checks for plugins, themes, version fingerprints and interesting URLs.", command: "check example.com drupal" },
+    { label: "Plugins only", explanation: "Runs the plugin checks. This can generate many requests, so use it only on an authorized Drupal site.", command: "check example.com for drupal plugins only" },
+    { label: "Themes only", explanation: "Runs the theme enumeration checks without plugin enumeration.", command: "check example.com for drupal themes only" },
+    { label: "Version only", explanation: "Uses checksum comparisons to identify possible Drupal versions.", command: "check example.com for drupal versions only" },
+    { label: "Interesting URLs only", explanation: "Checks known interesting Drupal paths such as changelog and administrative URLs.", command: "check example.com for interesting drupal urls only" },
+    { label: "Plugin scan with two threads", explanation: "Runs plugin enumeration using two concurrent workers. The supported range is one to four threads.", command: "check example.com for drupal plugins with 2 threads" },
   ],
 
 };
