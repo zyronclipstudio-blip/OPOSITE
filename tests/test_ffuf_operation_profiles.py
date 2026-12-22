@@ -43,33 +43,39 @@ class FfufOperationParserTests(unittest.TestCase):
 
 class FfufAdapterTests(unittest.TestCase):
     @staticmethod
-    def fake_run(commands):
+    def fake_run(captured):
         def run(command, timeout):
+            wordlist_path = command[command.index("-w") + 1]
+            with open(wordlist_path, encoding="utf-8") as wordlist:
+                captured["wordlist"] = wordlist.read().splitlines()
             output_path = command[command.index("-o") + 1]
             with open(output_path, "w", encoding="utf-8") as output:
                 json.dump({"results": []}, output)
+            captured["command"] = command
+            captured["timeout"] = timeout
             return SimpleNamespace(returncode=0, stdout="", stderr="")
         return run
 
     def test_default_command_remains_the_existing_quick_profile(self):
+        captured = {}
         with patch.object(ffuf_adapter, "check_binary", return_value=True), patch.object(
-            ffuf_adapter, "run", side_effect=self.fake_run([])
+            ffuf_adapter, "run", side_effect=self.fake_run(captured)
         ) as run:
             result = ffuf_adapter.scan("example.com")
         self.assertTrue(result.ok)
-        command = run.call_args.args[0]
-        self.assertEqual(command[0:6], [
-            "ffuf", "-u", "https://example.com/FUZZ",
-            "-w", command[4], "-mc", "200,301,302,403",
-        ][:6])
+        command = captured["command"]
+        self.assertEqual(command[0:4], ["ffuf", "-u", "https://example.com/FUZZ", "-w"])
+        self.assertEqual(command[5:7], ["-mc", "200,301,302,403"])
+        self.assertEqual(captured["wordlist"], ffuf_adapter._DEFAULT_WORDLIST)
         self.assertIn("-of", command)
         self.assertIn("json", command)
         self.assertNotIn("-rate", command)
         self.assertNotIn("-e", command)
 
     def test_profiles_translate_to_only_allowlisted_flags(self):
+        captured = {}
         with patch.object(ffuf_adapter, "check_binary", return_value=True), patch.object(
-            ffuf_adapter, "run", side_effect=self.fake_run([])
+            ffuf_adapter, "run", side_effect=self.fake_run(captured)
         ) as run:
             result = ffuf_adapter.scan(
                 "example.com",
@@ -80,15 +86,15 @@ class FfufAdapterTests(unittest.TestCase):
                 },
             )
         self.assertTrue(result.ok)
-        command = run.call_args.args[0]
+        command = captured["command"]
         self.assertIn("-e", command)
         self.assertEqual(command[command.index("-e") + 1], ".js,.json,.xml")
         self.assertIn("-rate", command)
         self.assertEqual(command[command.index("-rate") + 1], "5")
         self.assertIn("-t", command)
         self.assertEqual(command[command.index("-t") + 1], "10")
-        with open(command[command.index("-w") + 1], encoding="utf-8") as f:
-            self.fail("Temporary wordlist should have been cleaned up after the scan.")
+        self.assertIn("graphql", captured["wordlist"])
+        self.assertFalse(__import__("os").path.exists(command[command.index("-w") + 1]))
 
     def test_invalid_profile_and_untrusted_extensions_are_rejected(self):
         with patch.object(ffuf_adapter, "check_binary", return_value=True), patch.object(
