@@ -2162,8 +2162,8 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
         }
         matches_with_positions = []
         for phrase, value in framework_map.items():
-            for match in re.finditer(r"\\b" + re.escape(phrase) + r"\\b", text):
-                if phrase == "terraform" and re.match(r"\\s+plan\\b", text[match.end():]):
+            for match in re.finditer(r"\b" + re.escape(phrase) + r"\b", text):
+                if phrase == "terraform" and re.match(r"\s+plan\b", text[match.end():]):
                     continue
                 matches_with_positions.append((match.start(), -len(phrase), value))
         matches = []
