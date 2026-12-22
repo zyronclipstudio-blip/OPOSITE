@@ -59,7 +59,7 @@ from guardian.protected_assets import (
     is_non_public_ip_target, non_public_target_message,
 )
 from engine import registry, installer
-from backend.mcp_server import mcp_server, mcp_http_app
+from backend.mcp_server import mcp_server, mcp_http_app, configure_execution_handler
 from backend.mcp_oauth_server import router as mcp_oauth_router
 from engine.adapters.base import LOCAL_ONLY_BINARIES
 from reporting.formatter import format_result
@@ -811,6 +811,75 @@ def api_run(body: RunIn, request: Request):
         "message": result.error if not result.ok else None,
         "formatted": format_result(result),
     }
+
+
+def _run_mcp_approved_action(approval: dict) -> dict:
+    """Execute through the exact same guarded pipeline used by the OPOSITE workspace."""
+    try:
+        session_id = str(uuid.UUID(approval.get("execution_session_id", "")))
+    except (ValueError, TypeError, AttributeError):
+        return {"ok": False, "message": "The approved action has no valid OPOSITE workspace session."}
+    request_text = approval.get("request_text")
+    user_id = approval.get("user_id")
+    if not isinstance(request_text, str) or not request_text.strip():
+        return {"ok": False, "message": "The approved action has no valid request text."}
+    if not isinstance(user_id, str) or not user_id:
+        return {"ok": False, "message": "The approved action has no valid account identity."}
+
+    # The existing API applies an IP + session rate limit. Use a deterministic,
+    # server-generated benchmark-range address per account for the internal call;
+    # clients cannot choose it, and each account retains its own IP bucket.
+    digest = hashlib.sha256(user_id.encode("utf-8")).digest()
+    bucket = int.from_bytes(digest[:3], "big") & 0x1FFFF
+    internal_ip = f"198.{18 + ((bucket >> 16) & 1)}.{(bucket >> 8) & 255}.{bucket & 255}"
+    internal_request = Request({
+        "type": "http",
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "https",
+        "path": "/api/run",
+        "raw_path": b"/api/run",
+        "query_string": b"",
+        "headers": [],
+        "client": (internal_ip, 0),
+        "server": ("oposite-internal", 8080),
+    })
+
+    result = api_run(
+        RunIn(
+            text=request_text,
+            session_id=session_id,
+            # Browser approval is the explicit per-run confirmation. Active
+            # actions also have a separate session-bound authorization attestation.
+            permission_confirmed=True,
+        ),
+        internal_request,
+    )
+    if isinstance(result, JSONResponse):
+        try:
+            import json
+            payload = json.loads(result.body.decode("utf-8"))
+        except Exception:
+            payload = {}
+        return {
+            "ok": False,
+            "message": str(payload.get("message") or "The guarded run request was rejected."),
+        }
+    if not isinstance(result, dict):
+        return {"ok": False, "message": "The guarded execution pipeline returned an invalid response."}
+    return {
+        "ok": bool(result.get("ok")),
+        "tool": result.get("tool"),
+        "target": result.get("target"),
+        "findings": result.get("findings"),
+        "error": result.get("error"),
+        "message": result.get("message"),
+    }
+
+
+# The MCP server receives only this guarded callback; it cannot invoke the registry directly.
+configure_execution_handler(_run_mcp_approved_action)
+
 
 # Mount MCP before the catch-all static website route. The app is None unless explicitly enabled.
 if mcp_http_app is not None:
