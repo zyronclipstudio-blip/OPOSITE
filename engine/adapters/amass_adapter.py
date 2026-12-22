@@ -9,7 +9,7 @@ import subprocess
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     if not check_binary("amass"):
         return ToolResult(
             tool="amass", target=target, ok=False, raw_output="",
@@ -17,12 +17,34 @@ def scan(target: str) -> ToolResult:
                    "github.com/owasp-amass/amass/v4/...@master"),
         )
 
+    options = {} if options is None else options
+    if not isinstance(options, dict) or set(options) - {"show_sources", "timeout_minutes"}:
+        return ToolResult(tool="amass", target=target, ok=False, raw_output="", error="Unsupported Amass options were supplied.")
+    show_sources = options.get("show_sources", False)
+    timeout_minutes = options.get("timeout_minutes")
+    if not isinstance(show_sources, bool):
+        return ToolResult(tool="amass", target=target, ok=False, raw_output="", error="Amass source details must be true or false.")
+    if timeout_minutes is not None and (
+        isinstance(timeout_minutes, bool)
+        or not isinstance(timeout_minutes, int)
+        or not 2 <= timeout_minutes <= 5
+    ):
+        return ToolResult(tool="amass", target=target, ok=False, raw_output="", error="Amass enumeration time must be between 2 and 5 minutes.")
+
+    command = ["amass", "enum", "-passive"]
+    if show_sources:
+        command.append("-src")
+    if timeout_minutes is not None:
+        command.extend(["-timeout", str(timeout_minutes)])
+    command.extend(["-d", target])
+    timeout = 180 if timeout_minutes is None else max(180, timeout_minutes * 60 + 30)
+
     try:
-        proc = run(["amass", "enum", "-passive", "-d", target], timeout=180)
+        proc = run(command, timeout=timeout)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="amass", target=target, ok=False, raw_output="",
-            error="The deep subdomain scan took longer than 180 seconds and was stopped.",
+            error="The deep subdomain scan exceeded its configured time limit and was stopped.",
         )
     except Exception as e:
         return ToolResult(tool="amass", target=target, ok=False, raw_output="", error=str(e))
