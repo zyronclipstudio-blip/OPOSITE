@@ -894,7 +894,7 @@ def authorize(request: Request):
             if "oposite:actions:execute" in params["scope"]
             else "<p>Action-request permission can only create a pending request for you to review in OPOSITE. It cannot run a tool. No tool runs until you approve the exact request, and execution permission must be granted separately.</p>"
         )
-        f"<form method='post' action='/oauth/consent'><input type='hidden' name='authorize_query' value='{html.escape(encoded, quote=True)}'>"
+        + f"<form method='post' action='/oauth/consent'><input type='hidden' name='authorize_query' value='{html.escape(encoded, quote=True)}'>"
         f"<input type='hidden' name='csrf' value='{html.escape(csrf, quote=True)}'>"
         "<button name='decision' value='approve'>Approve connection</button>"
         "<button name='decision' value='deny' style='background:#444;color:white'>Deny</button></form>"
