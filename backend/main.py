@@ -825,6 +825,16 @@ def _run_mcp_approved_action(approval: dict) -> dict:
         return {"ok": False, "message": "The approved action has no valid request text."}
     if not isinstance(user_id, str) or not user_id:
         return {"ok": False, "message": "The approved action has no valid account identity."}
+    # Re-parse and compare the request with the immutable approval record before
+    # entering /api/run. A parser/catalog change cannot silently change the action.
+    approved_intent = parse(request_text.strip())
+    if (
+        approved_intent is None
+        or approved_intent.tool != approval.get("tool")
+        or approved_intent.target != approval.get("target")
+        or approved_intent.risk != approval.get("risk")
+    ):
+        return {"ok": False, "message": "The approved request no longer matches its stored tool, target, and risk. No tool was run."}
 
     # The existing API applies an IP + session rate limit. Use a deterministic,
     # server-generated benchmark-range address per account for the internal call;
