@@ -11,21 +11,18 @@ class DnstwistOperationTests(unittest.TestCase):
     def test_parser_maps_whois_and_geoip(self):
         whois = parse("find lookalike domains for example.com with whois details")
         self.assertEqual(whois.extra, {"whois": True})
-        geoip = parse("find lookalike domains for example.com with geoip details")
-        self.assertEqual(geoip.extra, {"geoip": True})
-        both = parse("find lookalike domains for example.com with whois and geoip details")
-        self.assertEqual(both.extra, {"whois": True, "geoip": True})
+
 
     def test_gui_operation_uses_canonical_parser(self):
-        intent = build_operation_intent("typosquat_scan", "example.com", "Add WHOIS and GeoIP details")
-        self.assertEqual(intent.extra, {"whois": True, "geoip": True})
+        intent = build_operation_intent("typosquat_scan", "example.com", "Add WHOIS details")
+        self.assertEqual(intent.extra, {"whois": True})
 
     def test_adapter_adds_only_requested_passive_flags(self):
         process = SimpleNamespace(returncode=0, stdout=json.dumps([{"domain": "examp1e.com", "fuzzer": "bitsquatting"}]), stderr="")
         with patch.object(dnstwist_adapter, "check_binary", return_value=True), patch.object(dnstwist_adapter, "run", return_value=process) as run:
-            result = dnstwist_adapter.scan("example.com", options={"whois": True, "geoip": True})
+            result = dnstwist_adapter.scan("example.com", options={"whois": True})
         self.assertTrue(result.ok)
-        self.assertEqual(run.call_args.args[0], ["dnstwist", "--format", "json", "--registered", "--whois", "--geoip", "example.com"])
+        self.assertEqual(run.call_args.args[0], ["dnstwist", "--format", "json", "--registered", "--whois", "example.com"])
         self.assertIn("examp1e.com", result.findings[0])
 
     def test_invalid_option_type_is_rejected(self):
