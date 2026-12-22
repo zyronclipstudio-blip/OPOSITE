@@ -17,7 +17,7 @@ def scan(target: str) -> ToolResult:
     if not check_binary("paramspider-isolated"):
         return ToolResult(
             tool="paramspider", target=target, ok=False, raw_output="",
-            error="ParamSpider is not installed. Install from: "
+            error="The isolated ParamSpider worker is unavailable (paramspider-isolated). Install from: "
                   "https://github.com/devanshbatham/ParamSpider",
         )
 
