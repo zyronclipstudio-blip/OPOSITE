@@ -348,6 +348,7 @@ def binary_for(tool: str) -> str | None:
 _OPTION_CAPABLE_TOOLS = frozenset({
     "port_scan", "vuln_scan", "tech_scan", "probe_scan",
     "crawl_scan", "python_code_scan", "container_scan",
+    "fast_port_scan", "subdomain_scan", "iac_scan", "spider_scan",
 })
 
 
