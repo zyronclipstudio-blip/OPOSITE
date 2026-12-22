@@ -271,7 +271,11 @@ const TOOL_COMMANDS = {
     "a deep crawl of <target>",
     "a deep crawl on <target>",
     "deep crawl of <target>",
-    "deep crawl on <target>"
+    "deep crawl on <target>",
+    "do a deep crawl of <target> to depth 4",
+    "do a deep crawl of <target> using archived urls",
+    "do a deep crawl of <target> and only extract urls",
+    "do a deep crawl of <target> with 4 threads"
   ],
   "Deep Subdomain Discovery (amass)": [
     "do a deep subdomain scan for example.com",
@@ -1947,6 +1951,15 @@ const TOOL_OPERATIONS = {
     { label: "Passive subdomain enumeration", explanation: "Runs Amass in passive mode using its configured data sources. It does not switch to active DNS brute force or validation.", command: "do a deep subdomain scan for example.com" },
     { label: "Show data-source attribution", explanation: "Includes the source names associated with discovered subdomains, where Amass provides them.", command: "do a deep subdomain scan for example.com and include data sources" },
     { label: "Five-minute passive window", explanation: "Allows passive enumeration to run for up to five minutes. The worker still enforces its hard execution timeout.", command: "do a deep subdomain scan for example.com for 5 minutes" },
+  ],
+
+
+  "Deep OSINT Crawl (Photon)": [
+    { label: "Standard deep crawl", explanation: "Crawls the site at the current default depth and extracts public emails, JavaScript files, and forms.", command: "do a deep crawl of example.com" },
+    { label: "Depth four", explanation: "Follows links up to four crawl levels. More depth can make the crawl take longer.", command: "do a deep crawl of example.com to depth 4" },
+    { label: "Archived URL seeds", explanation: "Uses URLs from the Wayback Machine as additional crawl seeds.", command: "do a deep crawl of example.com using archived urls" },
+    { label: "URL-only collection", explanation: "Collects URLs while skipping Photon’s additional content-intelligence extraction.", command: "do a deep crawl of example.com and only extract urls" },
+    { label: "Four-thread crawl", explanation: "Uses a bounded maximum of four request threads for the crawl.", command: "do a deep crawl of example.com with 4 threads" },
   ],
 
 };
