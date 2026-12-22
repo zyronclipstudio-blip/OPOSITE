@@ -377,7 +377,19 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- deep_subdomain_scan ---
+        (
+        r"^(do\s+)?(a\s+)?deep\s+subdomain\s+scan\s+(for|on)\s+(?P<target>\S+)\s+and\s+include\s+data\s+sources$",
+        "deep_subdomain_scan",
+        "Run a passive Amass subdomain scan for {target} and include data-source details",
+        "passive",
+    ),
+    (
+        r"^(do\s+)?(a\s+)?deep\s+subdomain\s+scan\s+(for|on)\s+(?P<target>\S+)\s+for\s+[2-5]\s+minutes$",
+        "deep_subdomain_scan",
+        "Run a bounded passive Amass subdomain scan for {target}",
+        "passive",
+    ),
+# --- deep_subdomain_scan ---
     (
         r"^(do\s+)?(a\s+)?deep\s+subdomain\s+scan\s+(for|on)\s+(?P<target>\S+)$",
         "deep_subdomain_scan",
@@ -1597,6 +1609,14 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             if not 1 <= rate <= 20:
                 return None
             options["rate_per_second"] = rate
+        return options
+
+    if tool == "deep_subdomain_scan":
+        if "include data sources" in text:
+            options["show_sources"] = True
+        duration = re.search(r"\bfor\s+([2-5])\s+minutes\b", text)
+        if duration:
+            options["timeout_minutes"] = int(duration.group(1))
         return options
 
     if tool == "port_scan":
