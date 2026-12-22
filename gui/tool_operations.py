@@ -64,6 +64,11 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Service labels", "do a fast port scan on {target} with service discovery"),
         ("Rate-limited scan", "do a fast port scan on {target} at 250 probes per second"),
     ),
+    "deep_subdomain_scan": (
+        ("Passive subdomain enumeration", "do a deep subdomain scan for {target}"),
+        ("Show data-source attribution", "do a deep subdomain scan for {target} and include data sources"),
+        ("Five-minute passive window", "do a deep subdomain scan for {target} for 5 minutes"),
+    ),
     "subdomain_scan": (
         ("Standard passive enumeration", "find subdomains for {target}"),
         ("Recursive passive enumeration", "find subdomains for {target} recursively"),
