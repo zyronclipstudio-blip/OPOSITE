@@ -2171,7 +2171,7 @@ export default function AppPage() {
     // Help is a local UI action, not a security scan. Handle it before
     // requiring a backend session so users can discover commands even if
     // session storage is temporarily unavailable.
-    const normalizedCommand = text.toLowerCase().replace(/\\s+/g, " ").trim();
+    const normalizedCommand = text.toLowerCase().replace(/\s+/g, " ").trim();
     if (/^(help|npm help|commands|command help|\\?)$/.test(normalizedCommand)) {
       setHelpQuery("");
       setHelpOpen(true);
