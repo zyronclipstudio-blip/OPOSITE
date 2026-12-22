@@ -101,6 +101,37 @@ class UiCommandCatalogTests(unittest.TestCase):
             with self.subTest(tool=tool):
                 self.assertIn(f'"{tool}":', block)
 
+    def test_browser_operation_examples_parse_to_their_real_adapters(self):
+        block = _object_block(APP_SOURCE, "TOOL_OPERATIONS")
+        expected_tools = {
+            "SSH Configuration Check (ssh-audit)": "ssh_audit_scan",
+            "Subdomain Permutation Discovery (altdns)": "subdomain_permutation_scan",
+            "Website Screenshotting (gowitness)": "screenshot_scan",
+            "Multi-Cloud Storage Discovery (CloudBrute)": "cloud_bucket_scan",
+            "WAF Detection (wafw00f)": "waf_scan",
+            "Typosquatting Domain Detection (dnstwist)": "typosquat_scan",
+            "Vulnerable JS Library Detection (retire.js)": "jslib_scan",
+            "Public Info Gathering (theHarvester)": "osint_scan",
+            "Dependency Vulnerability Scan (OSV-Scanner)": "dependency_scan",
+            "Document Metadata Harvesting (metagoofil)": "metadata_scan",
+            "Rails Code Security Scan (Brakeman)": "ruby_code_scan",
+        }
+        for label, tool in expected_tools.items():
+            match = re.search(
+                rf'"{re.escape(label)}": \\[(.*?)^  \\],',
+                block,
+                flags=re.MULTILINE | re.DOTALL,
+            )
+            self.assertIsNotNone(match, label)
+            commands = re.findall(r'command: "([^"]+)"', match.group(1))
+            self.assertTrue(commands, f"{label} has no command examples")
+            for command in commands:
+                with self.subTest(label=label, command=command):
+                    intent = parse(command)
+                    self.assertIsNotNone(intent, f"Browser operation command does not parse: {command}")
+                    self.assertEqual(intent.tool, tool)
+                    self.assertTrue(registry.is_registered(intent.tool))
+
     def test_conversational_wrappers_work_for_every_tool_help_command(self):
         examples = _help_examples()
         for name, (phrase, _risk) in examples.items():
