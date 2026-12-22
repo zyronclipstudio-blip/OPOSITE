@@ -30,7 +30,7 @@ class BrakemanOperationTests(unittest.TestCase):
         with patch.object(brakeman_adapter, "check_binary", return_value=True), patch.object(brakeman_adapter.os.path, "isdir", return_value=True), patch.object(brakeman_adapter, "run", return_value=process) as run:
             result = brakeman_adapter.scan("./app", options={"confidence": "high"})
         self.assertTrue(result.ok)
-        self.assertEqual(run.call_args.args[0], ["brakeman", "-f", "json", "-w", "1", "./app"])
+        self.assertEqual(run.call_args.args[0], ["brakeman", "-f", "json", "-w", "3", "./app"])
 
     def test_unknown_options_are_rejected_before_execution(self):
         with patch.object(brakeman_adapter, "check_binary", return_value=True), patch.object(brakeman_adapter.os.path, "isdir", return_value=True), patch.object(brakeman_adapter, "run") as run:
