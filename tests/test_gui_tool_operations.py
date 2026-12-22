@@ -1,0 +1,39 @@
+"""Ensure desktop operation selections resolve through the canonical parser."""
+
+import unittest
+
+from gui.tool_operations import TOOL_OPERATION_COMMANDS, build_operation_intent, operation_labels
+
+
+class DesktopToolOperationTests(unittest.TestCase):
+    def test_every_operation_choice_parses_to_its_registered_tool(self):
+        local_paths = {"python_code_scan", "iac_scan", "code_scan", "go_code_scan"}
+        image_targets = {"container_scan"}
+        for tool, choices in TOOL_OPERATION_COMMANDS.items():
+            target = (
+                "./project" if tool in local_paths
+                else "nginx:latest" if tool in image_targets
+                else "example.com"
+            )
+            labels = operation_labels(tool)
+            self.assertEqual(labels, tuple(label for label, _phrase in choices))
+            for label, _phrase in choices:
+                with self.subTest(tool=tool, operation=label):
+                    intent = build_operation_intent(tool, target, label)
+                    self.assertEqual(intent.tool, tool)
+                    self.assertEqual(intent.target, target)
+                    self.assertIsInstance(intent.extra, dict)
+
+    def test_unknown_operation_is_rejected_before_execution(self):
+        with self.assertRaises(ValueError):
+            build_operation_intent("port_scan", "example.com", "arbitrary raw option")
+
+    def test_tools_without_custom_profiles_keep_the_simple_run_path(self):
+        intent = build_operation_intent("whois_scan", "example.com", "")
+        self.assertEqual(intent.tool, "whois_scan")
+        self.assertEqual(intent.target, "example.com")
+        self.assertEqual(intent.extra, {})
+
+
+if __name__ == "__main__":
+    unittest.main()
