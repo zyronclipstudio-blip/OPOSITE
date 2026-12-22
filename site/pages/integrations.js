@@ -18,6 +18,7 @@ export default function IntegrationsPage() {
   const [user, setUser] = useState(null);
   const [connections, setConnections] = useState([]);
   const [approvals, setApprovals] = useState([]);
+  const [approvalAuth, setApprovalAuth] = useState({});
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -102,19 +103,53 @@ export default function IntegrationsPage() {
     }
   }
 
-  async function decideApproval(approvalId, decision) {
+  function approvalValues(approvalId) {
+    return approvalAuth[approvalId] || {
+      confirmed: false,
+      authorization_type: "asset",
+      authorization_reference: "",
+    };
+  }
+
+  function updateApprovalValues(approvalId, patch) {
+    setApprovalAuth((current) => ({
+      ...current,
+      [approvalId]: {
+        confirmed: false,
+        authorization_type: "asset",
+        authorization_reference: "",
+        ...(current[approvalId] || {}),
+        ...patch,
+      },
+    }));
+  }
+
+  async function decideApproval(item, decision) {
     setBusy(true);
     setError("");
     setMessage("");
     try {
-      await request("/auth/approvals/" + encodeURIComponent(approvalId) + "/decision", {
+      const payload = { decision };
+      if (decision === "approve" && item.risk !== "passive") {
+        const auth = approvalValues(item.approval_id);
+        if (!auth.confirmed) {
+          throw new Error("Confirm that you own this target or have explicit permission to test it.");
+        }
+        if (auth.authorization_type === "bug_bounty" && !/^https:\/\/[^/]+/i.test(auth.authorization_reference.trim())) {
+          throw new Error("Enter the HTTPS URL of the bug-bounty programme or its scope page.");
+        }
+        payload.authorization_confirmed = true;
+        payload.authorization_type = auth.authorization_type;
+        payload.authorization_reference = auth.authorization_reference.trim();
+      }
+      await request("/auth/approvals/" + encodeURIComponent(item.approval_id) + "/decision", {
         method: "POST",
         headers: { "X-OPOSITE-CSRF": readCookie("oposite_csrf") },
-        body: JSON.stringify({ decision }),
+        body: JSON.stringify(payload),
       });
       await loadAccount();
       setMessage(decision === "approve"
-        ? "Request approved. No tool was run. Continue in your OPOSITE workspace to authorize the target and confirm any run."
+        ? "Approved. This one-time action is bound to its target and a server-created OPOSITE session. The connected MCP client must also have the separate execution permission before it can run."
         : "Request denied. No tool was run.");
     } catch (err) {
       setError(err.message);
@@ -213,14 +248,35 @@ export default function IntegrationsPage() {
                 <article className="connection" key={item.approval_id}>
                   <div className="approvalDetails">
                     <strong>{item.tool}</strong>
-                    <p className="muted">{item.request_text}</p>
+                    <p className="muted">Target: {item.target}</p>
+                    <p className="muted">Request: {item.request_text}</p>
                     <small>Requested by {item.client_name} · {item.risk} risk · Expires {item.expires_at ? new Date(item.expires_at).toLocaleString() : "soon"}</small>
                     <p className="approvalStatus">Status: {item.status}</p>
-                    {item.status === "approved" ? <p className="muted">Approved only. This did not authorize the target or run the tool. Use your workspace's authorization and per-run confirmation.</p> : null}
+                    {item.execution_finished_at ? <small>Execution finished {new Date(item.execution_finished_at).toLocaleString()} · {item.execution_ok ? "Tool completed successfully" : "Tool returned an error"}</small> : null}
+                    {item.execution_error ? <p className="muted">{item.execution_error}</p> : null}
+                    {item.status === "approved" ? <p className="muted">Approved and bound to this target. The MCP client can execute it once if it has the separate execution permission.</p> : null}
+                    {item.status === "executing" ? <p className="muted">The one-time action has been claimed and is running.</p> : null}
                   </div>
                   {item.status === "pending" ? <div className="approvalActions">
-                    <button className="primary small" onClick={() => decideApproval(item.approval_id, "approve")} disabled={busy}>Approve request</button>
-                    <button className="danger" onClick={() => decideApproval(item.approval_id, "deny")} disabled={busy}>Deny</button>
+                    {item.risk !== "passive" ? (() => {
+                      const auth = approvalValues(item.approval_id);
+                      return <div className="approvalAuthorization">
+                        <label>
+                          <input type="checkbox" checked={auth.confirmed} onChange={(event) => updateApprovalValues(item.approval_id, { confirmed: event.target.checked })} />
+                          I own this target or have explicit permission to test it.
+                        </label>
+                        <label className="muted" htmlFor={"authorization-type-" + item.approval_id}>Authorization basis</label>
+                        <select id={"authorization-type-" + item.approval_id} value={auth.authorization_type} onChange={(event) => updateApprovalValues(item.approval_id, { authorization_type: event.target.value })}>
+                          <option value="asset">My own asset</option>
+                          <option value="bug_bounty">Bug-bounty programme</option>
+                          <option value="client">Authorized client</option>
+                          <option value="lab">Local lab</option>
+                        </select>
+                        <input type="url" value={auth.authorization_reference} onChange={(event) => updateApprovalValues(item.approval_id, { authorization_reference: event.target.value })} placeholder={auth.authorization_type === "bug_bounty" ? "HTTPS programme/scope URL (required)" : "Optional authorization reference"} />
+                      </div>;
+                    })() : null}
+                    <button className="primary small" onClick={() => decideApproval(item, "approve")} disabled={busy}>Approve request</button>
+                    <button className="danger" onClick={() => decideApproval(item, "deny")} disabled={busy}>Deny</button>
                   </div> : null}
                 </article>
               )) : <p className="muted empty">No action requests to review.</p>}
