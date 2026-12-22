@@ -12,7 +12,7 @@ import subprocess
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     """`target` is a local Rails project folder, not a domain."""
     if not check_binary("brakeman"):
         return ToolResult(
@@ -27,8 +27,19 @@ def scan(target: str) -> ToolResult:
                   f"Rails project folder.",
         )
 
+    options = {} if options is None else options
+    if not isinstance(options, dict) or set(options) - {"confidence"}:
+        return ToolResult(tool="brakeman", target=target, ok=False, raw_output="", error="Unsupported Brakeman options were supplied.")
+    confidence = options.get("confidence")
+    confidence_levels = {"high": "1", "medium": "2", "low": "3"}
+    if confidence is not None and confidence not in confidence_levels:
+        return ToolResult(tool="brakeman", target=target, ok=False, raw_output="", error="Brakeman confidence must be high, medium, or low.")
+    command = ["brakeman", "-f", "json"]
+    if confidence:
+        command.extend(["-w", confidence_levels[confidence]])
+    command.append(target)
     try:
-        proc = run(["brakeman", "-f", "json", target], timeout=90)
+        proc = run(command, timeout=90)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="brakeman", target=target, ok=False, raw_output="",
