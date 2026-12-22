@@ -106,10 +106,13 @@ class MCPApprovedExecutionTests(unittest.TestCase):
             "target": "example.com",
             "findings": [{"title": "Header check", "evidence": "X-Test: ok"}],
         })
+        rate_limit_response = Mock()
+        rate_limit_response.json.return_value = True
+        rate_limit_response.raise_for_status.return_value = None
         with (
             patch.dict("os.environ", {"SUPABASE_URL": "https://db.example", "SUPABASE_SERVICE_ROLE_KEY": "ci-only"}),
             patch.object(mcp_module, "get_access_token", return_value=self._token(["oposite:tools:read", "oposite:actions:execute"])),
-            patch.object(mcp_module.httpx, "post", return_value=httpx.Response(200, json=True)),
+            patch.object(mcp_module.httpx, "post", return_value=rate_limit_response),
             patch.object(mcp_module.httpx, "get", return_value=httpx.Response(200, json=[approval])),
             patch.object(mcp_module.httpx, "patch", side_effect=[
                 httpx.Response(200, json=[{**approval, "status": "executing"}]),
@@ -134,7 +137,7 @@ class MCPApprovedExecutionTests(unittest.TestCase):
         with (
             patch.dict("os.environ", {"SUPABASE_URL": "https://db.example", "SUPABASE_SERVICE_ROLE_KEY": "ci-only"}),
             patch.object(mcp_module, "get_access_token", return_value=self._token(["oposite:actions:execute"])),
-            patch.object(mcp_module.httpx, "post", return_value=httpx.Response(200, json=True)),
+            patch.object(mcp_module.httpx, "post", return_value=rate_limit_response),
             patch.object(mcp_module.httpx, "get", return_value=httpx.Response(200, json=[])),
             patch.object(mcp_module.httpx, "patch") as patch_approval,
         ):
