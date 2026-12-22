@@ -1972,10 +1972,10 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
         return options
 
     if tool == "osint_scan":
-        source = re.search(r"\\busing\\s+(crtsh|certspotter)\\s+only\\b", text)
+        source = re.search(r"\busing\s+(crtsh|certspotter)\s+only\b", text)
         if source:
             options["sources"] = [source.group(1)]
-        limit = re.search(r"\\bwith\\s+a\\s+limit\\s+of\\s+(50|100|250|500)\\s+results\\b", text)
+        limit = re.search(r"\bwith\s+a\s+limit\s+of\s+(50|100|250|500)\s+results\b", text)
         if limit:
             options["limit"] = int(limit.group(1))
         return options
