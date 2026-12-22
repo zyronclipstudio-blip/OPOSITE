@@ -1,9 +1,9 @@
 import json
 import unittest
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 import httpx
-from mcp.server.auth.provider import AccessToken
 
 from backend import mcp_server as mcp_module
 from engine import registry
@@ -65,7 +65,7 @@ class MCPApprovedExecutionTests(unittest.TestCase):
     APPROVAL_ID = "9e5ecfcb-1a5b-4b77-9780-63a7a255f001"
 
     def _token(self, scopes):
-        return AccessToken(
+        return SimpleNamespace(
             token="ci-test-access-token",
             client_id="ci-test-client",
             scopes=scopes,
@@ -98,7 +98,7 @@ class MCPApprovedExecutionTests(unittest.TestCase):
 
     def test_approved_action_claims_once_and_uses_guarded_callback(self):
         approval = self._approval_row()
-        callback = unittest.mock.Mock(return_value={
+        callback = Mock(return_value={
             "ok": True,
             "tool": "headers_scan",
             "target": "example.com",
