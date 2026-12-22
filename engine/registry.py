@@ -191,7 +191,7 @@ _BINARY_NAMES = {
     "joomla_scan": "joomscan",
     "headers_scan": "shcheck",
     "drupal_scan": "droopescan",
-    "jslib_scan": "retire",
+    "jslib_scan": "retire-site-scanner",
     "quick_tls_scan": "sslscan",
     "nosqli_scan": "nosqlmap",
     "robots_scan": "parsero",
