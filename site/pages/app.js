@@ -2153,6 +2153,31 @@ function buildPhotonOperationExamples() {
   return examples;
 }
 
+function buildDirhuntOperationExamples() {
+  const examples = [];
+  for (const depth of [1, 2, 3, 4]) {
+    for (const pageLimit of [50, 100, 250, 500]) {
+      for (const delay of [1, 2, 3]) {
+        examples.push({
+          label: "Depth " + depth + " · " + pageLimit + " pages · " + delay + "s delay",
+          explanation: "Follows links up to depth " + depth + ", stops after " + pageLimit +
+            " pages, and waits " + delay + " second(s) between requests.",
+          command: "do a smart directory search on example.com to depth " + depth +
+            " with page limit " + pageLimit + " and " + delay + " second delay",
+        });
+      }
+    }
+  }
+  for (const delay of [1, 2]) {
+    examples.push({
+      label: "Same-site only · Depth 2 · 100 pages · " + delay + "s delay",
+      explanation: "Keeps discovery on the same site, follows links to depth 2, stops after 100 pages, and waits " + delay + " second(s) between requests.",
+      command: "do a smart directory search on example.com to depth 2 with page limit 100 and " + delay + " second delay without following subdomains",
+    });
+  }
+  return examples;
+}
+
 const TOOL_OPERATIONS = {
   "Port & Service Scan (Nmap)": buildNmapOperationExamples(),
 
@@ -2256,14 +2281,7 @@ const TOOL_OPERATIONS = {
 
   "Deep OSINT Crawl (Photon)": buildPhotonOperationExamples(),
 
-  "Smart Directory Discovery (Dirhunt)": [
-    { label: "Default smart discovery", explanation: "Follows real links and infers likely directories instead of relying only on a fixed wordlist.", command: "do a smart directory search on example.com" },
-    { label: "Maximum depth four", explanation: "Sets Dirhunt's maximum directory depth to four.", command: "do a smart directory search on example.com to depth 4" },
-    { label: "Page limit 100", explanation: "Stops after processing at most 100 pages for directory inference.", command: "do a smart directory search on example.com with page limit 100" },
-    { label: "Two-second request delay", explanation: "Adds a two-second delay between requests to reduce request pressure on the target.", command: "do a smart directory search on example.com with 2 second delay" },
-    { label: "Do not follow subdomains", explanation: "Keeps the crawl on the supplied hostname rather than following subdomains.", command: "do a smart directory search on example.com without following subdomains" },
-  ],
-
+  "Smart Directory Discovery (Dirhunt)": buildDirhuntOperationExamples(),
 
   "Hidden Parameter Discovery (arjun)": [
     { label: "GET parameter discovery", explanation: "Uses Arjun's default GET method against the supplied endpoint.", command: "find hidden parameters on https://example.com/api" },
