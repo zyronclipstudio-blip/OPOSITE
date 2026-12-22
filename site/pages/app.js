@@ -1166,7 +1166,11 @@ const TOOL_COMMANDS = {
     "scan my go code at <target>",
     "scan my go code in <target>",
     "scan go code at <target>",
-    "scan go code in <target>"
+    "scan go code in <target>",
+    "check my go code at <target> and show high severity findings",
+    "check my go code at <target> and show high confidence findings",
+    "check my go code at <target> and include tests",
+    "check my go code at <target> and exclude generated code"
   ],
   "GraphQL Security Check (graphql-cop)": [
     "check example.com graphql",
@@ -1908,6 +1912,15 @@ const TOOL_OPERATIONS = {
     { label: "Server cipher preference", explanation: "Reports the cipher order and negotiated preference exposed by the server.", command: "check tls for example.com and server preference" },
     { label: "Server defaults and certificate details", explanation: "Collects TLS extensions, session details and certificate-chain information.", command: "check tls for example.com and server defaults" },
     { label: "HTTP security headers", explanation: "Runs the HTTP header checks available in testssl.sh.", command: "check tls for example.com and security headers" },
+  ],
+
+
+  "Go Code Security Scan (gosec)": [
+    { label: "Full Go security scan", explanation: "Runs gosec against the local Go module with the default full rule set.", command: "check my go code at ./project" },
+    { label: "High-severity findings", explanation: "Filters the report to high-severity findings.", command: "check my go code at ./project and show high severity findings" },
+    { label: "High-confidence findings", explanation: "Filters the report to high-confidence findings.", command: "check my go code at ./project and show high confidence findings" },
+    { label: "Include test files", explanation: "Includes Go test files in the analysis.", command: "check my go code at ./project and include tests" },
+    { label: "Exclude generated files", explanation: "Skips generated Go source files from the analysis.", command: "check my go code at ./project and exclude generated code" },
   ],
 
 };
