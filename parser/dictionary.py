@@ -981,12 +981,6 @@ _PATTERNS = [
         "Scan {target} using the selected infrastructure framework",
         "passive",
     ),
-    (
-        r"^(check|scan)\\s+(my\\s+)?infrastructure\\s+code\\s+(at|in)\\s+(?P<target>\\S+)\\s+with\\s+(low|medium|high|critical)\\s+minimum\\s+severity$",
-        "iac_scan",
-        "Scan {target} and filter Checkov checks by minimum severity",
-        "passive",
-    ),
 # --- iac_scan ---
     (
         r"^(check|scan)\s+(my\s+)?(infrastructure\s+code|iac|terraform)\s+(at|in)\s+(?P<target>\S+)$",
@@ -1517,9 +1511,6 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
         matches = [value for phrase, value in framework_map.items() if re.search(r"\b" + re.escape(phrase) + r"\b", text)]
         if matches:
             options["frameworks"] = [matches[0]]
-        severity = re.search(r"\b(low|medium|high|critical)\s+minimum\s+severity\b", text)
-        if severity:
-            options["minimum_severity"] = severity.group(1).upper()
         return options
 
     if tool == "spider_scan":
