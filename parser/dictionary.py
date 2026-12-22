@@ -798,7 +798,31 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- deep_crawl_scan ---
+        (
+        r"^(do\s+)?(a\s+)?deep\s+crawl\s+(of|on)\s+(?P<target>\S+)\s+to\s+depth\s+[1-4]$",
+        "deep_crawl_scan",
+        "Deep crawl {target} to the selected depth",
+        "active",
+    ),
+    (
+        r"^(do\s+)?(a\s+)?deep\s+crawl\s+(of|on)\s+(?P<target>\S+)\s+using\s+(archived|wayback)\s+urls$",
+        "deep_crawl_scan",
+        "Deep crawl {target} using archived URLs as additional seeds",
+        "active",
+    ),
+    (
+        r"^(do\s+)?(a\s+)?deep\s+crawl\s+(of|on)\s+(?P<target>\S+)\s+and\s+only\s+extract\s+urls$",
+        "deep_crawl_scan",
+        "Collect URLs from {target} without the additional content extraction pass",
+        "active",
+    ),
+    (
+        r"^(do\s+)?(a\s+)?deep\s+crawl\s+(of|on)\s+(?P<target>\S+)\s+with\s+[1-4]\s+threads$",
+        "deep_crawl_scan",
+        "Deep crawl {target} using bounded concurrency",
+        "active",
+    ),
+# --- deep_crawl_scan ---
     (
         r"^(do\s+)?(a\s+)?deep\s+crawl\s+(of|on)\s+(?P<target>\S+)$",
         "deep_crawl_scan",
@@ -1617,6 +1641,19 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
         duration = re.search(r"\bfor\s+([2-5])\s+minutes\b", text)
         if duration:
             options["timeout_minutes"] = int(duration.group(1))
+        return options
+
+    if tool == "deep_crawl_scan":
+        depth = re.search(r"\bto\s+depth\s+([1-4])\b", text)
+        threads = re.search(r"\bwith\s+([1-4])\s+threads\b", text)
+        if depth:
+            options["depth"] = int(depth.group(1))
+        if threads:
+            options["threads"] = int(threads.group(1))
+        if re.search(r"\b(archived|wayback)\s+urls\b", text):
+            options["wayback"] = True
+        if "only extract urls" in text:
+            options["only_urls"] = True
         return options
 
     if tool == "port_scan":
