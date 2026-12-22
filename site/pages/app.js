@@ -2209,6 +2209,41 @@ function buildDnsxOperationExamples() {
   })));
 }
 
+function buildArjunOperationExamples() {
+  const methods = ["get", "post", "json", "xml"];
+  const chunks = [25, 50, 100, 250, 500];
+  const rates = [1, 2, 3, 4, 5];
+  const examples = [];
+  for (const method of methods) {
+    for (const chunk of chunks) {
+      examples.push({
+        label: method.toUpperCase() + " · Chunk " + chunk,
+        explanation: "Discovers parameters using " + method.toUpperCase() + " requests and " + chunk + " parameter names per request chunk.",
+        command: "find hidden parameters on https://example.com/api using " + method + " with a chunk size " + chunk,
+      });
+    }
+  }
+  for (const method of methods) {
+    for (const rate of rates) {
+      examples.push({
+        label: method.toUpperCase() + " · " + rate + " requests/s",
+        explanation: "Discovers parameters using " + method.toUpperCase() + " requests, capped at " + rate + " request(s) per second.",
+        command: "find hidden parameters on https://example.com/api using " + method + " at " + rate + " requests per second",
+      });
+    }
+  }
+  for (const method of methods) {
+    for (const delay of [1, 2]) {
+      examples.push({
+        label: method.toUpperCase() + " · " + delay + "s delay",
+        explanation: "Discovers parameters using " + method.toUpperCase() + " requests with a " + delay + " second delay.",
+        command: "find hidden parameters on https://example.com/api using " + method + " with " + delay + " second delay",
+      });
+    }
+  }
+  return examples;
+}
+
 const TOOL_OPERATIONS = {
   "Port & Service Scan (Nmap)": buildNmapOperationExamples(),
 
@@ -2301,18 +2336,7 @@ const TOOL_OPERATIONS = {
 
   "Smart Directory Discovery (Dirhunt)": buildDirhuntOperationExamples(),
 
-  "Hidden Parameter Discovery (arjun)": [
-    { label: "GET parameter discovery", explanation: "Uses Arjun's default GET method against the supplied endpoint.", command: "find hidden parameters on https://example.com/api" },
-    { label: "POST parameter discovery", explanation: "Tests parameters using the HTTP POST method. Use only on endpoints included in your authorized test scope.", command: "find hidden parameters on https://example.com/api using post" },
-    { label: "JSON parameter discovery", explanation: "Uses JSON request-body parameter discovery against the endpoint.", command: "find hidden parameters on https://example.com/api using json" },
-    { label: "XML parameter discovery", explanation: "Uses XML request-body parameter discovery against the endpoint.", command: "find hidden parameters on https://example.com/api using xml" },
-    { label: "Rate-limited discovery", explanation: "Caps request rate at a selected value between 1 and 5 requests per second.", command: "find hidden parameters on https://example.com/api at 2 requests per second" },
-    { label: "Stable low-rate mode", explanation: "Uses Arjun's stable mode, which serializes requests and adds a randomized pause to handle rate limits.", command: "find hidden parameters on https://example.com/api with a stable request mode" },
-    { label: "Passive public-source hints", explanation: "Uses Common Crawl, OTX and Wayback public data as sources of likely parameter names, then checks them against the endpoint.", command: "find hidden parameters on https://example.com/api with passive sources" },
-    { label: "Smaller request chunks", explanation: "Sends 250 parameter names per request chunk to reduce request size. Supported range is 25 to 500.", command: "find hidden parameters on https://example.com/api with a chunk size 250" },
-    { label: "Two-second request delay", explanation: "Adds a two-second delay and uses one worker, reducing request pressure.", command: "find hidden parameters on https://example.com/api with a 2 second delay" },
-  ],
-
+  "Hidden Parameter Discovery (arjun)": buildArjunOperationExamples(),
 
   "Archived URL Collection (gau)": [
     { label: "All archive sources", explanation: "Collects known URLs from Wayback, Common Crawl, OTX and URLScan, including subdomains by default.", command: "collect archived urls for example.com from multiple sources" },
