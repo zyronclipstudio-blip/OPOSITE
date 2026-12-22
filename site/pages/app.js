@@ -1969,12 +1969,31 @@ function buildNmapOperationExamples() {
 }
 
 function buildNucleiOperationExamples() {
-  const severities = ["info", "low", "medium",   "Templated Vulnerability Scan (Nuclei)": buildNucleiOperationExamples(),
-erity of severities) {
+  const severities = ["info", "low", "medium", "high", "critical"];
+  const tags = [
+    { label: "CVE", phrase: "cve", value: "cve" },
+    { label: "Misconfiguration", phrase: "misconfiguration", value: "misconfig" },
+    { label: "Exposure", phrase: "exposure", value: "exposure" },
+    { label: "Technology", phrase: "technology templates", value: "tech" },
+    { label: "SSL/TLS", phrase: "ssl templates", value: "ssl" },
+    { label: "DNS", phrase: "dns templates", value: "dns" },
+  ];
+  const examples = severities.map((severity) => ({
+    label: severity.toUpperCase() + " severity",
+    explanation: "Runs Nuclei templates filtered to " + severity + " severity.",
+    command: "check example.com for " + severity + " severity vulnerabilities",
+  }));
+  for (const tag of tags) {
+    examples.push({
+      label: tag.label + " templates",
+      explanation: "Runs Nuclei templates tagged for " + tag.label.toLowerCase() + ".",
+      command: "check example.com for " + tag.phrase + " vulnerabilities",
+    });
+    for (const severity of severities) {
       examples.push({
         label: tag.label + " · " + severity.toUpperCase(),
         explanation: "Runs " + tag.label.toLowerCase() + " templates filtered to " + severity + " severity.",
-        command: "check example.com for " + tag.phrase + " at " + severity + " severity",
+        command: "check example.com for " + tag.phrase + " vulnerabilities at " + severity + " severity",
       });
     }
   }
@@ -1987,7 +2006,7 @@ erity of severities) {
     examples.push({
       label: a.label + " + " + b.label + " · CRITICAL",
       explanation: "Combines " + a.label.toLowerCase() + " and " + b.label.toLowerCase() + " templates, filtered to critical severity.",
-      command: "check example.com for " + a.phrase.replace(" vulnerabilities", "") + " and " + b.phrase.replace(" vulnerabilities", "") + " vulnerabilities at critical severity",
+      command: "check example.com for " + a.phrase + " and " + b.phrase + " vulnerabilities at critical severity",
     });
   }
   return examples;
