@@ -145,7 +145,20 @@ _PATTERNS = [
         "active",
     ),
 
-    # --- vuln_scan ---
+        # --- Nuclei operation profiles ---
+    (
+        r"^(check|scan|test)\\s+(?P<target>\\S+)\\s+for\\s+(info|informational|low|medium|moderate|high|critical)\\s+severity\\s+vulnerabilit(y|ies)$",
+        "vuln_scan",
+        "Run {target} vulnerability templates at the requested severity",
+        "active",
+    ),
+    (
+        r"^(check|scan)\\s+(?P<target>\\S+)\\s+for\\s+(cve|cves|misconfiguration|misconfigurations|exposure|exposures)\\s+(vulnerabilit(y|ies)|templates)$",
+        "vuln_scan",
+        "Run selected Nuclei template tags against {target}",
+        "active",
+    ),
+# --- vuln_scan ---
     (
         r"^(check|scan|test)\s+(?P<target>\S+)\s+for\s+(common\s+)?(web\s+)?vulnerabilit(y|ies)$",
         "vuln_scan",
@@ -240,7 +253,26 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- crawl_scan ---
+        # --- Katana operation profiles ---
+    (
+        r"^crawl\\s+(?P<target>\\S+)\\s+(to|with)\\s+(?:a\\s+)?depth\\s+\\d{1,2}$",
+        "crawl_scan",
+        "Crawl {target} to a selected depth",
+        "active",
+    ),
+    (
+        r"^crawl\\s+(?P<target>\\S+)\\s+(?:and\\s+)?(?:include|crawl)\\s+javascript(?:\\s+endpoints|\\s+files)?$",
+        "crawl_scan",
+        "Crawl {target} and parse JavaScript endpoints",
+        "active",
+    ),
+    (
+        r"^crawl\\s+(?P<target>\\S+)\\s+(?:and\\s+)?include\\s+(robots(?:\\.txt)?|sitemap(?:\\.xml)?)$",
+        "crawl_scan",
+        "Crawl {target} and include known discovery files",
+        "active",
+    ),
+# --- crawl_scan ---
     (
         r"^(crawl|map)\s+(?P<target>\S+)$",
         "crawl_scan",
@@ -268,7 +300,14 @@ _PATTERNS = [
         "active",
     ),
 
-    # --- tech_scan ---
+        # --- WhatWeb low-impact operation ---
+    (
+        r"^(find|check|identify|show)\\s+(?:the\\s+)?technology\\s+(on|for|behind)\\s+(?P<target>\\S+)\\s+(?:using\\s+)?(a\\s+)?(low[ -]impact|single[ -]request|lightweight)\\s+(request|scan)$",
+        "tech_scan",
+        "Identify technology on {target} with a low-impact request",
+        "passive",
+    ),
+# --- tech_scan ---
     (
         r"^(find|check|show)\s+(the\s+)?technology\s+(on|for|behind)\s+(?P<target>\S+)$",
         "tech_scan",
@@ -394,7 +433,20 @@ _PATTERNS = [
         "active",
     ),
 
-    # --- probe_scan ---
+        # --- HTTPX optional response probes ---
+    (
+        r"^probe\\s+(?P<target>\\S+)\\s+and\\s+include\\s+(content\\s+length|content\\s+type|response\\s+time|redirect\\s+location)$",
+        "probe_scan",
+        "Probe {target} and include the selected HTTP response detail",
+        "passive",
+    ),
+    (
+        r"^(check|probe)\\s+(?P<target>\\S+)\\s+and\\s+show\\s+(content\\s+length|content\\s+type|response\\s+time|redirect\\s+location)$",
+        "probe_scan",
+        "Probe {target} and show the selected HTTP response detail",
+        "passive",
+    ),
+# --- probe_scan ---
     (
         r"^(check|is)\s+(?P<target>\S+)\s+(alive|up|live)\??$",
         "probe_scan",
@@ -758,7 +810,20 @@ _PATTERNS = [
         "intrusive",
     ),
 
-    # --- container_scan ---
+        # --- Trivy scanner-category profiles ---
+    (
+        r"^scan\\s+(?:the\\s+)?container\\s+image\\s+(?P<target>\\S+)\\s+for\\s+(misconfigurations?|secrets?|licenses?)$",
+        "container_scan",
+        "Scan container image {target} for a selected security category",
+        "passive",
+    ),
+    (
+        r"^scan\\s+(?:the\\s+)?container\\s+image\\s+(?P<target>\\S+)\\s+for\\s+(vulnerabilities|misconfigurations)\\s+and\\s+(secrets|licenses)$",
+        "container_scan",
+        "Scan container image {target} for multiple security categories",
+        "passive",
+    ),
+# --- container_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+(image\s+)?for\s+vulnerabilities\s+\(container\)$",
         "container_scan",
@@ -928,7 +993,20 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- python_code_scan ---
+        # --- Bandit finding filters ---
+    (
+        r"^(check|scan)\\s+(my\\s+)?python\\s+code\\s+(at|in)\\s+(?P<target>\\S+)\\s+and\\s+show\\s+(low|medium|high)\\s+severity\\s+(issues|findings)$",
+        "python_code_scan",
+        "Scan Python code at {target} and filter by severity",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\\s+(my\\s+)?python\\s+code\\s+(at|in)\\s+(?P<target>\\S+)\\s+and\\s+show\\s+(low|medium|high)\\s+confidence\\s+(issues|findings)$",
+        "python_code_scan",
+        "Scan Python code at {target} and filter by confidence",
+        "passive",
+    ),
+# --- python_code_scan ---
     (
         r"^(check|scan)\s+(my\s+)?python\s+code\s+(at|in)\s+(?P<target>\S+)$",
         "python_code_scan",
