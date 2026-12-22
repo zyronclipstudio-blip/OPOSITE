@@ -357,6 +357,7 @@ def execute_approved_oposite_action(approval_id: str) -> str:
                 "approval_id": f"eq.{approval_id}",
                 "user_id": f"eq.{token.subject}",
                 "client_id": f"eq.{token.client_id}",
+                "execution_session_id": f"eq.{approval.get('execution_session_id')}",
                 "status": "eq.approved",
                 "expires_at": f"gt.{now.isoformat()}",
                 "limit": "1",
@@ -403,10 +404,14 @@ def execute_approved_oposite_action(approval_id: str) -> str:
         execution_ok = bool(result.get("ok")) if tool_was_invoked else False
         error_text = str(result.get("message") or result.get("error") or "")
         error_text = _safe_untrusted_value(error_text)[:2000] or None
-        httpx.patch(
+        finalized = httpx.patch(
             f"{db_url}/rest/v1/oposite_mcp_action_approvals",
             headers=headers,
-            params={"approval_id": f"eq.{approval_id}", "status": "eq.executing"},
+            params={
+                "approval_id": f"eq.{approval_id}",
+                "execution_session_id": f"eq.{approval.get('execution_session_id')}",
+                "status": "eq.executing",
+            },
             json={
                 "status": final_status,
                 "execution_finished_at": datetime.now(timezone.utc).isoformat(),
@@ -414,7 +419,11 @@ def execute_approved_oposite_action(approval_id: str) -> str:
                 "execution_error": error_text,
             },
             timeout=8,
-        ).raise_for_status()
+        )
+        finalized.raise_for_status()
+        finalized_rows = finalized.json()
+        if not isinstance(finalized_rows, list) or len(finalized_rows) != 1:
+            raise RuntimeError("The approval execution result could not be persisted.")
         safe_result = _safe_untrusted_value({
             "tool": result.get("tool"),
             "target": result.get("target"),
