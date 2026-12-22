@@ -7,6 +7,12 @@
 
 A typed operation profile is counted only when the operation is wired through the English parser, option validation, adapter, registry, GUI operation selector, and tests. A help example or a phrase in the command dictionary does not count.
 
+## Studio command expansion for the remaining 67
+
+The Studio operation picker now exposes one named, tool-specific default action for each of the 67 adapters that do not have a custom operation-options contract. Each selection resolves to that exact registered adapter and preserves its existing target handling and risk classification. These are real default operations, not invented scanner flags or new scan modes. The existing paused, local-only, Guardian, and authorization restrictions remain unchanged.
+
+A regression test checks that all 67 non-option tools have exactly one mapped Studio action, that each action routes to the selected adapter, and that made-up operation names are rejected.
+
 ## Shared result-display control added for the 67 remaining tools
 
 All tools now expose a safe findings display cap in the desktop operation selector: 10, 25, 50, or 100 findings. The English command parser also accepts an appended phrase such as `and limit findings to 25`. This is applied after the adapter returns and does not alter scanner flags, network behavior, target scope, or Guardian checks. It is a shared presentation control, not a new scanner-specific operation profile, so the tool-specific profile count remains 39.
