@@ -221,7 +221,7 @@ def request_oposite_action_approval(text: str) -> str:
     row = {
         "user_id": token.subject,
         "client_id": token.client_id,
-        "request_text": f"{intent.tool} {target}"[:4096],
+        "request_text": text.strip()[:4096],
         "tool": intent.tool,
         "target": target,
         "risk": intent.risk if intent.risk in {"passive", "active", "intrusive"} else "active",
