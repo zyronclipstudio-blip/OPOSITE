@@ -765,7 +765,7 @@ def api_run(body: RunIn, request: Request):
             )
             return {"ok": False, "message": message}
         else:
-            result = registry.run(intent.tool, intent.target, options=intent.extra) if intent.extra else registry.run(intent.tool, intent.target)
+            result = registry.run(intent.tool, intent.target, options=getattr(intent, "extra", {})) if getattr(intent, "extra", {}) else registry.run(intent.tool, intent.target)
     except (ValueError, OSError) as e:
         return {"ok": False, "message": f"Uploaded workspace could not be prepared: {e}"}
     except Exception as e:
