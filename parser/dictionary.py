@@ -2497,6 +2497,19 @@ def parse(raw_input: str) -> Optional[Intent]:
     # input - lowercasing a captured target would silently mangle anything
     # case-sensitive inside it, like a password in "user:Secret123@host".
     raw_stripped = raw_input.strip()
+    # Presentation-only result caps are safe for every registered tool.
+    limit_match = re.search(r"\\s+and\\s+limit\\s+findings\\s+to\\s+(10|25|50|100)\\s*$", raw_stripped, re.IGNORECASE)
+    if limit_match:
+        base_phrase = raw_stripped[:limit_match.start()].rstrip()
+        intent = parse(base_phrase)
+        if intent is None:
+            return None
+        intent.extra = dict(intent.extra or {})
+        intent.extra["max_findings"] = int(limit_match.group(1))
+        intent.description += f" (show at most {limit_match.group(1)} findings)"
+        intent.raw_phrase = raw_input
+        return intent
+
     normalized = raw_stripped.lower().rstrip(".")
 
     for pattern, tool, desc_template, risk in _PATTERNS:
