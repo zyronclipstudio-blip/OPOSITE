@@ -1653,8 +1653,8 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
 
     if tool == "vuln_scan":
         tag_map = {
-            "cve": "cves",
-            "cves": "cves",
+            "cve": "cve",
+            "cves": "cve",
             "misconfiguration": "misconfig",
             "misconfigurations": "misconfig",
             "exposure": "exposure",
