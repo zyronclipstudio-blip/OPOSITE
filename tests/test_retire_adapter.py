@@ -28,6 +28,16 @@ class _Response:
         return self.url
 
 
+class _Opener:
+    def __init__(self, responses):
+        self.responses = iter(responses)
+        self.calls = []
+
+    def open(self, request, timeout):
+        self.calls.append((request, timeout))
+        return next(self.responses)
+
+
 class RetireAdapterTests(unittest.TestCase):
     def test_static_scripts_are_scanned_with_retire_cli(self):
         page = _Response(
@@ -50,7 +60,9 @@ class RetireAdapterTests(unittest.TestCase):
         }
         process = SimpleNamespace(returncode=13, stdout=json.dumps(report), stderr="")
         with patch.object(retire_adapter, "check_binary", return_value=True), patch.object(
-            retire_adapter, "urlopen", side_effect=[page, script]
+            retire_adapter, "build_opener", return_value=_Opener([page, script])
+        ), patch.object(retire_adapter, "is_non_public_ip_target", return_value=False), patch.object(
+            retire_adapter, "is_protected_target", return_value=False
         ), patch.object(retire_adapter, "run", return_value=process) as run:
             result = retire_adapter.scan("example.com")
 
@@ -71,7 +83,9 @@ class RetireAdapterTests(unittest.TestCase):
         }
         process = SimpleNamespace(returncode=13, stdout="", stderr=json.dumps(report))
         with patch.object(retire_adapter, "check_binary", return_value=True), patch.object(
-            retire_adapter, "urlopen", side_effect=[page, script]
+            retire_adapter, "build_opener", return_value=_Opener([page, script])
+        ), patch.object(retire_adapter, "is_non_public_ip_target", return_value=False), patch.object(
+            retire_adapter, "is_protected_target", return_value=False
         ), patch.object(retire_adapter, "run", return_value=process) as run:
             result = retire_adapter.scan("https://example.com", options={"sbom": True})
 
@@ -91,12 +105,23 @@ class RetireAdapterTests(unittest.TestCase):
     def test_no_script_tags_returns_clear_limitation(self):
         page = _Response("<html><body>No script tags</body></html>", "https://example.com/")
         with patch.object(retire_adapter, "check_binary", return_value=True), patch.object(
-            retire_adapter, "urlopen", return_value=page
+            retire_adapter, "build_opener", return_value=_Opener([page])
+        ), patch.object(retire_adapter, "is_non_public_ip_target", return_value=False), patch.object(
+            retire_adapter, "is_protected_target", return_value=False
         ), patch.object(retire_adapter, "run") as run:
             result = retire_adapter.scan("example.com")
         self.assertTrue(result.ok)
         self.assertIn("Dynamic scripts are not evaluated", result.findings[0])
         run.assert_not_called()
+
+    def test_private_target_is_blocked_before_fetch(self):
+        with patch.object(retire_adapter, "check_binary", return_value=True), patch.object(
+            retire_adapter, "is_non_public_ip_target", return_value=True
+        ), patch.object(retire_adapter, "build_opener") as build_opener:
+            result = retire_adapter.scan("http://127.0.0.1")
+        self.assertFalse(result.ok)
+        self.assertIn("private or protected", result.error)
+        build_opener.assert_not_called()
 
     def test_missing_retire_binary_is_reported(self):
         with patch.object(retire_adapter, "check_binary", return_value=False):
