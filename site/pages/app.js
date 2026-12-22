@@ -1566,7 +1566,11 @@ const TOOL_COMMANDS = {
     "do a smart directory scan on <target>",
     "do a smart directory search on <target>",
     "run a smart directory scan on <target>",
-    "run a smart directory search on <target>"
+    "run a smart directory search on <target>",
+    "do a smart directory search on <target> to depth 4",
+    "do a smart directory search on <target> with page limit 100",
+    "do a smart directory search on <target> with 2 second delay",
+    "do a smart directory search on <target> without following subdomains"
   ],
   "SSH Configuration Check (ssh-audit)": [
     "check ssh on example.com",
@@ -1960,6 +1964,15 @@ const TOOL_OPERATIONS = {
     { label: "Archived URL seeds", explanation: "Uses URLs from the Wayback Machine as additional crawl seeds.", command: "do a deep crawl of example.com using archived urls" },
     { label: "URL-only collection", explanation: "Collects URLs while skipping Photon’s additional content-intelligence extraction.", command: "do a deep crawl of example.com and only extract urls" },
     { label: "Four-thread crawl", explanation: "Uses a bounded maximum of four request threads for the crawl.", command: "do a deep crawl of example.com with 4 threads" },
+  ],
+
+
+  "Smart Directory Discovery (Dirhunt)": [
+    { label: "Default smart discovery", explanation: "Follows real links and infers likely directories instead of relying only on a fixed wordlist.", command: "do a smart directory search on example.com" },
+    { label: "Maximum depth four", explanation: "Sets Dirhunt's maximum directory depth to four.", command: "do a smart directory search on example.com to depth 4" },
+    { label: "Page limit 100", explanation: "Stops after processing at most 100 pages for directory inference.", command: "do a smart directory search on example.com with page limit 100" },
+    { label: "Two-second request delay", explanation: "Adds a two-second delay between requests to reduce request pressure on the target.", command: "do a smart directory search on example.com with 2 second delay" },
+    { label: "Do not follow subdomains", explanation: "Keeps the crawl on the supplied hostname rather than following subdomains.", command: "do a smart directory search on example.com without following subdomains" },
   ],
 
 };
