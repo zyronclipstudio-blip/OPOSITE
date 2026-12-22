@@ -2002,7 +2002,7 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
     if tool == "cloud_bucket_scan":
         if "cloud apps" in text:
             options["mode"] = "app"
-        provider = re.search(r"\\b(amazon|aws|google|gcp|microsoft|azure|digitalocean|alibaba|vultr|linode)\\b", text)
+        provider = re.search(r"\b(amazon|aws|google|gcp|microsoft|azure|digitalocean|alibaba|vultr|linode)\b", text)
         if provider:
             options["provider"] = {
                 "aws": "amazon",
