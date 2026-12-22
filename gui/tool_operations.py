@@ -194,6 +194,12 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Server defaults", "check tls for {target} and server defaults"),
         ("HTTP security headers", "check tls for {target} and security headers"),
     ),
+    "ssh_audit_scan": (
+        ("Full SSH configuration audit", "audit ssh on {target}"),
+        ("Warnings only", "audit ssh on {target} with warnings only"),
+        ("Failures only", "audit ssh on {target} with failures only"),
+        ("Custom port 2222", "audit ssh on port 2222 for {target}"),
+    ),
     "subdomain_permutation_scan": (
         ("Generate and resolve permutations", "find subdomain permutations for {target}"),
         ("Generate candidates without DNS lookups", "generate subdomain permutations for {target} without resolving them"),
