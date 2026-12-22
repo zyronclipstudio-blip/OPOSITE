@@ -64,6 +64,14 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Service labels", "do a fast port scan on {target} with service discovery"),
         ("Rate-limited scan", "do a fast port scan on {target} at 250 probes per second"),
     ),
+    "web_scan": (
+        ("Full Nikto scan", "run a full web scan on {target}"),
+        ("Restricted safe baseline", "run a nikto scan on {target} using safe baseline checks"),
+        ("Misconfiguration only", "check {target} for nikto misconfiguration only"),
+        ("Interesting files only", "check {target} for nikto interesting files only"),
+        ("Information disclosure only", "check {target} for nikto information disclosure only"),
+        ("Software identification only", "check {target} for nikto software identification only"),
+    ),
     "wordpress_scan": (
         ("Default WordPress scan", "check {target} for wordpress issues"),
         ("Vulnerable plugins", "check {target} for vulnerable wordpress plugins"),
