@@ -81,6 +81,25 @@ class UiCommandCatalogTests(unittest.TestCase):
                 self.assertTrue(registry.is_registered(intent.tool), name)
                 self.assertEqual(intent.risk, risk)
 
+    def test_conversational_wrappers_work_for_every_tool_help_command(self):
+        examples = _help_examples()
+        for name, (phrase, _risk) in examples.items():
+            expected = parse(phrase)
+            self.assertIsNotNone(expected, name)
+            wrapped_phrases = (
+                f"Can you please {phrase} for me?",
+                f"I need you to {phrase} now",
+                f"Please {phrase}",
+            )
+            for wrapped in wrapped_phrases:
+                with self.subTest(tool=name, phrase=wrapped):
+                    intent = parse(wrapped)
+                    self.assertIsNotNone(intent, f"Command does not parse: {wrapped}")
+                    self.assertEqual(intent.tool, expected.tool)
+                    self.assertEqual(intent.target, expected.target)
+                    self.assertEqual(intent.extra, expected.extra)
+                    self.assertEqual(intent.risk, expected.risk)
+
     def test_every_command_phrase_routes_only_to_its_intended_adapter(self):
         examples = _help_examples()
         groups = _command_groups()
