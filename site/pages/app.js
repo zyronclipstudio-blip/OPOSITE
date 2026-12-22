@@ -1903,7 +1903,7 @@ export default function AppPage() {
   const [pendingConfirm, setPendingConfirm] = useState(null); // { text, target }
 
   const [authorizationForm, setAuthorizationForm] = useState(null);
-  const [authorizationType, setAuthorizationType] = useState("bug_bounty");
+  const [authorizationType, setAuthorizationType] = useState("asset");
   const [authorizationReference, setAuthorizationReference] = useState("");
   const [activeRun, setActiveRun] = useState(null);
   const [workspaceRestored, setWorkspaceRestored] = useState(false);
@@ -1923,7 +1923,11 @@ export default function AppPage() {
         }
         if (typeof saved.input === "string") setInput(redactWorkspaceText(saved.input));
         if (saved.pendingConfirm && typeof saved.pendingConfirm.text === "string") {
-          setPendingConfirm({ ...saved.pendingConfirm, text: redactWorkspaceText(saved.pendingConfirm.text), target: redactWorkspaceText(saved.pendingConfirm.target || "") });
+          setAuthorizationForm({
+            text: redactWorkspaceText(saved.pendingConfirm.text),
+            target: redactWorkspaceText(saved.pendingConfirm.target || ""),
+            requiresUpload: Boolean(saved.pendingConfirm.requiresUpload),
+          });
         }
         if (saved.authorizationForm && typeof saved.authorizationForm.text === "string") {
           setAuthorizationForm({ ...saved.authorizationForm, text: redactWorkspaceText(saved.authorizationForm.text), target: redactWorkspaceText(saved.authorizationForm.target || "") });
@@ -2128,7 +2132,7 @@ export default function AppPage() {
         setBusy(false);
         return;
       }
-      pushLine("system", "Authorization basis recorded for " + request.target + ". OPOSITE has not independently verified the programme scope. Check the programme rules and target scope before proceeding.");
+      pushLine("system", "Authorization recorded for " + request.target + ". Starting the check.");
       setAuthorizationForm(null);
       setBusy(false);
       await runIntent(request.text, Boolean(request.requiresUpload), true);
@@ -2144,27 +2148,6 @@ export default function AppPage() {
     const text = (overrideText === undefined ? input : overrideText).trim();
     if (!text || busy) return;
     setInput("");
-
-    if (pendingConfirm) {
-      const confirmed = /^y(es)?$/i.test(text);
-      const target = pendingConfirm.target;
-      const originalText = pendingConfirm.text;
-      const requiresUpload = Boolean(pendingConfirm.requiresUpload);
-      setPendingConfirm(null);
-      if (overrideText === undefined) {
-        pushLine("user", text);
-      } else if (confirmed) {
-        pushLine("system", "Permission confirmed.");
-      }
-      if (!confirmed) {
-        pushLine("system", "Okay, not running that.");
-        return;
-      }
-      setAuthorizationForm({ text: originalText, target, requiresUpload });
-      setAuthorizationType("bug_bounty");
-      setAuthorizationReference("");
-      return;
-    }
 
     pushLine("user", text);
 
@@ -2217,11 +2200,9 @@ export default function AppPage() {
       }
 
       if (data.needs_authorization) {
-        pushLine(
-          "system",
-          `"${data.description}" — this actively checks ${data.target}. Before continuing, confirm that this exact target is authorized. You can use your own asset, a bug-bounty programme, an authorized client, or a local lab.`
-        );
-        setPendingConfirm({ text, target: data.target, requiresUpload: data.requires_upload });
+        setAuthorizationType("asset");
+        setAuthorizationReference("");
+        setAuthorizationForm({ text, target: data.target, requiresUpload: data.requires_upload });
         return;
       }
 
