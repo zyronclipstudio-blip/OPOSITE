@@ -84,7 +84,9 @@ def _configured_max_concurrent_executions(raw_value: str | None = None) -> int:
 
 
 _MAX_CONCURRENT_EXECUTIONS = _configured_max_concurrent_executions()
-_QUEUE_WAIT_SECONDS = 2
+# Give short passive checks time to queue rather than failing immediately
+# when a small batch arrives together. The process itself still has its own timeout.
+_QUEUE_WAIT_SECONDS = 15
 _EXECUTION_SLOTS = threading.BoundedSemaphore(_MAX_CONCURRENT_EXECUTIONS)
 _CHILD_ENV_ALLOWLIST = {
     "PATH", "HOME", "TMPDIR", "TEMP", "TMP", "LANG", "LC_ALL",
@@ -296,13 +298,30 @@ def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
         raise HTTPException(400, "Empty command.")
     if not body.target:
         raise HTTPException(400, "Missing target context. Requests must come through the OPOSITE registry.")
+    # Workspace placeholders are transport paths, not network targets.
+    # Validate their relative path before excluding them from hostname checks;
+    # otherwise the "__OPOSITE_TMP__" marker is mistaken for OPOSITE's domain.
+    guarded_arguments = []
+    for argument in body.cmd[1:]:
+        prefix = ""
+        candidate = argument
+        if argument.startswith("--") and "=" in argument:
+            prefix, candidate = argument.split("=", 1)
+        if candidate.startswith(_WORKSPACE_MARKER):
+            try:
+                _safe_relative_path(candidate[len(_WORKSPACE_MARKER):])
+            except ValueError as exc:
+                raise HTTPException(400, "Unsafe uploaded workspace path.") from exc
+            continue
+        guarded_arguments.append(argument)
+
     if (is_non_public_ip_target(body.target)
-            or command_targets_non_public_ip(body.cmd[1:])
+            or command_targets_non_public_ip(guarded_arguments)
             or text_targets_non_public_ip(body.input_text)):
         record_blocked_attempt(body.target, "internal_worker_non_public_target")
         raise HTTPException(403, non_public_target_message())
     if (is_protected_target(body.target)
-            or command_targets_protected_asset(body.cmd[1:])
+            or command_targets_protected_asset(guarded_arguments)
             or text_targets_protected_asset(body.input_text)):
         record_blocked_attempt(body.target, "internal_worker")
         raise HTTPException(403, protected_target_message())

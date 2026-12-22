@@ -1860,7 +1860,6 @@ function useSession() {
       setSessionId(existing);
       return;
     }
-    if (!API_BASE) return;
     fetch(`${API_BASE}/api/session`, { method: "POST" })
       .then((r) => r.json())
       .then((data) => {
@@ -2025,7 +2024,7 @@ export default function AppPage() {
 
   // Inline hint while typing: show what OPOSITE understands before Enter.
   useEffect(() => {
-    if (pendingConfirm || busy || !API_BASE || input.trim().length < 6) {
+    if (pendingConfirm || busy || input.trim().length < 6) {
       setPreview(null);
       return;
     }
@@ -2169,10 +2168,6 @@ export default function AppPage() {
 
     pushLine("user", text);
 
-    if (!API_BASE) {
-      pushLine("error", "The backend isn't configured on this deployment yet.");
-      return;
-    }
     if (!sessionId) {
       pushLine("error", "Still setting up your session — try again in a second.");
       return;

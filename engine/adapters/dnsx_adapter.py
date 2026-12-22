@@ -18,10 +18,14 @@ def scan(target: str) -> ToolResult:
         )
 
     try:
+        # Feed the single target on stdin. dnsx treats -d as its domain
+        # list mode and some releases require a wordlist alongside it;
+        # stdin is the documented single-input path and avoids that mismatch.
         proc = run(
-            ["dnsx", "-d", target, "-a", "-aaaa", "-cname", "-mx", "-txt", "-ns",
+            ["dnsx", "-a", "-aaaa", "-cname", "-mx", "-txt", "-ns",
              "-resp", "-silent"],
             timeout=30,
+            input_text=f"{target}\n",
         )
     except subprocess.TimeoutExpired:
         return ToolResult(
