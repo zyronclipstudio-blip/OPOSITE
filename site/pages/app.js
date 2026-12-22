@@ -542,7 +542,14 @@ const TOOL_COMMANDS = {
     "what's running on <target>?",
     "what's running on <target>",
     "what is running on <target>?",
-    "what is running on <target>"
+    "what is running on <target>",
+    "scan <target> for all ports",
+    "scan <target> for top 100 ports",
+    "scan <target> ports 22,80,443",
+    "scan <target> for udp ports",
+    "scan <target> for open ports and service version detection",
+    "scan <target> for open ports and operating system detection",
+    "scan <target> for open ports with a slow scan"
   ],
   "Public Info Gathering (theHarvester)": [
     "find emails for example.com",
@@ -1714,6 +1721,52 @@ const TOOL_COMMANDS = {
 };
 
 
+const TOOL_OPERATIONS = {
+  "Port & Service Scan (Nmap)": [
+    {
+      label: "Quick TCP scan",
+      explanation: "Checks the 20 most common TCP ports. This is the default, fastest profile.",
+      command: "scan example.com for open ports",
+    },
+    {
+      label: "All TCP ports",
+      explanation: "Checks the full TCP port range. It can take longer than the quick scan.",
+      command: "scan example.com for all ports",
+    },
+    {
+      label: "Top 100 TCP ports",
+      explanation: "Checks the 100 most common TCP ports for a broader first pass.",
+      command: "scan example.com for top 100 ports",
+    },
+    {
+      label: "Selected ports",
+      explanation: "Checks only the ports you name. You can use comma-separated ports and ascending ranges.",
+      command: "scan example.com ports 22,80,443",
+    },
+    {
+      label: "UDP ports",
+      explanation: "Checks UDP services. UDP scans are slower and may need a longer timeout.",
+      command: "scan example.com for udp ports",
+    },
+    {
+      label: "Service and version detection",
+      explanation: "Attempts to identify the services and their versions on discovered TCP ports.",
+      command: "scan example.com for open ports and service version detection",
+    },
+    {
+      label: "Operating system detection",
+      explanation: "Attempts to fingerprint the target operating system. Results depend on network access and privileges.",
+      command: "scan example.com for open ports and operating system detection",
+    },
+    {
+      label: "Slower scan timing",
+      explanation: "Uses a slower timing profile to reduce scan speed on networks where a gentler pace is preferred.",
+      command: "scan example.com for open ports with a slow scan",
+    },
+  ],
+};
+
+
 
 function normalizeHelpPhrase(value) {
   return String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -1802,7 +1855,7 @@ function buildToolHelpExamples(toolName, info, commands) {
 
 function getToolHelpDescription(toolName, info) {
   if (toolName === "Port & Service Scan (Nmap)") {
-    return "Runs a quick scan of the 20 most common TCP ports on the target and reports which ones are open. It is not a full scan of every port, and it does not perform detailed service-version detection.";
+    return "Nmap supports a quick top-20 TCP scan, full TCP port scans, selected port lists and ranges, top-port counts, UDP scans, service/version detection, operating-system detection, and slower timing. The quick scan remains the default when no mode is specified.";
   }
   return info.description;
 }
@@ -2455,8 +2508,9 @@ export default function AppPage() {
           const paused = PAUSED_TOOL_NAMES.has(toolHelp);
           const localOnly = LOCAL_ONLY_TOOL_NAMES.has(toolHelp);
           const unavailable = paused || localOnly;
+          const operations = TOOL_OPERATIONS[toolHelp] || null;
           const commands = unavailable ? [] : (TOOL_COMMANDS[toolHelp] || [info.example]);
-          const examples = unavailable ? [] : buildToolHelpExamples(toolHelp, info, commands);
+          const examples = unavailable ? [] : (operations || buildToolHelpExamples(toolHelp, info, commands));
           const visibleExamples = examples.filter((example) =>
             (example.label + " " + example.explanation + " " + example.command)
               .toLowerCase().includes(toolCommandQuery.trim().toLowerCase())
@@ -2468,7 +2522,7 @@ export default function AppPage() {
                 <div className="tool-help-head">
                   <div className="tool-help-status">
                     <span className={"risk-pill " + (unavailable ? "" : "risk-" + info.risk)}>{paused ? "PAUSED" : localOnly ? "LOCAL ONLY" : info.risk}</span>
-                    <span className="tool-help-count">{paused ? "Not executable" : localOnly ? "Requires local execution" : "One supported check"}</span>
+                    <span className="tool-help-count">{paused ? "Not executable" : localOnly ? "Requires local execution" : operations ? `${operations.length} supported operations` : "One supported check"}</span>
                   </div>
                   <button type="button" className="help-close" onClick={() => { setToolHelp(null); setToolCommandQuery(""); }} aria-label="Close">×</button>
                 </div>
@@ -2477,7 +2531,7 @@ export default function AppPage() {
                   <p className="tool-help-label">What this tool does</p>
                   <p className="tool-help-desc">{helpDescription}</p>
                   <p className="tool-help-scope">
-                    OPOSITE currently connects this tool to one check. The examples below show practical situations for using that same check, not separate commands or scan modes.
+                    The examples below are operations currently connected through OPOSITE. Different wording may map to the same operation; unsupported modes are not silently applied.
                   </p>
                 </div>
                 {paused ? (
@@ -2489,7 +2543,7 @@ export default function AppPage() {
                     {UPLOAD_REQUIRED_TOOL_NAMES.has(toolHelp) ? (
                       <p className="tool-help-note">Attach the matching project folder or file before running this command. The target path must match a path inside the uploaded workspace.</p>
                     ) : null}
-                    <p className="tool-help-label">Examples of when to use it</p>
+                    <p className="tool-help-label">{operations ? "Supported operations" : "Examples of when to use it"}</p>
                     <input
                       className="tool-help-command-search"
                       type="search"
