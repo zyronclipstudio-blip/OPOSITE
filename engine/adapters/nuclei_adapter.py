@@ -16,14 +16,14 @@ def scan(target: str, templates: str = "", options: dict | None = None) -> ToolR
     if not isinstance(options, dict) or set(options) - allowed:
         return ToolResult(tool="nuclei", target=target, ok=False, raw_output="", error="Unsupported Nuclei options were supplied.")
 
-    allowed_tags = {"cve", "misconfig", "exposure", "tech", "ssl", "dns"}
+    allowed_tags = {"cve", "cves", "misconfig", "exposure", "tech", "ssl", "dns"}
     tags = options.get("tags", templates)
     if isinstance(tags, str) and tags:
         # Preserve the legacy comma-separated templates argument.
         tags = [part.strip().lower() for part in tags.split(",") if part.strip()]
     if tags:
         if not isinstance(tags, list) or not tags or any(not isinstance(tag, str) or tag not in allowed_tags for tag in tags):
-            return ToolResult(tool="nuclei", target=target, ok=False, raw_output="", error="Choose supported Nuclei tags: cves, misconfig, exposure, tech, ssl, or dns.")
+            return ToolResult(tool="nuclei", target=target, ok=False, raw_output="", error="Choose supported Nuclei tags: cve, cves, misconfig, exposure, tech, ssl, or dns.")
     severity = options.get("severity")
     if severity is not None and (
         not isinstance(severity, str)
