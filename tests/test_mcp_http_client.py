@@ -54,6 +54,7 @@ def _build_test_app() -> tuple[FastAPI, MCPServer]:
         oposite_mcp.get_oposite_connection_status,
         oposite_mcp.preview_oposite_action,
         oposite_mcp.request_oposite_action_approval,
+        oposite_mcp.execute_approved_oposite_action,
     ):
         server.tool()(handler)
 
@@ -117,6 +118,7 @@ class MCPStreamableHTTPClientTests(unittest.IsolatedAsyncioTestCase):
                         "get_oposite_connection_status",
                         "preview_oposite_action",
                         "request_oposite_action_approval",
+                        "execute_approved_oposite_action",
                     }.issubset(names))
 
                     registry_result = await client.call_tool("list_oposite_tools", {})
@@ -157,6 +159,19 @@ class MCPStreamableHTTPClientTests(unittest.IsolatedAsyncioTestCase):
                     )
                     self.assertIn("permission", approval_text.lower())
                     self.assertNotIn('"ok":true', approval_text.lower())
+
+                    # The test token has read-only scope; execution must be rejected
+                    # before the approval store or guarded runner can be touched.
+                    execute_result = await client.call_tool(
+                        "execute_approved_oposite_action",
+                        {"approval_id": "9e5ecfcb-1a5b-4b77-9780-63a7a255f001"},
+                    )
+                    execute_text = "".join(
+                        part.text for part in execute_result.content
+                        if hasattr(part, "text")
+                    )
+                    self.assertIn("execution permission", execute_text.lower())
+                    self.assertNotIn('"ok":true', execute_text.lower())
 
 
 if __name__ == "__main__":
