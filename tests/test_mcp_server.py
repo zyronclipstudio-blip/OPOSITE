@@ -161,11 +161,14 @@ class MCPApprovedExecutionTests(unittest.TestCase):
 
     def test_untrusted_output_redacts_common_credentials(self):
         value = mcp_module._safe_untrusted_value({
-            "evidence": "password=hunter2 Bearer abc.def.ghi api_key=secret-value"
+            "evidence": "password=hunter2 Bearer abc.def.ghi api_key=secret-value access_token=tok123 client_secret=oauth-secret https://user:pass@example.com/path"
         })
         self.assertNotIn("hunter2", value["evidence"])
         self.assertNotIn("abc.def.ghi", value["evidence"])
         self.assertNotIn("secret-value", value["evidence"])
+        self.assertNotIn("tok123", value["evidence"])
+        self.assertNotIn("oauth-secret", value["evidence"])
+        self.assertNotIn("user:pass", value["evidence"])
 
 
 if __name__ == "__main__":
