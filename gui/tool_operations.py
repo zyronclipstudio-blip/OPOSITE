@@ -71,6 +71,16 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Two-second request delay", "do a smart directory search on {target} with 2 second delay"),
         ("Do not follow subdomains", "do a smart directory search on {target} without following subdomains"),
     ),
+    "archive_url_scan": (
+        ("All archive sources", "collect archived urls for {target} from multiple sources"),
+        ("Wayback only", "collect archived urls for {target} from wayback only"),
+        ("Common Crawl only", "collect archived urls for {target} from commoncrawl only"),
+        ("Wayback and Common Crawl", "collect archived urls for {target} from wayback and commoncrawl"),
+        ("Collapse query variants", "collect archived urls for {target} and collapse query parameters"),
+        ("Exclude subdomains", "collect archived urls for {target} without subdomains"),
+        ("Skip static files", "collect archived urls for {target} and skip static files"),
+        ("Three workers", "collect archived urls for {target} using 3 workers"),
+    ),
     "deep_crawl_scan": (
         ("Standard deep crawl", "do a deep crawl of {target}"),
         ("Depth four", "do a deep crawl of {target} to depth 4"),
