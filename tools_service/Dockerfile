@@ -418,6 +418,8 @@ COPY --from=builder /var/lib/gems /var/lib/gems
 
 COPY guardian /app/guardian
 COPY tools_service/app.py .
+COPY tools_service/paramspider_wrapper.py /usr/local/bin/paramspider-isolated
+RUN chmod +x /usr/local/bin/paramspider-isolated
 
 ENV PATH="/opt/node24/bin:${PATH}"
 
@@ -425,7 +427,8 @@ ENV PATH="/opt/node24/bin:${PATH}"
 RUN /usr/local/bin/nxc smb -h >/dev/null \
     && /usr/local/bin/theHarvester -h >/dev/null \
     && /usr/local/bin/observatory --help >/dev/null \
-    && /usr/local/bin/rustscan --version >/dev/null
+    && /usr/local/bin/rustscan --version >/dev/null \
+    && /usr/local/bin/paramspider-isolated --help >/dev/null
 
 ENV PORT=8080
 EXPOSE 8080
