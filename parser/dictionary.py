@@ -70,7 +70,7 @@ _PATTERNS = [
 
     # --- Nmap combined operation profiles ---
     (
-        r"^scan\\s+(?P<target>\\S+)\\s+(?:for\\s+(?:top\\s+\\d{1,4}\\s+ports|all\\s+ports)|ports\\s+\\d{1,5}(?:,\\d{1,5})*)(?:\\s+(?:using\\s+TCP\\s+scan|using\\s+UDP|and\\s+service\\s+version\\s+detection|and\\s+operating\\s+system\\s+detection|with\\s+service\\s+version\\s+detection\\s+and\\s+operating\\s+system\\s+detection|with\\s+a\\s+slow\\s+scan|with\\s+normal\\s+timing|with\\s+a\\s+fast\\s+scan|using\\s+UDP\\s+with\\s+service\\s+version\\s+detection|using\\s+UDP\\s+with\\s+a\\s+slow\\s+scan))$",
+        r"^scan\s+(?P<target>\S+)\s+(?:for\s+(?:top\s+\d{1,4}\s+ports|all\s+ports)|ports\s+\d{1,5}(?:,\d{1,5})*)(?:\s+(?:using\s+TCP\s+scan|using\s+UDP|and\s+service\s+version\s+detection|and\s+operating\s+system\s+detection|with\s+service\s+version\s+detection\s+and\s+operating\s+system\s+detection|with\s+a\s+slow\s+scan|with\s+normal\s+timing|with\s+a\s+fast\s+scan|using\s+UDP\s+with\s+service\s+version\s+detection|using\s+UDP\s+with\s+a\s+slow\s+scan))$",
         "port_scan",
         "Run the selected Nmap port and detection profile against {target}",
         "active",
@@ -164,7 +164,7 @@ _PATTERNS = [
     ),
 # --- FFUF combined operation profiles ---
     (
-        r"^scan\\s+(?P<target>\\S+)\\s+for\\s+hidden\\s+files(?:\\s+using\\s+the\\s+(?:api|admin|backup)\\s+wordlist)?(?:\\s+with\\s+the\\s+(?:web|scripts|backup)\\s+extension\\s+profile)?(?:\\s+at\\s+\\d{1,2}\\s+requests?\\s+per\\s+second)?$",
+        r"^scan\s+(?P<target>\S+)\s+for\s+hidden\s+files(?:\s+using\s+the\s+(?:api|admin|backup)\s+wordlist)?(?:\s+with\s+the\s+(?:web|scripts|backup)\s+extension\s+profile)?(?:\s+at\s+\d{1,2}\s+requests?\s+per\s+second)?$",
         "directory_scan",
         "Discover hidden paths on {target} using selected bounded options",
         "active",
@@ -191,7 +191,7 @@ _PATTERNS = [
 
         # --- Nuclei combined tag/severity profiles ---
     (
-        r"^(check|scan|test)\\s+(?P<target>\\S+)\\s+for\\s+(?:cve|cves|misconfiguration|misconfigurations|exposure|exposures|technology\\s+templates|ssl\\s+templates|dns\\s+templates)(?:\\s+and\\s+(?:cve|cves|misconfiguration|misconfigurations|exposure|exposures|technology\\s+templates|ssl\\s+templates|dns\\s+templates))*\\s+vulnerabilities(?:\\s+at\\s+(?:info|informational|low|medium|moderate|high|critical)\\s+severity)?$",
+        r"^(check|scan|test)\s+(?P<target>\S+)\s+for\s+(?:cve|cves|misconfiguration|misconfigurations|exposure|exposures|technology\s+templates|ssl\s+templates|dns\s+templates)(?:\s+and\s+(?:cve|cves|misconfiguration|misconfigurations|exposure|exposures|technology\s+templates|ssl\s+templates|dns\s+templates))*\s+vulnerabilities(?:\s+at\s+(?:info|informational|low|medium|moderate|high|critical)\s+severity)?$",
         "vuln_scan",
         "Run selected Nuclei tags and severity against {target}",
         "active",
@@ -331,7 +331,7 @@ _PATTERNS = [
     ),
 # --- Katana combined crawl profiles ---
     (
-        r"^crawl\\s+(?P<target>\\S+)\\s+to\\s+depth\\s+[1-4](?:\\s+and\\s+include\\s+javascript\\s+endpoints)?(?:\\s+and\\s+include\\s+robots\\.txt\\s+and\\s+sitemap\\.xml)?$",
+        r"^crawl\s+(?P<target>\S+)\s+to\s+depth\s+[1-4](?:\s+and\s+include\s+javascript\s+endpoints)?(?:\s+and\s+include\s+robots\.txt\s+and\s+sitemap\.xml)?$",
         "crawl_scan",
         "Crawl {target} with the selected depth and discovery sources",
         "active",
@@ -661,7 +661,7 @@ _PATTERNS = [
     ),
 # --- Naabu combined port scan profiles ---
     (
-        r"^(do\\s+)?(a\\s+)?fast\\s+port\\s+scan\\s+on\\s+(?P<target>\\S+)(?:\\s+for\\s+(?:top\\s+(?:100|1000)\\s+ports|all\\s+ports)|\\s+ports\\s+\\d{1,5}(?:,\\d{1,5})*)(?:\\s+at\\s+\\d{2,4}\\s+probes?\\s+per\\s+second)?(?:\\s+with\\s+service\\s+discovery)?$",
+        r"^(do\s+)?(a\s+)?fast\s+port\s+scan\s+on\s+(?P<target>\S+)(?:\s+for\s+(?:top\s+(?:100|1000)\s+ports|all\s+ports)|\s+ports\s+\d{1,5}(?:,\d{1,5})*)(?:\s+at\s+\d{2,4}\s+probes?\s+per\s+second)?(?:\s+with\s+service\s+discovery)?$",
         "fast_port_scan",
         "Run the selected bounded Naabu port scan against {target}",
         "active",
@@ -676,7 +676,7 @@ _PATTERNS = [
 
         # --- HTTPX combined response probes ---
     (
-        r"^probe\\s+(?P<target>\\S+)\\s+and\\s+include\\s+(?:content\\s+length|content\\s+type|response\\s+time|redirect\\s+location)(?:\\s+and\\s+(?:content\\s+length|content\\s+type|response\\s+time|redirect\\s+location))*$",
+        r"^probe\s+(?P<target>\S+)\s+and\s+include\s+(?:content\s+length|content\s+type|response\s+time|redirect\s+location)(?:\s+and\s+(?:content\s+length|content\s+type|response\s+time|redirect\s+location))*$",
         "probe_scan",
         "Probe {target} and include selected HTTP response details",
         "passive",
@@ -1118,7 +1118,7 @@ _PATTERNS = [
     ),
 # --- Photon combined crawl profiles ---
     (
-        r"^do\\s+a\\s+deep\\s+crawl\\s+of\\s+(?P<target>\\S+)\\s+to\\s+depth\\s+[1-4]\\s+with\\s+[1-4]\\s+threads?(?:\\s+using\\s+archived\\s+urls)?(?:\\s+and\\s+only\\s+extract\\s+urls)?$",
+        r"^do\s+a\s+deep\s+crawl\s+of\s+(?P<target>\S+)\s+to\s+depth\s+[1-4]\s+with\s+[1-4]\s+threads?(?:\s+using\s+archived\s+urls)?(?:\s+and\s+only\s+extract\s+urls)?$",
         "deep_crawl_scan",
         "Run the selected bounded Photon crawl profile against {target}",
         "active",
@@ -1705,7 +1705,7 @@ _PATTERNS = [
     ),
 # --- Dirhunt combined discovery profiles ---
     (
-        r"^(do|run)\\s+a\\s+smart\\s+directory\\s+(?:scan|search)\\s+on\\s+(?P<target>\\S+)(?:\\s+to\\s+depth\\s+[1-4])?(?:\\s+with\\s+page\\s+limit\\s+(?:[1-9]\\d|[1-4]\\d{2}|500))?(?:\\s+and\\s+[1-3]\\s+second\\s+delay)?(?:\\s+without\\s+following\\s+subdomains)?$",
+        r"^(do|run)\s+a\s+smart\s+directory\s+(?:scan|search)\s+on\s+(?P<target>\S+)(?:\s+to\s+depth\s+[1-4])?(?:\s+with\s+page\s+limit\s+(?:[1-9]\d|[1-4]\d{2}|500))?(?:\s+and\s+[1-3]\s+second\s+delay)?(?:\s+without\s+following\s+subdomains)?$",
         "smart_directory_scan",
         "Run Dirhunt with selected bounded crawl settings against {target}",
         "active",
