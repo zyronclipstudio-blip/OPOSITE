@@ -194,6 +194,12 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Server defaults", "check tls for {target} and server defaults"),
         ("HTTP security headers", "check tls for {target} and security headers"),
     ),
+    "typosquat_scan": (
+        ("Registered lookalike domains", "find lookalike domains for {target}"),
+        ("Add WHOIS details", "find lookalike domains for {target} with whois details"),
+        ("Add GeoIP details", "find lookalike domains for {target} with geoip details"),
+        ("Add WHOIS and GeoIP details", "find lookalike domains for {target} with whois and geoip details"),
+    ),
     "jslib_scan": (
         ("Vulnerable JavaScript library scan", "check {target} for vulnerable JavaScript libraries"),
         ("Generate CycloneDX SBOM", "check {target} for vulnerable JavaScript libraries and generate an SBOM"),
