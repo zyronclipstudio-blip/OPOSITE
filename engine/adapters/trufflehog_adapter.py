@@ -59,7 +59,7 @@ def scan(target: str) -> ToolResult:
         tool="trufflehog",
         target=target,
         ok=ok,
-        raw_output=proc.stdout,
+        raw_output=f"Scan completed. {len(findings)} finding(s); secret values are withheld.",
         findings=findings,
         error=proc.stderr if not ok else "",
     )
