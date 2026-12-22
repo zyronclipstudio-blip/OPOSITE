@@ -238,9 +238,9 @@ export default function IntegrationsPage() {
               <ol>
                 <li>Copy the OPOSITE MCP endpoint above.</li>
                 <li>In your AI app, open its integrations or MCP settings and add a remote Streamable HTTP server.</li>
-                <li>Paste the endpoint. When the client opens OPOSITE, sign in and approve the read-only connection.</li>
+                <li>Paste the endpoint. When the client opens OPOSITE, sign in and review the exact permissions it requests before approving.</li>
               </ol>
-              <p className="muted">The client must support remote MCP servers and OAuth. Availability and setup vary by client and account plan.</p>
+              <p className="muted">Read permission enables discovery. Action-request permission lets the client queue a request for your review. Action-execution permission lets it execute only a one-time request you approved in OPOSITE. Grant only the permissions you intend to use. Remote MCP and OAuth support vary by client and account plan.</p>
             </div>
             <div className="clientList">
               <div className="listHead"><h3>Pending action approvals</h3><span>{approvals.filter((item) => item.status === "pending").length} pending</span></div>
