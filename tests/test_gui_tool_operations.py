@@ -29,11 +29,21 @@ class DesktopToolOperationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_operation_intent("port_scan", "example.com", "arbitrary raw option")
 
-    def test_tools_without_custom_profiles_keep_the_simple_run_path(self):
+    def test_single_mode_tools_keep_the_simple_default_run_path(self):
         intent = build_operation_intent("whois_scan", "example.com", "")
+        explicit = build_operation_intent(
+            "whois_scan", "example.com", "Look up domain registration details"
+        )
         self.assertEqual(intent.tool, "whois_scan")
         self.assertEqual(intent.target, "example.com")
         self.assertEqual(intent.extra, {})
+        self.assertEqual(explicit.tool, intent.tool)
+        self.assertEqual(explicit.target, intent.target)
+        self.assertEqual(explicit.extra, intent.extra)
+
+    def test_single_mode_tools_still_reject_unlisted_operations(self):
+        with self.assertRaises(ValueError):
+            build_operation_intent("whois_scan", "example.com", "aggressive mode")
 
 
 if __name__ == "__main__":
