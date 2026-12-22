@@ -2630,6 +2630,14 @@ export default function AppPage() {
         return;
       }
 
+      if (data.local_only) {
+        pushLine(
+          "error",
+          "This tool requires local credentials or machine resources and cannot run on OPOSITE hosted workers. Run it from a local OPOSITE installation."
+        );
+        return;
+      }
+
       if (data.requires_upload && uploadedFiles.length === 0) {
         pushLine(
           "error",

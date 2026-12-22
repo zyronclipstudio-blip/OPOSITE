@@ -312,5 +312,101 @@ class BackendSafetyTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertNotIn("access-control-allow-origin", response.headers)
 
+    def test_paused_tools_are_blocked_in_parse_and_run_routes(self):
+        session_id = "12345678-1234-1234-1234-123456789012"
+        for tool in api.PAUSED_TOOLS:
+            with self.subTest(tool=tool):
+                intent = Mock(
+                    tool=tool,
+                    target="owned.example",
+                    description=f"Run {tool}",
+                    risk="passive",
+                    extra={},
+                )
+                preview_body = api.RequestIn(text="paused tool preview")
+                with (
+                    patch.object(api, "_rate_limit_response", return_value=None),
+                    patch.object(api, "parse", return_value=intent),
+                    patch.object(api.registry, "is_registered", return_value=True),
+                ):
+                    preview = api.api_parse(preview_body, make_request())
+                self.assertFalse(preview["ok"])
+                self.assertTrue(preview["recognized"])
+                self.assertIn("paused", preview["message"].lower())
+
+                run_body = api.RunIn(
+                    text="paused tool execution",
+                    session_id=session_id,
+                    permission_confirmed=True,
+                )
+                with (
+                    patch.object(api, "_rate_limit_response", return_value=None),
+                    patch.object(api, "_session_exists", return_value=True),
+                    patch.object(api, "parse", return_value=intent),
+                    patch.object(api.registry, "is_registered", return_value=True),
+                    patch.object(api.registry, "run") as run,
+                ):
+                    result = api.api_run(run_body, make_request())
+                self.assertFalse(result["ok"])
+                self.assertIn("paused", result["message"].lower())
+                run.assert_not_called()
+
+    def test_hosted_parse_marks_local_only_tools(self):
+        intent = Mock(
+            tool="iam_risk_scan",
+            target="owned.example",
+            description="Audit AWS IAM privilege risks",
+            risk="passive",
+            extra={},
+        )
+        body = api.RequestIn(text="audit local cloud credentials")
+        with (
+            patch.object(api, "_rate_limit_response", return_value=None),
+            patch.object(api, "parse", return_value=intent),
+            patch.object(api.registry, "is_registered", return_value=True),
+            patch.object(api, "is_non_public_ip_target", return_value=False),
+            patch.object(api, "is_protected_target", return_value=False),
+            patch.object(api, "_has_embedded_credentials", return_value=False),
+            patch.object(api.registry, "binary_for", return_value="cloudsplaining"),
+            patch.object(api, "_is_hosted_runtime", return_value=True),
+        ):
+            result = api.api_parse(body, make_request())
+        self.assertTrue(result["ok"])
+        self.assertTrue(result["local_only"])
+
+    def test_hosted_local_only_tools_are_blocked_before_install_or_execution(self):
+        session_id = "12345678-1234-1234-1234-123456789012"
+        intent = Mock(
+            tool="iam_risk_scan",
+            target="owned.example",
+            description="Audit AWS IAM privilege risks",
+            risk="passive",
+            extra={},
+        )
+        body = api.RunIn(
+            text="audit local cloud credentials",
+            session_id=session_id,
+            permission_confirmed=True,
+        )
+        with (
+            patch.object(api, "_rate_limit_response", return_value=None),
+            patch.object(api, "_session_exists", return_value=True),
+            patch.object(api, "parse", return_value=intent),
+            patch.object(api.registry, "is_registered", return_value=True),
+            patch.object(api, "is_non_public_ip_target", return_value=False),
+            patch.object(api, "is_protected_target", return_value=False),
+            patch.object(api, "_has_embedded_credentials", return_value=False),
+            patch.object(api.registry, "binary_for", return_value="cloudsplaining"),
+            patch.object(api, "_is_hosted_runtime", return_value=True),
+            patch.object(api.installer, "offer_install") as install,
+            patch.object(api.registry, "run") as run,
+        ):
+            result = api.api_run(body, make_request())
+        self.assertFalse(result["ok"])
+        self.assertTrue(result["local_only"])
+        install.assert_not_called()
+        run.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

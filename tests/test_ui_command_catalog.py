@@ -103,6 +103,8 @@ class UiCommandCatalogTests(unittest.TestCase):
     def test_every_command_phrase_routes_only_to_its_intended_adapter(self):
         examples = _help_examples()
         groups = _command_groups()
+        self.assertEqual(len(groups), 106)
+        self.assertEqual(sum(len(phrases) for phrases in groups.values()), 1475)
         for name, phrases in groups.items():
             example_intent = parse(examples[name][0])
             self.assertIsNotNone(example_intent, name)
@@ -115,6 +117,11 @@ class UiCommandCatalogTests(unittest.TestCase):
                     self.assertIsNotNone(intent, f"Command does not parse: {phrase}")
                     self.assertEqual(intent.tool, expected_tool)
                     self.assertTrue(registry.is_registered(intent.tool))
+                    if "<target>" in phrase:
+                        target_intent = parse(phrase.replace("<target>", "owned.example"))
+                        self.assertIsNotNone(target_intent, f"Target variant does not parse: {phrase}")
+                        self.assertEqual(target_intent.tool, expected_tool)
+                        self.assertEqual(target_intent.target, "owned.example")
 
                     explicit_matches = {
                         tool
