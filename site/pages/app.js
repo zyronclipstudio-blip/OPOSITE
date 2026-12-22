@@ -1026,7 +1026,7 @@ const TOOL_COMMANDS = {
     "scan the container image <target> for misconfigurations",
     "scan the container image <target> for secrets",
     "scan the container image <target> for licenses",
-    "scan the container image <target> for vulnerabilities and misconfigurations and secrets"
+    "scan the container image <target> for misconfigurations and secrets"
   ],
   "Credential Audit (Impacket secretsdump)": [
     "dump the secrets on auditor:<password>@192.0.2.10",
