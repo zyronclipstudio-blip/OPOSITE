@@ -800,7 +800,37 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- drupal_scan ---
+        (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+drupal\s+plugins\s+only$",
+        "drupal_scan",
+        "Enumerate Drupal plugins on {target}",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+drupal\s+themes\s+only$",
+        "drupal_scan",
+        "Enumerate Drupal themes on {target}",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+drupal\s+versions\s+only$",
+        "drupal_scan",
+        "Identify possible Drupal versions on {target}",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+interesting\s+drupal\s+urls\s+only$",
+        "drupal_scan",
+        "Find interesting Drupal URLs on {target}",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+drupal\s+plugins\s+with\s+[1-4]\s+threads$",
+        "drupal_scan",
+        "Enumerate Drupal plugins on {target} with bounded concurrency",
+        "active",
+    ),
+# --- drupal_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+drupal$",
         "drupal_scan",
@@ -2022,6 +2052,21 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             options["profile"] = "information_disclosure"
         elif "software identification only" in text:
             options["profile"] = "software_identification"
+        return options
+
+    if tool == "drupal_scan":
+        for phrase, code in (
+            ("drupal plugins only", "plugins"),
+            ("drupal themes only", "themes"),
+            ("drupal versions only", "versions"),
+            ("interesting drupal urls only", "interesting_urls"),
+        ):
+            if phrase in text:
+                options["enumerate"] = [code]
+                break
+        threads = re.search(r"\bwith\s+([1-4])\s+threads\b", text)
+        if threads:
+            options["threads"] = int(threads.group(1))
         return options
 
     if tool == "port_scan":
