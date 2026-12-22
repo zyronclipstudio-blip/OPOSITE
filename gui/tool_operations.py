@@ -78,7 +78,6 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Helm", "check my helm at {target}"),
         ("Serverless", "check my serverless at {target}"),
         ("OpenAPI", "check my openapi at {target}"),
-        ("High minimum severity", "check my infrastructure code at {target} with high minimum severity"),
     ),
     "spider_scan": (
         ("Default crawl", "run a spider on {target}"),
