@@ -860,7 +860,13 @@ const TOOL_COMMANDS = {
     "how secure is <target>'s https?",
     "how secure is <target>'s https",
     "how secure is <target> https?",
-    "how secure is <target> https"
+    "how secure is <target> https",
+    "check tls for <target> and protocols",
+    "check tls for <target> and cipher suites",
+    "check tls for <target> and forward secrecy",
+    "check tls for <target> and server preference",
+    "check tls for <target> and server defaults",
+    "check tls for <target> and security headers"
   ],
   "Typosquatting Domain Detection (dnstwist)": [
     "find lookalike domains for example.com",
@@ -1891,6 +1897,17 @@ const TOOL_OPERATIONS = {
     { label: "OWASP Top 10 rules", explanation: "Runs the Semgrep OWASP Top 10 ruleset.", command: "scan my code at ./project with owasp top ten rules" },
     { label: "Secrets rules", explanation: "Runs Semgrep's secrets ruleset against the local code folder.", command: "scan my code at ./project with secrets rules" },
     { label: "Default ruleset", explanation: "Runs Semgrep's default ruleset explicitly.", command: "scan my code at ./project with default rules" },
+  ],
+
+
+  "TLS/SSL Configuration Check (testssl.sh)": [
+    { label: "Quick TLS audit", explanation: "Runs OPOSITE's existing fast TLS profile.", command: "check tls for example.com" },
+    { label: "Protocol support", explanation: "Checks supported SSL/TLS protocol versions, including outdated protocol support.", command: "check tls for example.com and protocols" },
+    { label: "Cipher suites", explanation: "Enumerates the server's supported cipher suites. This is more thorough and can take longer.", command: "check tls for example.com and cipher suites" },
+    { label: "Forward secrecy", explanation: "Checks forward-secrecy key exchange and supported elliptic curves or DH groups.", command: "check tls for example.com and forward secrecy" },
+    { label: "Server cipher preference", explanation: "Reports the cipher order and negotiated preference exposed by the server.", command: "check tls for example.com and server preference" },
+    { label: "Server defaults and certificate details", explanation: "Collects TLS extensions, session details and certificate-chain information.", command: "check tls for example.com and server defaults" },
+    { label: "HTTP security headers", explanation: "Runs the HTTP header checks available in testssl.sh.", command: "check tls for example.com and security headers" },
   ],
 
 };
