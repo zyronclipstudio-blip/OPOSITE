@@ -398,7 +398,12 @@ const TOOL_COMMANDS = {
     "quick port scan on <target>",
     "quick port scan for <target>",
     "fast port scan on <target>",
-    "fast port scan for <target>"
+    "fast port scan for <target>",
+    "do a fast port scan on <target> for all ports",
+    "do a fast port scan on <target> for top 1000 ports",
+    "do a fast port scan on <target> ports 22,80,443",
+    "do a fast port scan on <target> with service discovery",
+    "do a fast port scan on <target> at 250 probes per second"
   ],
   "Hidden Parameter Discovery (arjun)": [
     "find hidden parameters on example.com",
@@ -743,7 +748,9 @@ const TOOL_COMMANDS = {
     "check <target> for subdomains",
     "check <target> for subdomain",
     "scan <target> for subdomains",
-    "scan <target> for subdomain"
+    "scan <target> for subdomain",
+    "find subdomains for <target> recursively",
+    "find subdomains for <target> using all passive sources"
   ],
   "Subdomain Takeover Check (subzy)": [
     "check example.com for subdomain takeover",
@@ -1187,7 +1194,14 @@ const TOOL_COMMANDS = {
     "scan iac at <target>",
     "scan iac in <target>",
     "scan terraform at <target>",
-    "scan terraform in <target>"
+    "scan terraform in <target>",
+    "check my kubernetes at <target>",
+    "check my dockerfile at <target>",
+    "check my cloudformation at <target>",
+    "check my helm at <target>",
+    "check my serverless at <target>",
+    "check my openapi at <target>",
+    "check my infrastructure code at <target> with high minimum severity"
   ],
   "JavaScript Endpoint Discovery (LinkFinder)": [
     "find hidden endpoints in example.com's javascript",
@@ -1651,7 +1665,10 @@ const TOOL_COMMANDS = {
     "second spider on <target>",
     "second spider against <target>",
     "spider on <target>",
-    "spider against <target>"
+    "spider against <target>",
+    "run a spider on <target> to depth 4",
+    "run a spider on <target> and include sitemap",
+    "run a spider on <target> with mobile user agent"
   ],
   "DNS Toolkit Lookup (dnsx)": [
     "look up all dns records for example.com",
@@ -1820,6 +1837,38 @@ const TOOL_OPERATIONS = {
     { label: "Secret scan", explanation: "Scans the image for embedded secrets. OPOSITE shows rule summaries, not secret values.", command: "scan the container image nginx:latest for secrets" },
     { label: "License scan", explanation: "Scans detected packages for license information.", command: "scan the container image nginx:latest for licenses" },
     { label: "Combined scan", explanation: "Runs misconfiguration and secret scanners together.", command: "scan the container image nginx:latest for misconfigurations and secrets" },
+  ],
+
+
+  "Subdomain Discovery (Amass / subfinder)": [
+    { label: "Standard passive enumeration", explanation: "Finds subdomains using the currently configured passive sources.", command: "find subdomains for example.com" },
+    { label: "Recursive passive enumeration", explanation: "Uses only passive sources that support recursive subdomain discovery.", command: "find subdomains for example.com recursively" },
+    { label: "All configured passive sources", explanation: "Uses all configured passive sources. It may take longer and depends on source availability and any configured API keys.", command: "find subdomains for example.com using all passive sources" },
+  ],
+  "Fast Port Scan (naabu)": [
+    { label: "Top 100 TCP ports", explanation: "Runs the existing quick default profile against the top 100 TCP ports.", command: "do a quick port scan on example.com" },
+    { label: "Top 1,000 TCP ports", explanation: "Expands the scan to the top 1,000 TCP ports.", command: "do a fast port scan on example.com for top 1000 ports" },
+    { label: "All TCP ports", explanation: "Checks ports 1 through 65,535. This can take substantially longer than the default scan.", command: "do a fast port scan on example.com for all ports" },
+    { label: "Selected TCP ports", explanation: "Checks only the comma-separated ports or ascending port ranges you specify.", command: "do a fast port scan on example.com ports 22,80,443" },
+    { label: "Service labels", explanation: "Maps discovered ports to likely service names by port number. This does not perform full version probing.", command: "do a fast port scan on example.com with service discovery" },
+    { label: "Rate-limited scan", explanation: "Sets a bounded probe rate between 25 and 1,000 probes per second.", command: "do a fast port scan on example.com at 250 probes per second" },
+  ],
+  "Infrastructure-as-Code Scan (Checkov)": [
+    { label: "Auto-detect frameworks", explanation: "Scans local infrastructure code using Checkov's detected frameworks.", command: "check my infrastructure code at ./infra" },
+    { label: "Terraform", explanation: "Limits the scan to Terraform configuration files.", command: "check my terraform at ./infra" },
+    { label: "Kubernetes", explanation: "Limits the scan to Kubernetes manifests.", command: "check my kubernetes at ./infra" },
+    { label: "Dockerfile", explanation: "Limits the scan to Dockerfile configuration.", command: "check my dockerfile at ./infra" },
+    { label: "CloudFormation", explanation: "Limits the scan to AWS CloudFormation templates.", command: "check my cloudformation at ./infra" },
+    { label: "Helm", explanation: "Limits the scan to Helm charts.", command: "check my helm at ./infra" },
+    { label: "Serverless", explanation: "Limits the scan to Serverless framework configuration.", command: "check my serverless at ./infra" },
+    { label: "OpenAPI", explanation: "Limits the scan to OpenAPI specifications.", command: "check my openapi at ./infra" },
+    { label: "High minimum severity", explanation: "Runs Checkov checks at HIGH or higher severity.", command: "check my infrastructure code at ./infra with high minimum severity" },
+  ],
+  "Independent Spider Crawl (GoSpider)": [
+    { label: "Default crawl", explanation: "Runs the current two-level GoSpider crawl.", command: "run a spider on example.com" },
+    { label: "Depth four", explanation: "Allows the crawl to follow links up to four levels deep.", command: "run a spider on example.com to depth 4" },
+    { label: "Sitemap discovery", explanation: "Adds GoSpider's sitemap.xml discovery option.", command: "run a spider on example.com and include sitemap" },
+    { label: "Mobile user agent", explanation: "Uses GoSpider's built-in mobile user-agent profile.", command: "run a spider on example.com with mobile user agent" },
   ],
 
 };
