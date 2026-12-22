@@ -64,6 +64,13 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Service labels", "do a fast port scan on {target} with service discovery"),
         ("Rate-limited scan", "do a fast port scan on {target} at 250 probes per second"),
     ),
+    "ultra_fast_port_scan": (
+        ("Default full-range scan", "run an ultra-fast port scan on {target}"),
+        ("Selected ports", "run an ultra-fast port scan on {target} for ports 22,80,443"),
+        ("Selected port range", "run an ultra-fast port scan on {target} for port range 8000-9000"),
+        ("Smaller batches", "run an ultra-fast port scan on {target} using 250 port batches"),
+        ("Ports only", "run an ultra-fast port scan on {target} and only list open ports"),
+    ),
     "smart_directory_scan": (
         ("Default smart discovery", "do a smart directory search on {target}"),
         ("Maximum depth four", "do a smart directory search on {target} to depth 4"),
