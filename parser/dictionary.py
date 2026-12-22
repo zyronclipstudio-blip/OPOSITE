@@ -58,43 +58,43 @@ _PATTERNS = [
 
     # --- port_scan operation profiles ---
     (
-        r"^(scan|check)\\s+(?P<target>\\S+)\\s+for\\s+(all|every)\\s+(tcp\\s+)?ports$",
+        r"^(scan|check)\s+(?P<target>\S+)\s+for\s+(all|every)\s+(tcp\s+)?ports$",
         "port_scan",
         "Scan {target} across all TCP ports",
         "active",
     ),
     (
-        r"^(scan|check)\\s+(?P<target>\\S+)\\s+for\\s+(top|first)\\s+\\d{1,4}\\s+ports$",
+        r"^(scan|check)\s+(?P<target>\S+)\s+for\s+(top|first)\s+\d{1,4}\s+ports$",
         "port_scan",
         "Scan {target} across a selected number of common ports",
         "active",
     ),
     (
-        r"^(scan|check)\\s+(?P<target>\\S+)\\s+(tcp\\s+)?ports\\s+\\d{1,5}(?:\\s*-\\s*\\d{1,5})?(?:\\s*,\\s*\\d{1,5}(?:\\s*-\\s*\\d{1,5})?)*$",
+        r"^(scan|check)\s+(?P<target>\S+)\s+(tcp\s+)?ports\s+\d{1,5}(?:\s*-\s*\d{1,5})?(?:\s*,\s*\d{1,5}(?:\s*-\s*\d{1,5})?)*$",
         "port_scan",
         "Scan selected ports on {target}",
         "active",
     ),
     (
-        r"^(scan|check)\\s+(?P<target>\\S+)\\s+for\\s+udp\\s+ports$",
+        r"^(scan|check)\s+(?P<target>\S+)\s+for\s+udp\s+ports$",
         "port_scan",
         "Scan UDP ports on {target}",
         "active",
     ),
     (
-        r"^scan\\s+(?P<target>\\S+)\\s+for\\s+open\\s+ports\\s+and\\s+(service\\s+version|version)\\s+detection$",
+        r"^scan\s+(?P<target>\S+)\s+for\s+open\s+ports\s+and\s+(service\s+version|version)\s+detection$",
         "port_scan",
         "Scan {target} and identify service versions",
         "active",
     ),
     (
-        r"^scan\\s+(?P<target>\\S+)\\s+for\\s+open\\s+ports\\s+and\\s+(os|operating\\s+system)\\s+detection$",
+        r"^scan\s+(?P<target>\S+)\s+for\s+open\s+ports\s+and\s+(os|operating\s+system)\s+detection$",
         "port_scan",
         "Scan {target} and identify its operating system",
         "active",
     ),
     (
-        r"^scan\\s+(?P<target>\\S+)\\s+for\\s+open\\s+ports\\s+with\\s+a\\s+slow\\s+scan$",
+        r"^scan\s+(?P<target>\S+)\s+for\s+open\s+ports\s+with\s+a\s+slow\s+scan$",
         "port_scan",
         "Run a slower port scan against {target}",
         "active",
@@ -147,13 +147,13 @@ _PATTERNS = [
 
         # --- Nuclei operation profiles ---
     (
-        r"^(check|scan|test)\\s+(?P<target>\\S+)\\s+for\\s+(info|informational|low|medium|moderate|high|critical)\\s+severity\\s+vulnerabilit(y|ies)$",
+        r"^(check|scan|test)\s+(?P<target>\S+)\s+for\s+(info|informational|low|medium|moderate|high|critical)\s+severity\s+vulnerabilit(y|ies)$",
         "vuln_scan",
         "Run {target} vulnerability templates at the requested severity",
         "active",
     ),
     (
-        r"^(check|scan)\\s+(?P<target>\\S+)\\s+for\\s+(cve|cves|misconfiguration|misconfigurations|exposure|exposures)\\s+(vulnerabilit(y|ies)|templates)$",
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+(cve|cves|misconfiguration|misconfigurations|exposure|exposures)\s+(vulnerabilit(y|ies)|templates)$",
         "vuln_scan",
         "Run selected Nuclei template tags against {target}",
         "active",
@@ -255,19 +255,19 @@ _PATTERNS = [
 
         # --- Katana operation profiles ---
     (
-        r"^crawl\\s+(?P<target>\\S+)\\s+(to|with)\\s+(?:a\\s+)?depth\\s+\\d{1,2}$",
+        r"^crawl\s+(?P<target>\S+)\s+(to|with)\s+(?:a\s+)?depth\s+\d{1,2}$",
         "crawl_scan",
         "Crawl {target} to a selected depth",
         "active",
     ),
     (
-        r"^crawl\\s+(?P<target>\\S+)\\s+(?:and\\s+)?(?:include|crawl)\\s+javascript(?:\\s+endpoints|\\s+files)?$",
+        r"^crawl\s+(?P<target>\S+)\s+(?:and\s+)?(?:include|crawl)\s+javascript(?:\s+endpoints|\s+files)?$",
         "crawl_scan",
         "Crawl {target} and parse JavaScript endpoints",
         "active",
     ),
     (
-        r"^crawl\\s+(?P<target>\\S+)\\s+(?:and\\s+)?include\\s+(robots(?:\\.txt)?|sitemap(?:\\.xml)?)$",
+        r"^crawl\s+(?P<target>\S+)\s+(?:and\s+)?include\s+(robots(?:\.txt)?|sitemap(?:\.xml)?)$",
         "crawl_scan",
         "Crawl {target} and include known discovery files",
         "active",
@@ -302,7 +302,7 @@ _PATTERNS = [
 
         # --- WhatWeb low-impact operation ---
     (
-        r"^(find|check|identify|show)\\s+(?:the\\s+)?technology\\s+(on|for|behind)\\s+(?P<target>\\S+)\\s+(?:using\\s+)?(a\\s+)?(low[ -]impact|single[ -]request|lightweight)\\s+(request|scan)$",
+        r"^(find|check|identify|show)\s+(?:the\s+)?technology\s+(on|for|behind)\s+(?P<target>\S+)\s+(?:using\s+)?(a\s+)?(low[ -]impact|single[ -]request|lightweight)\s+(request|scan)$",
         "tech_scan",
         "Identify technology on {target} with a low-impact request",
         "passive",
@@ -435,13 +435,13 @@ _PATTERNS = [
 
         # --- HTTPX optional response probes ---
     (
-        r"^probe\\s+(?P<target>\\S+)\\s+and\\s+include\\s+(content\\s+length|content\\s+type|response\\s+time|redirect\\s+location)$",
+        r"^probe\s+(?P<target>\S+)\s+and\s+include\s+(content\s+length|content\s+type|response\s+time|redirect\s+location)$",
         "probe_scan",
         "Probe {target} and include the selected HTTP response detail",
         "passive",
     ),
     (
-        r"^(check|probe)\\s+(?P<target>\\S+)\\s+and\\s+show\\s+(content\\s+length|content\\s+type|response\\s+time|redirect\\s+location)$",
+        r"^(check|probe)\s+(?P<target>\S+)\s+and\s+show\s+(content\s+length|content\s+type|response\s+time|redirect\s+location)$",
         "probe_scan",
         "Probe {target} and show the selected HTTP response detail",
         "passive",
@@ -812,19 +812,19 @@ _PATTERNS = [
 
         # --- Trivy scanner-category profiles ---
     (
-        r"^scan\\s+(?:the\\s+)?container\\s+image\\s+(?P<target>\\S+)\\s+for\\s+misconfigurations\\s+and\\s+secrets$",
+        r"^scan\s+(?:the\s+)?container\s+image\s+(?P<target>\S+)\s+for\s+misconfigurations\s+and\s+secrets$",
         "container_scan",
         "Scan container image {target} for misconfigurations and secrets",
         "passive",
     ),
     (
-        r"^scan\\s+(?:the\\s+)?container\\s+image\\s+(?P<target>\\S+)\\s+for\\s+(misconfigurations?|secrets?|licenses?)$",
+        r"^scan\s+(?:the\s+)?container\s+image\s+(?P<target>\S+)\s+for\s+(misconfigurations?|secrets?|licenses?)$",
         "container_scan",
         "Scan container image {target} for a selected security category",
         "passive",
     ),
     (
-        r"^scan\\s+(?:the\\s+)?container\\s+image\\s+(?P<target>\\S+)\\s+for\\s+(vulnerabilities|misconfigurations)\\s+and\\s+(secrets|licenses)$",
+        r"^scan\s+(?:the\s+)?container\s+image\s+(?P<target>\S+)\s+for\s+(vulnerabilities|misconfigurations)\s+and\s+(secrets|licenses)$",
         "container_scan",
         "Scan container image {target} for multiple security categories",
         "passive",
@@ -1001,13 +1001,13 @@ _PATTERNS = [
 
         # --- Bandit finding filters ---
     (
-        r"^(check|scan)\\s+(my\\s+)?python\\s+code\\s+(at|in)\\s+(?P<target>\\S+)\\s+and\\s+show\\s+(low|medium|high)\\s+severity\\s+(issues|findings)$",
+        r"^(check|scan)\s+(my\s+)?python\s+code\s+(at|in)\s+(?P<target>\S+)\s+and\s+show\s+(low|medium|high)\s+severity\s+(issues|findings)$",
         "python_code_scan",
         "Scan Python code at {target} and filter by severity",
         "passive",
     ),
     (
-        r"^(check|scan)\\s+(my\\s+)?python\\s+code\\s+(at|in)\\s+(?P<target>\\S+)\\s+and\\s+show\\s+(low|medium|high)\\s+confidence\\s+(issues|findings)$",
+        r"^(check|scan)\s+(my\s+)?python\s+code\s+(at|in)\s+(?P<target>\S+)\s+and\s+show\s+(low|medium|high)\s+confidence\s+(issues|findings)$",
         "python_code_scan",
         "Scan Python code at {target} and filter by confidence",
         "passive",
