@@ -1432,7 +1432,43 @@ _PATTERNS = [
         "active",
     ),
 
-    # --- archive_url_scan ---
+        (
+        r"^(find|collect)\s+archived\s+urls\s+(for|on)\s+(?P<target>\S+)\s+from\s+(wayback|commoncrawl|otx|urlscan)\s+only$",
+        "archive_url_scan",
+        "Collect archived URLs for {target} from one selected public source",
+        "passive",
+    ),
+    (
+        r"^(find|collect)\s+archived\s+urls\s+(for|on)\s+(?P<target>\S+)\s+from\s+wayback\s+and\s+commoncrawl$",
+        "archive_url_scan",
+        "Collect archived URLs for {target} from Wayback and Common Crawl",
+        "passive",
+    ),
+    (
+        r"^(find|collect)\s+archived\s+urls\s+(for|on)\s+(?P<target>\S+)\s+and\s+collapse\s+query\s+parameters$",
+        "archive_url_scan",
+        "Collect archived URLs for {target} with similar query variants collapsed",
+        "passive",
+    ),
+    (
+        r"^(find|collect)\s+archived\s+urls\s+(for|on)\s+(?P<target>\S+)\s+without\s+subdomains$",
+        "archive_url_scan",
+        "Collect archived URLs for the supplied domain without its subdomains",
+        "passive",
+    ),
+    (
+        r"^(find|collect)\s+archived\s+urls\s+(for|on)\s+(?P<target>\S+)\s+and\s+skip\s+(images|static files|archives)$",
+        "archive_url_scan",
+        "Collect archived URLs for {target} while excluding a selected file category",
+        "passive",
+    ),
+    (
+        r"^(find|collect)\s+archived\s+urls\s+(for|on)\s+(?P<target>\S+)\s+using\s+[1-3]\s+workers$",
+        "archive_url_scan",
+        "Collect archived URLs for {target} using bounded concurrency",
+        "passive",
+    ),
+# --- archive_url_scan ---
     (
         r"^(find|collect)\s+archive(d)?\s+urls\s+(for|on)\s+(?P<target>\S+)\s+"
         r"(from|across)\s+(all\s+sources|multiple\s+sources)$",
@@ -1752,6 +1788,36 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             options["passive_sources"] = True
         if options.get("stable") and ("rate_limit" in options or "delay_seconds" in options):
             return None
+        return options
+
+    if tool == "archive_url_scan":
+        providers = []
+        if "from wayback only" in text:
+            providers = ["wayback"]
+        elif "from commoncrawl only" in text:
+            providers = ["commoncrawl"]
+        elif "from otx only" in text:
+            providers = ["otx"]
+        elif "from urlscan only" in text:
+            providers = ["urlscan"]
+        elif "from wayback and commoncrawl" in text:
+            providers = ["wayback", "commoncrawl"]
+        if providers:
+            options["providers"] = providers
+        if "collapse query parameters" in text:
+            options["collapse_parameters"] = True
+        if "without subdomains" in text:
+            options["include_subdomains"] = False
+        blacklist = re.search(r"\bskip\s+(images|static files|archives)\b", text)
+        if blacklist:
+            options["blacklist_profile"] = {
+                "images": "images",
+                "static files": "static",
+                "archives": "archives",
+            }[blacklist.group(1)]
+        threads = re.search(r"\busing\s+([1-3])\s+workers\b", text)
+        if threads:
+            options["threads"] = int(threads.group(1))
         return options
 
     if tool == "port_scan":
