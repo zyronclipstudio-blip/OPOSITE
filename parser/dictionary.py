@@ -1330,6 +1330,25 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- cloud_bucket_scan operation profiles ---
+    (
+        r"^(find|check)\s+(?P<provider>amazon|aws|google|gcp|microsoft|azure|digitalocean|alibaba|vultr|linode)\s+cloud\s+storage\s+(for|of)\s+(?P<target>\S+)$",
+        "cloud_bucket_scan",
+        "Find exposed cloud storage for {target} on a selected provider",
+        "passive",
+    ),
+    (
+        r"^(find|check)\s+cloud\s+apps\s+(for|of)\s+(?P<target>\S+)$",
+        "cloud_bucket_scan",
+        "Find exposed cloud application resources for {target}",
+        "passive",
+    ),
+    (
+        r"^(find|check)\s+cloud\s+storage\s+(for|of)\s+(?P<target>\S+)$",
+        "cloud_bucket_scan",
+        "Find exposed cloud storage for {target}",
+        "passive",
+    ),
     # --- cloud_bucket_scan ---
     (
         r"^(find|check)\s+(?P<target>[^\s']+)'?s?\s+cloud\s+storage$",
@@ -1978,6 +1997,18 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             if phrase in text:
                 options["checks"] = [check]
                 break
+        return options
+
+    if tool == "cloud_bucket_scan":
+        if "cloud apps" in text:
+            options["mode"] = "app"
+        provider = re.search(r"\\b(amazon|aws|google|gcp|microsoft|azure|digitalocean|alibaba|vultr|linode)\\b", text)
+        if provider:
+            options["provider"] = {
+                "aws": "amazon",
+                "gcp": "google",
+                "azure": "microsoft",
+            }.get(provider.group(1), provider.group(1))
         return options
 
     if tool == "waf_scan":
