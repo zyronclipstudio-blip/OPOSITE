@@ -239,7 +239,7 @@ _BINARY_NAMES = {
     "reflected_param_scan": "kxss",
     "github_leak_scan": "gitgraber",
     "webapp_fuzz_scan": "wapiti",
-    "passive_param_scan": "paramspider",
+    "passive_param_scan": "paramspider-isolated",
     "whois_scan": "whois",
     "exposure_scan": None,  # pure Python, no local binary needed
     "firebase_scan": "firebase-scanner",
