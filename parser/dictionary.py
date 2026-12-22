@@ -2496,12 +2496,12 @@ def _normalize_natural_command(raw_input: str) -> str:
     # Strip common request framing in a bounded loop so stacked politeness
     # ("please, can you...") is accepted without rewriting the command body.
     prefixes = (
-        r"^(?:hey,?\\s+)?(?:can|could|would|will)\\s+you(?:\\s+please)?\\s+",
-        r"^(?:please,?\\s+)?i\\s+(?:want|need)\\s+you\\s+to\\s+",
-        r"^(?:please,?\\s+)?i\\s+(?:want|need)\\s+to\\s+",
-        r"^please,?\\s+",
-        r"^help\\s+me\\s+(?:to\\s+)?",
-        r"^would\\s+you\\s+mind\\s+",
+        r"^(?:hey,?\s+)?(?:can|could|would|will)\s+you(?:\s+please)?\s+",
+        r"^(?:please,?\s+)?i\s+(?:want|need)\s+you\s+to\s+",
+        r"^(?:please,?\s+)?i\s+(?:want|need)\s+to\s+",
+        r"^please,?\s+",
+        r"^help\s+me\s+(?:to\s+)?",
+        r"^would\s+you\s+mind\s+",
     )
     for _ in range(3):
         previous = command
@@ -2512,7 +2512,7 @@ def _normalize_natural_command(raw_input: str) -> str:
     # Remove conversational closers only; preserve all words in the actual
     # scan request and all case-sensitive target material.
     command = re.sub(
-        r"[,\\s]+(?:please|for\\s+me|right\\s+now|now|thanks|thank\\s+you)[.!?,\\s]*$",
+        r"[,\s]+(?:please|for\s+me|right\s+now|now|thanks|thank\s+you)[.!?,\s]*$",
         "",
         command,
         flags=re.IGNORECASE,
