@@ -19,7 +19,7 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
         return ToolResult(tool="gowitness", target=target, ok=False, raw_output="", error="Unsupported gowitness options were supplied.")
     screenshot_format = options.get("format", "jpeg")
     full_page = options.get("full_page", False)
-    if screenshot_format not in {"jpeg", "png"}:
+    if not isinstance(screenshot_format, str) or screenshot_format not in {"jpeg", "png"}:
         return ToolResult(tool="gowitness", target=target, ok=False, raw_output="", error="Screenshot format must be jpeg or png.")
     if not isinstance(full_page, bool):
         return ToolResult(tool="gowitness", target=target, ok=False, raw_output="", error="Full-page screenshot option must be true or false.")
