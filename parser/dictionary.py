@@ -2498,7 +2498,7 @@ def parse(raw_input: str) -> Optional[Intent]:
     # case-sensitive inside it, like a password in "user:Secret123@host".
     raw_stripped = raw_input.strip()
     # Presentation-only result caps are safe for every registered tool.
-    limit_match = re.search(r"\\s+and\\s+limit\\s+findings\\s+to\\s+(10|25|50|100)\\s*$", raw_stripped, re.IGNORECASE)
+    limit_match = re.search(r"\s+and\s+limit\s+findings\s+to\s+(10|25|50|100)\s*$", raw_stripped, re.IGNORECASE)
     if limit_match:
         base_phrase = raw_stripped[:limit_match.start()].rstrip()
         intent = parse(base_phrase)
