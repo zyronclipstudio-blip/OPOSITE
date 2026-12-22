@@ -329,7 +329,7 @@ _PATTERNS = [
         "active",
     ),
     (
-        r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)\s+at\s+[1-5]\s+requests?\s+per\s+second$",
+        r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)\s+at\s+\d+\s+requests?\s+per\s+second$",
         "param_scan",
         "Discover hidden parameters on {target} with a bounded request rate",
         "active",
@@ -1525,7 +1525,7 @@ _PATTERNS = [
         "active",
     ),
     (
-        r"^(do|run)\s+a\s+smart\s+directory\s+(scan|search)\s+on\s+(?P<target>\S+)\s+with\s+page\s+limit\s+\d{2,3}$",
+        r"^(do|run)\s+a\s+smart\s+directory\s+(scan|search)\s+on\s+(?P<target>\S+)\s+with\s+page\s+limit\s+\d+$",
         "smart_directory_scan",
         "Run a smart directory search on {target} with a bounded page limit",
         "active",
@@ -1995,7 +1995,10 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
         if chunk:
             options["chunk_size"] = int(chunk.group(1))
         if rate:
-            options["rate_limit"] = int(rate.group(1))
+            rate_value = int(rate.group(1))
+            if not 1 <= rate_value <= 5:
+                return None
+            options["rate_limit"] = rate_value
         if delay:
             options["delay_seconds"] = int(delay.group(1))
         if "stable request mode" in text:
@@ -2111,6 +2114,7 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
     if tool == "drupal_scan":
         for phrase, code in (
             ("drupal plugins only", "plugins"),
+            ("drupal plugins with", "plugins"),
             ("drupal themes only", "themes"),
             ("drupal versions only", "versions"),
             ("interesting drupal urls only", "interesting_urls"),
