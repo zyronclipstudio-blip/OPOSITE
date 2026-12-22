@@ -2292,14 +2292,7 @@ function buildCheckovOperationExamples() {
 const TOOL_OPERATIONS = {
   "Port & Service Scan (Nmap)": buildNmapOperationExamples(),
 
-  "Templated Vulnerability Scan (Nuclei)": [
-    { label: "Default template scan", explanation: "Runs the current default Nuclei template set against the authorized target.", command: "check example.com for common web vulnerabilities" },
-    { label: "High-severity findings", explanation: "Filters Nuclei templates to high-severity results.", command: "check example.com for high severity vulnerabilities" },
-    { label: "Critical findings", explanation: "Filters Nuclei templates to critical-severity results.", command: "check example.com for critical severity vulnerabilities" },
-    { label: "CVE templates", explanation: "Runs templates tagged for known CVEs.", command: "check example.com for cve vulnerabilities" },
-    { label: "Misconfiguration templates", explanation: "Runs templates focused on common security misconfigurations.", command: "check example.com for misconfiguration templates" },
-    { label: "Exposure templates", explanation: "Runs templates tagged for exposed services or resources.", command: "check example.com for exposure templates" },
-  ],
+  "Templated Vulnerability Scan (Nuclei)": buildNucleiOperationExamples(),
   "Live Host Probing (httpx)": buildHttpxOperationExamples(),
 
   "Site Crawling (katana)": buildKatanaOperationExamples(),
