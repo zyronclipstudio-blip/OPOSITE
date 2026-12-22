@@ -195,9 +195,9 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("HTTP security headers", "check tls for {target} and security headers"),
     ),
     "ruby_code_scan": (
-        ("All Brakeman findings", "check my ruby on rails code at {target}"),
-        ("High confidence findings", "check my ruby on rails code at {target} and show high confidence findings"),
-        ("Medium confidence findings", "check my ruby on rails code at {target} and show medium confidence findings"),
+        ("All Brakeman findings", "check my ruby code at {target}"),
+        ("High confidence findings", "check my ruby code at {target} and show high confidence findings"),
+        ("Medium confidence findings", "check my ruby code at {target} and show medium confidence findings"),
     ),
     "go_code_scan": (
         ("Full Go security scan", "check my go code at {target}"),
