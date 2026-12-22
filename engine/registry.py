@@ -378,6 +378,10 @@ def run(tool: str, target: str, options: dict | None = None) -> ToolResult:
 
     active_target_token = ACTIVE_TARGET.set(target)
     try:
+        options = dict(options or {})
+        max_findings = options.pop("max_findings", None)
+        if max_findings is not None and (isinstance(max_findings, bool) or max_findings not in (10, 25, 50, 100)):
+            return ToolResult(tool=tool, target=target, ok=False, raw_output="", error="The findings display limit must be 10, 25, 50, or 100.")
         if options:
             # Only tools with an explicitly implemented option contract may
             # receive modifiers. Never forward arbitrary flags to a binary.
@@ -386,8 +390,13 @@ def run(tool: str, target: str, options: dict | None = None) -> ToolResult:
                     tool=tool, target=target, ok=False, raw_output="",
                     error=f"Custom operation options are not implemented for '{tool}'.",
                 )
-            return handler(target, options=options)
-        return handler(target)
+            result = handler(target, options=options)
+        else:
+            result = handler(target)
+        if max_findings is not None and result.findings:
+            result.findings = result.findings[:max_findings]
+            result.raw_output = (result.raw_output + f"\nDisplayed at most {max_findings} findings.").strip()
+        return result
     except Exception:
         # Keep internal exception details out of user-visible tool output.
         return ToolResult(
