@@ -194,6 +194,10 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Server defaults", "check tls for {target} and server defaults"),
         ("HTTP security headers", "check tls for {target} and security headers"),
     ),
+    "waf_scan": (
+        ("Detect a WAF", "check if {target} is behind a WAF"),
+        ("Find all matching WAFs", "detect all WAFs for {target}"),
+    ),
     "typosquat_scan": (
         ("Registered lookalike domains", "find lookalike domains for {target}"),
         ("Add WHOIS details", "find lookalike domains for {target} with whois details"),
