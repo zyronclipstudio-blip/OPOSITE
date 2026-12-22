@@ -531,7 +531,37 @@ _PATTERNS = [
         "intrusive",
     ),
 
-    # --- web_scan ---
+        (
+        r"^(run|do)\s+a\s+nikto\s+scan\s+on\s+(?P<target>\S+)\s+using\s+safe\s+baseline\s+checks$",
+        "web_scan",
+        "Run Nikto's restricted safe-baseline checks against {target}",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+nikto\s+misconfiguration\s+only$",
+        "web_scan",
+        "Check {target} for Nikto misconfiguration findings only",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+nikto\s+interesting\s+files\s+only$",
+        "web_scan",
+        "Check {target} for interesting files only",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+nikto\s+information\s+disclosure\s+only$",
+        "web_scan",
+        "Check {target} for information disclosure only",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+nikto\s+software\s+identification\s+only$",
+        "web_scan",
+        "Identify server software exposed by {target}",
+        "active",
+    ),
+# --- web_scan ---
     (
         r"^(run|do)\s+a\s+full\s+web\s+scan\s+(on|against)\s+(?P<target>\S+)$",
         "web_scan",
@@ -1979,6 +2009,19 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
         detection = re.search(r"\b(passive|mixed)\s+detection\b", text)
         if detection:
             options["plugins_detection"] = detection.group(1)
+        return options
+
+    if tool == "web_scan":
+        if "safe baseline checks" in text:
+            options["profile"] = "safe_baseline"
+        elif "misconfiguration only" in text:
+            options["profile"] = "misconfiguration"
+        elif "interesting files only" in text:
+            options["profile"] = "interesting_files"
+        elif "information disclosure only" in text:
+            options["profile"] = "information_disclosure"
+        elif "software identification only" in text:
+            options["profile"] = "software_identification"
         return options
 
     if tool == "port_scan":
