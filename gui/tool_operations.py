@@ -194,6 +194,13 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Server defaults", "check tls for {target} and server defaults"),
         ("HTTP security headers", "check tls for {target} and security headers"),
     ),
+    "osint_scan": (
+        ("Default passive sources", "find emails for {target}"),
+        ("crt.sh only", "find emails for {target} using crtsh only"),
+        ("Cert Spotter only", "find emails for {target} using certspotter only"),
+        ("Limit to 100 results", "find emails for {target} with a limit of 100 results"),
+        ("Limit to 250 results", "find emails for {target} with a limit of 250 results"),
+    ),
     "dependency_scan": (
         ("Recursive project scan", "check dependencies at {target}"),
         ("Single lockfile scan", "scan dependencies using lockfile at {target}"),
