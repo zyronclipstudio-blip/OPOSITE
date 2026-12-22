@@ -194,6 +194,15 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Server defaults", "check tls for {target} and server defaults"),
         ("HTTP security headers", "check tls for {target} and security headers"),
     ),
+    "metadata_scan": (
+        ("All supported document types", "find document metadata for {target}"),
+        ("PDF files only", "find document metadata for {target} using pdf files"),
+        ("Word files only", "find document metadata for {target} using word files"),
+        ("Spreadsheets only", "find document metadata for {target} using spreadsheet files"),
+        ("Presentations only", "find document metadata for {target} using presentation files"),
+        ("Limit to 10 documents", "find document metadata for {target} with a limit of 10 documents"),
+        ("Limit to 50 documents", "find document metadata for {target} with a limit of 50 documents"),
+    ),
     "ruby_code_scan": (
         ("All Brakeman findings", "check my ruby code at {target}"),
         ("High confidence findings", "check my ruby code at {target} and show high confidence findings"),
