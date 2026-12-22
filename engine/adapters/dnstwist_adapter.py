@@ -10,15 +10,29 @@ import subprocess
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     if not check_binary("dnstwist"):
         return ToolResult(
             tool="dnstwist", target=target, ok=False, raw_output="",
             error="dnstwist is not installed. Install with: pip install dnstwist",
         )
 
+    options = {} if options is None else options
+    if not isinstance(options, dict) or set(options) - {"whois", "geoip"}:
+        return ToolResult(tool="dnstwist", target=target, ok=False, raw_output="", error="Unsupported dnstwist options were supplied.")
+    whois = options.get("whois", False)
+    geoip = options.get("geoip", False)
+    if not isinstance(whois, bool) or not isinstance(geoip, bool):
+        return ToolResult(tool="dnstwist", target=target, ok=False, raw_output="", error="WHOIS and GeoIP options must be true or false.")
+
+    command = ["dnstwist", "--format", "json", "--registered"]
+    if whois:
+        command.append("--whois")
+    if geoip:
+        command.append("--geoip")
+    command.append(target)
     try:
-        proc = run(["dnstwist", "--format", "json", "--registered", target], timeout=90)
+        proc = run(command, timeout=90)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="dnstwist", target=target, ok=False, raw_output="",
