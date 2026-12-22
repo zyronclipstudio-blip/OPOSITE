@@ -82,6 +82,25 @@ class UiCommandCatalogTests(unittest.TestCase):
                 self.assertTrue(registry.is_registered(intent.tool), name)
                 self.assertEqual(intent.risk, risk)
 
+    def test_browser_help_exposes_the_new_typed_operation_profiles(self):
+        block = _object_block(APP_SOURCE, "TOOL_OPERATIONS")
+        expected = {
+            "SSH Configuration Check (ssh-audit)",
+            "Subdomain Permutation Discovery (altdns)",
+            "Website Screenshotting (gowitness)",
+            "Multi-Cloud Storage Discovery (CloudBrute)",
+            "WAF Detection (wafw00f)",
+            "Typosquatting Domain Detection (dnstwist)",
+            "Vulnerable JS Library Detection (retire.js)",
+            "Public Info Gathering (theHarvester)",
+            "Dependency Vulnerability Scan (OSV-Scanner)",
+            "Document Metadata Harvesting (metagoofil)",
+            "Rails Security Scan (Brakeman)",
+        }
+        for tool in expected:
+            with self.subTest(tool=tool):
+                self.assertIn(f'"{tool}":', block)
+
     def test_conversational_wrappers_work_for_every_tool_help_command(self):
         examples = _help_examples()
         for name, (phrase, _risk) in examples.items():
