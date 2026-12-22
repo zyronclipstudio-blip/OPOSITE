@@ -274,11 +274,12 @@ def _safe_untrusted_value(value, depth: int = 0):
         return "[truncated nested output]"
     if isinstance(value, str):
         value = re.sub(
-            r"(?i)(\b(?:password|passwd|token|api[_-]?key|secret|authorization)\b\s*[=:]\s*)([^\s,;&]+)",
+            r"(?i)(\b(?:password|passwd|(?:access|refresh|id)?[_-]?token|api[_-]?key|secret(?:[_-]?key)?|client[_-]?secret|authorization|set-cookie|cookie)\b\s*[=:]\s*)([^\s,;&]+)",
             r"\1[REDACTED]",
             value,
         )
         value = re.sub(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]+=*", "Bearer [REDACTED]", value)
+        value = re.sub(r"(?i)(https?://)[^/\s:@]+:[^/\s@]+@", r"\1[REDACTED]@", value)
         return value[:4000]
     if isinstance(value, list):
         return [_safe_untrusted_value(item, depth + 1) for item in value[:100]]
