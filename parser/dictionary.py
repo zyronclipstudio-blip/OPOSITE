@@ -223,7 +223,7 @@ _PATTERNS = [
     ),
 
         (
-        r"^(check|test|scan)\s+(tls|ssl)\s+(for|on)\s+(?P<target>\S+)\s+and\s+(protocols|cipher suites|forward secrecy|server preference|server defaults|security headers)$",
+        r"^(check|test|scan)\s+(tls|ssl)\s+(for|on)\s+(?P<target>\S+)\s+and\s+(protocols|cipher suites|forward secrecy|server preference|server defaults|security headers)(?:\s+and\s+(?:protocols|cipher suites|forward secrecy|server preference|server defaults|security headers))*$",
         "tls_scan",
         "Run the selected TLS configuration check against {target}",
         "active",
@@ -1791,7 +1791,7 @@ _PATTERNS = [
     ),
 
         (
-        r"^look up (?P<types>(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa)(?:\s+and\s+(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa))*)\s+(?:dns\s+)?records\s+for\s+(?P<target>\S+)$",
+        r"^look up (?P<types>(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa)(?:\s+and\s+(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa))*)\s+(?:dns\s+)?records\s+for\s+(?P<target>\S+)(?:\s+at\s+\d{1,3}\s+queries\s+per\s+second)?$",
         "dns_toolkit_scan",
         "Look up selected DNS record types for {target}",
         "passive",
@@ -2142,10 +2142,9 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             "server defaults": "server_defaults",
             "security headers": "headers",
         }
-        for phrase, check in check_map.items():
-            if phrase in text:
-                options["checks"] = [check]
-                break
+        selected = [check for phrase, check in check_map.items() if re.search(r"\b" + re.escape(phrase) + r"\b", text)]
+        if selected:
+            options["checks"] = selected
         return options
 
     if tool == "ssh_audit_scan":
