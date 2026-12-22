@@ -18,18 +18,15 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
         )
 
     options = {} if options is None else options
-    if not isinstance(options, dict) or set(options) - {"whois", "geoip"}:
+    if not isinstance(options, dict) or set(options) - {"whois"}:
         return ToolResult(tool="dnstwist", target=target, ok=False, raw_output="", error="Unsupported dnstwist options were supplied.")
     whois = options.get("whois", False)
-    geoip = options.get("geoip", False)
-    if not isinstance(whois, bool) or not isinstance(geoip, bool):
-        return ToolResult(tool="dnstwist", target=target, ok=False, raw_output="", error="WHOIS and GeoIP options must be true or false.")
+    if not isinstance(whois, bool):
+        return ToolResult(tool="dnstwist", target=target, ok=False, raw_output="", error="WHOIS option must be true or false.")
 
     command = ["dnstwist", "--format", "json", "--registered"]
     if whois:
         command.append("--whois")
-    if geoip:
-        command.append("--geoip")
     command.append(target)
     try:
         proc = run(command, timeout=90)
