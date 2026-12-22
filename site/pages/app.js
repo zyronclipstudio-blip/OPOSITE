@@ -2144,7 +2144,7 @@ function buildPhotonOperationExamples() {
               (wayback ? ", adding archived URLs as seeds" : "") +
               (onlyUrls ? ", collecting URLs without the extra content-intelligence extraction" : "") + ".",
             command: ("do a deep crawl of example.com to depth " + depth +
-              " with " + threads + " thread(s) " + extras.join(" ")).trim(),
+              " with " + threads + (threads === 1 ? " thread " : " threads ") + extras.join(" ")).trim(),
           });
         }
       }
