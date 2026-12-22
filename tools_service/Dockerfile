@@ -245,9 +245,8 @@ RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
 # ---------------------------------------------------------------------------
 RUN gem install wpscan --no-document
 RUN gem install brakeman --no-document
-RUN npm install -g retire retire-site-scanner \
-    && test -x /opt/node24/bin/retire \
-    && test -x /opt/node24/bin/retire-site-scanner
+RUN npm install -g retire \
+    && test -x /opt/node24/bin/retire
 # MDN's documented CLI requires Node.js 24 or newer.
 RUN npm install -g @mdn/mdn-http-observatory \
     && test -x /opt/node24/bin/mdn-http-observatory-scan \
