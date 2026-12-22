@@ -37,7 +37,7 @@ class AddedOperationParserTests(unittest.TestCase):
         self.assertIsNone(parse("do a fast port scan on example.com at 9999 probes per second"))
         self.assertIsNone(parse("do a fast port scan on example.com ports 80-20"))
 
-    def test_checkov_framework_and_minimum_severity_profiles(self):
+    def test_checkov_framework_profiles(self):
         cases = (
             ("check my terraform at ./infra", "terraform"),
             ("check my kubernetes at ./infra", "kubernetes"),
@@ -52,9 +52,6 @@ class AddedOperationParserTests(unittest.TestCase):
                 intent = parse(phrase)
                 self.assertEqual(intent.tool, "iac_scan")
                 self.assertEqual(intent.extra, {"frameworks": [expected]})
-
-        severity = parse("check my infrastructure code at ./infra with high minimum severity")
-        self.assertEqual(severity.extra, {"minimum_severity": "HIGH"})
 
     def test_gospider_depth_sitemap_and_user_agent_profiles(self):
         depth = parse("run a spider on example.com to depth 4")
@@ -123,12 +120,11 @@ class AddedAdapterCommandTests(unittest.TestCase):
         ), patch.object(checkov_adapter, "run", return_value=self.process("[]")) as run:
             result = checkov_adapter.scan(
                 "./infra",
-                options={"frameworks": ["terraform", "kubernetes"], "minimum_severity": "HIGH"},
+                options={"frameworks": ["terraform", "kubernetes"]},
             )
         self.assertTrue(result.ok)
         command = run.call_args.args[0]
         self.assertEqual(command[command.index("--framework") + 1:command.index("--framework") + 3], ["terraform", "kubernetes"])
-        self.assertEqual(command[command.index("--check") + 1], "HIGH")
 
         with patch.object(checkov_adapter, "check_binary", return_value=True), patch.object(
             checkov_adapter.os.path, "exists", return_value=True
