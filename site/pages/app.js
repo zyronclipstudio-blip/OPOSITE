@@ -2058,6 +2058,33 @@ function buildKatanaOperationExamples() {
   return examples;
 }
 
+function buildNaabuOperationExamples() {
+  const profiles = [
+    { label: "Top 100", phrase: "for top 100 ports", detail: "Scans the top 100 TCP ports." },
+    { label: "Top 1,000", phrase: "for top 1000 ports", detail: "Scans the top 1,000 TCP ports." },
+    { label: "All ports", phrase: "for all ports", detail: "Scans the full TCP port range and can take longer." },
+    { label: "Selected common ports", phrase: "ports 22,80,443", detail: "Scans ports 22, 80, and 443." },
+    { label: "Selected application ports", phrase: "ports 3000,5000,8000,8080,8443", detail: "Scans common application and alternate web ports." },
+  ];
+  const rates = [25, 100, 250, 500, 1000];
+  const examples = [];
+  for (const profile of profiles) {
+    for (const rate of rates) {
+      for (const serviceDiscovery of [false, true]) {
+        examples.push({
+          label: profile.label + " · " + rate + "/s" + (serviceDiscovery ? " · Service labels" : ""),
+          explanation: profile.detail + " Limits the probe rate to " + rate + " per second." +
+            (serviceDiscovery ? " Adds service-name labels based on discovered ports." : ""),
+          command: "do a fast port scan on example.com " + profile.phrase +
+            " at " + rate + " probes per second" +
+            (serviceDiscovery ? " with service discovery" : ""),
+        });
+      }
+    }
+  }
+  return examples;
+}
+
 const TOOL_OPERATIONS = {
   "Port & Service Scan (Nmap)": buildNmapOperationExamples(),
 
@@ -2096,14 +2123,7 @@ const TOOL_OPERATIONS = {
     { label: "Recursive passive enumeration", explanation: "Uses only passive sources that support recursive subdomain discovery.", command: "find subdomains for example.com recursively" },
     { label: "All configured passive sources", explanation: "Uses all configured passive sources. It may take longer and depends on source availability and any configured API keys.", command: "find subdomains for example.com using all passive sources" },
   ],
-  "Fast Port Scan (naabu)": [
-    { label: "Top 100 TCP ports", explanation: "Runs the existing quick default profile against the top 100 TCP ports.", command: "do a quick port scan on example.com" },
-    { label: "Top 1,000 TCP ports", explanation: "Expands the scan to the top 1,000 TCP ports.", command: "do a fast port scan on example.com for top 1000 ports" },
-    { label: "All TCP ports", explanation: "Checks ports 1 through 65,535. This can take substantially longer than the default scan.", command: "do a fast port scan on example.com for all ports" },
-    { label: "Selected TCP ports", explanation: "Checks only the comma-separated ports or ascending port ranges you specify.", command: "do a fast port scan on example.com ports 22,80,443" },
-    { label: "Service labels", explanation: "Maps discovered ports to likely service names by port number. This does not perform full version probing.", command: "do a fast port scan on example.com with service discovery" },
-    { label: "Rate-limited scan", explanation: "Sets a bounded probe rate between 25 and 1,000 probes per second.", command: "do a fast port scan on example.com at 250 probes per second" },
-  ],
+  "Fast Port Scan (naabu)": buildNaabuOperationExamples(),
   "Infrastructure-as-Code Scan (Checkov)": [
     { label: "Auto-detect frameworks", explanation: "Scans local infrastructure code using Checkov's detected frameworks.", command: "check my infrastructure code at ./infra" },
     { label: "Terraform", explanation: "Limits the scan to Terraform configuration files.", command: "check my terraform at ./infra" },
