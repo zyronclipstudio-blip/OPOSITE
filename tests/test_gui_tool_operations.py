@@ -2,7 +2,12 @@
 
 import unittest
 
-from gui.tool_operations import TOOL_OPERATION_COMMANDS, build_operation_intent, operation_labels
+from gui.tool_operations import (
+    SINGLE_MODE_OPERATION_LABELS,
+    TOOL_OPERATION_COMMANDS,
+    build_operation_intent,
+    operation_labels,
+)
 
 
 class DesktopToolOperationTests(unittest.TestCase):
@@ -29,21 +34,22 @@ class DesktopToolOperationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_operation_intent("port_scan", "example.com", "arbitrary raw option")
 
-    def test_single_mode_tools_keep_the_simple_default_run_path(self):
-        intent = build_operation_intent("whois_scan", "example.com", "")
-        explicit = build_operation_intent(
-            "whois_scan", "example.com", "Look up domain registration details"
-        )
-        self.assertEqual(intent.tool, "whois_scan")
-        self.assertEqual(intent.target, "example.com")
-        self.assertEqual(intent.extra, {})
-        self.assertEqual(explicit.tool, intent.tool)
-        self.assertEqual(explicit.target, intent.target)
-        self.assertEqual(explicit.extra, intent.extra)
+    def test_every_single_mode_tool_keeps_the_simple_default_run_path(self):
+        for tool, label in SINGLE_MODE_OPERATION_LABELS.items():
+            with self.subTest(tool=tool):
+                default = build_operation_intent(tool, "owned.example", "")
+                explicit = build_operation_intent(tool, "owned.example", label)
+                for intent in (default, explicit):
+                    self.assertEqual(intent.tool, tool)
+                    self.assertEqual(intent.target, "owned.example")
+                    self.assertEqual(intent.extra, {})
+                self.assertEqual(default.risk, explicit.risk)
 
-    def test_single_mode_tools_still_reject_unlisted_operations(self):
-        with self.assertRaises(ValueError):
-            build_operation_intent("whois_scan", "example.com", "aggressive mode")
+    def test_every_single_mode_tool_still_rejects_unlisted_operations(self):
+        for tool in SINGLE_MODE_OPERATION_LABELS:
+            with self.subTest(tool=tool):
+                with self.assertRaises(ValueError):
+                    build_operation_intent(tool, "owned.example", "aggressive mode")
 
 
 if __name__ == "__main__":
