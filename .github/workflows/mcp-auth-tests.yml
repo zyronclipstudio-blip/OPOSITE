@@ -27,7 +27,7 @@ jobs:
       - name: Install backend dependencies
         run: python -m pip install -r requirements.txt pytest
       - name: Compile MCP and auth modules
-        run: python -m py_compile backend/mcp_auth.py backend/mcp_token_verifier.py backend/mcp_server.py backend/mcp_oauth_server.py backend/main.py tests/test_mcp_auth.py tests/test_mcp_server.py tests/test_mcp_token_verifier.py tests/test_mcp_oauth_server.py tests/test_mcp_mount.py tests/test_mcp_http_client.py tests/test_mcp_http_client.py
+        run: python -m py_compile backend/mcp_auth.py backend/mcp_token_verifier.py backend/mcp_server.py backend/mcp_oauth_server.py backend/main.py tests/test_mcp_auth.py tests/test_mcp_server.py tests/test_mcp_token_verifier.py tests/test_mcp_oauth_server.py tests/test_mcp_mount.py tests/test_mcp_http_client.py
       - name: Run final MCP, OAuth, authentication, and preview tests
         run: python -m pytest -q tests/test_mcp_auth.py tests/test_mcp_server.py tests/test_mcp_token_verifier.py tests/test_mcp_oauth_server.py tests/test_mcp_mount.py tests/test_mcp_http_client.py
 
