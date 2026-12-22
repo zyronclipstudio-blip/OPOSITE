@@ -26,7 +26,7 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
     if not isinstance(options, dict) or set(options) - {"mode"}:
         return ToolResult(tool="osv-scanner", target=target, ok=False, raw_output="", error="Unsupported OSV-Scanner options were supplied.")
     mode = options.get("mode", "recursive")
-    if mode not in {"recursive", "lockfile"}:
+    if not isinstance(mode, str) or mode not in {"recursive", "lockfile"}:
         return ToolResult(tool="osv-scanner", target=target, ok=False, raw_output="", error="OSV-Scanner mode must be recursive or lockfile.")
     if mode == "lockfile" and not os.path.isfile(target):
         return ToolResult(tool="osv-scanner", target=target, ok=False, raw_output="", error=f"'{target}' isn't a lockfile file I can find.")
