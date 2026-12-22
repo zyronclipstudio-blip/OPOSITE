@@ -154,10 +154,10 @@ jobs:
 
             IF (
               SELECT count(*)
-              FROM information_schema.columns
-              WHERE table_schema = 'public'
-                AND table_name = 'oposite_mcp_action_approvals'
-                AND column_name = ANY(ARRAY[
+              FROM information_schema.columns AS approval_columns
+              WHERE approval_columns.table_schema = 'public'
+                AND approval_columns.table_name = 'oposite_mcp_action_approvals'
+                AND approval_columns.column_name = ANY(ARRAY[
                   'execution_session_id',
                   'execution_started_at',
                   'execution_finished_at',
