@@ -137,7 +137,25 @@ _PATTERNS = [
         "active",
     ),
 
-    # --- directory_scan ---
+        (
+        r"^scan\s+(?P<target>\S+)\s+for\s+hidden\s+files\s+using\s+the\s+(api|admin|backup)\s+wordlist$",
+        "directory_scan",
+        "Discover selected paths on {target} using a bounded wordlist",
+        "active",
+    ),
+    (
+        r"^scan\s+(?P<target>\S+)\s+for\s+hidden\s+files\s+with\s+the\s+(web|scripts|backup)\s+extension\s+profile$",
+        "directory_scan",
+        "Discover selected file extensions on {target}",
+        "active",
+    ),
+    (
+        r"^scan\s+(?P<target>\S+)\s+for\s+hidden\s+files\s+at\s+\d{1,2}\s+requests?\s+per\s+second$",
+        "directory_scan",
+        "Run a request-rate-limited file discovery check against {target}",
+        "active",
+    ),
+# --- directory_scan ---
     (
         r"^(find|check for|look for)\s+exposed\s+(services|directories)\s+on\s+(?P<target>\S+)$",
         "directory_scan",
@@ -1573,6 +1591,21 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             options["include_tests"] = True
         if "exclude generated code" in text:
             options["exclude_generated"] = True
+        return options
+
+    if tool == "directory_scan":
+        profile_match = re.search(r"\b(api|admin|backup)\s+wordlist\b", text)
+        extension_match = re.search(r"\b(web|scripts|backup)\s+extension\s+profile\b", text)
+        rate_match = re.search(r"\bat\s+(\d{1,2})\s+requests?\s+per\s+second\b", text)
+        if profile_match:
+            options["wordlist_profile"] = profile_match.group(1)
+        if extension_match:
+            options["extension_profile"] = extension_match.group(1)
+        if rate_match:
+            rate = int(rate_match.group(1))
+            if not 1 <= rate <= 20:
+                return None
+            options["rate_per_second"] = rate
         return options
 
     if tool == "port_scan":
