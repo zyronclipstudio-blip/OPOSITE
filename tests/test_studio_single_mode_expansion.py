@@ -3,6 +3,7 @@
 import unittest
 
 from engine import registry
+from parser.dictionary import risk_for
 from gui.tool_operations import (
     SINGLE_MODE_OPERATION_LABELS,
     build_operation_intent,
@@ -23,7 +24,7 @@ class StudioSingleModeExpansionTests(unittest.TestCase):
                 intent = build_operation_intent(tool, "owned.example", label)
                 self.assertEqual(intent.tool, tool)
                 self.assertEqual(intent.target, "owned.example")
-                self.assertEqual(intent.risk, registry.risk_for(tool) if hasattr(registry, "risk_for") else intent.risk)
+                self.assertEqual(intent.risk, risk_for(tool))
                 self.assertEqual(intent.extra, {})
                 self.assertTrue(registry.is_registered(intent.tool))
 
