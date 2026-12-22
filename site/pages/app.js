@@ -425,7 +425,15 @@ const TOOL_COMMANDS = {
     "check hidden parameters on <target>",
     "check hidden parameters for <target>",
     "scan <target> for hidden parameters",
-    "check <target> for hidden parameters"
+    "check <target> for hidden parameters",
+    "find hidden parameters on <target> using post",
+    "find hidden parameters on <target> using json",
+    "find hidden parameters on <target> using xml",
+    "find hidden parameters on <target> at 2 requests per second",
+    "find hidden parameters on <target> with a stable request mode",
+    "find hidden parameters on <target> with passive sources",
+    "find hidden parameters on <target> with a chunk size 250",
+    "find hidden parameters on <target> with a 2 second delay"
   ],
   "Historical URL Discovery (waybackurls)": [
     "find old urls for example.com",
@@ -1973,6 +1981,19 @@ const TOOL_OPERATIONS = {
     { label: "Page limit 100", explanation: "Stops after processing at most 100 pages for directory inference.", command: "do a smart directory search on example.com with page limit 100" },
     { label: "Two-second request delay", explanation: "Adds a two-second delay between requests to reduce request pressure on the target.", command: "do a smart directory search on example.com with 2 second delay" },
     { label: "Do not follow subdomains", explanation: "Keeps the crawl on the supplied hostname rather than following subdomains.", command: "do a smart directory search on example.com without following subdomains" },
+  ],
+
+
+  "Hidden Parameter Discovery (arjun)": [
+    { label: "GET parameter discovery", explanation: "Uses Arjun's default GET method against the supplied endpoint.", command: "find hidden parameters on https://example.com/api" },
+    { label: "POST parameter discovery", explanation: "Tests parameters using the HTTP POST method. Use only on endpoints included in your authorized test scope.", command: "find hidden parameters on https://example.com/api using post" },
+    { label: "JSON parameter discovery", explanation: "Uses JSON request-body parameter discovery against the endpoint.", command: "find hidden parameters on https://example.com/api using json" },
+    { label: "XML parameter discovery", explanation: "Uses XML request-body parameter discovery against the endpoint.", command: "find hidden parameters on https://example.com/api using xml" },
+    { label: "Rate-limited discovery", explanation: "Caps request rate at a selected value between 1 and 5 requests per second.", command: "find hidden parameters on https://example.com/api at 2 requests per second" },
+    { label: "Stable low-rate mode", explanation: "Uses Arjun's stable mode, which serializes requests and adds a randomized pause to handle rate limits.", command: "find hidden parameters on https://example.com/api with a stable request mode" },
+    { label: "Passive public-source hints", explanation: "Uses Common Crawl, OTX and Wayback public data as sources of likely parameter names, then checks them against the endpoint.", command: "find hidden parameters on https://example.com/api with passive sources" },
+    { label: "Smaller request chunks", explanation: "Sends 250 parameter names per request chunk to reduce request size. Supported range is 25 to 500.", command: "find hidden parameters on https://example.com/api with a chunk size 250" },
+    { label: "Two-second request delay", explanation: "Adds a two-second delay and uses one worker, reducing request pressure.", command: "find hidden parameters on https://example.com/api with a 2 second delay" },
   ],
 
 };
