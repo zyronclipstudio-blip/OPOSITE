@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from parser.dictionary import parse
 from engine.adapters import dnsrecon_adapter
+from engine import registry
 
 
 class DnsreconParserTests(unittest.TestCase):
@@ -34,6 +35,19 @@ class DnsreconParserTests(unittest.TestCase):
                 self.assertEqual(intent.tool, "dns_scan")
                 self.assertEqual(intent.extra, expected)
 
+
+
+    def test_registry_dispatches_typed_dns_options(self):
+        captured = {}
+        def fake_handler(target, options=None):
+            captured["target"] = target
+            captured["options"] = options
+            return dnsrecon_adapter.ToolResult(tool="dns_scan", target=target, ok=True, raw_output="")
+
+        with patch.dict(registry._REGISTRY, {"dns_scan": fake_handler}):
+            result = registry.run("dns_scan", "example.com", {"type": "srv"})
+        self.assertTrue(result.ok)
+        self.assertEqual(captured, {"target": "example.com", "options": {"type": "srv"}})
 
 class DnsreconAdapterTests(unittest.TestCase):
     @staticmethod
