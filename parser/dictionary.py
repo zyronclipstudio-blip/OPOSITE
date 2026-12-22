@@ -1251,63 +1251,148 @@ _PATTERNS = [
 
 def _operation_options(tool: str, raw_input: str) -> dict | None:
     """Extract only explicitly supported, typed options; never pass raw CLI text."""
-    if tool != "port_scan":
-        return {}
-
     text = raw_input.lower()
-    # These options are intentionally not exposed until their safety and
-    # execution semantics have dedicated implementations.
-    if re.search(r"\b(script scan|nse|stealth|decoy|spoof|fragment|evasion|aggressive scan)\b", text):
-        return None
-
     options: dict = {}
-    all_ports = bool(re.search(r"\b(all|every)\s+(tcp\s+)?ports?\b", text))
-    top_match = re.search(r"\b(?:top|first)\s+(\d{1,4})\s+ports?\b", text)
-    port_match = re.search(
-        r"\bports?\s+((?:\d{1,5}(?:\s*-\s*\d{1,5})?)(?:\s*,\s*\d{1,5}(?:\s*-\s*\d{1,5})?)*)",
-        text,
-    )
-    if sum((all_ports, top_match is not None, port_match is not None)) > 1:
-        return None
-    if all_ports:
-        options["port_spec"] = "all"
-    elif top_match:
-        count = int(top_match.group(1))
-        if not 1 <= count <= 1000:
+
+    if tool == "port_scan":
+        # These options remain unavailable until their safety and execution
+        # semantics have a dedicated implementation.
+        if re.search(r"\b(script scan|nse|stealth|decoy|spoof|fragment|evasion|aggressive scan)\b", text):
             return None
-        options["port_spec"] = "top"
-        options["top_ports"] = count
-    elif port_match:
-        spec = re.sub(r"\s+", "", port_match.group(1))
-        for item in spec.split(","):
-            parts = item.split("-")
-            values = [int(part) for part in parts]
-            if any(value < 1 or value > 65535 for value in values):
+
+        all_ports = bool(re.search(r"\b(all|every)\s+(tcp\s+)?ports?\b", text))
+        top_match = re.search(r"\b(?:top|first)\s+(\d{1,4})\s+ports?\b", text)
+        port_match = re.search(
+            r"\bports?\s+((?:\d{1,5}(?:\s*-\s*\d{1,5})?)(?:\s*,\s*\d{1,5}(?:\s*-\s*\d{1,5})?)*)",
+            text,
+        )
+        if sum((all_ports, top_match is not None, port_match is not None)) > 1:
+            return None
+        if all_ports:
+            options["port_spec"] = "all"
+        elif top_match:
+            count = int(top_match.group(1))
+            if not 1 <= count <= 1000:
                 return None
-            if len(values) == 2 and values[0] > values[1]:
+            options["port_spec"] = "top"
+            options["top_ports"] = count
+        elif port_match:
+            spec = re.sub(r"\s+", "", port_match.group(1))
+            for item in spec.split(","):
+                parts = item.split("-")
+                values = [int(part) for part in parts]
+                if any(value < 1 or value > 65535 for value in values):
+                    return None
+                if len(values) == 2 and values[0] > values[1]:
+                    return None
+            options["port_spec"] = "explicit"
+            options["ports"] = spec
+
+        if re.search(r"\b(udp|user datagram protocol)\b", text):
+            options["transport"] = "udp"
+        elif re.search(r"\b(tcp only|tcp scan)\b", text):
+            options["transport"] = "tcp"
+
+        if re.search(r"\b(service version|version detection|identify service versions?|detect service versions?|service detection)\b", text):
+            options["service_detection"] = True
+        if re.search(r"\b(os detection|operating system detection|detect the operating system|identify the operating system|identify operating system)\b", text):
+            options["os_detection"] = True
+
+        if re.search(r"\b(slow|less intrusive|careful) scan\b", text):
+            options["timing"] = 2
+        elif re.search(r"\b(normal speed|normal timing)\b", text):
+            options["timing"] = 3
+        elif re.search(r"\b(fast scan|faster scan)\b", text):
+            options["timing"] = 4
+        return options
+
+    if tool == "vuln_scan":
+        tag_map = {
+            "cve": "cves",
+            "cves": "cves",
+            "misconfiguration": "misconfig",
+            "misconfigurations": "misconfig",
+            "exposure": "exposure",
+            "exposures": "exposure",
+            "technology templates": "tech",
+            "ssl templates": "ssl",
+            "tls templates": "ssl",
+            "dns templates": "dns",
+        }
+        for phrase, tag in tag_map.items():
+            if re.search(r"\b" + re.escape(phrase) + r"\b", text):
+                options.setdefault("tags", [])
+                if tag not in options["tags"]:
+                    options["tags"].append(tag)
+        severity = re.search(r"\b(info|informational|low|medium|moderate|high|critical) severity\b", text)
+        if severity:
+            value = severity.group(1)
+            options["severity"] = {"informational": "info", "moderate": "medium"}.get(value, value)
+        return options
+
+    if tool == "tech_scan":
+        if re.search(r"\b(low impact|low-impact|single request|one request|lightweight)\b", text):
+            options["aggression"] = 1
+        return options
+
+    if tool == "probe_scan":
+        probes = []
+        for phrase, key in (
+            ("content length", "content_length"),
+            ("content type", "content_type"),
+            ("response time", "response_time"),
+            ("redirect location", "redirect_location"),
+        ):
+            if phrase in text:
+                probes.append(key)
+        if probes:
+            options["probes"] = probes
+        return options
+
+    if tool == "crawl_scan":
+        depth = re.search(r"\b(?:to|with)\s+(?:a\s+)?depth\s+(\d{1,2})\b", text)
+        if depth:
+            value = int(depth.group(1))
+            if not 1 <= value <= 4:
                 return None
-        options["port_spec"] = "explicit"
-        options["ports"] = spec
+            options["depth"] = value
+        if re.search(r"\b(javascript|js)\s+(?:endpoints|crawling|files)|crawl javascript|include javascript\b", text):
+            options["javascript"] = True
+        if re.search(r"\b(robots(?:\.txt)?|sitemap(?:\.xml)?)\b", text):
+            options["known_files"] = True
+        return options
 
-    if re.search(r"\b(udp|user datagram protocol)\b", text):
-        options["transport"] = "udp"
-    elif re.search(r"\b(tcp only|tcp scan)\b", text):
-        options["transport"] = "tcp"
+    if tool == "python_code_scan":
+        severity = re.search(r"\b(low|medium|high) severity\b", text)
+        confidence = re.search(r"\b(low|medium|high) confidence\b", text)
+        if severity:
+            options["severity"] = severity.group(1)
+        if confidence:
+            options["confidence"] = confidence.group(1)
+        return options
 
-    if re.search(r"\b(service version|version detection|identify service versions?|detect service versions?|service detection)\b", text):
-        options["service_detection"] = True
-    if re.search(r"\b(os detection|operating system detection|detect the operating system|identify the operating system|identify operating system)\b", text):
-        options["os_detection"] = True
-
-    if re.search(r"\b(slow|less intrusive|careful) scan\b", text):
-        options["timing"] = 2
-    elif re.search(r"\b(normal speed|normal timing)\b", text):
-        options["timing"] = 3
-    elif re.search(r"\b(fast scan|faster scan)\b", text):
-        options["timing"] = 4
+    if tool == "container_scan":
+        scanners = []
+        for phrase, scanner in (
+            ("vulnerability", "vuln"),
+            ("vulnerabilities", "vuln"),
+            ("misconfiguration", "misconfig"),
+            ("misconfigurations", "misconfig"),
+            ("secret", "secret"),
+            ("secrets", "secret"),
+            ("license", "license"),
+            ("licenses", "license"),
+        ):
+            if re.search(r"\b" + re.escape(phrase) + r"\b", text) and scanner not in scanners:
+                scanners.append(scanner)
+        # The ordinary help example describes vulnerabilities, which is also
+        # the image scanner's default. Only set the list when a narrower mode
+        # was explicitly named or multiple scanner categories were requested.
+        if scanners and ("misconfig" in scanners or "secret" in scanners or "license" in scanners or len(scanners) > 1):
+            options["scanners"] = scanners
+        return options
 
     return options
-
 
 def parse(raw_input: str) -> Optional[Intent]:
     """
