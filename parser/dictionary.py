@@ -983,6 +983,12 @@ _PATTERNS = [
 
     # --- exposure_scan ---
     (
+        r"^(check|look up|find)\s+(?P<target>\S+)\s+for\s+(known\s+)?exposed\s+services$",
+        "exposure_scan",
+        "Look up services already recorded publicly for {target}",
+        "passive",
+    ),
+    (
         r"^(look up|check|search)\s+(?P<target>\S+)\s+(on|in)\s+(shodan|internetdb)$",
         "exposure_scan",
         "Look up what's already known publicly about {target}",
