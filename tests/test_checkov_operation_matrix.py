@@ -69,7 +69,7 @@ class CheckovOperationMatrixTests(unittest.TestCase):
 
                 self.assertTrue(result.ok, command)
                 argv = run_tool.call_args.args[0]
-                self.assertEqual(argv[argv.index("--framework") + 1:argv.index("-o")], expected)
+                self.assertEqual(argv[argv.index("--framework") + 1:], expected)
                 self.assertIn("./infra", argv)
                 seen.add(tuple(expected))
 
