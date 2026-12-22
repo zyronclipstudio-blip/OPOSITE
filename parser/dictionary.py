@@ -1424,7 +1424,31 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- ultra_fast_port_scan ---
+        (
+        r"^(do|run)\s+an?\s+ultra[\s-]fast\s+port\s+scan\s+on\s+(?P<target>\S+)\s+for\s+ports\s+\d{1,5}(?:,\d{1,5})*$",
+        "ultra_fast_port_scan",
+        "Run an ultra-fast port scan on {target} for selected ports",
+        "active",
+    ),
+    (
+        r"^(do|run)\s+an?\s+ultra[\s-]fast\s+port\s+scan\s+on\s+(?P<target>\S+)\s+for\s+port\s+range\s+\d{1,5}-\d{1,5}$",
+        "ultra_fast_port_scan",
+        "Run an ultra-fast port scan on {target} for a selected range",
+        "active",
+    ),
+    (
+        r"^(do|run)\s+an?\s+ultra[\s-]fast\s+port\s+scan\s+on\s+(?P<target>\S+)\s+using\s+(100|250|500)\s+port\s+batches$",
+        "ultra_fast_port_scan",
+        "Run an ultra-fast port scan on {target} using a smaller batch size",
+        "active",
+    ),
+    (
+        r"^(do|run)\s+an?\s+ultra[\s-]fast\s+port\s+scan\s+on\s+(?P<target>\S+)\s+and\s+only\s+list\s+open\s+ports$",
+        "ultra_fast_port_scan",
+        "List open ports on {target} without running Nmap service detection",
+        "active",
+    ),
+# --- ultra_fast_port_scan ---
     (
         r"^(do|run)\s+an?\s+ultra[\s-]fast\s+port\s+scan\s+on\s+(?P<target>\S+)$",
         "ultra_fast_port_scan",
@@ -1818,6 +1842,28 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
         threads = re.search(r"\busing\s+([1-3])\s+workers\b", text)
         if threads:
             options["threads"] = int(threads.group(1))
+        return options
+
+    if tool == "ultra_fast_port_scan":
+        port_list = re.search(r"\bfor\s+ports\s+((?:\d{1,5})(?:,\d{1,5})*)\b", text)
+        port_range = re.search(r"\bfor\s+port\s+range\s+(\d{1,5}-\d{1,5})\b", text)
+        batch = re.search(r"\busing\s+(100|250|500)\s+port\s+batches\b", text)
+        if port_list:
+            values = [int(value) for value in port_list.group(1).split(",")]
+            if any(value < 1 or value > 65535 for value in values) or len(values) != len(set(values)):
+                return None
+            options["ports"] = port_list.group(1)
+        if port_range:
+            start, end = [int(value) for value in port_range.group(1).split("-")]
+            if not 1 <= start < end <= 65535 or end - start > 5000:
+                return None
+            options["range"] = port_range.group(1)
+        if port_list and port_range:
+            return None
+        if batch:
+            options["batch_size"] = int(batch.group(1))
+        if "only list open ports" in text:
+            options["ports_only"] = True
         return options
 
     if tool == "port_scan":
