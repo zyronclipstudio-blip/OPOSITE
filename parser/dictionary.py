@@ -2160,12 +2160,15 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             "gitlab ci": "gitlab_ci",
             "terraform": "terraform",
         }
-        matches = []
+        matches_with_positions = []
         for phrase, value in framework_map.items():
-            if re.search(r"\b" + re.escape(phrase) + r"\b", text) and value not in matches:
+            match = re.search(r"\\b" + re.escape(phrase) + r"\\b", text)
+            if match:
+                matches_with_positions.append((match.start(), -len(phrase), value))
+        matches = []
+        for _position, _length, value in sorted(matches_with_positions):
+            if value not in matches:
                 matches.append(value)
-        if "terraform_plan" in matches and "terraform" in matches:
-            matches.remove("terraform")
         if matches:
             options["frameworks"] = matches
         return options
@@ -2544,7 +2547,7 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
     if tool == "port_scan":
         # These options remain unavailable until their safety and execution
         # semantics have a dedicated implementation.
-        if re.search(r"\b(script scan|nse|stealth|decoy|spoof|fragment|evasion|aggressive scan)\b", text):
+        if re.search(r"\b(script scan|nse|stealth|decoy|spoof|fragment(?:ation)?|evasion|aggressive scan)\b", text):
             return None
 
         all_ports = bool(re.search(r"\b(all|every)\s+(tcp\s+)?ports?\b", text))
