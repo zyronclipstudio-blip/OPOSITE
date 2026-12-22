@@ -1087,19 +1087,19 @@ _PATTERNS = [
     ),
 
         (
-        r"^(check|scan)\\s+(my\\s+)?go\\s+code\\s+(at|in)\\s+(?P<target>\\S+)\\s+and\\s+show\\s+(low|medium|high)\\s+severity\\s+findings$",
+        r"^(check|scan)\s+(my\s+)?go\s+code\s+(at|in)\s+(?P<target>\S+)\s+and\s+show\s+(low|medium|high)\s+severity\s+findings$",
         "go_code_scan",
         "Scan Go code at {target} and filter findings by severity",
         "passive",
     ),
     (
-        r"^(check|scan)\\s+(my\\s+)?go\\s+code\\s+(at|in)\\s+(?P<target>\\S+)\\s+and\\s+show\\s+(low|medium|high)\\s+confidence\\s+findings$",
+        r"^(check|scan)\s+(my\s+)?go\s+code\s+(at|in)\s+(?P<target>\S+)\s+and\s+show\s+(low|medium|high)\s+confidence\s+findings$",
         "go_code_scan",
         "Scan Go code at {target} and filter findings by confidence",
         "passive",
     ),
     (
-        r"^(check|scan)\\s+(my\\s+)?go\\s+code\\s+(at|in)\\s+(?P<target>\\S+)\\s+and\\s+(include tests|exclude generated code)$",
+        r"^(check|scan)\s+(my\s+)?go\s+code\s+(at|in)\s+(?P<target>\S+)\s+and\s+(include tests|exclude generated code)$",
         "go_code_scan",
         "Scan Go code at {target} with selected source coverage",
         "passive",
@@ -1563,8 +1563,8 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
         return options
 
     if tool == "go_code_scan":
-        severity = re.search(r"\\b(low|medium|high)\\s+severity\\b", text)
-        confidence = re.search(r"\\b(low|medium|high)\\s+confidence\\b", text)
+        severity = re.search(r"\b(low|medium|high)\s+severity\b", text)
+        confidence = re.search(r"\b(low|medium|high)\s+confidence\b", text)
         if severity:
             options["severity"] = severity.group(1)
         if confidence:
