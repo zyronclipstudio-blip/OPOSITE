@@ -2164,6 +2164,8 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
         for phrase, value in framework_map.items():
             match = re.search(r"\\b" + re.escape(phrase) + r"\\b", text)
             if match:
+                if phrase == "terraform" and re.match(r"\\s+plan\\b", text[match.end():]):
+                    continue
                 matches_with_positions.append((match.start(), -len(phrase), value))
         matches = []
         for _position, _length, value in sorted(matches_with_positions):
