@@ -2012,6 +2012,52 @@ function buildNucleiOperationExamples() {
   return examples;
 }
 
+function buildHttpxOperationExamples() {
+  const probes = [
+    ["content length", "Content length"],
+    ["content type", "Content type"],
+    ["response time", "Response time"],
+    ["redirect location", "Redirect location"],
+  ];
+  const examples = [{
+    label: "Default live-host details",
+    explanation: "Reports status code, page title, and detected technology.",
+    command: "check example.com alive",
+  }];
+  for (let mask = 1; mask < 16; mask += 1) {
+    const selected = probes.filter((_, index) => mask & (1 << index));
+    const names = selected.map(([phrase]) => phrase);
+    examples.push({
+      label: "Include " + selected.map(([, label]) => label).join(" + "),
+      explanation: "Adds " + names.join(", ") + " to the standard live-host probe.",
+      command: "probe example.com and include " + names.join(" and "),
+    });
+  }
+  return examples;
+}
+
+function buildKatanaOperationExamples() {
+  const examples = [];
+  for (let depth = 1; depth <= 4; depth += 1) {
+    for (const javascript of [false, true]) {
+      for (const knownFiles of [false, true]) {
+        const extras = [
+          javascript ? "and include javascript endpoints" : "",
+          knownFiles ? "and include robots.txt and sitemap.xml" : "",
+        ].filter(Boolean);
+        examples.push({
+          label: "Depth " + depth + (javascript ? " · JavaScript" : "") + (knownFiles ? " · Discovery files" : ""),
+          explanation: "Crawls up to " + depth + " level(s)" +
+            (javascript ? ", including JavaScript endpoint parsing" : "") +
+            (knownFiles ? ", and checks robots.txt and sitemap.xml" : "") + ".",
+          command: ("crawl example.com to depth " + depth + " " + extras.join(" ")).trim(),
+        });
+      }
+    }
+  }
+  return examples;
+}
+
 const TOOL_OPERATIONS = {
   "Port & Service Scan (Nmap)": buildNmapOperationExamples(),
 
@@ -2023,19 +2069,10 @@ const TOOL_OPERATIONS = {
     { label: "Misconfiguration templates", explanation: "Runs templates focused on common security misconfigurations.", command: "check example.com for misconfiguration templates" },
     { label: "Exposure templates", explanation: "Runs templates tagged for exposed services or resources.", command: "check example.com for exposure templates" },
   ],
-  "Live Host Probing (httpx)": [
-    { label: "Default live-host details", explanation: "Reports status code, page title, and detected technology.", command: "check example.com alive" },
-    { label: "Content length", explanation: "Adds the HTTP response body length to the default probe output.", command: "probe example.com and include content length" },
-    { label: "Content type", explanation: "Adds the HTTP response content type to the default probe output.", command: "probe example.com and include content type" },
-    { label: "Response time", explanation: "Adds the HTTP response time to the default probe output.", command: "probe example.com and include response time" },
-    { label: "Redirect location", explanation: "Adds the redirect Location header to the default probe output.", command: "probe example.com and include redirect location" },
-  ],
-  "Site Crawling (katana)": [
-    { label: "Quick crawl", explanation: "Crawls to the default depth of two levels.", command: "crawl example.com" },
-    { label: "Deeper crawl", explanation: "Crawls up to four levels deep. Larger sites may take longer.", command: "crawl example.com to depth 4" },
-    { label: "JavaScript endpoint parsing", explanation: "Enables JavaScript crawling and endpoint extraction.", command: "crawl example.com and include javascript endpoints" },
-    { label: "Known discovery files", explanation: "Includes robots.txt and sitemap.xml in the crawl.", command: "crawl example.com and include robots.txt" },
-  ],
+  "Live Host Probing (httpx)": buildHttpxOperationExamples(),
+
+  "Site Crawling (katana)": buildKatanaOperationExamples(),
+
   "Technology Fingerprinting (whatweb)": [
     { label: "Standard fingerprint", explanation: "Uses OPOSITE's current standard WhatWeb profile.", command: "find the technology on example.com" },
     { label: "Low-impact fingerprint", explanation: "Uses WhatWeb's one-request aggression level to reduce additional requests.", command: "identify technology on example.com using a low-impact request" },
