@@ -31,7 +31,7 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
     if not isinstance(options, dict) or set(options) - {"confidence"}:
         return ToolResult(tool="brakeman", target=target, ok=False, raw_output="", error="Unsupported Brakeman options were supplied.")
     confidence = options.get("confidence")
-    confidence_levels = {"high": "1", "medium": "2", "low": "3"}
+    confidence_levels = {"low": "1", "medium": "2", "high": "3"}
     if confidence is not None and confidence not in confidence_levels:
         return ToolResult(tool="brakeman", target=target, ok=False, raw_output="", error="Brakeman confidence must be high, medium, or low.")
     command = ["brakeman", "-f", "json"]
