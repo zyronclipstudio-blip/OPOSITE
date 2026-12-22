@@ -17,14 +17,32 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
 
     base_url = target if target.startswith(("http://", "https://")) else f"https://{target}"
 
+    options = options or {}
+    if not isinstance(options, dict) or set(options) - {"depth", "javascript", "known_files"}:
+        return ToolResult(tool="katana", target=target, ok=False, raw_output="", error="Unsupported Katana options were supplied.")
+    depth = options.get("depth", 2)
+    javascript = options.get("javascript", False)
+    known_files = options.get("known_files", False)
+    if isinstance(depth, bool) or not isinstance(depth, int) or not 1 <= depth <= 4:
+        return ToolResult(tool="katana", target=target, ok=False, raw_output="", error="Katana crawl depth must be between 1 and 4.")
+    if not isinstance(javascript, bool) or not isinstance(known_files, bool):
+        return ToolResult(tool="katana", target=target, ok=False, raw_output="", error="Katana JavaScript and known-files options must be true or false.")
+
+    command = ["katana", "-u", base_url, "-silent", "-d", str(depth)]
+    if javascript:
+        command.append("-jc")
+    if known_files:
+        command.extend(["-kf", "robotstxt,sitemapxml"])
+    timeout = 90 + max(0, depth - 2) * 30
+
     try:
-        # -silent keeps output clean, -d 2 limits crawl depth so this
-        # stays a quick everyday check rather than an exhaustive crawl.
-        proc = run(["katana", "-u", base_url, "-silent", "-d", "2"], timeout=90)
+        # Output stays within the requested origin scope. No no-scope or
+        # headless-browser mode is exposed through this operation profile.
+        proc = run(command, timeout=timeout)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="katana", target=target, ok=False, raw_output="",
-            error="The crawl took longer than 90 seconds and was stopped.",
+            error="The crawl exceeded its configured time limit and was stopped.",
         )
     except Exception as e:
         return ToolResult(tool="katana", target=target, ok=False, raw_output="", error=str(e))
