@@ -104,8 +104,9 @@ class UiCommandCatalogTests(unittest.TestCase):
         examples = _help_examples()
         groups = _command_groups()
         self.assertEqual(len(groups), 106)
-        self.assertEqual(sum(len(phrases) for phrases in groups.values()), 1475)
+        self.assertEqual(sum(len(phrases) for phrases in groups.values()), 1438)
         for name, phrases in groups.items():
+            self.assertEqual(len(phrases), len(set(phrases)), f"Duplicate commands for {name}")
             example_intent = parse(examples[name][0])
             self.assertIsNotNone(example_intent, name)
             expected_tool = example_intent.tool
