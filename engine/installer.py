@@ -13,6 +13,7 @@ import os
 import platform
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import urllib.error
@@ -26,6 +27,32 @@ import zipfile
 # this module is imported, and added to PATH for this process so both
 # auto-installed tools (go install's GOBIN below) and anything the
 # person places here by hand are found the same way.
+def _safe_extract_zip(archive: zipfile.ZipFile, destination: str) -> None:
+    """Extract an untrusted tool archive without path traversal or symlinks."""
+    root = os.path.realpath(destination)
+    os.makedirs(root, exist_ok=True)
+    for member in archive.infolist():
+        normalized = member.filename.replace("\\\\", "/")
+        relative = normalized.lstrip("./") if normalized.startswith("./") else normalized
+        parts = relative.split("/")
+        if (
+            not relative or relative.startswith("/")
+            or (len(relative) >= 2 and relative[1] == ":")
+            or any(part == ".." for part in parts)
+            or stat.S_ISLNK(member.external_attr >> 16)
+        ):
+            raise ValueError(f"Unsafe archive member: {member.filename}")
+        target = os.path.realpath(os.path.join(root, *[part for part in parts if part]))
+        if os.path.commonpath((root, target)) != root:
+            raise ValueError(f"Archive member escapes destination: {member.filename}")
+        if member.is_dir():
+            os.makedirs(target, exist_ok=True)
+            continue
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with archive.open(member) as source, open(target, "wb") as output:
+            shutil.copyfileobj(source, output)
+
+
 TOOLS_DIR = os.path.join(os.path.expanduser("~"), ".oposite", "tools")
 os.makedirs(TOOLS_DIR, exist_ok=True)
 if TOOLS_DIR not in os.environ.get("PATH", "").split(os.pathsep):
@@ -655,7 +682,7 @@ def _download_github_release(tool: str, repo: tuple, url: str, confirm_callback)
     if dest.endswith(".zip"):
         try:
             with zipfile.ZipFile(dest) as zf:
-                zf.extractall(TOOLS_DIR)
+                _safe_extract_zip(zf, TOOLS_DIR)
             os.remove(dest)
         except Exception:
             print(f"Downloaded to {dest} - couldn't auto-extract it, so "
