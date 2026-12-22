@@ -9,7 +9,7 @@ import subprocess
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     if not check_binary("gospider"):
         return ToolResult(
             tool="gospider", target=target, ok=False, raw_output="",
@@ -19,13 +19,31 @@ def scan(target: str) -> ToolResult:
 
     base_url = target if target.startswith(("http://", "https://")) else f"https://{target}"
 
+    options = {} if options is None else options
+    if not isinstance(options, dict) or set(options) - {"depth", "sitemap", "user_agent"}:
+        return ToolResult(tool="gospider", target=target, ok=False, raw_output="", error="Unsupported GoSpider options were supplied.")
+    depth = options.get("depth", 2)
+    sitemap = options.get("sitemap", False)
+    user_agent = options.get("user_agent", "web")
+    if isinstance(depth, bool) or not isinstance(depth, int) or not 1 <= depth <= 4:
+        return ToolResult(tool="gospider", target=target, ok=False, raw_output="", error="GoSpider crawl depth must be between 1 and 4.")
+    if not isinstance(sitemap, bool):
+        return ToolResult(tool="gospider", target=target, ok=False, raw_output="", error="GoSpider sitemap discovery must be true or false.")
+    if user_agent not in {"web", "mobi"}:
+        return ToolResult(tool="gospider", target=target, ok=False, raw_output="", error="GoSpider user agent must be web or mobi.")
+
+    command = ["gospider", "-s", base_url, "-d", str(depth), "-q", "-u", user_agent]
+    if sitemap:
+        command.append("--sitemap")
+    timeout = 90 + max(0, depth - 2) * 30
     try:
-        # -d 2 limits crawl depth, -q keeps output to just the found links.
-        proc = run(["gospider", "-s", base_url, "-d", "2", "-q"], timeout=90)
+        # Depth and optional sitemap discovery are explicit; cookie/header,
+        # proxy and third-party crawling flags are intentionally not exposed.
+        proc = run(command, timeout=timeout)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="gospider", target=target, ok=False, raw_output="",
-            error="The crawl took longer than 90 seconds and was stopped.",
+            error="The crawl exceeded its configured time limit and was stopped.",
         )
     except Exception as e:
         return ToolResult(tool="gospider", target=target, ok=False, raw_output="", error=str(e))
