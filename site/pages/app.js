@@ -1684,7 +1684,14 @@ const TOOL_COMMANDS = {
     "collect archive urls on <target> from all sources",
     "collect archive urls on <target> from multiple sources",
     "collect archive urls on <target> across all sources",
-    "collect archive urls on <target> across multiple sources"
+    "collect archive urls on <target> across multiple sources",
+    "collect archived urls for <target> from wayback only",
+    "collect archived urls for <target> from commoncrawl only",
+    "collect archived urls for <target> from wayback and commoncrawl",
+    "collect archived urls for <target> and collapse query parameters",
+    "collect archived urls for <target> without subdomains",
+    "collect archived urls for <target> and skip static files",
+    "collect archived urls for <target> using 3 workers"
   ],
   "Independent Spider Crawl (GoSpider)": [
     "run a spider on example.com",
@@ -1994,6 +2001,18 @@ const TOOL_OPERATIONS = {
     { label: "Passive public-source hints", explanation: "Uses Common Crawl, OTX and Wayback public data as sources of likely parameter names, then checks them against the endpoint.", command: "find hidden parameters on https://example.com/api with passive sources" },
     { label: "Smaller request chunks", explanation: "Sends 250 parameter names per request chunk to reduce request size. Supported range is 25 to 500.", command: "find hidden parameters on https://example.com/api with a chunk size 250" },
     { label: "Two-second request delay", explanation: "Adds a two-second delay and uses one worker, reducing request pressure.", command: "find hidden parameters on https://example.com/api with a 2 second delay" },
+  ],
+
+
+  "Archived URL Collection (gau)": [
+    { label: "All archive sources", explanation: "Collects known URLs from Wayback, Common Crawl, OTX and URLScan, including subdomains by default.", command: "collect archived urls for example.com from multiple sources" },
+    { label: "Wayback only", explanation: "Queries only the Wayback Machine provider.", command: "collect archived urls for example.com from wayback only" },
+    { label: "Common Crawl only", explanation: "Queries only the Common Crawl provider.", command: "collect archived urls for example.com from commoncrawl only" },
+    { label: "Wayback and Common Crawl", explanation: "Uses only the two selected archive providers.", command: "collect archived urls for example.com from wayback and commoncrawl" },
+    { label: "Collapse query variants", explanation: "Uses gau's parameter-filtering option to remove duplicate endpoints that differ only by query parameters.", command: "collect archived urls for example.com and collapse query parameters" },
+    { label: "Exclude subdomains", explanation: "Limits collection to the supplied domain rather than including its subdomains.", command: "collect archived urls for example.com without subdomains" },
+    { label: "Skip static files", explanation: "Filters common image, stylesheet, font, and SVG extensions from the URL list.", command: "collect archived urls for example.com and skip static files" },
+    { label: "Three workers", explanation: "Uses a bounded maximum of three gau workers. The default is left unchanged when no concurrency is requested.", command: "collect archived urls for example.com using 3 workers" },
   ],
 
 };
