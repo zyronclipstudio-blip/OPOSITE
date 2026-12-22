@@ -329,7 +329,7 @@ _PATTERNS = [
         "active",
     ),
     (
-        r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)\s+at\s+\d+\s+requests?\s+per\s+second$",
+        r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)\s+at\s+[1-5]\s+requests?\s+per\s+second$",
         "param_scan",
         "Discover hidden parameters on {target} with a bounded request rate",
         "active",
@@ -1525,7 +1525,7 @@ _PATTERNS = [
         "active",
     ),
     (
-        r"^(do|run)\s+a\s+smart\s+directory\s+(scan|search)\s+on\s+(?P<target>\S+)\s+with\s+page\s+limit\s+\d+$",
+        r"^(do|run)\s+a\s+smart\s+directory\s+(scan|search)\s+on\s+(?P<target>\S+)\s+with\s+page\s+limit\s+(?:[1-9]\d|[1-4]\d{2}|500)$",
         "smart_directory_scan",
         "Run a smart directory search on {target} with a bounded page limit",
         "active",
@@ -1970,7 +1970,7 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
 
     if tool == "smart_directory_scan":
         depth = re.search(r"\bto\s+depth\s+([1-4])\b", text)
-        limit = re.search(r"\bpage\s+limit\s+(\d{2,3})\b", text)
+        limit = re.search(r"\bpage\s+limit\s+(\d+)\b", text)
         delay = re.search(r"\b([1-3])\s+second\s+delay\b", text)
         if depth:
             options["max_depth"] = int(depth.group(1))
@@ -1988,7 +1988,7 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
     if tool == "param_scan":
         method = re.search(r"\busing\s+(get|post|json|xml)\b", text)
         chunk = re.search(r"\bchunk\s+size\s+(25|50|100|250|500)\b", text)
-        rate = re.search(r"\bat\s+([1-5])\s+requests?\s+per\s+second\b", text)
+        rate = re.search(r"\bat\s+(\d+)\s+requests?\s+per\s+second\b", text)
         delay = re.search(r"\b([1-3])\s+second\s+delay\b", text)
         if method:
             options["method"] = method.group(1).upper()
