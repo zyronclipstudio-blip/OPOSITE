@@ -194,6 +194,10 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Server defaults", "check tls for {target} and server defaults"),
         ("HTTP security headers", "check tls for {target} and security headers"),
     ),
+    "subdomain_permutation_scan": (
+        ("Generate and resolve permutations", "find subdomain permutations for {target}"),
+        ("Generate candidates without DNS lookups", "generate subdomain permutations for {target} without resolving them"),
+    ),
     "screenshot_scan": (
         ("Viewport screenshot", "take a screenshot of {target}"),
         ("Full-page screenshot", "take a full-page screenshot of {target}"),
