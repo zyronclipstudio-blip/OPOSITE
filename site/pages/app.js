@@ -622,7 +622,14 @@ const TOOL_COMMANDS = {
     "quick tls check for <target>",
     "quick tls check on <target>",
     "quick tls scan for <target>",
-    "quick tls scan on <target>"
+    "quick tls scan on <target>",
+    "check <target> and show the full certificate chain",
+    "check <target> and include rejected ciphers",
+    "check <target> and show iana cipher names",
+    "check <target> using ipv6",
+    "check <target> and show accepted client certificate authorities",
+    "check <target> and show key exchange details",
+    "check <target> as an rdp service"
   ],
   "robots.txt Analysis (Parsero)": [
     "check robots.txt for example.com",
@@ -2103,6 +2110,18 @@ const TOOL_OPERATIONS = {
     { label: "Default Joomla scan", explanation: "Runs JoomScan's standard Joomla checks for version information and known security issues.", command: "check example.com for joomla" },
     { label: "Component enumeration", explanation: "Attempts to identify installed Joomla components. This makes additional requests to the target.", command: "check example.com for joomla components" },
     { label: "Fifteen-second request timeout", explanation: "Sets the timeout per request to fifteen seconds. Supported values are 5, 10, 15, 20 and 30 seconds.", command: "check example.com for joomla with 15 second timeout" },
+  ],
+
+
+  "Quick TLS Check (sslscan)": [
+    { label: "Quick TLS scan", explanation: "Checks supported SSL/TLS protocols, cipher suites, certificates and common weaknesses. This remains the default profile.", command: "do a quick tls check on example.com" },
+    { label: "Full certificate chain", explanation: "Displays the complete certificate chain instead of only abbreviated certificate details.", command: "check example.com and show the full certificate chain" },
+    { label: "Include rejected ciphers", explanation: "Also displays cipher suites the server rejected, which can help compare protocol and cipher behavior.", command: "check example.com and include rejected ciphers" },
+    { label: "IANA cipher names", explanation: "Displays cipher names using IANA/RFC naming rather than OpenSSL naming.", command: "check example.com and show iana cipher names" },
+    { label: "Force IPv6", explanation: "Connects using IPv6. The target must resolve to a reachable IPv6 address.", command: "check example.com using ipv6" },
+    { label: "Accepted client certificate authorities", explanation: "Requests the list of certificate authorities accepted for client certificates, where the service exposes it.", command: "check example.com and show accepted client certificate authorities" },
+    { label: "Key exchange details", explanation: "Includes additional cipher key-exchange and key-strength details.", command: "check example.com and show key exchange details" },
+    { label: "RDP TLS mode", explanation: "Checks the TLS layer of a Remote Desktop service. Use a target with the correct RDP service endpoint.", command: "check example.com:3389 as an rdp service" },
   ],
 
 };
