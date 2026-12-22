@@ -1009,6 +1009,13 @@ _PATTERNS = [
         "active",
     ),
 
+    # --- typosquat_scan operation profile ---
+    (
+        r"^(find|check)\s+(for\s+)?(lookalike|typosquat(ting)?)\s+domains\s+(for|of)\s+(?P<target>\S+)\s+with\s+(whois|geoip|whois\s+and\s+geoip)\s+details$",
+        "typosquat_scan",
+        "Find registered lookalike domains for {target} with passive WHOIS/GeoIP enrichment",
+        "passive",
+    ),
     # --- typosquat_scan ---
     (
         r"^(find|check)\s+(for\s+)?(lookalike|typosquat(ting)?)\s+domains\s+(for|of)\s+(?P<target>\S+)$",
@@ -1964,6 +1971,13 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             if phrase in text:
                 options["checks"] = [check]
                 break
+        return options
+
+    if tool == "typosquat_scan":
+        if "whois" in text:
+            options["whois"] = True
+        if "geoip" in text:
+            options["geoip"] = True
         return options
 
     if tool == "jslib_scan":
