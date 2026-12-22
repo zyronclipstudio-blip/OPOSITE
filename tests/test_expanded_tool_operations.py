@@ -23,7 +23,7 @@ class ExpandedOperationParserTests(unittest.TestCase):
         self.assertEqual(high.extra, {"severity": "high"})
 
         cves = parse("check example.com for cve vulnerabilities")
-        self.assertEqual(cves.extra, {"tags": ["cves"]})
+        self.assertEqual(cves.extra, {"tags": ["cve"]})
 
         misconfig = parse("check example.com for misconfiguration templates")
         self.assertEqual(misconfig.extra, {"tags": ["misconfig"]})
