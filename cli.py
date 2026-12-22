@@ -227,7 +227,7 @@ def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback
         return
 
     print(f"\nRunning: {intent.description} ...")
-    result = registry.run(intent.tool, intent.target)
+    result = registry.run(intent.tool, intent.target, options=intent.extra) if intent.extra else registry.run(intent.tool, intent.target)
     print(format_result(result))
 
     outcome = "completed" if result.ok else "error"
