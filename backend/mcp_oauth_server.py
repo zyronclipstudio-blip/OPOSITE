@@ -684,17 +684,8 @@ async def decide_approval(approval_id: str, request: Request):
         }
 
         if decision == "approve":
-            # Every approved request gets its own server-created workspace session.
-            # The MCP client cannot choose or supply this session identifier.
-            workspace_sessions = _insert("oposite_web_sessions", {})
-            if len(workspace_sessions) != 1:
-                raise StoreError("Could not create the guarded workspace session.")
-            execution_session_id = workspace_sessions[0].get("session_id")
-            try:
-                execution_session_id = str(uuid.UUID(execution_session_id))
-            except (ValueError, TypeError, AttributeError):
-                raise StoreError("The guarded workspace returned an invalid session.")
-
+            authorization_type = None
+            reference = ""
             if action.get("risk") in {"active", "intrusive"}:
                 if body.get("authorization_confirmed") is not True:
                     return JSONResponse(status_code=400, content={
@@ -713,6 +704,18 @@ async def decide_approval(approval_id: str, request: Request):
                     if parsed_reference.scheme != "https" or not parsed_reference.hostname or parsed_reference.username or parsed_reference.password:
                         return JSONResponse(status_code=400, content={"ok": False, "message": "Enter the HTTPS URL of the bug-bounty programme or its scope page."})
 
+            # Every approved request gets its own server-created workspace session.
+            # The MCP client cannot choose or supply this session identifier.
+            workspace_sessions = _insert("oposite_web_sessions", {})
+            if len(workspace_sessions) != 1:
+                raise StoreError("Could not create the guarded workspace session.")
+            execution_session_id = workspace_sessions[0].get("session_id")
+            try:
+                execution_session_id = str(uuid.UUID(execution_session_id))
+            except (ValueError, TypeError, AttributeError):
+                raise StoreError("The guarded workspace returned an invalid session.")
+
+            if authorization_type:
                 # This is an explicit, account-owner attestation tied to this
                 # approval's target and fresh server-created session.
                 _insert("oposite_authorized_targets", {
