@@ -286,8 +286,9 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
 
 
 def operation_labels(tool: str) -> tuple[str, ...]:
-    """Return supported desktop operation labels for a tool, if any."""
-    return tuple(label for label, _phrase in TOOL_OPERATION_COMMANDS.get(tool, ()))
+    """Return scanner-specific choices plus safe result-display controls."""
+    labels = tuple(label for label, _phrase in TOOL_OPERATION_COMMANDS.get(tool, ()))
+    return labels + ("Limit findings to 10", "Limit findings to 25", "Limit findings to 50", "Limit findings to 100")
 
 
 def build_operation_intent(tool: str, target: str, label: str) -> Intent:
@@ -295,6 +296,10 @@ def build_operation_intent(tool: str, target: str, label: str) -> Intent:
     target = str(target).strip()
     if not target:
         raise ValueError("Enter a target or local path first.")
+
+    result_limit = {"Limit findings to 10": 10, "Limit findings to 25": 25, "Limit findings to 50": 50, "Limit findings to 100": 100}.get(label)
+    if result_limit is not None:
+        return Intent(tool=tool, target=target, description=f"Run {tool.replace('_', ' ')} on {target} (show at most {result_limit} findings)", risk=risk_for(tool), raw_phrase=f"[tools panel] {tool} {target} limit findings to {result_limit}", extra={"max_findings": result_limit})
 
     choices = dict(TOOL_OPERATION_COMMANDS.get(tool, ()))
     if choices:
