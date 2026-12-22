@@ -64,6 +64,15 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Service labels", "do a fast port scan on {target} with service discovery"),
         ("Rate-limited scan", "do a fast port scan on {target} at 250 probes per second"),
     ),
+    "dns_scan": (
+        ("Standard DNS records", "check dns records for {target}"),
+        ("SRV service records", "check srv records for {target}"),
+        ("Certificate-transparency subdomains", "find subdomains for {target} using certificate transparency"),
+        ("Custom DNS resolver", "check dns records for {target} using dns server 8.8.8.8"),
+        ("DNS over TCP", "check dns records for {target} over tcp"),
+        ("Two worker threads", "check dns records for {target} with 2 threads"),
+        ("Three-second query timeout", "check dns records for {target} with 3 second timeout"),
+    ),
     "ultra_fast_port_scan": (
         ("Default full-range scan", "run an ultra-fast port scan on {target}"),
         ("Selected ports", "run an ultra-fast port scan on {target} for ports 22,80,443"),
