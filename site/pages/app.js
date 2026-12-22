@@ -2396,19 +2396,21 @@ export default function AppPage() {
                   <option value="client">Authorized client</option>
                   <option value="lab">Local lab</option>
                 </select>
-                <label className="tool-help-label" htmlFor="authorization-reference">
-                  {authorizationType === "bug_bounty" ? "Programme URL or scope reference" : "Reference (optional)"}
-                </label>
-                <input
-                  id="authorization-reference"
-                  className="tool-help-command-search"
-                  type="text"
-                  value={authorizationReference}
-                  onChange={(event) => setAuthorizationReference(event.target.value)}
-                  placeholder={authorizationType === "bug_bounty" ? "https://program.example/scope" : "Contract, ticket, or lab reference"}
-                  required={authorizationType === "bug_bounty"}
-                  disabled={busy}
-                />
+                {authorizationType === "bug_bounty" ? (
+                  <>
+                    <label className="tool-help-label" htmlFor="authorization-reference">Programme URL or scope reference</label>
+                    <input
+                      id="authorization-reference"
+                      className="tool-help-command-search"
+                      type="url"
+                      value={authorizationReference}
+                      onChange={(event) => setAuthorizationReference(event.target.value)}
+                      placeholder="https://program.example/scope"
+                      required
+                      disabled={busy}
+                    />
+                  </>
+                ) : null}
                 <div className="authorization-actions">
                   <button type="submit" className="send-btn" disabled={busy}>
                     {busy ? "Saving…" : "Record permission · Continue"}
