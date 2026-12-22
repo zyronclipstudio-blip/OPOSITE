@@ -22,6 +22,7 @@ A person can always re-verify if they switch machines.
 import json
 import urllib.request
 import urllib.error
+import urllib.parse
 
 from gui import theme
 
@@ -40,7 +41,7 @@ def verify_key(license_key: str) -> tuple[bool, str]:
 
     try:
         req = urllib.request.Request(
-            f"{_VERIFY_URL}?key={urllib.parse_quote(license_key)}",
+            f"{_VERIFY_URL}?key={urllib.parse.quote(license_key, safe='')}",
             headers={"User-Agent": "OPOSITE-desktop"},
         )
         with urllib.request.urlopen(req, timeout=10) as resp:
@@ -68,5 +69,3 @@ def verify_key(license_key: str) -> tuple[bool, str]:
     label = "Pro Max" if tier == "pro_max" else tier.title()
     return True, f"Unlocked! {label} tools are now available."
 
-
-import urllib.parse  # noqa: E402  (kept near its one use above)

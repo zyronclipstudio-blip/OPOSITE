@@ -3565,8 +3565,8 @@ export default function AppPage() {
         }
 
         .ide {
-          height: 100dvh;
           height: 100vh;
+          height: 100dvh;
           display: flex;
           flex-direction: column;
           background: var(--ide-bg);
@@ -3714,7 +3714,7 @@ export default function AppPage() {
             position: fixed;
             top: 38px;
             bottom: 22px;
-            left: 48px;
+            left: 78px;
             z-index: 30;
             box-shadow: 20px 0 40px rgba(0, 0, 0, 0.4);
           }

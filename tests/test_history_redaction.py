@@ -1,0 +1,31 @@
+"""Ensure command history never persists common credentials in clear text."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from reporting import history
+
+
+class HistoryRedactionTests(unittest.TestCase):
+    def test_record_redacts_url_passwords_and_secret_fields(self):
+        with tempfile.TemporaryDirectory() as directory:
+            history_path = Path(directory) / "history.json"
+            with patch.object(history, "HISTORY_FILE", history_path):
+                history.record(
+                    "demo", "https://alice:supersecret@example.test",
+                    "scan with api_key=abc123 password=hunter2", "completed",
+                    summary="token=private-token",
+                )
+                stored = json.loads(history_path.read_text(encoding="utf-8"))[0]
+
+        serialized = json.dumps(stored)
+        for secret in ("supersecret", "abc123", "hunter2", "private-token"):
+            self.assertNotIn(secret, serialized)
+        self.assertIn("[REDACTED]", serialized)
+
+
+if __name__ == "__main__":
+    unittest.main()

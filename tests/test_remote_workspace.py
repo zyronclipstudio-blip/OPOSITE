@@ -235,6 +235,15 @@ class RemoteWorkspaceTests(unittest.TestCase):
         self.assertIn("invalid response", result.stderr)
 
 
+    def test_worker_process_passes_stdin_to_commands_that_require_it(self):
+        command = [sys.executable, "-c", "import sys; print(sys.stdin.read(), end='')"]
+        returncode, stdout, stderr = _run_process(
+            command, 5, "stdin-payload", None,
+            {"PATH": os.environ.get("PATH", "")},
+        )
+        self.assertEqual(returncode, 0, stderr)
+        self.assertEqual(stdout, "stdin-payload")
+
     def test_worker_timeout_is_configurable_but_hard_capped(self):
         self.assertEqual(_configured_max_timeout("280"), 280)
         self.assertEqual(_configured_max_timeout("380"), 380)
