@@ -330,15 +330,15 @@ class OAuthRequestValidationTests(unittest.TestCase):
         sql = migration.read_text(encoding="utf-8")
         self.assertRegex(
             sql,
-            r"(?is)revoke\\s+all\\s+on\\s+sequence\\s+"
-            r"public\\.oposite_auth_events_event_id_seq\\s+"
-            r"from\\s+anon\\s*,\\s*authenticated\\s*;",
+            r"(?is)revoke\s+all\s+on\s+sequence\s+"
+            r"public\.oposite_auth_events_event_id_seq\s+"
+            r"from\s+anon\s*,\s*authenticated\s*;",
         )
         self.assertRegex(
             sql,
-            r"(?is)grant\\s+usage\\s*,\\s*select\\s*,\\s*update\\s+"
-            r"on\\s+sequence\\s+public\\.oposite_auth_events_event_id_seq\\s+"
-            r"to\\s+service_role\\s*;",
+            r"(?is)grant\s+usage\s*,\s*select\s*,\s*update\s+"
+            r"on\s+sequence\s+public\.oposite_auth_events_event_id_seq\s+"
+            r"to\s+service_role\s*;",
         )
 
 
