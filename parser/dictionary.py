@@ -1607,7 +1607,49 @@ _PATTERNS = [
         "active",
     ),
 
-    # --- wordpress_scan ---
+        (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+vulnerable\s+wordpress\s+plugins$",
+        "wordpress_scan",
+        "Check {target} for vulnerable WordPress plugins",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+all\s+wordpress\s+plugins\s+using\s+(passive|mixed)\s+detection$",
+        "wordpress_scan",
+        "Enumerate WordPress plugins on {target} using the selected detection mode",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+vulnerable\s+wordpress\s+themes$",
+        "wordpress_scan",
+        "Check {target} for vulnerable WordPress themes",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+all\s+wordpress\s+themes$",
+        "wordpress_scan",
+        "Enumerate WordPress themes on {target}",
+        "active",
+    ),
+    (
+        r"^(find|check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+config\s+backups$",
+        "wordpress_scan",
+        "Check {target} for exposed WordPress configuration backups",
+        "active",
+    ),
+    (
+        r"^(find|check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+database\s+exports$",
+        "wordpress_scan",
+        "Check {target} for exposed WordPress database exports",
+        "active",
+    ),
+    (
+        r"^(find|check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+backup\s+folders$",
+        "wordpress_scan",
+        "Check {target} for exposed WordPress backup folders",
+        "active",
+    ),
+# --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",
         "wordpress_scan",
@@ -1918,6 +1960,25 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
         lifetime = re.search(r"\bwith\s+([1-5])\s+second\s+timeout\b", text)
         if lifetime:
             options["lifetime"] = int(lifetime.group(1))
+        return options
+
+    if tool == "wordpress_scan":
+        mapping = {
+            "vulnerable wordpress plugins": "vp",
+            "all wordpress plugins": "ap",
+            "vulnerable wordpress themes": "vt",
+            "all wordpress themes": "at",
+            "wordpress config backups": "cb",
+            "wordpress database exports": "dbe",
+            "wordpress backup folders": "bf",
+        }
+        for phrase, code in mapping.items():
+            if phrase in text:
+                options["enumerate"] = [code]
+                break
+        detection = re.search(r"\b(passive|mixed)\s+detection\b", text)
+        if detection:
+            options["plugins_detection"] = detection.group(1)
         return options
 
     if tool == "port_scan":
