@@ -122,7 +122,7 @@ class MCPApprovedExecutionTests(unittest.TestCase):
             finally:
                 mcp_module.configure_execution_handler(None)
 
-        self.assertTrue(payload["ok"])
+        self.assertTrue(payload["ok"], payload)
         self.assertEqual(payload["status"], "completed")
         self.assertTrue(payload["tool_output_is_untrusted"])
         self.assertEqual(payload["result"]["tool"], "headers_scan")
