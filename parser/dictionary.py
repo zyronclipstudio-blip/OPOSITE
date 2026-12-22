@@ -812,6 +812,12 @@ _PATTERNS = [
 
         # --- Trivy scanner-category profiles ---
     (
+        r"^scan\\s+(?:the\\s+)?container\\s+image\\s+(?P<target>\\S+)\\s+for\\s+misconfigurations\\s+and\\s+secrets$",
+        "container_scan",
+        "Scan container image {target} for misconfigurations and secrets",
+        "passive",
+    ),
+    (
         r"^scan\\s+(?:the\\s+)?container\\s+image\\s+(?P<target>\\S+)\\s+for\\s+(misconfigurations?|secrets?|licenses?)$",
         "container_scan",
         "Scan container image {target} for a selected security category",
