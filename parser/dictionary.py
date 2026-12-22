@@ -1976,8 +1976,6 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
     if tool == "typosquat_scan":
         if "whois" in text:
             options["whois"] = True
-        if "geoip" in text:
-            options["geoip"] = True
         return options
 
     if tool == "jslib_scan":
