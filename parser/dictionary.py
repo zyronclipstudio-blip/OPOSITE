@@ -778,7 +778,19 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- joomla_scan ---
+        (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+joomla\s+components$",
+        "joomla_scan",
+        "Enumerate Joomla components on {target}",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+joomla\s+with\s+(5|10|15|20|30)\s+second\s+timeout$",
+        "joomla_scan",
+        "Run a Joomla security scan against {target} with a selected request timeout",
+        "active",
+    ),
+# --- joomla_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+joomla\s+(issues|vulnerabilit(y|ies))$",
         "joomla_scan",
@@ -2067,6 +2079,14 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
         threads = re.search(r"\bwith\s+([1-4])\s+threads\b", text)
         if threads:
             options["threads"] = int(threads.group(1))
+        return options
+
+    if tool == "joomla_scan":
+        if "joomla components" in text:
+            options["enumerate_components"] = True
+        timeout = re.search(r"\bwith\s+(5|10|15|20|30)\s+second\s+timeout\b", text)
+        if timeout:
+            options["timeout_seconds"] = int(timeout.group(1))
         return options
 
     if tool == "port_scan":
