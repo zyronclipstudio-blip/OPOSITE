@@ -25,13 +25,13 @@ class Intent:
 # Patterns are intentionally simple and explicit — no fuzzy LLM guessing.
 _PATTERNS = [
         (
-        r"^find\\s+subdomains?\\s+for\\s+(?P<target>\\S+)\\s+recursively$",
+        r"^find\s+subdomains?\s+for\s+(?P<target>\S+)\s+recursively$",
         "subdomain_scan",
         "Recursively enumerate passive subdomains for {target}",
         "passive",
     ),
     (
-        r"^find\\s+subdomains?\\s+for\\s+(?P<target>\\S+)\\s+using\\s+all\\s+passive\\s+sources$",
+        r"^find\s+subdomains?\s+for\s+(?P<target>\S+)\s+using\s+all\s+passive\s+sources$",
         "subdomain_scan",
         "Enumerate subdomains for {target} using all configured passive sources",
         "passive",
@@ -474,31 +474,31 @@ _PATTERNS = [
     ),
 
         (
-        r"^(do\\s+)?(a\\s+)?(quick|fast)\\s+port\\s+scan\\s+(on|for)\\s+(?P<target>\\S+)\\s+for\\s+(all|every)\\s+ports$",
+        r"^(do\s+)?(a\s+)?(quick|fast)\s+port\s+scan\s+(on|for)\s+(?P<target>\S+)\s+for\s+(all|every)\s+ports$",
         "fast_port_scan",
         "Scan all TCP ports on {target} with Naabu",
         "active",
     ),
     (
-        r"^(do\\s+)?(a\\s+)?(quick|fast)\\s+port\\s+scan\\s+(on|for)\\s+(?P<target>\\S+)\\s+for\\s+top\\s+(100|1000)\\s+ports$",
+        r"^(do\s+)?(a\s+)?(quick|fast)\s+port\s+scan\s+(on|for)\s+(?P<target>\S+)\s+for\s+top\s+(100|1000)\s+ports$",
         "fast_port_scan",
         "Scan a selected top-port set on {target} with Naabu",
         "active",
     ),
     (
-        r"^(do\\s+)?(a\\s+)?(quick|fast)\\s+port\\s+scan\\s+(on|for)\\s+(?P<target>\\S+)\\s+ports\\s+\\d{1,5}(?:-\\d{1,5})?(?:,\\d{1,5}(?:-\\d{1,5})?)*$",
+        r"^(do\s+)?(a\s+)?(quick|fast)\s+port\s+scan\s+(on|for)\s+(?P<target>\S+)\s+ports\s+\d{1,5}(?:-\d{1,5})?(?:,\d{1,5}(?:-\d{1,5})?)*$",
         "fast_port_scan",
         "Scan selected TCP ports on {target} with Naabu",
         "active",
     ),
     (
-        r"^(do\\s+)?(a\\s+)?(quick|fast)\\s+port\\s+scan\\s+(on|for)\\s+(?P<target>\\S+)\\s+with\\s+service\\s+discovery$",
+        r"^(do\s+)?(a\s+)?(quick|fast)\s+port\s+scan\s+(on|for)\s+(?P<target>\S+)\s+with\s+service\s+discovery$",
         "fast_port_scan",
         "Identify likely service names for discovered ports on {target}",
         "active",
     ),
     (
-        r"^(do\\s+)?(a\\s+)?(quick|fast)\\s+port\\s+scan\\s+(on|for)\\s+(?P<target>\\S+)\\s+at\\s+\\d{2,4}\\s+probes?\\s+per\\s+second$",
+        r"^(do\s+)?(a\s+)?(quick|fast)\s+port\s+scan\s+(on|for)\s+(?P<target>\S+)\s+at\s+\d{2,4}\s+probes?\s+per\s+second$",
         "fast_port_scan",
         "Run a rate-limited Naabu port scan against {target}",
         "active",
@@ -922,7 +922,7 @@ _PATTERNS = [
     ),
 
         (
-        r"^scan (?:my\\s+)?code\\s+(?:at|in)\\s+(?P<target>\\S+)\\s+with\\s+(security audit|owasp top ten|secrets|default)\\s+rules$",
+        r"^scan (?:my\s+)?code\s+(?:at|in)\s+(?P<target>\S+)\s+with\s+(security audit|owasp top ten|secrets|default)\s+rules$",
         "code_scan",
         "Scan code at {target} with the selected Semgrep ruleset",
         "passive",
@@ -988,7 +988,7 @@ _PATTERNS = [
     ),
 
         (
-        r"^(check|scan)\\s+(my\\s+)?(kubernetes|k8s|dockerfile|cloudformation|helm|serverless|openapi)\\s+(at|in)\\s+(?P<target>\\S+)$",
+        r"^(check|scan)\s+(my\s+)?(kubernetes|k8s|dockerfile|cloudformation|helm|serverless|openapi)\s+(at|in)\s+(?P<target>\S+)$",
         "iac_scan",
         "Scan {target} using the selected infrastructure framework",
         "passive",
@@ -1358,19 +1358,19 @@ _PATTERNS = [
     ),
 
         (
-        r"^(run\\s+)?(a\\s+)?spider\\s+(on|against)\\s+(?P<target>\\S+)\\s+to\\s+depth\\s+[1-4]$",
+        r"^(run\s+)?(a\s+)?spider\s+(on|against)\s+(?P<target>\S+)\s+to\s+depth\s+[1-4]$",
         "spider_scan",
         "Crawl {target} to a selected depth with GoSpider",
         "active",
     ),
     (
-        r"^(run\\s+)?(a\\s+)?spider\\s+(on|against)\\s+(?P<target>\\S+)\\s+and\\s+include\\s+sitemap$",
+        r"^(run\s+)?(a\s+)?spider\s+(on|against)\s+(?P<target>\S+)\s+and\s+include\s+sitemap$",
         "spider_scan",
         "Crawl {target} and include sitemap discovery",
         "active",
     ),
     (
-        r"^(run\\s+)?(a\\s+)?spider\\s+(on|against)\\s+(?P<target>\\S+)\\s+with\\s+(web|mobile)\\s+user\\s+agent$",
+        r"^(run\s+)?(a\s+)?spider\s+(on|against)\s+(?P<target>\S+)\s+with\s+(web|mobile)\s+user\s+agent$",
         "spider_scan",
         "Crawl {target} using the selected GoSpider user agent",
         "active",
@@ -1384,13 +1384,13 @@ _PATTERNS = [
     ),
 
         (
-        r"^look up (?P<types>(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa)(?:\\s+and\\s+(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa))*)\\s+(?:dns\\s+)?records\\s+for\\s+(?P<target>\\S+)$",
+        r"^look up (?P<types>(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa)(?:\s+and\s+(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa))*)\s+(?:dns\s+)?records\s+for\s+(?P<target>\S+)$",
         "dns_toolkit_scan",
         "Look up selected DNS record types for {target}",
         "passive",
     ),
     (
-        r"^look up all dns records for (?P<target>\\S+) at \\d{1,3} queries per second$",
+        r"^look up all dns records for (?P<target>\S+) at \d{1,3} queries per second$",
         "dns_toolkit_scan",
         "Look up all DNS record types for {target} at a bounded query rate",
         "passive",
