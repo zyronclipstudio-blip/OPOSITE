@@ -1,39 +1,52 @@
-"""Adapter for gowitness - website screenshotting.
-
-Takes a screenshot of a target so you can see what's actually
-there at a glance, instead of reading raw HTML - useful for quickly
-scanning a long list of hosts for anything unusual.
-"""
+"""Adapter for gowitness v3 - bounded website screenshot capture."""
 
 import os
 import subprocess
 import tempfile
+
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     if not check_binary("gowitness"):
         return ToolResult(
             tool="gowitness", target=target, ok=False, raw_output="",
-            error=("gowitness is not installed. Install with: go install -v "
-                   "github.com/sensepost/gowitness@latest"),
+            error="gowitness is not installed in the tools image.",
         )
+
+    options = {} if options is None else options
+    if not isinstance(options, dict) or set(options) - {"format", "full_page"}:
+        return ToolResult(tool="gowitness", target=target, ok=False, raw_output="", error="Unsupported gowitness options were supplied.")
+    screenshot_format = options.get("format", "jpeg")
+    full_page = options.get("full_page", False)
+    if screenshot_format not in {"jpeg", "png"}:
+        return ToolResult(tool="gowitness", target=target, ok=False, raw_output="", error="Screenshot format must be jpeg or png.")
+    if not isinstance(full_page, bool):
+        return ToolResult(tool="gowitness", target=target, ok=False, raw_output="", error="Full-page screenshot option must be true or false.")
 
     base_url = target if target.startswith(("http://", "https://")) else f"https://{target}"
     out_dir = tempfile.mkdtemp(prefix="oposite_gowitness_")
+    command = [
+        "gowitness", "scan", "single", "--url", base_url,
+        "--screenshot-path", out_dir,
+        "--screenshot-format", screenshot_format,
+        "--driver", "gorod",
+        "--timeout", "60",
+        "--delay", "3",
+        "--write-stdout",
+    ]
+    if full_page:
+        command.append("--screenshot-fullpage")
 
     try:
-        proc = run(
-            ["gowitness", "single", base_url, "--screenshot-path", out_dir],
-            timeout=60,
-        )
+        proc = run(command, timeout=90)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="gowitness", target=target, ok=False, raw_output="",
-            error="The screenshot took longer than 60 seconds and was stopped.",
+            error="The screenshot took longer than 90 seconds and was stopped.",
         )
-    except Exception as e:
-        return ToolResult(tool="gowitness", target=target, ok=False, raw_output="", error=str(e))
+    except Exception as exc:
+        return ToolResult(tool="gowitness", target=target, ok=False, raw_output="", error=str(exc))
 
     findings = []
     try:
@@ -43,7 +56,7 @@ def scan(target: str) -> ToolResult:
         pass
 
     if not findings:
-        findings.append("No screenshot was produced - the target may not have responded.")
+        findings.append("No screenshot was produced - the target may not have responded or the browser could not start.")
 
     return ToolResult(
         tool="gowitness",
