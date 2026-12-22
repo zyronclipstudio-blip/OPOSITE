@@ -120,7 +120,7 @@ const TOOL_HELP = {
   "Mail Server User Enumeration (smtp-user-enum)": { example: "check mail server users on example.com", description: "Check which usernames the mail server at example.com confirms", risk: "active" },
   "Mobile App Static Scan (mobsfscan)": { example: "check the mobile app at ./app-source", description: "Scan an uploaded Android or iOS source-code folder. This adapter does not scan compiled APK or IPA packages.", risk: "passive" },
   "Multi-Cloud Config Audit (ScoutSuite)": { example: "audit my aws config", description: "Audit AWS, Azure, or GCP credentials configured on the local machine. Not available in hosted mode.", risk: "passive" },
-  "Multi-Cloud Storage Discovery (CloudBrute)": { example: "check example.com's cloud storage", description: "Check for exposed cloud storage matching example.com", risk: "passive" },
+  "Multi-Cloud Storage Discovery (CloudBrute)": { example: "check example.com's cloud storage", description: "Check for exposed cloud storage matching example.com", risk: "active" },
   "Network Share Enumeration (CrackMapExec)": { example: "check example.com for shared network shares", description: "Enumerate network shares and domain info for example.com", risk: "active" },
   "Node.js Code Security Scan (njsscan)": { example: "check node.js code at ./project", description: "Scan Node.js source code in an uploaded project folder. Attach the project folder first.", risk: "passive" },
   "Out-of-Band Interaction Testing (interactsh)": { example: "listen for a callback", description: "Generate a one-time callback URL and listen for interactions", risk: "passive" },
