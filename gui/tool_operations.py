@@ -64,6 +64,13 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Service labels", "do a fast port scan on {target} with service discovery"),
         ("Rate-limited scan", "do a fast port scan on {target} at 250 probes per second"),
     ),
+    "smart_directory_scan": (
+        ("Default smart discovery", "do a smart directory search on {target}"),
+        ("Maximum depth four", "do a smart directory search on {target} to depth 4"),
+        ("Page limit 100", "do a smart directory search on {target} with page limit 100"),
+        ("Two-second request delay", "do a smart directory search on {target} with 2 second delay"),
+        ("Do not follow subdomains", "do a smart directory search on {target} without following subdomains"),
+    ),
     "deep_crawl_scan": (
         ("Standard deep crawl", "do a deep crawl of {target}"),
         ("Depth four", "do a deep crawl of {target} to depth 4"),
