@@ -283,7 +283,9 @@ const TOOL_COMMANDS = {
     "a deep subdomain scan on <target>",
     "deep subdomain scan for <target>",
     "deep subdomain scan on <target>",
-    "find all subdomains for <target>"
+    "find all subdomains for <target>",
+    "do a deep subdomain scan for <target> and include data sources",
+    "do a deep subdomain scan for <target> for 5 minutes"
   ],
   "Default Credential Scanning (Changeme)": [
     "test example.com for default credentials",
@@ -1938,6 +1940,13 @@ const TOOL_OPERATIONS = {
     { label: "Script and data extensions", explanation: "Adds JavaScript, JSON, and XML extensions to the discovered paths.", command: "scan example.com for hidden files with the scripts extension profile" },
     { label: "Backup extensions", explanation: "Adds common backup archive extensions such as BAK, OLD, ZIP, TAR, and GZ.", command: "scan example.com for hidden files with the backup extension profile" },
     { label: "Gentle request rate", explanation: "Caps the scan at a maximum of 5 requests per second. OPOSITE limits this profile to 1–20 requests per second.", command: "scan example.com for hidden files at 5 requests per second" },
+  ],
+
+
+  "Deep Subdomain Discovery (amass)": [
+    { label: "Passive subdomain enumeration", explanation: "Runs Amass in passive mode using its configured data sources. It does not switch to active DNS brute force or validation.", command: "do a deep subdomain scan for example.com" },
+    { label: "Show data-source attribution", explanation: "Includes the source names associated with discovered subdomains, where Amass provides them.", command: "do a deep subdomain scan for example.com and include data sources" },
+    { label: "Five-minute passive window", explanation: "Allows passive enumeration to run for up to five minutes. The worker still enforces its hard execution timeout.", command: "do a deep subdomain scan for example.com for 5 minutes" },
   ],
 
 };
