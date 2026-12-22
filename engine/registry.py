@@ -389,7 +389,7 @@ def is_registered(tool: str) -> bool:
 # requested through integrations until their additional consent requirements
 # are implemented. Keep this separate from binary availability: some tools
 # are pure Python and do not need a local executable.
-_PAUSED_TOOLS = {"phone_scan"}
+_PAUSED_TOOLS = {"phone_scan", "default_creds_scan"}
 
 
 def list_registered() -> list[str]:
