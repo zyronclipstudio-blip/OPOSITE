@@ -89,8 +89,10 @@ class MCPApprovedExecutionTests(unittest.TestCase):
         }
 
     def test_execution_requires_separate_execute_scope(self):
-        with patch.object(mcp_module, "get_access_token", return_value=self._token(["oposite:tools:read"])), \\
-             patch.object(mcp_module.httpx, "get") as get_approval:
+        with (
+            patch.object(mcp_module, "get_access_token", return_value=self._token(["oposite:tools:read"])),
+            patch.object(mcp_module.httpx, "get") as get_approval,
+        ):
             payload = json.loads(mcp_module.execute_approved_oposite_action(self.APPROVAL_ID))
         self.assertFalse(payload["ok"])
         self.assertIn("execution permission", payload["message"])
