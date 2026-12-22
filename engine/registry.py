@@ -349,7 +349,7 @@ _OPTION_CAPABLE_TOOLS = frozenset({
     "port_scan", "vuln_scan", "tech_scan", "probe_scan", "directory_scan", "param_scan", "deep_subdomain_scan", "deep_crawl_scan", "smart_directory_scan", "archive_url_scan", "ultra_fast_port_scan", "dns_scan", "wordpress_scan", "web_scan", "drupal_scan", "joomla_scan",
     "crawl_scan", "python_code_scan", "container_scan",
     "fast_port_scan", "subdomain_scan", "iac_scan", "spider_scan",
-    "dns_toolkit_scan", "code_scan", "tls_scan", "go_code_scan", "quick_tls_scan", "ruby_code_scan", "metadata_scan", "dependency_scan",
+    "dns_toolkit_scan", "code_scan", "tls_scan", "go_code_scan", "quick_tls_scan", "ruby_code_scan", "metadata_scan", "dependency_scan", "osint_scan",
 })
 
 
