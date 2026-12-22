@@ -352,7 +352,13 @@ const TOOL_COMMANDS = {
     "find document metadata for <target>",
     "find document metadata on <target>",
     "check document metadata for <target>",
-    "check document metadata on <target>"
+    "check document metadata on <target>",
+    "find document metadata for <target> using pdf files",
+    "find document metadata for <target> using word files",
+    "find document metadata for <target> using spreadsheet files",
+    "find document metadata for <target> using presentation files",
+    "find document metadata for <target> with a limit of 10 documents",
+    "find document metadata for <target> with a limit of 50 documents"
   ],
   "Drupal Security Scan (droopescan)": [
     "check example.com drupal",
@@ -603,7 +609,11 @@ const TOOL_COMMANDS = {
     "scan <target> for public information",
     "scan <target> for public info",
     "check <target> for public information",
-    "check <target> for public info"
+    "check <target> for public info",
+    "find emails for <target> using crtsh only",
+    "find emails for <target> using certspotter only",
+    "find emails for <target> with a limit of 100 results",
+    "find emails for <target> with a limit of 250 results"
   ],
   "Quick TLS Check (sslscan)": [
     "do a quick tls check for example.com",
@@ -934,7 +944,8 @@ const TOOL_COMMANDS = {
     "check typosquatting domains for <target>",
     "check typosquatting domains of <target>",
     "check typosquat domains for <target>",
-    "check typosquat domains of <target>"
+    "check typosquat domains of <target>",
+    "find lookalike domains for <target> with whois details"
   ],
   "Verified Secret Scanning (TruffleHog)": [
     "deep scan https://github.com/owner/repo for secrets",
@@ -961,7 +972,9 @@ const TOOL_COMMANDS = {
     "scan <target> for vulnerable js library",
     "scan <target> for vulnerable js libraries",
     "scan <target> for vulnerable javascript library",
-    "scan <target> for vulnerable javascript libraries"
+    "scan <target> for vulnerable javascript libraries",
+    "check <target> for vulnerable JavaScript libraries",
+    "check <target> for vulnerable JavaScript libraries and generate an SBOM"
   ],
   "WAF Detection (wafw00f)": [
     "check example.com behind a waf",
@@ -982,7 +995,8 @@ const TOOL_COMMANDS = {
     "detect waf for <target>",
     "detect waf on <target>",
     "find waf for <target>",
-    "find waf on <target>"
+    "find waf on <target>",
+    "detect all WAFs for <target>"
   ],
   "Web Server Vulnerability Scan (nikto)": [
     "run a full web scan on example.com",
@@ -1003,7 +1017,9 @@ const TOOL_COMMANDS = {
     "take a screenshot of <target>",
     "take a screenshot <target>",
     "screenshot of <target>",
-    "screenshot <target>"
+    "screenshot <target>",
+    "take a full-page screenshot of <target>",
+    "take a PNG screenshot of <target>"
   ],
   "WordPress Security Scan (wpscan)": [
     "check example.com for wordpress vulnerability",
@@ -1123,7 +1139,8 @@ const TOOL_COMMANDS = {
     "scan my dependencies at <target>",
     "scan my dependencies in <target>",
     "scan dependencies at <target>",
-    "scan dependencies in <target>"
+    "scan dependencies in <target>",
+    "scan dependencies using lockfile at <target>"
   ],
   "DNSSEC Check (dig)": [
     "check dnssec for example.com",
@@ -1426,7 +1443,13 @@ const TOOL_COMMANDS = {
     "check <target>'s cloud storage",
     "check <target>' cloud storage",
     "check <target>s cloud storage",
-    "check <target> cloud storage"
+    "check <target> cloud storage",
+    "find cloud storage for <target>",
+    "find cloud apps for <target>",
+    "find AWS cloud storage for <target>",
+    "find GCP cloud storage for <target>",
+    "find Azure cloud storage for <target>",
+    "find DigitalOcean cloud storage for <target>"
   ],
   "Network Share Enumeration (CrackMapExec)": [
     "check example.com for shared network shares",
@@ -1578,7 +1601,9 @@ const TOOL_COMMANDS = {
     "scan ruby code at <target>",
     "scan ruby code in <target>",
     "scan rails code at <target>",
-    "scan rails code in <target>"
+    "scan rails code in <target>",
+    "check my ruby code at <target> and show high confidence findings",
+    "check my ruby code at <target> and show medium confidence findings"
   ],
   "RDP Configuration Check (rdp-sec-check)": [
     "check rdp on example.com",
@@ -1618,7 +1643,10 @@ const TOOL_COMMANDS = {
     "check ssh on <target>",
     "check ssh for <target>",
     "audit ssh on <target>",
-    "audit ssh for <target>"
+    "audit ssh for <target>",
+    "audit ssh on <target> with warnings only",
+    "audit ssh on <target> with failures only",
+    "audit ssh on port 2222 for <target>"
   ],
   "SSL Labs Grade (ssllabs-scan)": [
     "get the ssl grade for example.com",
@@ -1650,7 +1678,8 @@ const TOOL_COMMANDS = {
     "find subdomain permutations for <target>",
     "find subdomain permutation for <target>",
     "check subdomain permutations for <target>",
-    "check subdomain permutation for <target>"
+    "check subdomain permutation for <target>",
+    "generate subdomain permutations for <target> without resolving them"
   ],
   "Ultra-Fast Port Scan (RustScan)": [
     "run an ultra-fast port scan on example.com",
