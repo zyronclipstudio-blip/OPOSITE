@@ -323,6 +323,12 @@ _PATTERNS = [
     ),
 
         (
+        r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)(?:\s+using\s+(get|post|json|xml))?(?:\s+with\s+(?:a\s+)?chunk\s+size\s+(25|50|100|250|500))?(?:\s+at\s+[1-5]\s+requests?\s+per\s+second)?(?:\s+with\s+[1-3]\s+second\s+delay)?$",
+        "param_scan",
+        "Discover hidden parameters on {target} with selected safe request settings",
+        "active",
+    ),
+    (
         r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)\s+using\s+(get|post|json|xml)$",
         "param_scan",
         "Discover hidden parameters on {target} using a selected HTTP method",
