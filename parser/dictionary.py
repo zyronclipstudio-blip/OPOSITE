@@ -1662,7 +1662,7 @@ _PATTERNS = [
     (
         r"^(check|audit)\s+ssh\s+on\s+port\s+(?P<port>\d+)\s+for\s+(?P<target>\S+)$",
         "ssh_audit_scan",
-        "Audit SSH configuration on port {port} for {target}",
+        "Audit SSH configuration on a custom port for {target}",
         "passive",
     ),
     (
