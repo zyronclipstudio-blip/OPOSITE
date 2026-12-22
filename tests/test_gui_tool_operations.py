@@ -16,7 +16,8 @@ class DesktopToolOperationTests(unittest.TestCase):
                 else "example.com"
             )
             labels = operation_labels(tool)
-            self.assertEqual(labels, tuple(label for label, _phrase in choices))
+            self.assertEqual(labels[:len(choices)], tuple(label for label, _phrase in choices))
+            self.assertEqual(labels[len(choices):], ("Limit findings to 10", "Limit findings to 25", "Limit findings to 50", "Limit findings to 100"))
             for label, _phrase in choices:
                 with self.subTest(tool=tool, operation=label):
                     intent = build_operation_intent(tool, target, label)
