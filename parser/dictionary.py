@@ -864,7 +864,49 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- quick_tls_scan ---
+        (
+        r"^(check|scan)\s+(?P<target>\S+)\s+and\s+show\s+the\s+full\s+certificate\s+chain$",
+        "quick_tls_scan",
+        "Show the full TLS certificate chain for {target}",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+and\s+include\s+rejected\s+ciphers$",
+        "quick_tls_scan",
+        "Include rejected TLS cipher suites for {target}",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+and\s+show\s+iana\s+cipher\s+names$",
+        "quick_tls_scan",
+        "Show IANA cipher names for {target}",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+using\s+ipv6$",
+        "quick_tls_scan",
+        "Run SSLScan against the IPv6 address of {target}",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+and\s+show\s+accepted\s+client\s+certificate\s+authorities$",
+        "quick_tls_scan",
+        "Show accepted client certificate authorities for {target}",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+and\s+show\s+key\s+exchange\s+details$",
+        "quick_tls_scan",
+        "Show key exchange and cipher strength details for {target}",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+as\s+an\s+rdp\s+service$",
+        "quick_tls_scan",
+        "Check TLS information on the RDP service at {target}",
+        "passive",
+    ),
+# --- quick_tls_scan ---
     (
         r"^(do\s+)?(a\s+)?quick\s+tls\s+(check|scan)\s+(for|on)\s+(?P<target>\S+)$",
         "quick_tls_scan",
@@ -2087,6 +2129,21 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
         timeout = re.search(r"\bwith\s+(5|10|15|20|30)\s+second\s+timeout\b", text)
         if timeout:
             options["timeout_seconds"] = int(timeout.group(1))
+        return options
+
+    if tool == "quick_tls_scan":
+        mapping = (
+            ("full certificate chain", "full_certificate_chain"),
+            ("rejected ciphers", "show_rejected_ciphers"),
+            ("iana cipher names", "iana_cipher_names"),
+            ("using ipv6", "force_ipv6"),
+            ("accepted client certificate authorities", "show_client_cas"),
+            ("key exchange details", "cipher_details"),
+            ("as an rdp service", "rdp"),
+        )
+        for phrase, option in mapping:
+            if phrase in text:
+                options[option] = True
         return options
 
     if tool == "port_scan":
