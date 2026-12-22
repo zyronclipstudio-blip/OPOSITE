@@ -389,7 +389,9 @@ def build_operation_intent(tool: str, target: str, label: str) -> Intent:
 
     single_mode_label = SINGLE_MODE_OPERATION_LABELS.get(tool)
     if single_mode_label:
-        if label != single_mode_label:
+        # Keep the existing programmatic/simple-run path: an empty label means
+        # the tool's sole configured default operation, not a user-supplied mode.
+        if label not in ("", single_mode_label):
             raise ValueError("Choose the supported operation for this tool.")
         return Intent(
             tool=tool,
