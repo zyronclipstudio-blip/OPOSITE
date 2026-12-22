@@ -29,7 +29,7 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
         command.append("--whois")
     command.append(target)
     try:
-        proc = run(command, timeout=90)
+        proc = run(command, timeout=180 if whois else 90)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="dnstwist", target=target, ok=False, raw_output="",
@@ -44,7 +44,13 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
         for entry in data:
             domain = entry.get("domain", "")
             fuzzer = entry.get("fuzzer", "")
-            findings.append(f"{domain} ({fuzzer})")
+            details = []
+            if entry.get("whois_registrar"):
+                details.append(f"registrar: {entry['whois_registrar']}")
+            if entry.get("whois_created"):
+                details.append(f"created: {entry['whois_created']}")
+            suffix = f" | {', '.join(details)}" if details else ""
+            findings.append(f"{domain} ({fuzzer}){suffix}")
     except (json.JSONDecodeError, TypeError):
         for line in proc.stdout.splitlines():
             line = line.strip()
