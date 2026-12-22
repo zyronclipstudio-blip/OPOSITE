@@ -2127,6 +2127,32 @@ function buildFfufOperationExamples() {
   return examples;
 }
 
+function buildPhotonOperationExamples() {
+  const examples = [];
+  for (let depth = 1; depth <= 4; depth += 1) {
+    for (let threads = 1; threads <= 4; threads += 1) {
+      for (const wayback of [false, true]) {
+        for (const onlyUrls of [false, true]) {
+          const extras = [
+            wayback ? "using archived urls" : "",
+            onlyUrls ? "and only extract urls" : "",
+          ].filter(Boolean);
+          examples.push({
+            label: "Depth " + depth + " · " + threads + " thread(s)" +
+              (wayback ? " · Archive seeds" : "") + (onlyUrls ? " · URLs only" : ""),
+            explanation: "Crawls to depth " + depth + " using " + threads + " thread(s)" +
+              (wayback ? ", adding archived URLs as seeds" : "") +
+              (onlyUrls ? ", collecting URLs without the extra content-intelligence extraction" : "") + ".",
+            command: ("do a deep crawl of example.com to depth " + depth +
+              " with " + threads + " thread(s) " + extras.join(" ")).trim(),
+          });
+        }
+      }
+    }
+  }
+  return examples;
+}
+
 const TOOL_OPERATIONS = {
   "Port & Service Scan (Nmap)": buildNmapOperationExamples(),
 
@@ -2228,14 +2254,7 @@ const TOOL_OPERATIONS = {
   ],
 
 
-  "Deep OSINT Crawl (Photon)": [
-    { label: "Standard deep crawl", explanation: "Crawls the site at the current default depth and extracts public emails, JavaScript files, and forms.", command: "do a deep crawl of example.com" },
-    { label: "Depth four", explanation: "Follows links up to four crawl levels. More depth can make the crawl take longer.", command: "do a deep crawl of example.com to depth 4" },
-    { label: "Archived URL seeds", explanation: "Uses URLs from the Wayback Machine as additional crawl seeds.", command: "do a deep crawl of example.com using archived urls" },
-    { label: "URL-only collection", explanation: "Collects URLs while skipping Photon’s additional content-intelligence extraction.", command: "do a deep crawl of example.com and only extract urls" },
-    { label: "Four-thread crawl", explanation: "Uses a bounded maximum of four request threads for the crawl.", command: "do a deep crawl of example.com with 4 threads" },
-  ],
-
+  "Deep OSINT Crawl (Photon)": buildPhotonOperationExamples(),
 
   "Smart Directory Discovery (Dirhunt)": [
     { label: "Default smart discovery", explanation: "Follows real links and infers likely directories instead of relying only on a fixed wordlist.", command: "do a smart directory search on example.com" },
