@@ -197,8 +197,6 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
     "typosquat_scan": (
         ("Registered lookalike domains", "find lookalike domains for {target}"),
         ("Add WHOIS details", "find lookalike domains for {target} with whois details"),
-        ("Add GeoIP details", "find lookalike domains for {target} with geoip details"),
-        ("Add WHOIS and GeoIP details", "find lookalike domains for {target} with whois and geoip details"),
     ),
     "jslib_scan": (
         ("Vulnerable JavaScript library scan", "check {target} for vulnerable JavaScript libraries"),
