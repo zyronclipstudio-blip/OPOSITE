@@ -1658,6 +1658,19 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- ssh_audit_scan operation profiles ---
+    (
+        r"^(check|audit)\s+ssh\s+on\s+port\s+(?P<port>\d+)\s+for\s+(?P<target>\S+)$",
+        "ssh_audit_scan",
+        "Audit SSH configuration on port {port} for {target}",
+        "passive",
+    ),
+    (
+        r"^(check|audit)\s+ssh\s+(on|for)\s+(?P<target>\S+)\s+with\s+(warnings|failures)\s+only$",
+        "ssh_audit_scan",
+        "Filter SSH audit findings to warnings or failures for {target}",
+        "passive",
+    ),
     # --- ssh_audit_scan ---
     (
         r"^(check|audit)\s+ssh\s+(on|for)\s+(?P<target>\S+)$",
@@ -2017,6 +2030,16 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             if phrase in text:
                 options["checks"] = [check]
                 break
+        return options
+
+    if tool == "ssh_audit_scan":
+        if "warnings only" in text:
+            options["level"] = "warn"
+        elif "failures only" in text:
+            options["level"] = "fail"
+        port = re.search(r"\\bport\\s+(\\d+)\\b", text)
+        if port:
+            options["port"] = int(port.group(1))
         return options
 
     if tool == "subdomain_permutation_scan":
