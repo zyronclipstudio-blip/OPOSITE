@@ -133,6 +133,17 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Include test files", "check my go code at {target} and include tests"),
         ("Exclude generated files", "check my go code at {target} and exclude generated code"),
     ),
+    "param_scan": (
+        ("GET parameter discovery", "find hidden parameters on {target}"),
+        ("POST parameter discovery", "find hidden parameters on {target} using post"),
+        ("JSON parameter discovery", "find hidden parameters on {target} using json"),
+        ("XML parameter discovery", "find hidden parameters on {target} using xml"),
+        ("Rate-limited discovery", "find hidden parameters on {target} at 2 requests per second"),
+        ("Stable low-rate mode", "find hidden parameters on {target} with a stable request mode"),
+        ("Passive public-source hints", "find hidden parameters on {target} with passive sources"),
+        ("Smaller request chunks", "find hidden parameters on {target} with a chunk size 250"),
+        ("Two-second request delay", "find hidden parameters on {target} with a 2 second delay"),
+    ),
     "directory_scan": (
         ("Common paths", "check {target} for hidden files"),
         ("API route wordlist", "scan {target} for hidden files using the api wordlist"),
