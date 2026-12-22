@@ -2168,6 +2168,22 @@ export default function AppPage() {
 
     pushLine("user", text);
 
+    // Help is a local UI action, not a security scan. Handle it before
+    // requiring a backend session so users can discover commands even if
+    // session storage is temporarily unavailable.
+    const normalizedCommand = text.toLowerCase().replace(/\\s+/g, " ").trim();
+    if (/^(help|npm help|commands|command help|\\?)$/.test(normalizedCommand)) {
+      setHelpQuery("");
+      setHelpOpen(true);
+      pushLine(
+        "system",
+        normalizedCommand === "npm help"
+          ? "This is OPOSITE's command terminal, not a general npm shell. Opened the OPOSITE command library below."
+          : "Opened the OPOSITE command library below."
+      );
+      return;
+    }
+
     if (!sessionId) {
       pushLine("error", "Still setting up your session — try again in a second.");
       return;
