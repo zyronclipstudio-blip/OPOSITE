@@ -1304,6 +1304,13 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- dependency_scan operation profile ---
+    (
+        r"^scan\s+dependencies\s+using\s+lockfile\s+at\s+(?P<target>\S+)$",
+        "dependency_scan",
+        "Scan the selected dependency lockfile at {target}",
+        "passive",
+    ),
     # --- dependency_scan ---
     (
         r"^(check|scan)\s+(my\s+)?dependencies\s+(at|in)\s+(?P<target>\S+)$",
@@ -1937,6 +1944,11 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             if phrase in text:
                 options["checks"] = [check]
                 break
+        return options
+
+    if tool == "dependency_scan":
+        if "using lockfile" in text:
+            options["mode"] = "lockfile"
         return options
 
     if tool == "metadata_scan":
