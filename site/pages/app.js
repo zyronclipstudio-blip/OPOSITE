@@ -2196,6 +2196,13 @@ function buildTlsOperationExamples() {
       command: "check tls for example.com and " + selected.map(([phrase]) => phrase).join(" and "),
     });
   }
+  for (const method of ["get", "post"]) {
+    examples.push({
+      label: method.toUpperCase() + " · Stable request mode",
+      explanation: "Uses Arjun's stable, serialized request mode with a randomized pause.",
+      command: "find hidden parameters on https://example.com/api using " + method + " with a stable request mode",
+    });
+  }
   return examples;
 }
 
