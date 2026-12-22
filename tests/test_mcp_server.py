@@ -133,7 +133,10 @@ class MCPApprovedExecutionTests(unittest.TestCase):
         self.assertEqual(patch_approval.call_count, 2)
 
     def test_unavailable_or_foreign_approval_never_reaches_runner(self):
-        callback = unittest.mock.Mock()
+        callback = Mock()
+        rate_limit_response = Mock()
+        rate_limit_response.json.return_value = True
+        rate_limit_response.raise_for_status.return_value = None
         with (
             patch.dict("os.environ", {"SUPABASE_URL": "https://db.example", "SUPABASE_SERVICE_ROLE_KEY": "ci-only"}),
             patch.object(mcp_module, "get_access_token", return_value=self._token(["oposite:actions:execute"])),
