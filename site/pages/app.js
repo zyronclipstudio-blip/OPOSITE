@@ -470,7 +470,9 @@ const TOOL_COMMANDS = {
     "scan <target> for joomla vulnerability",
     "scan <target> for joomla vulnerabilities",
     "check <target> joomla",
-    "scan <target> joomla"
+    "scan <target> joomla",
+    "check <target> for joomla components",
+    "check <target> for joomla with 15 second timeout"
   ],
   "JWT Security Testing (jwt_tool)": [
     "check this jwt <paste-your-jwt>",
@@ -2094,6 +2096,13 @@ const TOOL_OPERATIONS = {
     { label: "Version only", explanation: "Uses checksum comparisons to identify possible Drupal versions.", command: "check example.com for drupal versions only" },
     { label: "Interesting URLs only", explanation: "Checks known interesting Drupal paths such as changelog and administrative URLs.", command: "check example.com for interesting drupal urls only" },
     { label: "Plugin scan with two threads", explanation: "Runs plugin enumeration using two concurrent workers. The supported range is one to four threads.", command: "check example.com for drupal plugins with 2 threads" },
+  ],
+
+
+  "Joomla Security Scan (JoomScan)": [
+    { label: "Default Joomla scan", explanation: "Runs JoomScan's standard Joomla checks for version information and known security issues.", command: "check example.com for joomla" },
+    { label: "Component enumeration", explanation: "Attempts to identify installed Joomla components. This makes additional requests to the target.", command: "check example.com for joomla components" },
+    { label: "Fifteen-second request timeout", explanation: "Sets the timeout per request to fifteen seconds. Supported values are 5, 10, 15, 20 and 30 seconds.", command: "check example.com for joomla with 15 second timeout" },
   ],
 
 };
