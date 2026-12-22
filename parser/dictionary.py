@@ -2037,7 +2037,7 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             options["level"] = "warn"
         elif "failures only" in text:
             options["level"] = "fail"
-        port = re.search(r"\\bport\\s+(\\d+)\\b", text)
+        port = re.search(r"\bport\s+(\d+)\b", text)
         if port:
             options["port"] = int(port.group(1))
         return options
