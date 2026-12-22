@@ -2507,7 +2507,7 @@ const TOOL_OPERATIONS = {
     { label: "Limit to 10 documents", explanation: "Limits the document search to 10 results.", command: "find document metadata for example.com with a limit of 10 documents" },
     { label: "Limit to 50 documents", explanation: "Limits the document search to 50 results.", command: "find document metadata for example.com with a limit of 50 documents" },
   ],
-  "Rails Security Scan (Brakeman)": [
+  "Rails Code Security Scan (Brakeman)": [
     { label: "All Brakeman findings", explanation: "Runs the default Brakeman scan across the local Rails project.", command: "check my ruby code at ./project" },
     { label: "High confidence findings", explanation: "Filters the report to high-confidence findings.", command: "check my ruby code at ./project and show high confidence findings" },
     { label: "Medium confidence findings", explanation: "Filters the report to medium-confidence findings.", command: "check my ruby code at ./project and show medium confidence findings" },
