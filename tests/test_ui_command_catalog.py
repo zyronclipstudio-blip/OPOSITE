@@ -95,7 +95,7 @@ class UiCommandCatalogTests(unittest.TestCase):
             "Public Info Gathering (theHarvester)",
             "Dependency Vulnerability Scan (OSV-Scanner)",
             "Document Metadata Harvesting (metagoofil)",
-            "Rails Security Scan (Brakeman)",
+            "Rails Code Security Scan (Brakeman)",
         }
         for tool in expected:
             with self.subTest(tool=tool):
