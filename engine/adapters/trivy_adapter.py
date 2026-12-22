@@ -17,8 +17,26 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
             error="trivy is not installed. Install from: https://github.com/aquasecurity/trivy/releases",
         )
 
+    options = options or {}
+    if not isinstance(options, dict) or set(options) - {"scanners"}:
+        return ToolResult(tool="trivy", target=target, ok=False, raw_output="", error="Unsupported Trivy options were supplied.")
+    scanners = options.get("scanners")
+    allowed_scanners = {"vuln", "misconfig", "secret", "license"}
+    if scanners is not None and (
+        not isinstance(scanners, list)
+        or not scanners
+        or any(scanner not in allowed_scanners for scanner in scanners)
+        or len(scanners) != len(set(scanners))
+    ):
+        return ToolResult(tool="trivy", target=target, ok=False, raw_output="", error="Choose Trivy scanners from vulnerabilities, misconfigurations, secrets, and licenses.")
+
+    command = ["trivy", "image", "--format", "json", "--quiet"]
+    if scanners:
+        command.extend(["--scanners", ",".join(scanners)])
+    command.append(target)
+
     try:
-        proc = run(["trivy", "image", "--format", "json", "--quiet", target], timeout=180)
+        proc = run(command, timeout=240 if scanners and "misconfig" in scanners else 180)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="trivy", target=target, ok=False, raw_output="",
@@ -33,17 +51,33 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
         for result in data.get("Results", []):
             for vuln in result.get("Vulnerabilities", []) or []:
                 findings.append(
-                    f"{vuln.get('VulnerabilityID')} ({vuln.get('Severity')}): "
+                    f"[VULNERABILITY] {vuln.get('VulnerabilityID')} ({vuln.get('Severity')}): "
                     f"{vuln.get('PkgName')} {vuln.get('InstalledVersion')}"
                 )
-    except (json.JSONDecodeError, AttributeError):
+            for issue in result.get("Misconfigurations", []) or []:
+                findings.append(
+                    f"[MISCONFIGURATION] {issue.get('ID', 'unknown')} ({issue.get('Severity', 'UNKNOWN')}): "
+                    f"{issue.get('Title', issue.get('Message', 'Configuration issue'))}"
+                )
+            for secret in result.get("Secrets", []) or []:
+                # Never include the detected secret value or matched source text.
+                findings.append(
+                    f"[SECRET] {secret.get('RuleID', 'unknown')} ({secret.get('Severity', 'UNKNOWN')}): "
+                    f"{secret.get('Title', secret.get('Category', 'Potential secret'))}"
+                )
+            for license in result.get("Licenses", []) or []:
+                findings.append(
+                    f"[LICENSE] {license.get('Name', 'unknown')}: "
+                    f"{license.get('Category', license.get('Severity', 'review'))}"
+                )
+    except (json.JSONDecodeError, AttributeError, TypeError):
         for line in proc.stdout.splitlines():
             line = line.strip()
             if line:
                 findings.append(line)
 
     if not findings:
-        findings.append("No known vulnerabilities found in this image.")
+        findings.append("No findings were returned for the selected Trivy scanner types.")
 
     return ToolResult(
         tool="trivy",
