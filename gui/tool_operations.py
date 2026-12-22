@@ -194,6 +194,10 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Server defaults", "check tls for {target} and server defaults"),
         ("HTTP security headers", "check tls for {target} and security headers"),
     ),
+    "dependency_scan": (
+        ("Recursive project scan", "check dependencies at {target}"),
+        ("Single lockfile scan", "scan dependencies using lockfile at {target}"),
+    ),
     "metadata_scan": (
         ("All supported document types", "find document metadata for {target}"),
         ("PDF files only", "find document metadata for {target} using pdf files"),
