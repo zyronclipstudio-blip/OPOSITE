@@ -172,7 +172,7 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
                 findings.extend(f"Fetch incomplete: {item}" for item in fetch_errors)
             return ToolResult(tool="retire", target=target, ok=True, raw_output="", findings=findings, error="; ".join(fetch_errors))
 
-        output_format = "cyclonedxJSON" if sbom else "json"
+        output_format = "cyclonedxJSON1_6" if sbom else "json"
         command = ["retire", "--path", scan_dir, "--outputformat", output_format]
         try:
             proc = run(command, timeout=60)
@@ -181,11 +181,12 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
         except Exception as exc:
             return ToolResult(tool="retire", target=target, ok=False, raw_output="", error=str(exc))
 
+    report_output = (proc.stdout or proc.stderr) if sbom else proc.stdout
     try:
-        report = json.loads(proc.stdout)
+        report = json.loads(report_output)
         findings = _format_sbom_findings(report) if sbom else _format_json_findings(report)
     except (json.JSONDecodeError, AttributeError, TypeError):
-        return ToolResult(tool="retire", target=target, ok=False, raw_output=proc.stdout, error="Retire.js did not return valid JSON output.")
+        return ToolResult(tool="retire", target=target, ok=False, raw_output=report_output, error="Retire.js did not return valid JSON output.")
 
     if not findings:
         findings = ["No known-vulnerable JavaScript libraries found in the fetched scripts."]
@@ -200,7 +201,7 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
         tool="retire",
         target=target,
         ok=ok,
-        raw_output=proc.stdout,
+        raw_output=report_output,
         findings=findings,
         error=error,
     )
