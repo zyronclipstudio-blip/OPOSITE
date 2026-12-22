@@ -10,16 +10,16 @@ from .base import ToolResult, check_binary, run
 
 
 def scan(target: str) -> ToolResult:
-    if not check_binary("retire"):
+    if not check_binary("retire-site-scanner"):
         return ToolResult(
             tool="retire", target=target, ok=False, raw_output="",
-            error="retire.js is not installed. Install with: npm install -g retire",
+            error="Retire.js site scanner is not installed. Install with: npm install -g retire-site-scanner",
         )
 
     base_url = target if target.startswith(("http://", "https://")) else f"https://{target}"
 
     try:
-        proc = run(["retire", "--url", base_url, "--outputformat", "text"], timeout=60)
+        proc = run(["retire-site-scanner", base_url], timeout=60)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="retire", target=target, ok=False, raw_output="",
