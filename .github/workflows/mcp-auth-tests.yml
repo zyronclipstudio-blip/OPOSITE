@@ -52,3 +52,105 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: https://oposite-production.up.railway.app
         run: npm run build
+
+  migration-security-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: oposite_mcp_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d oposite_mcp_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Apply MCP migrations and verify effective privileges
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/oposite_mcp_test
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public
+            GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO anon, authenticated, service_role;
+          SQL
+
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612210002_oposite_identity_mcp_oauth.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612210003_mcp_action_approvals.sql
+
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            table_name text;
+            privilege_name text;
+            table_names text[] := ARRAY[
+              'oposite_users',
+              'oposite_user_identities',
+              'oposite_auth_sessions',
+              'oposite_email_verifications',
+              'oposite_google_auth_states',
+              'oposite_oauth_clients',
+              'oposite_oauth_authorization_codes',
+              'oposite_oauth_grants',
+              'oposite_oauth_tokens',
+              'oposite_auth_events',
+              'oposite_mcp_action_approvals'
+            ];
+            sequence_name text := 'public.oposite_auth_events_event_id_seq';
+          BEGIN
+            FOREACH table_name IN ARRAY table_names LOOP
+              FOREACH privilege_name IN ARRAY ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE'] LOOP
+                IF has_table_privilege('anon', format('public.%I', table_name), privilege_name)
+                   OR has_table_privilege('authenticated', format('public.%I', table_name), privilege_name) THEN
+                  RAISE EXCEPTION 'Browser role has % privilege on %', privilege_name, table_name;
+                END IF;
+                IF NOT has_table_privilege('service_role', format('public.%I', table_name), privilege_name) THEN
+                  RAISE EXCEPTION 'service_role is missing % privilege on %', privilege_name, table_name;
+                END IF;
+              END LOOP;
+            END LOOP;
+
+            IF (
+              SELECT count(*)
+              FROM pg_class c
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+              WHERE n.nspname = 'public'
+                AND c.relname = ANY(table_names)
+                AND c.relrowsecurity
+            ) <> cardinality(table_names) THEN
+              RAISE EXCEPTION 'RLS is not enabled on every MCP table';
+            END IF;
+
+            IF EXISTS (
+              SELECT 1 FROM pg_policies
+              WHERE schemaname = 'public' AND tablename = ANY(table_names)
+            ) THEN
+              RAISE EXCEPTION 'Unexpected browser policy exists on an MCP table';
+            END IF;
+
+            IF has_sequence_privilege('anon', sequence_name, 'USAGE')
+               OR has_sequence_privilege('anon', sequence_name, 'SELECT')
+               OR has_sequence_privilege('anon', sequence_name, 'UPDATE')
+               OR has_sequence_privilege('authenticated', sequence_name, 'USAGE')
+               OR has_sequence_privilege('authenticated', sequence_name, 'SELECT')
+               OR has_sequence_privilege('authenticated', sequence_name, 'UPDATE') THEN
+              RAISE EXCEPTION 'Browser role has access to the MCP audit identity sequence';
+            END IF;
+
+            IF NOT has_sequence_privilege('service_role', sequence_name, 'USAGE')
+               OR NOT has_sequence_privilege('service_role', sequence_name, 'SELECT')
+               OR NOT has_sequence_privilege('service_role', sequence_name, 'UPDATE') THEN
+              RAISE EXCEPTION 'service_role is missing MCP audit identity sequence privileges';
+            END IF;
+          END
+          $check$;
+          SQL
