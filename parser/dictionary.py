@@ -2509,6 +2509,8 @@ def parse(raw_input: str) -> Optional[Intent]:
         intent.description += f" (show at most {limit_match.group(1)} findings)"
         intent.raw_phrase = raw_input
         return intent
+    if re.search(r"\\band\\s+limit\\s+findings\\s+to\\b", raw_stripped, re.IGNORECASE):
+        return None
 
     normalized = raw_stripped.lower().rstrip(".")
 
