@@ -9,6 +9,7 @@ pages.
 import json
 import os
 import subprocess
+import shutil
 import tempfile
 from .base import ToolResult, check_binary, run
 
@@ -53,11 +54,13 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
     try:
         proc = run(command, timeout=timeout)
     except subprocess.TimeoutExpired:
+        shutil.rmtree(out_dir, ignore_errors=True)
         return ToolResult(
             tool="photon", target=target, ok=False, raw_output="",
             error="The deep crawl exceeded its configured time limit and was stopped.",
         )
     except Exception as e:
+        shutil.rmtree(out_dir, ignore_errors=True)
         return ToolResult(tool="photon", target=target, ok=False, raw_output="", error=str(e))
 
     findings = []
@@ -79,7 +82,7 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
     if not findings:
         findings.append("Crawl completed, but no extra artifacts (emails/JS/forms) were found.")
 
-    return ToolResult(
+    result = ToolResult(
         tool="photon",
         target=target,
         ok=proc.returncode == 0,
@@ -87,3 +90,5 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
         findings=findings,
         error=(proc.stderr.strip() or proc.stdout.strip()[-500:] or f"Exited with code {proc.returncode} and produced no output.") if proc.returncode != 0 else "",
     )
+    shutil.rmtree(out_dir, ignore_errors=True)
+    return result
