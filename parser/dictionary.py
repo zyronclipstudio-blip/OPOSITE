@@ -2015,7 +2015,7 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
     if tool == "screenshot_scan":
         if "full-page" in text:
             options["full_page"] = True
-        if re.search(r"\\bpng\\b", text):
+        if re.search(r"\bpng\b", text):
             options["format"] = "png"
         return options
 
