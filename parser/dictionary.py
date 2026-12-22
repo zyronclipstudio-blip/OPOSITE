@@ -26,6 +26,12 @@ class Intent:
 _PATTERNS = [
     # --- subdomain_scan ---
     (
+        r"^(find|enumerate|discover|list)\\s+(?P<target>\\S+)\\s+subdomains?$",
+        "subdomain_scan",
+        "Enumerate subdomains for {target}",
+        "passive",
+    ),
+    (
         r"^(find|enumerate|discover|list)\s+subdomains?\s+(for|on|of)\s+(?P<target>\S+)$",
         "subdomain_scan",
         "Enumerate subdomains for {target}",
@@ -131,6 +137,12 @@ _PATTERNS = [
     ),
 
     # --- tls_scan ---
+    (
+        r"^(audit|check|test|scan)\\s+(?P<target>\\S+)\\s+(tls|ssl)(\\s+(config|configuration|security))?$",
+        "tls_scan",
+        "Audit TLS/SSL configuration for {target}",
+        "passive",
+    ),
     # Simple forms first - plain "check tls for X" / "scan X for tls issues"
     # rather than requiring possessive grammar ("X's tls configuration").
     (
@@ -376,6 +388,18 @@ _PATTERNS = [
     ),
 
     # --- cors_scan ---
+    (
+        r"^(check|test|audit)\\s+cors\\s+(on|for|at)\\s+(?P<target>\\S+)$",
+        "cors_scan",
+        "Check {target} for CORS misconfigurations",
+        "passive",
+    ),
+    (
+        r"^(check|test|audit)\\s+(?P<target>\\S+)\\s+cors(\\s+(issues|settings|configuration))?$",
+        "cors_scan",
+        "Check {target} for CORS misconfigurations",
+        "passive",
+    ),
     (
         r"^(check|test)\s+(?P<target>\S+)\s+for\s+cors\s+(issues|misconfigurations?)$",
         "cors_scan",
@@ -958,6 +982,12 @@ _PATTERNS = [
     ),
 
     # --- exposure_scan ---
+    (
+        r"^(look up|check|search)\\s+(?P<target>\\S+)\\s+(on|in)\\s+(shodan|internetdb)$",
+        "exposure_scan",
+        "Look up what's already known publicly about {target}",
+        "passive",
+    ),
     (
         r"^(check|look\s+up)\s+(?P<target>[^\s']+)'?s?\s+(internet\s+)?exposure$",
         "exposure_scan",
