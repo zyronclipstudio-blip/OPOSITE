@@ -1011,7 +1011,7 @@ _PATTERNS = [
 
     # --- typosquat_scan operation profile ---
     (
-        r"^(find|check)\s+(for\s+)?(lookalike|typosquat(ting)?)\s+domains\s+(for|of)\s+(?P<target>\S+)\s+with\s+(whois|geoip|whois\s+and\s+geoip)\s+details$",
+        r"^(find|check)\s+(for\s+)?(lookalike|typosquat(ting)?)\s+domains\s+(for|of)\s+(?P<target>\S+)\s+with\s+whois\s+details$",
         "typosquat_scan",
         "Find registered lookalike domains for {target} with passive WHOIS/GeoIP enrichment",
         "passive",
