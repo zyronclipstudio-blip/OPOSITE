@@ -178,7 +178,7 @@ def _run_remote(
                 headers={"x-internal-token": _TOOLS_SERVICE_TOKEN},
                 timeout=timeout + 20,
             )
-            if resp.status_code == 429 and attempt < 2:
+            if getattr(resp, "status_code", None) == 429 and attempt < 2:
                 retry_after = resp.headers.get("Retry-After", "")
                 try:
                     delay = min(max(float(retry_after), 1.0), 10.0)
