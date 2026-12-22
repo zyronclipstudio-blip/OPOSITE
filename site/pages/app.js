@@ -2251,6 +2251,44 @@ function buildArjunOperationExamples() {
   return examples;
 }
 
+function buildCheckovOperationExamples() {
+  const frameworks = [
+    ["Terraform", "terraform"],
+    ["Terraform plan", "terraform plan"],
+    ["CloudFormation", "cloudformation"],
+    ["Kubernetes", "kubernetes"],
+    ["Dockerfile", "dockerfile"],
+    ["Helm", "helm"],
+    ["Serverless", "serverless"],
+    ["OpenAPI", "openapi"],
+    ["Secrets", "secrets"],
+    ["ARM", "arm"],
+    ["Bicep", "bicep"],
+    ["Argo Workflows", "argo workflows"],
+    ["GitHub Actions", "github actions"],
+    ["GitLab CI", "gitlab ci"],
+  ];
+  const examples = frameworks.map(([label, phrase]) => ({
+    label: label + " configuration",
+    explanation: "Runs Checkov only against the " + label + " framework in the local infrastructure project.",
+    command: "check my infrastructure code at ./infra for " + phrase,
+  }));
+  let pairCount = 0;
+  for (let left = 0; left < frameworks.length && pairCount < 36; left += 1) {
+    for (let right = left + 1; right < frameworks.length && pairCount < 36; right += 1) {
+      const a = frameworks[left];
+      const b = frameworks[right];
+      examples.push({
+        label: a[0] + " + " + b[0],
+        explanation: "Runs Checkov against both " + a[0] + " and " + b[0] + " configuration files in the local project.",
+        command: "check my infrastructure code at ./infra for " + a[1] + " and " + b[1],
+      });
+      pairCount += 1;
+    }
+  }
+  return examples;
+}
+
 const TOOL_OPERATIONS = {
   "Port & Service Scan (Nmap)": buildNmapOperationExamples(),
 
@@ -2290,16 +2328,8 @@ const TOOL_OPERATIONS = {
     { label: "All configured passive sources", explanation: "Uses all configured passive sources. It may take longer and depends on source availability and any configured API keys.", command: "find subdomains for example.com using all passive sources" },
   ],
   "Fast Port Scan (naabu)": buildNaabuOperationExamples(),
-  "Infrastructure-as-Code Scan (Checkov)": [
-    { label: "Auto-detect frameworks", explanation: "Scans local infrastructure code using Checkov's detected frameworks.", command: "check my infrastructure code at ./infra" },
-    { label: "Terraform", explanation: "Limits the scan to Terraform configuration files.", command: "check my terraform at ./infra" },
-    { label: "Kubernetes", explanation: "Limits the scan to Kubernetes manifests.", command: "check my kubernetes at ./infra" },
-    { label: "Dockerfile", explanation: "Limits the scan to Dockerfile configuration.", command: "check my dockerfile at ./infra" },
-    { label: "CloudFormation", explanation: "Limits the scan to AWS CloudFormation templates.", command: "check my cloudformation at ./infra" },
-    { label: "Helm", explanation: "Limits the scan to Helm charts.", command: "check my helm at ./infra" },
-    { label: "Serverless", explanation: "Limits the scan to Serverless framework configuration.", command: "check my serverless at ./infra" },
-    { label: "OpenAPI", explanation: "Limits the scan to OpenAPI specifications.", command: "check my openapi at ./infra" },
-  ],
+  "Infrastructure-as-Code Scan (Checkov)": buildCheckovOperationExamples(),
+
   "Independent Spider Crawl (GoSpider)": [
     { label: "Default crawl", explanation: "Runs the current two-level GoSpider crawl.", command: "run a spider on example.com" },
     { label: "Depth four", explanation: "Allows the crawl to follow links up to four levels deep.", command: "run a spider on example.com to depth 4" },
