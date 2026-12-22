@@ -315,7 +315,14 @@ const TOOL_COMMANDS = {
     "check <target> for hidden folders",
     "scan <target> for hidden pages",
     "scan <target> for hidden files",
-    "scan <target> for hidden folders"
+    "scan <target> for hidden folders",
+    "scan <target> for hidden files using the api wordlist",
+    "scan <target> for hidden files using the admin wordlist",
+    "scan <target> for hidden files using the backup wordlist",
+    "scan <target> for hidden files with the web extension profile",
+    "scan <target> for hidden files with the scripts extension profile",
+    "scan <target> for hidden files with the backup extension profile",
+    "scan <target> for hidden files at 5 requests per second"
   ],
   "DNS Reconnaissance (dnsrecon)": [
     "check dns records for example.com",
@@ -1921,6 +1928,18 @@ const TOOL_OPERATIONS = {
     { label: "High-confidence findings", explanation: "Filters the report to high-confidence findings.", command: "check my go code at ./project and show high confidence findings" },
     { label: "Include test files", explanation: "Includes Go test files in the analysis.", command: "check my go code at ./project and include tests" },
     { label: "Exclude generated files", explanation: "Skips generated Go source files from the analysis.", command: "check my go code at ./project and exclude generated code" },
+  ],
+
+
+  "Directory & File Discovery (ffuf)": [
+    { label: "Common paths", explanation: "Checks a small bundled list of common directories and files. This remains the default quick profile.", command: "check example.com for hidden files" },
+    { label: "API route wordlist", explanation: "Uses a focused list of API routes, documentation endpoints, and common API resources.", command: "scan example.com for hidden files using the api wordlist" },
+    { label: "Admin path wordlist", explanation: "Uses a focused list of administrative, management, and sign-in paths.", command: "scan example.com for hidden files using the admin wordlist" },
+    { label: "Backup path wordlist", explanation: "Checks a small list of backup, archive, export, and old-file names.", command: "scan example.com for hidden files using the backup wordlist" },
+    { label: "Web file extensions", explanation: "Adds common web page extensions such as HTML, PHP, ASP, and ASPX to the discovered paths.", command: "scan example.com for hidden files with the web extension profile" },
+    { label: "Script and data extensions", explanation: "Adds JavaScript, JSON, and XML extensions to the discovered paths.", command: "scan example.com for hidden files with the scripts extension profile" },
+    { label: "Backup extensions", explanation: "Adds common backup archive extensions such as BAK, OLD, ZIP, TAR, and GZ.", command: "scan example.com for hidden files with the backup extension profile" },
+    { label: "Gentle request rate", explanation: "Caps the scan at a maximum of 5 requests per second. OPOSITE limits this profile to 1–20 requests per second.", command: "scan example.com for hidden files at 5 requests per second" },
   ],
 
 };
