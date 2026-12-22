@@ -194,6 +194,10 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Server defaults", "check tls for {target} and server defaults"),
         ("HTTP security headers", "check tls for {target} and security headers"),
     ),
+    "jslib_scan": (
+        ("Vulnerable JavaScript library scan", "check {target} for vulnerable JavaScript libraries"),
+        ("Generate CycloneDX SBOM", "check {target} for vulnerable JavaScript libraries and generate an SBOM"),
+    ),
     "osint_scan": (
         ("Default passive sources", "find emails for {target}"),
         ("crt.sh only", "find emails for {target} using crtsh only"),
