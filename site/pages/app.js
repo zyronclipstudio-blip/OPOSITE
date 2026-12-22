@@ -977,7 +977,12 @@ const TOOL_COMMANDS = {
     "do a full web scan on <target>",
     "do a full web scan against <target>",
     "check <target> web server",
-    "scan <target> web server"
+    "scan <target> web server",
+    "run a nikto scan on <target> using safe baseline checks",
+    "check <target> for nikto misconfiguration only",
+    "check <target> for nikto interesting files only",
+    "check <target> for nikto information disclosure only",
+    "check <target> for nikto software identification only"
   ],
   "Website Screenshotting (gowitness)": [
     "take a screenshot of example.com",
@@ -2064,6 +2069,16 @@ const TOOL_OPERATIONS = {
     { label: "Configuration backups", explanation: "Looks for exposed WordPress configuration backup files. Do not access or copy any discovered secrets.", command: "find example.com for wordpress config backups" },
     { label: "Database exports", explanation: "Checks for publicly exposed WordPress database exports. The tool reports findings without downloading the database.", command: "find example.com for wordpress database exports" },
     { label: "Backup folders", explanation: "Checks for exposed WordPress backup directories.", command: "find example.com for wordpress backup folders" },
+  ],
+
+
+  "Web Server Vulnerability Scan (nikto)": [
+    { label: "Full Nikto scan", explanation: "Runs the existing full Nikto test profile. It includes a broader set of test categories and should be used only on explicitly authorized targets.", command: "run a full web scan on example.com" },
+    { label: "Restricted safe baseline", explanation: "Limits Nikto to interesting files, common misconfigurations, information disclosure and software identification. It excludes upload, DoS, command-execution, authentication-bypass and remote-file-retrieval tests.", command: "run a nikto scan on example.com using safe baseline checks" },
+    { label: "Misconfiguration only", explanation: "Runs Nikto's misconfiguration/default-file test category.", command: "check example.com for nikto misconfiguration only" },
+    { label: "Interesting files only", explanation: "Checks for interesting files and items that may appear in logs.", command: "check example.com for nikto interesting files only" },
+    { label: "Information disclosure only", explanation: "Restricts checks to information-disclosure tests.", command: "check example.com for nikto information disclosure only" },
+    { label: "Software identification only", explanation: "Restricts checks to software and version identification tests.", command: "check example.com for nikto software identification only" },
   ],
 
 };
