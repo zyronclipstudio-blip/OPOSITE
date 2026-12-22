@@ -13,7 +13,7 @@ import subprocess
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     """`target` is a local Python project folder, not a domain."""
     if not check_binary("bandit"):
         return ToolResult(
