@@ -57,6 +57,7 @@ def _build_test_app() -> tuple[FastAPI, MCPServer]:
         oposite_mcp.execute_approved_oposite_action,
     ):
         server.tool()(handler)
+    oposite_mcp.register_dynamic_tool_catalog(server)
 
     app = FastAPI()
     app.mount(
@@ -120,6 +121,18 @@ class MCPStreamableHTTPClientTests(unittest.IsolatedAsyncioTestCase):
                         "request_oposite_action_approval",
                         "execute_approved_oposite_action",
                     }.issubset(names))
+                    self.assertTrue(set(oposite_mcp.DYNAMIC_MCP_TOOL_NAMES).issubset(names))
+                    self.assertIn("port_scan", names)
+                    self.assertGreater(len(names), 80)
+
+                    # Typed target tools are approval-request entrypoints, not direct runners.
+                    typed_result = await client.call_tool("port_scan", {"target": "example.com"})
+                    typed_text = "".join(
+                        part.text for part in typed_result.content
+                        if hasattr(part, "text")
+                    )
+                    self.assertIn("permission", typed_text.lower())
+                    self.assertNotIn('"ok":true', typed_text.lower())
 
                     registry_result = await client.call_tool("list_oposite_tools", {})
                     registry_text = "".join(
