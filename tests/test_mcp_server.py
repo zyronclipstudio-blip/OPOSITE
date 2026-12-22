@@ -7,6 +7,8 @@ import httpx
 
 from backend import mcp_server as mcp_module
 from engine import registry
+from parser.dictionary import parse
+from backend.workspace_uploads import FILE_WORKSPACE_TOOLS, REPO_FILE_TOOLS, REMOTE_REPO_TOOLS
 
 
 class MCPRegistryToolsTests(unittest.TestCase):
@@ -178,6 +180,36 @@ class MCPApprovedExecutionTests(unittest.TestCase):
         self.assertEqual(value["access_token"], "[REDACTED]")
         self.assertEqual(value["nested"]["client_secret"], "[REDACTED]")
         self.assertEqual(value["nested"]["safe_label"], "visible")
+
+
+    def test_dynamic_catalog_exposes_parser_verified_typed_approval_tools(self):
+        specs = mcp_module._mcp_tool_request_specs()
+        expected = (
+            set(registry.list_registered())
+            - set(FILE_WORKSPACE_TOOLS)
+            - (set(REPO_FILE_TOOLS) - set(REMOTE_REPO_TOOLS))
+            - {"phone_scan", "default_creds_scan"}
+        )
+        self.assertEqual(set(specs), expected)
+        self.assertGreater(len(specs), 80)
+        for tool_name, topic in specs.items():
+            with self.subTest(tool=tool_name):
+                intent = parse(f"check oposite-mcp-test.example for {topic}")
+                self.assertIsNotNone(intent)
+                self.assertEqual(intent.tool, tool_name)
+                self.assertEqual(intent.target, "oposite-mcp-test.example")
+
+    def test_dynamic_tool_requester_never_runs_tool_without_approval(self):
+        requester = mcp_module._make_mcp_tool_requester("port_scan", "port")
+        with (
+            patch.object(mcp_module, "get_access_token", return_value=self._token(["oposite:tools:read"])),
+            patch.object(mcp_module, "request_oposite_action_approval", return_value='{"ok":false,"message":"permission denied"}') as approval,
+            patch.object(registry, "run") as run_tool,
+        ):
+            result = json.loads(requester("example.com"))
+        self.assertFalse(result["ok"])
+        approval.assert_called_once()
+        run_tool.assert_not_called()
 
 
 if __name__ == "__main__":
