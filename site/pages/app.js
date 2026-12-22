@@ -3087,7 +3087,7 @@ export default function AppPage() {
                         <button type="button" className="tool-row" title={"Use " + name} onClick={() => setInput(TOOL_HELP[name]?.example || name)}>
                           {name}
                         </button>
-                        <button type="button" className="tool-help-trigger" title={"Help for " + name} aria-label={"Help for " + name} onClick={() => { setToolCommandQuery(""); setToolHelp(name); }}>?</button>
+                        <button type="button" className="tool-help-trigger" title={"Help for " + name} aria-label={"Help for " + name} onClick={() => { setToolCommandQuery(""); setToolHelp(name); }}>Help</button>
                       </div>
                     </li>
                   ))}
