@@ -888,7 +888,12 @@ def authorize(request: Request):
     body = (
         f"<p><strong>{html.escape(params['client'].get('client_name','AI client'))}</strong> is requesting access to your OPOSITE account. This name is supplied by the client and is not independently verified.</p>"
         f"<p>OAuth redirect destination: <code>{html.escape(params['redirect_uri'])}</code></p>"
-        "<p>Requested permissions:</p><ul>" + "".join("<li>" + html.escape(scope) + "</li>" for scope in params["scope"]) + "</ul><p>Action requests only create a pending approval for you to review in OPOSITE. They never run tools or authorize a target.</p>"
+        "<p>Requested permissions:</p><ul>" + "".join("<li>" + html.escape(scope) + "</li>" for scope in params["scope"]) + "</ul>"
+        + (
+            "<p><strong>Execution permission:</strong> this client can execute an unexpired action only after you approve that exact request in OPOSITE. The normal Guardian, target-authorization, and rate-limit checks still apply. Do not grant this permission unless you intend to let this client run actions you approve.</p>"
+            if "oposite:actions:execute" in params["scope"]
+            else "<p>Action-request permission can only create a pending request for you to review in OPOSITE. It cannot run a tool. No tool runs until you approve the exact request, and execution permission must be granted separately.</p>"
+        )
         f"<form method='post' action='/oauth/consent'><input type='hidden' name='authorize_query' value='{html.escape(encoded, quote=True)}'>"
         f"<input type='hidden' name='csrf' value='{html.escape(csrf, quote=True)}'>"
         "<button name='decision' value='approve'>Approve connection</button>"
