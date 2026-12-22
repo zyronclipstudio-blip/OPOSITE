@@ -3,6 +3,10 @@ name: Python safety checks
 permissions:
   contents: read
 
+concurrency:
+  group: oposite-safety-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches:
@@ -12,7 +16,6 @@ on:
   pull_request:
     branches:
       - main
-      - feature/english-command-expansion-67-2026-12-22
   workflow_dispatch: {}
 
 jobs:
