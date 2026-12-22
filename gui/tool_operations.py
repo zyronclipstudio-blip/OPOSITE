@@ -64,6 +64,13 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Service labels", "do a fast port scan on {target} with service discovery"),
         ("Rate-limited scan", "do a fast port scan on {target} at 250 probes per second"),
     ),
+    "deep_crawl_scan": (
+        ("Standard deep crawl", "do a deep crawl of {target}"),
+        ("Depth four", "do a deep crawl of {target} to depth 4"),
+        ("Archived URL seeds", "do a deep crawl of {target} using archived urls"),
+        ("URL-only collection", "do a deep crawl of {target} and only extract urls"),
+        ("Four-thread crawl", "do a deep crawl of {target} with 4 threads"),
+    ),
     "deep_subdomain_scan": (
         ("Passive subdomain enumeration", "do a deep subdomain scan for {target}"),
         ("Show data-source attribution", "do a deep subdomain scan for {target} and include data sources"),
