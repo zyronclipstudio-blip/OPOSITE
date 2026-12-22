@@ -39,6 +39,8 @@ class GitleaksAdapterTests(unittest.TestCase):
             )
             command = mocked_run.call_args.args[0]
             self.assertNotIn("--no-git", command)
+            self.assertIn("--redact=100", command)
+            self.assertNotIn("SecretValue", result.raw_output)
             self.assertFalse(report_paths[0].exists())
 
     def test_gitleaks_uses_no_git_for_uploaded_source_without_git_metadata(self):
@@ -60,4 +62,5 @@ class GitleaksAdapterTests(unittest.TestCase):
 
             self.assertTrue(result.ok)
             self.assertIn("--no-git", mocked_run.call_args.args[0])
+            self.assertIn("--redact=100", mocked_run.call_args.args[0])
             self.assertFalse(report_paths[0].exists())
