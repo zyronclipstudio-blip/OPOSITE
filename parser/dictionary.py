@@ -2486,6 +2486,40 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
 
     return options
 
+def _normalize_natural_command(raw_input: str) -> str:
+    """Remove conversational wrappers without changing the command or target.
+
+    This only normalizes polite framing. It does not infer a tool, invent
+    scanner flags, or turn arbitrary text into a shell command.
+    """
+    command = str(raw_input or "").strip()
+    # Strip common request framing in a bounded loop so stacked politeness
+    # ("please, can you...") is accepted without rewriting the command body.
+    prefixes = (
+        r"^(?:hey,?\\s+)?(?:can|could|would|will)\\s+you(?:\\s+please)?\\s+",
+        r"^(?:please,?\\s+)?i\\s+(?:want|need)\\s+you\\s+to\\s+",
+        r"^(?:please,?\\s+)?i\\s+(?:want|need)\\s+to\\s+",
+        r"^please,?\\s+",
+        r"^help\\s+me\\s+(?:to\\s+)?",
+        r"^would\\s+you\\s+mind\\s+",
+    )
+    for _ in range(3):
+        previous = command
+        for pattern in prefixes:
+            command = re.sub(pattern, "", command, count=1, flags=re.IGNORECASE)
+        if command == previous:
+            break
+    # Remove conversational closers only; preserve all words in the actual
+    # scan request and all case-sensitive target material.
+    command = re.sub(
+        r"[,\\s]+(?:please|for\\s+me|right\\s+now|now|thanks|thank\\s+you)[.!?,\\s]*$",
+        "",
+        command,
+        flags=re.IGNORECASE,
+    )
+    return command.strip().rstrip(".!?").strip()
+
+
 def parse(raw_input: str) -> Optional[Intent]:
     """
     Match raw English input against the phrase dictionary.
