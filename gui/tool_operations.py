@@ -64,6 +64,17 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Service labels", "do a fast port scan on {target} with service discovery"),
         ("Rate-limited scan", "do a fast port scan on {target} at 250 probes per second"),
     ),
+    "wordpress_scan": (
+        ("Default WordPress scan", "check {target} for wordpress issues"),
+        ("Vulnerable plugins", "check {target} for vulnerable wordpress plugins"),
+        ("All plugins, passive detection", "check {target} for all wordpress plugins using passive detection"),
+        ("All plugins, mixed detection", "check {target} for all wordpress plugins using mixed detection"),
+        ("Vulnerable themes", "check {target} for vulnerable wordpress themes"),
+        ("All themes", "check {target} for all wordpress themes"),
+        ("Configuration backups", "find {target} for wordpress config backups"),
+        ("Database exports", "find {target} for wordpress database exports"),
+        ("Backup folders", "find {target} for wordpress backup folders"),
+    ),
     "dns_scan": (
         ("Standard DNS records", "check dns records for {target}"),
         ("SRV service records", "check srv records for {target}"),
