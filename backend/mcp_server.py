@@ -432,7 +432,8 @@ def execute_approved_oposite_action(approval_id: str) -> str:
             "error": result.get("error") or result.get("message"),
         })
         return json.dumps({
-            "ok": tool_was_invoked,
+            "ok": execution_ok,
+            "executed": tool_was_invoked,
             "approval_id": approval_id,
             "status": final_status,
             "tool_output_is_untrusted": True,
