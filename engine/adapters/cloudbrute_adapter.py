@@ -47,6 +47,10 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
         if provider:
             command.extend(["-c", provider])
         proc = run(command, timeout=90)
+        file_output = ""
+        if output_path and os.path.isfile(output_path):
+            with open(output_path, "r", encoding="utf-8", errors="replace") as handle:
+                file_output = handle.read()
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="cloudbrute", target=target, ok=False, raw_output="",
@@ -61,12 +65,13 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
             except OSError:
                 pass
 
-    findings = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+    raw_output = file_output or proc.stdout
+    findings = [line.strip() for line in raw_output.splitlines() if line.strip()]
     if not findings:
         findings.append(f"No {mode} resources found for '{target}' in the selected CloudBrute scope.")
 
     return ToolResult(
         tool="cloudbrute", target=target, ok=proc.returncode == 0,
-        raw_output=proc.stdout, findings=findings,
+        raw_output=raw_output, findings=findings,
         error=(proc.stderr.strip() or proc.stdout.strip()[-500:] or f"Exited with code {proc.returncode} and produced no output.") if proc.returncode != 0 else "",
     )
