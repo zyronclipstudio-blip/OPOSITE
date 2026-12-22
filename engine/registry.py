@@ -344,6 +344,13 @@ def binary_for(tool: str) -> str | None:
     return _BINARY_NAMES.get(tool)
 
 
+# Only these adapters have a documented, typed operation-options contract.
+_OPTION_CAPABLE_TOOLS = frozenset({
+    "port_scan", "vuln_scan", "tech_scan", "probe_scan",
+    "crawl_scan", "python_code_scan", "container_scan",
+})
+
+
 def run(tool: str, target: str, options: dict | None = None) -> ToolResult:
     """
     Execute the adapter registered for this tool name.
@@ -372,7 +379,7 @@ def run(tool: str, target: str, options: dict | None = None) -> ToolResult:
         if options:
             # Only tools with an explicitly implemented option contract may
             # receive modifiers. Never forward arbitrary flags to a binary.
-            if tool != "port_scan":
+            if tool not in _OPTION_CAPABLE_TOOLS:
                 return ToolResult(
                     tool=tool, target=target, ok=False, raw_output="",
                     error=f"Custom operation options are not implemented for '{tool}'.",
