@@ -285,9 +285,85 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
 }
 
 
+# The remaining adapters are single-mode by design: expose their real default
+# operation in Studio, but do not invent scanner flags or unsupported modes.
+SINGLE_MODE_OPERATION_LABELS: dict[str, str] = {
+    "secret_scan": "Scan a repository for leaked secrets",
+    "sqli_scan": "Test for SQL injection",
+    "xss_scan": "Test for cross-site scripting",
+    "cmdi_scan": "Test for command injection",
+    "history_scan": "Find historical URLs",
+    "takeover_scan": "Check for subdomain takeover",
+    "cors_scan": "Check CORS configuration",
+    "jwt_scan": "Audit a JWT token",
+    "ssti_scan": "Test for server-side template injection",
+    "api_scan": "Discover API endpoints",
+    "git_scan": "Check for exposed Git metadata",
+    "cms_scan": "Identify the content management system",
+    "redirect_scan": "Check for open redirects",
+    "bucket_scan": "Check cloud storage bucket exposure",
+    "headers_scan": "Check HTTP security headers",
+    "nosqli_scan": "Test for NoSQL injection",
+    "robots_scan": "Read robots.txt directives",
+    "xxe_scan": "Test for XML external entity issues",
+    "email_scan": "Check public email account registrations",
+    "zap_scan": "Run the OWASP ZAP baseline scan",
+    "verified_secret_scan": "Verify repository secrets exposure",
+    "default_creds_scan": "Check for default credentials",
+    "origin_ip_scan": "Find possible origin IP addresses",
+    "vhost_scan": "Discover virtual hosts",
+    "smb_scan": "Enumerate SMB shares",
+    "cert_scan": "Analyze the TLS certificate chain",
+    "bruteforce_scan": "Run the configured login-strength check",
+    "graphql_scan": "Check GraphQL endpoint security",
+    "oob_scan": "Start a one-time callback listener",
+    "ssrf_scan": "Test for server-side request forgery",
+    "k8s_scan": "Check Kubernetes exposure",
+    "cloud_scan": "Audit the configured cloud account",
+    "ad_scan": "Audit authorized Active Directory services",
+    "hash_crack_scan": "Audit supplied password hashes",
+    "cloud_config_scan": "Audit local cloud configuration",
+    "api_fuzz_scan": "Test an API schema",
+    "mobile_scan": "Statically scan mobile application source",
+    "ldap_dump_scan": "Audit an authorized LDAP directory",
+    "secrets_dump_scan": "Audit credentials on an authorized host",
+    "ad_map_scan": "Map an authorized Active Directory environment",
+    "js_endpoint_scan": "Find endpoints in JavaScript files",
+    "js_secret_scan": "Check JavaScript for exposed secrets",
+    "username_scan": "Check a public username footprint",
+    "phone_scan": "Look up a phone number",
+    "k8s_compliance_scan": "Check Kubernetes CIS compliance",
+    "iam_risk_scan": "Audit AWS IAM privilege risks",
+    "node_code_scan": "Scan a Node.js project",
+    "docker_host_scan": "Audit the local Docker host",
+    "reflected_param_scan": "Find reflected URL parameters",
+    "github_leak_scan": "Search public GitHub for exposed data",
+    "webapp_fuzz_scan": "Run the configured web application scan",
+    "passive_param_scan": "Find parameters in archived URLs",
+    "whois_scan": "Look up domain registration details",
+    "exposure_scan": "Look up known public service exposure",
+    "firebase_scan": "Check Firebase database exposure",
+    "ssl_grade_scan": "Get the SSL Labs grade",
+    "exposed_files_scan": "Check for exposed sensitive files",
+    "smtp_enum_scan": "Check mail server user responses",
+    "dnssec_scan": "Verify DNSSEC configuration",
+    "cert_transparency_scan": "Look up certificate transparency records",
+    "security_grade_scan": "Get the Mozilla Observatory grade",
+    "dom_webapp_scan": "Run the configured DOM-aware web scan",
+    "vpn_scan": "Check VPN and IPSec exposure",
+    "rdp_scan": "Audit RDP configuration",
+    "waf_bypass_scan": "Run the configured WAF assessment",
+    "proto_pollution_scan": "Check for prototype pollution",
+    "kerberoast_scan": "Run an authorized Kerberoasting audit",
+}
+
+
+
 def operation_labels(tool: str) -> tuple[str, ...]:
     """Return scanner-specific choices plus safe result-display controls."""
     labels = tuple(label for label, _phrase in TOOL_OPERATION_COMMANDS.get(tool, ()))
+    if not labels and tool in SINGLE_MODE_OPERATION_LABELS:
+        labels = (SINGLE_MODE_OPERATION_LABELS[tool],)
     return labels + ("Limit findings to 10", "Limit findings to 25", "Limit findings to 50", "Limit findings to 100")
 
 
@@ -310,6 +386,18 @@ def build_operation_intent(tool: str, target: str, label: str) -> Intent:
         if intent is None or intent.tool != tool or intent.target != target:
             raise ValueError("This operation could not be mapped safely. Nothing was run.")
         return intent
+
+    single_mode_label = SINGLE_MODE_OPERATION_LABELS.get(tool)
+    if single_mode_label:
+        if label != single_mode_label:
+            raise ValueError("Choose the supported operation for this tool.")
+        return Intent(
+            tool=tool,
+            target=target,
+            description=f"{single_mode_label} for {target}",
+            risk=risk_for(tool),
+            raw_phrase=f"[tools panel] {single_mode_label}: {target}",
+        )
 
     return Intent(
         tool=tool,
