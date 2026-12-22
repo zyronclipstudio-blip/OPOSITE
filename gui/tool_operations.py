@@ -72,6 +72,11 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Information disclosure only", "check {target} for nikto information disclosure only"),
         ("Software identification only", "check {target} for nikto software identification only"),
     ),
+    "joomla_scan": (
+        ("Default Joomla scan", "check {target} for joomla"),
+        ("Component enumeration", "check {target} for joomla components"),
+        ("Fifteen-second request timeout", "check {target} for joomla with 15 second timeout"),
+    ),
     "drupal_scan": (
         ("Full Drupal scan", "check {target} drupal"),
         ("Plugins only", "check {target} for drupal plugins only"),
