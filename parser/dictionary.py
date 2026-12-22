@@ -1206,6 +1206,66 @@ _PATTERNS = [
 ]
 
 
+def _operation_options(tool: str, raw_input: str) -> dict | None:
+    """Extract only explicitly supported, typed options; never pass raw CLI text."""
+    if tool != "port_scan":
+        return {}
+
+    text = raw_input.lower()
+    # These options are intentionally not exposed until their safety and
+    # execution semantics have dedicated implementations.
+    if re.search(r"\b(script scan|nse|stealth|decoy|spoof|fragment|evasion|aggressive scan)\b", text):
+        return None
+
+    options: dict = {}
+    all_ports = bool(re.search(r"\b(all|every)\s+(tcp\s+)?ports?\b", text))
+    top_match = re.search(r"\b(?:top|first)\s+(\d{1,4})\s+ports?\b", text)
+    port_match = re.search(
+        r"\bports?\s+((?:\d{1,5}(?:\s*-\s*\d{1,5})?)(?:\s*,\s*\d{1,5}(?:\s*-\s*\d{1,5})?)*)",
+        text,
+    )
+    if sum((all_ports, top_match is not None, port_match is not None)) > 1:
+        return None
+    if all_ports:
+        options["port_spec"] = "all"
+    elif top_match:
+        count = int(top_match.group(1))
+        if not 1 <= count <= 1000:
+            return None
+        options["port_spec"] = "top"
+        options["top_ports"] = count
+    elif port_match:
+        spec = re.sub(r"\s+", "", port_match.group(1))
+        for item in spec.split(","):
+            parts = item.split("-")
+            values = [int(part) for part in parts]
+            if any(value < 1 or value > 65535 for value in values):
+                return None
+            if len(values) == 2 and values[0] > values[1]:
+                return None
+        options["port_spec"] = "explicit"
+        options["ports"] = spec
+
+    if re.search(r"\b(udp|user datagram protocol)\b", text):
+        options["transport"] = "udp"
+    elif re.search(r"\b(tcp only|tcp scan)\b", text):
+        options["transport"] = "tcp"
+
+    if re.search(r"\b(service version|version detection|identify service versions?|detect service versions?|service detection)\b", text):
+        options["service_detection"] = True
+    if re.search(r"\b(os detection|detect the operating system|identify the operating system|identify operating system)\b", text):
+        options["os_detection"] = True
+
+    if re.search(r"\b(slow|less intrusive|careful) scan\b", text):
+        options["timing"] = 2
+    elif re.search(r"\b(normal speed|normal timing)\b", text):
+        options["timing"] = 3
+    elif re.search(r"\b(fast scan|faster scan)\b", text):
+        options["timing"] = 4
+
+    return options
+
+
 def parse(raw_input: str) -> Optional[Intent]:
     """
     Match raw English input against the phrase dictionary.
@@ -1228,12 +1288,38 @@ def parse(raw_input: str) -> Optional[Intent]:
             else:
                 target = None
             description = desc_template.format(target=target) if target else desc_template
+            extra = _operation_options(tool, raw_input)
+            if extra is None:
+                return None
+            if extra and target:
+                details = []
+                if extra.get("port_spec") == "all":
+                    details.append("all TCP ports")
+                elif extra.get("port_spec") == "explicit":
+                    details.append(f"ports {extra['ports']}")
+                elif extra.get("port_spec") == "top":
+                    details.append(f"top {extra['top_ports']} ports")
+                if extra.get("transport") == "udp":
+                    details.append("UDP")
+                if extra.get("service_detection"):
+                    details.append("service/version detection")
+                if extra.get("os_detection"):
+                    details.append("OS detection")
+                if extra.get("timing") == 2:
+                    details.append("slower timing")
+                elif extra.get("timing") == 3:
+                    details.append("normal timing")
+                elif extra.get("timing") == 4:
+                    details.append("fast timing")
+                if details:
+                    description += " (" + ", ".join(details) + ")"
             return Intent(
                 tool=tool,
                 target=target,
                 description=description,
                 risk=risk,
                 raw_phrase=raw_input,
+                extra=extra,
             )
 
     return _fallback_parse(raw_input)
@@ -1288,12 +1374,38 @@ def _fallback_parse(raw_input: str) -> Optional[Intent]:
         desc_template.format(target=target) if desc_template
         else f"Run {tool.replace('_', ' ')} against {target}"
     )
+    extra = _operation_options(tool, raw_input)
+    if extra is None:
+        return None
+    if extra and target:
+        details = []
+        if extra.get("port_spec") == "all":
+            details.append("all TCP ports")
+        elif extra.get("port_spec") == "explicit":
+            details.append(f"ports {extra['ports']}")
+        elif extra.get("port_spec") == "top":
+            details.append(f"top {extra['top_ports']} ports")
+        if extra.get("transport") == "udp":
+            details.append("UDP")
+        if extra.get("service_detection"):
+            details.append("service/version detection")
+        if extra.get("os_detection"):
+            details.append("OS detection")
+        if extra.get("timing") == 2:
+            details.append("slower timing")
+        elif extra.get("timing") == 3:
+            details.append("normal timing")
+        elif extra.get("timing") == 4:
+            details.append("fast timing")
+        if details:
+            description += " (" + ", ".join(details) + ")"
     return Intent(
         tool=tool,
         target=target,
         description=description,
         risk=risk,
         raw_phrase=raw_input,
+        extra=extra,
     )
 
 
