@@ -21,12 +21,13 @@ class MetagoofilOperationTests(unittest.TestCase):
 
     def test_adapter_uses_bounded_allowlisted_options(self):
         process = SimpleNamespace(returncode=0, stdout="", stderr="")
-        with patch.object(metagoofil_adapter, "check_binary", return_value=True), patch.object(metagoofil_adapter.tempfile, "mkdtemp", return_value="/tmp/meta"), patch.object(metagoofil_adapter, "run", return_value=process) as run:
+        with patch.object(metagoofil_adapter, "check_binary", return_value=True), patch.object(metagoofil_adapter.tempfile, "mkdtemp", return_value="/tmp/meta"), patch.object(metagoofil_adapter, "run", return_value=process) as run, patch.object(metagoofil_adapter.shutil, "rmtree") as cleanup:
             result = metagoofil_adapter.scan("example.com", options={"file_types": ["pdf"], "limit": 50})
         self.assertTrue(result.ok)
         command = run.call_args.args[0]
         self.assertEqual(command[0:6], ["metagoofil", "-d", "example.com", "-t", "pdf", "-l"])
         self.assertIn("50", command)
+        cleanup.assert_called_once_with("/tmp/meta", ignore_errors=True)
 
     def test_invalid_options_do_not_execute(self):
         with patch.object(metagoofil_adapter, "check_binary", return_value=True), patch.object(metagoofil_adapter, "run") as run:
