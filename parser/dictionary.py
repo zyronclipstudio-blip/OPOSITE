@@ -2269,7 +2269,7 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
 
     if tool == "deep_crawl_scan":
         depth = re.search(r"\bto\s+depth\s+([1-4])\b", text)
-        threads = re.search(r"\bwith\s+([1-4])\s+threads\b", text)
+        threads = re.search(r"\bwith\s+([1-4])\s+threads?\b", text)
         if depth:
             options["depth"] = int(depth.group(1))
         if threads:
