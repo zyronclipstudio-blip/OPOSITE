@@ -882,6 +882,13 @@ _PATTERNS = [
         "active",
     ),
 
+    # --- jslib_scan operation profile ---
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+vulnerable\s+(js|javascript)\s+librar(y|ies)\s+and\s+generate\s+an?\s+sbom$",
+        "jslib_scan",
+        "Scan {target} for vulnerable JavaScript libraries and generate a CycloneDX SBOM",
+        "passive",
+    ),
     # --- jslib_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+vulnerable\s+(js|javascript)\s+librar(y|ies)$",
@@ -1957,6 +1964,11 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             if phrase in text:
                 options["checks"] = [check]
                 break
+        return options
+
+    if tool == "jslib_scan":
+        if "generate an sbom" in text:
+            options["sbom"] = True
         return options
 
     if tool == "osint_scan":
