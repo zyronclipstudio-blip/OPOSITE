@@ -667,7 +667,7 @@ def api_parse(body: RequestIn, request: Request):
         "tool": intent.tool,
         "target": intent.target,
         "description": intent.description,
-        "options": intent.extra,
+        "options": getattr(intent, "extra", {}),
         "risk": intent.risk,
         "needs_authorization": intent.risk in ("active", "intrusive"),
         "requires_upload": (
@@ -749,7 +749,7 @@ def api_run(body: RunIn, request: Request):
                 target = select_uploaded_target(
                     intent.target, body.workspace_path, workspace_root, uploaded_paths
                 )
-                result = registry.run(intent.tool, target, options=intent.extra) if intent.extra else registry.run(intent.tool, target)
+                result = registry.run(intent.tool, target, options=getattr(intent, "extra", {})) if getattr(intent, "extra", {}) else registry.run(intent.tool, target)
         elif intent.tool in FILE_WORKSPACE_TOOLS:
             return {
                 "ok": False,
