@@ -1,0 +1,158 @@
+"""Named, typed operation choices for the desktop Tools panel.
+
+Each selection is translated through the same deterministic English parser
+used by the terminal. This keeps parser validation and risk classification
+as the source of truth rather than introducing a second command executor.
+"""
+
+from parser.dictionary import Intent, parse, risk_for
+
+
+TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
+    "port_scan": (
+        ("Quick TCP scan", "scan {target} for open ports"),
+        ("All TCP ports", "scan {target} for all ports"),
+        ("Top 100 TCP ports", "scan {target} for top 100 ports"),
+        ("Selected ports", "scan {target} ports 22,80,443"),
+        ("UDP ports", "scan {target} for udp ports"),
+        ("Service and version detection", "scan {target} for open ports and service version detection"),
+        ("Operating-system detection", "scan {target} for open ports and operating system detection"),
+        ("Slower scan timing", "scan {target} for open ports with a slow scan"),
+    ),
+    "vuln_scan": (
+        ("Default template scan", "check {target} for common web vulnerabilities"),
+        ("High severity", "check {target} for high severity vulnerabilities"),
+        ("Critical severity", "check {target} for critical severity vulnerabilities"),
+        ("CVE templates", "check {target} for cve vulnerabilities"),
+        ("Misconfiguration templates", "check {target} for misconfiguration templates"),
+        ("Exposure templates", "check {target} for exposure templates"),
+    ),
+    "tech_scan": (
+        ("Standard fingerprint", "find the technology on {target}"),
+        ("Low-impact fingerprint", "identify technology on {target} using a low-impact request"),
+    ),
+    "probe_scan": (
+        ("Default live-host details", "check {target} alive"),
+        ("Content length", "probe {target} and include content length"),
+        ("Content type", "probe {target} and include content type"),
+        ("Response time", "probe {target} and include response time"),
+        ("Redirect location", "probe {target} and include redirect location"),
+    ),
+    "crawl_scan": (
+        ("Quick crawl", "crawl {target}"),
+        ("Depth four", "crawl {target} to depth 4"),
+        ("JavaScript endpoint parsing", "crawl {target} and include javascript endpoints"),
+        ("Known discovery files", "crawl {target} and include robots.txt"),
+    ),
+    "python_code_scan": (
+        ("All Bandit findings", "check my python code at {target}"),
+        ("High severity only", "scan python code at {target} and show high severity findings"),
+        ("High confidence only", "scan python code at {target} and show high confidence findings"),
+    ),
+    "container_scan": (
+        ("Default image scan", "scan the container image {target}"),
+        ("Misconfiguration scan", "scan the container image {target} for misconfigurations"),
+        ("Secret scan", "scan the container image {target} for secrets"),
+        ("License scan", "scan the container image {target} for licenses"),
+        ("Misconfiguration and secret scan", "scan the container image {target} for misconfigurations and secrets"),
+    ),
+    "fast_port_scan": (
+        ("Top 100 TCP ports", "do a quick port scan on {target}"),
+        ("Top 1,000 TCP ports", "do a fast port scan on {target} for top 1000 ports"),
+        ("All TCP ports", "do a fast port scan on {target} for all ports"),
+        ("Selected TCP ports", "do a fast port scan on {target} ports 22,80,443"),
+        ("Service labels", "do a fast port scan on {target} with service discovery"),
+        ("Rate-limited scan", "do a fast port scan on {target} at 250 probes per second"),
+    ),
+    "subdomain_scan": (
+        ("Standard passive enumeration", "find subdomains for {target}"),
+        ("Recursive passive enumeration", "find subdomains for {target} recursively"),
+        ("All configured passive sources", "find subdomains for {target} using all passive sources"),
+    ),
+    "iac_scan": (
+        ("Auto-detect frameworks", "check my infrastructure code at {target}"),
+        ("Terraform", "check my terraform at {target}"),
+        ("Kubernetes", "check my kubernetes at {target}"),
+        ("Dockerfile", "check my dockerfile at {target}"),
+        ("CloudFormation", "check my cloudformation at {target}"),
+        ("Helm", "check my helm at {target}"),
+        ("Serverless", "check my serverless at {target}"),
+        ("OpenAPI", "check my openapi at {target}"),
+        ("High minimum severity", "check my infrastructure code at {target} with high minimum severity"),
+    ),
+    "spider_scan": (
+        ("Default crawl", "run a spider on {target}"),
+        ("Depth four", "run a spider on {target} to depth 4"),
+        ("Sitemap discovery", "run a spider on {target} and include sitemap"),
+        ("Mobile user agent", "run a spider on {target} with mobile user agent"),
+    ),
+    "dns_toolkit_scan": (
+        ("Common DNS records", "look up all dns records for {target}"),
+        ("A and MX records", "look up A and MX DNS records for {target}"),
+        ("SRV and SOA records", "look up SRV and SOA records for {target}"),
+        ("Rate-limited lookup", "look up all dns records for {target} at 25 queries per second"),
+    ),
+    "code_scan": (
+        ("Auto rules", "scan my code at {target}"),
+        ("Security audit rules", "scan my code at {target} with security audit rules"),
+        ("OWASP Top 10 rules", "scan my code at {target} with owasp top ten rules"),
+        ("Secrets rules", "scan my code at {target} with secrets rules"),
+        ("Default ruleset", "scan my code at {target} with default rules"),
+    ),
+    "tls_scan": (
+        ("Quick TLS audit", "check tls for {target}"),
+        ("Protocol support", "check tls for {target} and protocols"),
+        ("Cipher suites", "check tls for {target} and cipher suites"),
+        ("Forward secrecy", "check tls for {target} and forward secrecy"),
+        ("Server cipher preference", "check tls for {target} and server preference"),
+        ("Server defaults", "check tls for {target} and server defaults"),
+        ("HTTP security headers", "check tls for {target} and security headers"),
+    ),
+    "go_code_scan": (
+        ("Full Go security scan", "check my go code at {target}"),
+        ("High severity findings", "check my go code at {target} and show high severity findings"),
+        ("High confidence findings", "check my go code at {target} and show high confidence findings"),
+        ("Include test files", "check my go code at {target} and include tests"),
+        ("Exclude generated files", "check my go code at {target} and exclude generated code"),
+    ),
+    "directory_scan": (
+        ("Common paths", "check {target} for hidden files"),
+        ("API route wordlist", "scan {target} for hidden files using the api wordlist"),
+        ("Admin path wordlist", "scan {target} for hidden files using the admin wordlist"),
+        ("Backup path wordlist", "scan {target} for hidden files using the backup wordlist"),
+        ("Web file extensions", "scan {target} for hidden files with the web extension profile"),
+        ("Script and data extensions", "scan {target} for hidden files with the scripts extension profile"),
+        ("Backup extensions", "scan {target} for hidden files with the backup extension profile"),
+        ("Gentle request rate", "scan {target} for hidden files at 5 requests per second"),
+    ),
+}
+
+
+def operation_labels(tool: str) -> tuple[str, ...]:
+    """Return supported desktop operation labels for a tool, if any."""
+    return tuple(label for label, _phrase in TOOL_OPERATION_COMMANDS.get(tool, ()))
+
+
+def build_operation_intent(tool: str, target: str, label: str) -> Intent:
+    """Resolve a selected GUI operation through the canonical English parser."""
+    target = str(target).strip()
+    if not target:
+        raise ValueError("Enter a target or local path first.")
+
+    choices = dict(TOOL_OPERATION_COMMANDS.get(tool, ()))
+    if choices:
+        if label not in choices:
+            raise ValueError("Choose one of the listed operations for this tool.")
+        phrase = choices[label].format(target=target)
+        intent = parse(phrase)
+        if intent is None or intent.tool != tool or intent.target != target:
+            raise ValueError("This operation could not be mapped safely. Nothing was run.")
+        return intent
+
+    return Intent(
+        tool=tool,
+        target=target,
+        description=f"Run {tool.replace('_', ' ')} on {target}",
+        risk=risk_for(tool),
+        raw_phrase=f"[tools panel] {tool} {target}",
+    )
