@@ -1968,6 +1968,31 @@ function buildNmapOperationExamples() {
   })));
 }
 
+function buildNucleiOperationExamples() {
+  const severities = ["info", "low", "medium",   "Templated Vulnerability Scan (Nuclei)": buildNucleiOperationExamples(),
+erity of severities) {
+      examples.push({
+        label: tag.label + " · " + severity.toUpperCase(),
+        explanation: "Runs " + tag.label.toLowerCase() + " templates filtered to " + severity + " severity.",
+        command: "check example.com for " + tag.phrase + " at " + severity + " severity",
+      });
+    }
+  }
+  const pairs = [
+    [0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [2, 3],
+  ];
+  for (const [left, right] of pairs) {
+    const a = tags[left];
+    const b = tags[right];
+    examples.push({
+      label: a.label + " + " + b.label + " · CRITICAL",
+      explanation: "Combines " + a.label.toLowerCase() + " and " + b.label.toLowerCase() + " templates, filtered to critical severity.",
+      command: "check example.com for " + a.phrase.replace(" vulnerabilities", "") + " and " + b.phrase.replace(" vulnerabilities", "") + " vulnerabilities at critical severity",
+    });
+  }
+  return examples;
+}
+
 const TOOL_OPERATIONS = {
   "Port & Service Scan (Nmap)": buildNmapOperationExamples(),
 
