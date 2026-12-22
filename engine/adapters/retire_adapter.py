@@ -62,8 +62,8 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
     return ToolResult(
         tool="retire",
         target=target,
-        ok=True,  # retire.js exits non-zero when it finds vulnerabilities - that's not a tool failure
+        ok=proc.returncode == 0,
         raw_output=proc.stdout,
         findings=findings,
-        error="",
+        error=proc.stderr.strip() if proc.returncode != 0 else "",
     )
