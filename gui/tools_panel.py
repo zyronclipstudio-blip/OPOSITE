@@ -44,12 +44,12 @@ def _add_paste_menu(entry: tk.Entry):
         menu.tk_popup(event.x_root, event.y_root)
 
     entry.bind("<Button-3>", _show)
-from parser.dictionary import Intent, risk_for
+from parser.dictionary import Intent
 from parser.explanations import get_explanation, annotate_jargon, EXPLANATIONS
 from reporting import history
 from reporting.formatter import format_result
 from gui import theme
-from gui.tool_operations import operation_labels, build_operation_intent
+from gui.tool_operations import TOOL_OPERATION_COMMANDS, operation_labels, build_operation_intent
 
 _BG = "#0a0a08"
 _PANEL = "#161512"
@@ -591,8 +591,15 @@ class ToolsPanel(tk.Toplevel):
                 anchor="w", padx=16, pady=(0, 8)
             )
 
+        target_hint = (
+            "Local project folder you're authorized to scan:"
+            if tool_key in {"python_code_scan", "iac_scan", "code_scan", "go_code_scan"}
+            else "Container image reference or tag:"
+            if tool_key == "container_scan"
+            else "Target (domain, URL, or IP you're authorized to test):"
+        )
         tk.Label(
-            dialog, text="Target (domain, URL, or IP you're authorized to test):",
+            dialog, text=target_hint,
             bg=_PANEL, fg=_FG, font=_FONT,
         ).pack(anchor="w", padx=16)
 
