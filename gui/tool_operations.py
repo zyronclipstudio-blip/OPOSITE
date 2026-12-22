@@ -175,6 +175,16 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Secrets rules", "scan my code at {target} with secrets rules"),
         ("Default ruleset", "scan my code at {target} with default rules"),
     ),
+    "quick_tls_scan": (
+        ("Quick TLS scan", "do a quick tls check on {target}"),
+        ("Full certificate chain", "check {target} and show the full certificate chain"),
+        ("Include rejected ciphers", "check {target} and include rejected ciphers"),
+        ("IANA cipher names", "check {target} and show iana cipher names"),
+        ("Force IPv6", "check {target} using ipv6"),
+        ("Accepted client certificate authorities", "check {target} and show accepted client certificate authorities"),
+        ("Key exchange details", "check {target} and show key exchange details"),
+        ("RDP TLS mode", "check {target} as an rdp service"),
+    ),
     "tls_scan": (
         ("Quick TLS audit", "check tls for {target}"),
         ("Protocol support", "check tls for {target} and protocols"),
