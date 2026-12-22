@@ -25,6 +25,8 @@ from pydantic import AnyHttpUrl
 
 from engine import registry
 from parser.dictionary import parse
+from parser.topics import TOPIC_TO_TOOL
+from backend.workspace_uploads import FILE_WORKSPACE_TOOLS, REPO_FILE_TOOLS, REMOTE_REPO_TOOLS
 from guardian.protected_assets import is_protected_target, record_blocked_attempt, is_non_public_ip_target
 from backend.mcp_token_verifier import OpositeTokenVerifier
 
@@ -81,6 +83,11 @@ def list_oposite_tools() -> str:
             "binary_required": binary is not None,
             "binary": binary,
             "runtime_availability": "not_checked",
+            "mcp_exposure": (
+                "paused" if registry.is_paused(name)
+                else "file_upload_required" if name in FILE_WORKSPACE_TOOLS or (name in REPO_FILE_TOOLS and name not in REMOTE_REPO_TOOLS)
+                else "typed_approval_request"
+            ),
         })
     return json.dumps({"count": len(tools), "tools": tools}, separators=(",", ":"))
 
@@ -508,6 +515,93 @@ def execute_approved_oposite_action(approval_id: str) -> str:
             "status": "failed",
             "message": "Execution ended unexpectedly. The approval was not retried to avoid running the tool twice. Check OPOSITE run history.",
         })
+
+
+
+def _mcp_tool_request_specs() -> dict[str, str]:
+    """Find one parser-verified, unambiguous topic phrase for every target-based tool."""
+    from parser.topics import find_tool_in_text
+
+    excluded = set(FILE_WORKSPACE_TOOLS) | (set(REPO_FILE_TOOLS) - set(REMOTE_REPO_TOOLS))
+    specs: dict[str, str] = {}
+    probe_target = "oposite-mcp-test.example"
+    # Prefer the shortest usable phrase, but keep the parser as the authority:
+    # a phrase is accepted only when a complete OPOSITE parse maps it back to
+    # the exact intended tool and unchanged target.
+    for topic, tool_name in TOPIC_TO_TOOL.items():
+        if tool_name in excluded or registry.is_paused(tool_name):
+            continue
+        if find_tool_in_text(topic) != tool_name:
+            continue
+        try:
+            intent = parse(f"check {probe_target} for {topic}")
+        except Exception:
+            continue
+        if intent is None or intent.tool != tool_name or intent.target != probe_target:
+            continue
+        current = specs.get(tool_name)
+        if current is None or len(topic) < len(current):
+            specs[tool_name] = topic
+    return specs
+
+
+def _make_mcp_tool_requester(tool_name: str, topic: str):
+    """Build a typed target tool that only creates an OPOSITE approval request."""
+    def request_approval(target: str) -> str:
+        if not isinstance(target, str) or not target.strip() or len(target) > 2048:
+            return json.dumps({
+                "ok": False,
+                "message": "Provide a target between 1 and 2048 characters.",
+                "will_execute": False,
+            })
+        clean_target = target.strip()
+        request_text = f"check {clean_target} for {topic}"
+        intent = parse(request_text)
+        if (
+            intent is None
+            or intent.tool != tool_name
+            or intent.target != clean_target
+            or registry.is_paused(tool_name)
+        ):
+            return json.dumps({
+                "ok": False,
+                "message": "This target could not be mapped safely to the selected OPOSITE tool. No request was queued.",
+                "will_execute": False,
+            })
+        # Reuse the generic, authenticated approval path. This call never
+        # invokes the runner and cannot bypass Guardian or OPOSITE approval.
+        return request_oposite_action_approval(request_text)
+
+    request_approval.__name__ = f"request_{tool_name}_approval"
+    request_approval.__doc__ = (
+        f"Request OPOSITE approval for {tool_name} against a target. "
+        "This only creates a pending approval request; it does not execute the tool. "
+        "The account owner must review and approve it in OPOSITE before execution."
+    )
+    return request_approval
+
+
+def register_dynamic_tool_catalog(server: MCPServer) -> list[str]:
+    """Register typed approval-request tools for supported target-based registry entries."""
+    names = []
+    for tool_name, topic in sorted(_mcp_tool_request_specs().items()):
+        server.add_tool(
+            _make_mcp_tool_requester(tool_name, topic),
+            name=tool_name,
+            title=f"Request approval: {tool_name}",
+            description=(
+                f"Request approval to run {tool_name} against a target. "
+                "This call only queues a pending OPOSITE approval; it never runs a scan. "
+                "The account owner must approve the request in OPOSITE before execution. "
+                "Guardian, target authorization, runtime checks, and per-run confirmation still apply."
+            ),
+        )
+        names.append(tool_name)
+    return names
+
+
+DYNAMIC_MCP_TOOL_NAMES = tuple(register_dynamic_tool_catalog(mcp_server))
+
 
 
 def build_mcp_http_app():
