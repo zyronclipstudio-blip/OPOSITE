@@ -1217,8 +1217,7 @@ const TOOL_COMMANDS = {
     "check my cloudformation at <target>",
     "check my helm at <target>",
     "check my serverless at <target>",
-    "check my openapi at <target>",
-    "check my infrastructure code at <target> with high minimum severity"
+    "check my openapi at <target>"
   ],
   "JavaScript Endpoint Discovery (LinkFinder)": [
     "find hidden endpoints in example.com's javascript",
@@ -1886,7 +1885,6 @@ const TOOL_OPERATIONS = {
     { label: "Helm", explanation: "Limits the scan to Helm charts.", command: "check my helm at ./infra" },
     { label: "Serverless", explanation: "Limits the scan to Serverless framework configuration.", command: "check my serverless at ./infra" },
     { label: "OpenAPI", explanation: "Limits the scan to OpenAPI specifications.", command: "check my openapi at ./infra" },
-    { label: "High minimum severity", explanation: "Runs Checkov checks at HIGH or higher severity.", command: "check my infrastructure code at ./infra with high minimum severity" },
   ],
   "Independent Spider Crawl (GoSpider)": [
     { label: "Default crawl", explanation: "Runs the current two-level GoSpider crawl.", command: "run a spider on example.com" },
