@@ -74,6 +74,12 @@ class MCPApprovedExecutionTests(unittest.TestCase):
             subject="00000000-0000-4000-8000-000000000001",
         )
 
+    def _response(self, payload):
+        response = Mock()
+        response.json.return_value = payload
+        response.raise_for_status.return_value = None
+        return response
+
     def _approval_row(self):
         return {
             "approval_id": self.APPROVAL_ID,
@@ -113,10 +119,10 @@ class MCPApprovedExecutionTests(unittest.TestCase):
             patch.dict("os.environ", {"SUPABASE_URL": "https://db.example", "SUPABASE_SERVICE_ROLE_KEY": "ci-only"}),
             patch.object(mcp_module, "get_access_token", return_value=self._token(["oposite:tools:read", "oposite:actions:execute"])),
             patch.object(mcp_module.httpx, "post", return_value=rate_limit_response),
-            patch.object(mcp_module.httpx, "get", return_value=httpx.Response(200, json=[approval])),
+            patch.object(mcp_module.httpx, "get", return_value=self._response([approval])),
             patch.object(mcp_module.httpx, "patch", side_effect=[
-                httpx.Response(200, json=[{**approval, "status": "executing"}]),
-                httpx.Response(200, json=[{**approval, "status": "completed"}]),
+                self._response([{**approval, "status": "executing"}]),
+                self._response([{**approval, "status": "completed"}]),
             ]) as patch_approval,
         ):
             mcp_module.configure_execution_handler(callback)
@@ -141,7 +147,7 @@ class MCPApprovedExecutionTests(unittest.TestCase):
             patch.dict("os.environ", {"SUPABASE_URL": "https://db.example", "SUPABASE_SERVICE_ROLE_KEY": "ci-only"}),
             patch.object(mcp_module, "get_access_token", return_value=self._token(["oposite:actions:execute"])),
             patch.object(mcp_module.httpx, "post", return_value=rate_limit_response),
-            patch.object(mcp_module.httpx, "get", return_value=httpx.Response(200, json=[])),
+            patch.object(mcp_module.httpx, "get", return_value=self._response([])),
             patch.object(mcp_module.httpx, "patch") as patch_approval,
         ):
             mcp_module.configure_execution_handler(callback)
