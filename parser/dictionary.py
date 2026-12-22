@@ -1494,7 +1494,7 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
     if tool == "dns_toolkit_scan":
         allowed_types = {"a", "aaaa", "cname", "mx", "txt", "ns", "srv", "ptr", "soa", "caa"}
         type_match = re.search(
-            r"\\blook up ((?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa)(?:\\s+and\\s+(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa))*)\\s+(?:dns\\s+)?records\\b",
+            r"\blook up ((?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa)(?:\s+and\s+(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa))*)\s+(?:dns\s+)?records\b",
             text,
         )
         if type_match:
@@ -1502,7 +1502,7 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             if not record_types or any(item not in allowed_types for item in record_types):
                 return None
             options["record_types"] = record_types
-        rate_match = re.search(r"\\bat\\s+(\\d{1,3})\\s+queries\\s+per\\s+second\\b", text)
+        rate_match = re.search(r"\bat\s+(\d{1,3})\s+queries\s+per\s+second\b", text)
         if rate_match:
             rate = int(rate_match.group(1))
             if not 1 <= rate <= 100:
