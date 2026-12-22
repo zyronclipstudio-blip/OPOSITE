@@ -702,6 +702,19 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- screenshot_scan operation profiles ---
+    (
+        r"^take\s+a\s+full-page\s+screenshot\s+of\s+(?P<target>\S+)$",
+        "screenshot_scan",
+        "Capture a full-page website screenshot for {target}",
+        "passive",
+    ),
+    (
+        r"^take\s+a\s+png\s+screenshot\s+of\s+(?P<target>\S+)$",
+        "screenshot_scan",
+        "Capture a PNG website screenshot for {target}",
+        "passive",
+    ),
     # --- screenshot_scan ---
     (
         r"^(take\s+a\s+)?screenshot\s+(of\s+)?(?P<target>\S+)$",
@@ -1997,6 +2010,13 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             if phrase in text:
                 options["checks"] = [check]
                 break
+        return options
+
+    if tool == "screenshot_scan":
+        if "full-page" in text:
+            options["full_page"] = True
+        if re.search(r"\\bpng\\b", text):
+            options["format"] = "png"
         return options
 
     if tool == "cloud_bucket_scan":
