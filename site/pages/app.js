@@ -2172,7 +2172,7 @@ export default function AppPage() {
     // requiring a backend session so users can discover commands even if
     // session storage is temporarily unavailable.
     const normalizedCommand = text.toLowerCase().replace(/\s+/g, " ").trim();
-    if (/^(help|npm help|commands|command help|\\?)$/.test(normalizedCommand)) {
+    if (/^(help|npm help|commands|command help|\?)$/.test(normalizedCommand)) {
       setHelpQuery("");
       setHelpOpen(true);
       pushLine(
