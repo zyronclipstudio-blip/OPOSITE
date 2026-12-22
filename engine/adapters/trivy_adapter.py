@@ -10,7 +10,7 @@ import subprocess
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     if not check_binary("trivy"):
         return ToolResult(
             tool="trivy", target=target, ok=False, raw_output="",
