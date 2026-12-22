@@ -1941,49 +1941,35 @@ const TOOL_COMMANDS = {
 };
 
 
+function buildNmapOperationExamples() {
+  const portProfiles = [
+    { label: "Top 20 ports", phrase: "for top 20 ports", detail: "Checks the 20 most common ports." },
+    { label: "Top 100 ports", phrase: "for top 100 ports", detail: "Checks the 100 most common ports." },
+    { label: "Top 1,000 ports", phrase: "for top 1000 ports", detail: "Checks the 1,000 most common ports." },
+    { label: "All ports", phrase: "for all ports", detail: "Checks the full TCP or UDP port range and can take longer." },
+    { label: "Selected ports", phrase: "ports 22,80,443", detail: "Checks only ports 22, 80, and 443." },
+  ];
+  const modes = [
+    { label: "TCP default", suffix: "using TCP scan", detail: "Uses TCP with the default timing and detection settings." },
+    { label: "UDP", suffix: "using UDP", detail: "Uses UDP transport." },
+    { label: "Service versions", suffix: "and service version detection", detail: "Attempts to identify service names and versions." },
+    { label: "Operating system", suffix: "and operating system detection", detail: "Attempts operating-system fingerprinting." },
+    { label: "Service and operating system", suffix: "with service version detection and operating system detection", detail: "Combines service-version and operating-system detection." },
+    { label: "Slow timing", suffix: "with a slow scan", detail: "Uses the slower T2 timing profile." },
+    { label: "Normal timing", suffix: "with normal timing", detail: "Uses the normal T3 timing profile." },
+    { label: "Fast timing", suffix: "with a fast scan", detail: "Uses the faster T4 timing profile." },
+    { label: "UDP service versions", suffix: "using UDP with service version detection", detail: "Uses UDP and attempts service-version detection." },
+    { label: "UDP slow timing", suffix: "using UDP with a slow scan", detail: "Uses UDP with the slower T2 timing profile." },
+  ];
+  return portProfiles.flatMap((profile) => modes.map((mode) => ({
+    label: profile.label + " · " + mode.label,
+    explanation: profile.detail + " " + mode.detail,
+    command: ("scan example.com " + profile.phrase + " " + mode.suffix).trim(),
+  })));
+}
+
 const TOOL_OPERATIONS = {
-  "Port & Service Scan (Nmap)": [
-    {
-      label: "Quick TCP scan",
-      explanation: "Checks the 20 most common TCP ports. This is the default, fastest profile.",
-      command: "scan example.com for open ports",
-    },
-    {
-      label: "All TCP ports",
-      explanation: "Checks the full TCP port range. It can take longer than the quick scan.",
-      command: "scan example.com for all ports",
-    },
-    {
-      label: "Top 100 TCP ports",
-      explanation: "Checks the 100 most common TCP ports for a broader first pass.",
-      command: "scan example.com for top 100 ports",
-    },
-    {
-      label: "Selected ports",
-      explanation: "Checks only the ports you name. You can use comma-separated ports and ascending ranges.",
-      command: "scan example.com ports 22,80,443",
-    },
-    {
-      label: "UDP ports",
-      explanation: "Checks UDP services. UDP scans are slower and may need a longer timeout.",
-      command: "scan example.com for udp ports",
-    },
-    {
-      label: "Service and version detection",
-      explanation: "Attempts to identify the services and their versions on discovered TCP ports.",
-      command: "scan example.com for open ports and service version detection",
-    },
-    {
-      label: "Operating system detection",
-      explanation: "Attempts to fingerprint the target operating system. Results depend on network access and privileges.",
-      command: "scan example.com for open ports and operating system detection",
-    },
-    {
-      label: "Slower scan timing",
-      explanation: "Uses a slower timing profile to reduce scan speed on networks where a gentler pace is preferred.",
-      command: "scan example.com for open ports with a slow scan",
-    },
-  ],
+  "Port & Service Scan (Nmap)": buildNmapOperationExamples(),
 
   "Templated Vulnerability Scan (Nuclei)": [
     { label: "Default template scan", explanation: "Runs the current default Nuclei template set against the authorized target.", command: "check example.com for common web vulnerabilities" },
