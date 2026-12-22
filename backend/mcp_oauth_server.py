@@ -35,7 +35,7 @@ COOKIE_NAME = "oposite_auth"
 SESSION_TTL = 60 * 60 * 24 * 14
 ACCESS_TTL = 60 * 15
 REFRESH_TTL = 60 * 60 * 24 * 30
-ALLOWED_SCOPES = {"oposite:tools:read", "oposite:actions:request"}
+ALLOWED_SCOPES = {"oposite:tools:read", "oposite:actions:request", "oposite:actions:execute"}
 EMAIL_FROM = os.environ.get("OPOSITE_EMAIL_FROM", "")
 RESEND_KEY = os.environ.get("RESEND_API_KEY", "")
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
@@ -604,7 +604,7 @@ def auth_approvals(request: Request):
     try:
         rows = _select(
             "oposite_mcp_action_approvals",
-            "approval_id,client_id,request_text,tool,target,risk,status,created_at,expires_at,decided_at,decision_note",
+            "approval_id,client_id,request_text,tool,target,risk,status,created_at,expires_at,decided_at,decision_note,execution_started_at,execution_finished_at,execution_ok,execution_error",
             f"user_id=eq.{user['user_id']}",
             "order=created_at.desc",
             "limit=25",
@@ -631,7 +631,7 @@ def auth_approvals(request: Request):
 
 @router.post("/auth/approvals/{approval_id}/decision")
 async def decide_approval(approval_id: str, request: Request):
-    """Record the account owner's decision. Approval never executes a tool."""
+    """Approve one parsed action and bind it to a fresh guarded workspace session."""
     limited = _auth_rate_limit(request, "approval-decision", 30, 900)
     if limited:
         return limited
@@ -661,7 +661,79 @@ async def decide_approval(approval_id: str, request: Request):
         decision = body.get("decision") if isinstance(body, dict) else None
         if decision not in {"approve", "deny"}:
             return JSONResponse(status_code=400, content={"ok": False, "message": "Choose approve or deny."})
+
         now = _now()
+        approvals = _select(
+            "oposite_mcp_action_approvals",
+            "approval_id,user_id,client_id,request_text,tool,target,risk,status,expires_at",
+            f"approval_id=eq.{approval_id}",
+            f"user_id=eq.{user['user_id']}",
+            "status=eq.pending",
+            f"expires_at=gt.{_iso(now)}",
+        )
+        if len(approvals) != 1:
+            return JSONResponse(status_code=409, content={"ok": False, "message": "This request is no longer pending, has expired, or does not belong to this account."})
+        action = approvals[0]
+
+        update_values = {
+            "status": "denied" if decision == "deny" else "approved",
+            "decided_at": _iso(now),
+            "decision_user_id": user["user_id"],
+            "decision_note": "Denied in OPOSITE dashboard." if decision == "deny" else
+                "Approved by the account owner. Execution remains single-use and requires the connected MCP client to hold the execution scope.",
+        }
+
+        if decision == "approve":
+            # Every approved request gets its own server-created workspace session.
+            # The MCP client cannot choose or supply this session identifier.
+            workspace_sessions = _insert("oposite_web_sessions", {})
+            if len(workspace_sessions) != 1:
+                raise StoreError("Could not create the guarded workspace session.")
+            execution_session_id = workspace_sessions[0].get("session_id")
+            try:
+                execution_session_id = str(uuid.UUID(execution_session_id))
+            except (ValueError, TypeError, AttributeError):
+                raise StoreError("The guarded workspace returned an invalid session.")
+
+            if action.get("risk") in {"active", "intrusive"}:
+                if body.get("authorization_confirmed") is not True:
+                    return JSONResponse(status_code=400, content={
+                        "ok": False,
+                        "message": "Confirm that you own this target or have explicit permission to test it before approving this active action.",
+                    })
+                authorization_type = str(body.get("authorization_type", "")).strip().lower()
+                if authorization_type not in {"asset", "bug_bounty", "client", "lab"}:
+                    return JSONResponse(status_code=400, content={"ok": False, "message": "Choose your authorization basis: own asset, bug bounty, authorized client, or local lab."})
+                reference = body.get("authorization_reference", "")
+                if not isinstance(reference, str) or len(reference) > 2048:
+                    return JSONResponse(status_code=400, content={"ok": False, "message": "Authorization reference is invalid."})
+                reference = reference.strip()
+                if authorization_type == "bug_bounty":
+                    parsed_reference = urlsplit(reference)
+                    if parsed_reference.scheme != "https" or not parsed_reference.hostname or parsed_reference.username or parsed_reference.password:
+                        return JSONResponse(status_code=400, content={"ok": False, "message": "Enter the HTTPS URL of the bug-bounty programme or its scope page."})
+
+                # This is an explicit, account-owner attestation tied to this
+                # approval's target and fresh server-created session.
+                _insert("oposite_authorized_targets", {
+                    "session_id": execution_session_id,
+                    "target": action["target"],
+                    "verification_token": None,
+                    "verify_method": "permission_attestation",
+                    "authorization_type": authorization_type,
+                    "authorization_reference": reference or None,
+                    "authorization_attested_at": _iso(now),
+                    "created_at": _iso(now),
+                    "verified": True,
+                    "verified_at": _iso(now),
+                })
+                update_values["decision_note"] = (
+                    "Approved by account owner with target authorization attestation. "
+                    "Execution remains single-use and requires the connected MCP client to hold the execution scope."
+                )
+
+            update_values["execution_session_id"] = execution_session_id
+
         rows = _patch(
             "oposite_mcp_action_approvals",
             {
@@ -670,21 +742,26 @@ async def decide_approval(approval_id: str, request: Request):
                 "status": "eq.pending",
                 "expires_at": f"gt.{_iso(now)}",
             },
-            {
-                "status": "approved" if decision == "approve" else "denied",
-                "decided_at": _iso(now),
-                "decision_user_id": user["user_id"],
-                "decision_note": "Approved in OPOSITE dashboard; execution still requires workspace authorization and per-run confirmation." if decision == "approve" else "Denied in OPOSITE dashboard.",
-            },
+            update_values,
         )
         if len(rows) != 1:
-            return JSONResponse(status_code=409, content={"ok": False, "message": "This request is no longer pending, has expired, or does not belong to this account."})
-        _event("mcp_action_approval_" + decision, user["user_id"], rows[0].get("client_id"), {"approval_id": approval_id, "tool": rows[0].get("tool")})
-        return {"ok": True, "approval": rows[0], "will_execute": False}
+            return JSONResponse(status_code=409, content={"ok": False, "message": "This request was already decided, has expired, or is no longer pending."})
+        _event(
+            "mcp_action_approval_" + decision,
+            user["user_id"],
+            rows[0].get("client_id"),
+            {"approval_id": approval_id, "tool": rows[0].get("tool"), "risk": rows[0].get("risk")},
+        )
+        return {
+            "ok": True,
+            "approval": rows[0],
+            "execution_ready": decision == "approve",
+            "will_execute": False,
+        }
     except ValueError:
         return JSONResponse(status_code=400, content={"ok": False, "message": "Invalid approval request ID."})
     except Exception:
-        return JSONResponse(status_code=503, content={"ok": False, "message": "Could not record the approval decision. No tool was run."})
+        return JSONResponse(status_code=503, content={"ok": False, "message": "Could not safely record the approval decision. No tool was run."})
 
 
 @router.get("/.well-known/oauth-authorization-server")
