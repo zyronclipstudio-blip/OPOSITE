@@ -2451,6 +2451,67 @@ const TOOL_OPERATIONS = {
     { label: "RDP TLS mode", explanation: "Checks the TLS layer of a Remote Desktop service. Use a target with the correct RDP service endpoint.", command: "check example.com:3389 as an rdp service" },
   ],
 
+
+  "SSH Configuration Check (ssh-audit)": [
+    { label: "Full SSH configuration audit", explanation: "Checks the SSH service configuration using the default ssh-audit profile.", command: "audit ssh on example.com" },
+    { label: "Warnings only", explanation: "Reports SSH configuration warnings only.", command: "audit ssh on example.com with warnings only" },
+    { label: "Failures only", explanation: "Reports SSH configuration failures only.", command: "audit ssh on example.com with failures only" },
+    { label: "Custom port 2222", explanation: "Checks the SSH service on port 2222.", command: "audit ssh on port 2222 for example.com" },
+  ],
+  "Subdomain Permutation Discovery (altdns)": [
+    { label: "Generate and resolve permutations", explanation: "Generates candidate subdomains and checks which ones resolve.", command: "find subdomain permutations for example.com" },
+    { label: "Generate candidates without DNS lookups", explanation: "Generates candidate names without making DNS queries.", command: "generate subdomain permutations for example.com without resolving them" },
+  ],
+  "Website Screenshotting (gowitness)": [
+    { label: "Viewport screenshot", explanation: "Captures the default browser viewport.", command: "take a screenshot of example.com" },
+    { label: "Full-page screenshot", explanation: "Captures the full scrollable page.", command: "take a full-page screenshot of example.com" },
+    { label: "PNG screenshot", explanation: "Saves the screenshot in PNG format.", command: "take a PNG screenshot of example.com" },
+  ],
+  "Multi-Cloud Storage Discovery (CloudBrute)": [
+    { label: "Storage discovery across configured providers", explanation: "Checks the configured providers for storage resources.", command: "find cloud storage for example.com" },
+    { label: "Application resource discovery", explanation: "Checks for cloud application resources.", command: "find cloud apps for example.com" },
+    { label: "Amazon only", explanation: "Limits discovery to AWS resources.", command: "find AWS cloud storage for example.com" },
+    { label: "Google only", explanation: "Limits discovery to GCP resources.", command: "find GCP cloud storage for example.com" },
+    { label: "Microsoft only", explanation: "Limits discovery to Azure resources.", command: "find Azure cloud storage for example.com" },
+    { label: "DigitalOcean only", explanation: "Limits discovery to DigitalOcean resources.", command: "find DigitalOcean cloud storage for example.com" },
+  ],
+  "WAF Detection (wafw00f)": [
+    { label: "Detect a WAF", explanation: "Identifies the WAF protecting the target, when detectable.", command: "check if example.com is behind a WAF" },
+    { label: "Find all matching WAFs", explanation: "Reports all matching WAF signatures instead of stopping at the first match.", command: "detect all WAFs for example.com" },
+  ],
+  "Typosquatting Domain Detection (dnstwist)": [
+    { label: "Registered lookalike domains", explanation: "Finds registered lookalike domains.", command: "find lookalike domains for example.com" },
+    { label: "Add WHOIS details", explanation: "Adds WHOIS enrichment to lookalike-domain results.", command: "find lookalike domains for example.com with whois details" },
+  ],
+  "Vulnerable JS Library Detection (retire.js)": [
+    { label: "Vulnerable JavaScript library scan", explanation: "Checks detected static JavaScript libraries for known vulnerabilities.", command: "check example.com for vulnerable JavaScript libraries" },
+    { label: "Generate CycloneDX SBOM", explanation: "Generates a CycloneDX software bill of materials alongside the library check.", command: "check example.com for vulnerable JavaScript libraries and generate an SBOM" },
+  ],
+  "Public Info Gathering (theHarvester)": [
+    { label: "Default passive sources", explanation: "Uses the configured passive sources.", command: "find emails for example.com" },
+    { label: "crt.sh only", explanation: "Uses certificate-transparency results from crt.sh only.", command: "find emails for example.com using crtsh only" },
+    { label: "Cert Spotter only", explanation: "Uses Cert Spotter only.", command: "find emails for example.com using certspotter only" },
+    { label: "Limit to 100 results", explanation: "Caps the requested result count at 100.", command: "find emails for example.com with a limit of 100 results" },
+    { label: "Limit to 250 results", explanation: "Caps the requested result count at 250.", command: "find emails for example.com with a limit of 250 results" },
+  ],
+  "Dependency Vulnerability Scan (OSV-Scanner)": [
+    { label: "Recursive project scan", explanation: "Scans supported dependency manifests recursively in the project folder.", command: "check dependencies at ./project" },
+    { label: "Single lockfile scan", explanation: "Scans one specified lockfile instead of searching the whole project.", command: "scan dependencies using lockfile at ./project" },
+  ],
+  "Document Metadata Harvesting (metagoofil)": [
+    { label: "All supported document types", explanation: "Searches all supported public document types.", command: "find document metadata for example.com" },
+    { label: "PDF files only", explanation: "Limits the search to PDF documents.", command: "find document metadata for example.com using pdf files" },
+    { label: "Word files only", explanation: "Limits the search to Word documents.", command: "find document metadata for example.com using word files" },
+    { label: "Spreadsheets only", explanation: "Limits the search to spreadsheets.", command: "find document metadata for example.com using spreadsheet files" },
+    { label: "Presentations only", explanation: "Limits the search to presentation documents.", command: "find document metadata for example.com using presentation files" },
+    { label: "Limit to 10 documents", explanation: "Limits the document search to 10 results.", command: "find document metadata for example.com with a limit of 10 documents" },
+    { label: "Limit to 50 documents", explanation: "Limits the document search to 50 results.", command: "find document metadata for example.com with a limit of 50 documents" },
+  ],
+  "Rails Security Scan (Brakeman)": [
+    { label: "All Brakeman findings", explanation: "Runs the default Brakeman scan across the local Rails project.", command: "check my ruby code at ./project" },
+    { label: "High confidence findings", explanation: "Filters the report to high-confidence findings.", command: "check my ruby code at ./project and show high confidence findings" },
+    { label: "Medium confidence findings", explanation: "Filters the report to medium-confidence findings.", command: "check my ruby code at ./project and show medium confidence findings" },
+  ],
 };
 
 
