@@ -72,6 +72,14 @@ TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
         ("Information disclosure only", "check {target} for nikto information disclosure only"),
         ("Software identification only", "check {target} for nikto software identification only"),
     ),
+    "drupal_scan": (
+        ("Full Drupal scan", "check {target} drupal"),
+        ("Plugins only", "check {target} for drupal plugins only"),
+        ("Themes only", "check {target} for drupal themes only"),
+        ("Version only", "check {target} for drupal versions only"),
+        ("Interesting URLs only", "check {target} for interesting drupal urls only"),
+        ("Plugin scan with two threads", "check {target} for drupal plugins with 2 threads"),
+    ),
     "wordpress_scan": (
         ("Default WordPress scan", "check {target} for wordpress issues"),
         ("Vulnerable plugins", "check {target} for vulnerable wordpress plugins"),
