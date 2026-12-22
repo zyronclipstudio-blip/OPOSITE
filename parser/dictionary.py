@@ -885,7 +885,13 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- code_scan ---
+        (
+        r"^scan (?:my\\s+)?code\\s+(?:at|in)\\s+(?P<target>\\S+)\\s+with\\s+(security audit|owasp top ten|secrets|default)\\s+rules$",
+        "code_scan",
+        "Scan code at {target} with the selected Semgrep ruleset",
+        "passive",
+    ),
+# --- code_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+code\s+issues$",
         "code_scan",
@@ -1329,7 +1335,19 @@ _PATTERNS = [
         "active",
     ),
 
-    # --- dns_toolkit_scan ---
+        (
+        r"^look up (?P<types>(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa)(?:\\s+and\\s+(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa))*)\\s+(?:dns\\s+)?records\\s+for\\s+(?P<target>\\S+)$",
+        "dns_toolkit_scan",
+        "Look up selected DNS record types for {target}",
+        "passive",
+    ),
+    (
+        r"^look up all dns records for (?P<target>\\S+) at \\d{1,3} queries per second$",
+        "dns_toolkit_scan",
+        "Look up all DNS record types for {target} at a bounded query rate",
+        "passive",
+    ),
+# --- dns_toolkit_scan ---
     (
         r"^(look\s+up\s+(all\s+)?|check\s+all\s+)dns\s+records\s+(for|on)\s+(?P<target>\S+)$",
         "dns_toolkit_scan",
@@ -1471,6 +1489,38 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
         agent = re.search(r"\b(web|mobile)\s+user\s+agent\b", text)
         if agent:
             options["user_agent"] = "mobi" if agent.group(1) == "mobile" else "web"
+        return options
+
+    if tool == "dns_toolkit_scan":
+        allowed_types = {"a", "aaaa", "cname", "mx", "txt", "ns", "srv", "ptr", "soa", "caa"}
+        type_match = re.search(
+            r"\\blook up ((?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa)(?:\\s+and\\s+(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa))*)\\s+(?:dns\\s+)?records\\b",
+            text,
+        )
+        if type_match:
+            record_types = [part.strip() for part in type_match.group(1).split(" and ")]
+            if not record_types or any(item not in allowed_types for item in record_types):
+                return None
+            options["record_types"] = record_types
+        rate_match = re.search(r"\\bat\\s+(\\d{1,3})\\s+queries\\s+per\\s+second\\b", text)
+        if rate_match:
+            rate = int(rate_match.group(1))
+            if not 1 <= rate <= 100:
+                return None
+            options["rate_limit"] = rate
+        return options
+
+    if tool == "code_scan":
+        rules = {
+            "security audit": "security-audit",
+            "owasp top ten": "owasp-top-ten",
+            "secrets": "secrets",
+            "default": "default",
+        }
+        for phrase, rule_set in rules.items():
+            if phrase in text and "rules" in text:
+                options["rule_sets"] = [rule_set]
+                break
         return options
 
     if tool == "port_scan":
