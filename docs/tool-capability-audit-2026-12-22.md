@@ -7,6 +7,12 @@
 
 A typed operation profile is counted only when the operation is wired through the English parser, option validation, adapter, registry, GUI operation selector, and tests. A help example or a phrase in the command dictionary does not count.
 
+## Shared result-display control added for the 67 remaining tools
+
+All tools now expose a safe findings display cap in the desktop operation selector: 10, 25, 50, or 100 findings. The English command parser also accepts an appended phrase such as `and limit findings to 25`. This is applied after the adapter returns and does not alter scanner flags, network behavior, target scope, or Guardian checks. It is a shared presentation control, not a new scanner-specific operation profile, so the tool-specific profile count remains 39.
+
+This gives the 67 audited tools a consistent way to bound displayed results without inventing unsupported CLI flags. The 22 active/disruptive tools still do not receive more aggressive scan modes, and the 14 local/credential-dependent/privacy-sensitive tools remain restricted or deferred for the reasons below.
+
 ## Newly added typed operation profiles
 
 The 11 additions in this pass are:
