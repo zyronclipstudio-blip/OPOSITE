@@ -667,6 +667,7 @@ def api_parse(body: RequestIn, request: Request):
         "tool": intent.tool,
         "target": intent.target,
         "description": intent.description,
+        "options": intent.extra,
         "risk": intent.risk,
         "needs_authorization": intent.risk in ("active", "intrusive"),
         "requires_upload": (
@@ -748,7 +749,7 @@ def api_run(body: RunIn, request: Request):
                 target = select_uploaded_target(
                     intent.target, body.workspace_path, workspace_root, uploaded_paths
                 )
-                result = registry.run(intent.tool, target)
+                result = registry.run(intent.tool, target, options=intent.extra) if intent.extra else registry.run(intent.tool, target)
         elif intent.tool in FILE_WORKSPACE_TOOLS:
             return {
                 "ok": False,
@@ -764,7 +765,7 @@ def api_run(body: RunIn, request: Request):
             )
             return {"ok": False, "message": message}
         else:
-            result = registry.run(intent.tool, intent.target)
+            result = registry.run(intent.tool, intent.target, options=intent.extra) if intent.extra else registry.run(intent.tool, intent.target)
     except (ValueError, OSError) as e:
         return {"ok": False, "message": f"Uploaded workspace could not be prepared: {e}"}
     except Exception as e:
