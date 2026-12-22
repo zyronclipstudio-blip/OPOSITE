@@ -995,7 +995,15 @@ const TOOL_COMMANDS = {
     "scan <target> for wordpress vulnerability",
     "scan <target> for wordpress vulnerabilities",
     "check <target> wordpress",
-    "scan <target> wordpress"
+    "scan <target> wordpress",
+    "check <target> for vulnerable wordpress plugins",
+    "check <target> for all wordpress plugins using passive detection",
+    "check <target> for all wordpress plugins using mixed detection",
+    "check <target> for vulnerable wordpress themes",
+    "check <target> for all wordpress themes",
+    "find <target> for wordpress config backups",
+    "find <target> for wordpress database exports",
+    "find <target> for wordpress backup folders"
   ],
   "XXE Testing (XXExploiter)": [
     "check example.com for xxe",
@@ -2043,6 +2051,19 @@ const TOOL_OPERATIONS = {
     { label: "DNS over TCP", explanation: "Uses TCP for DNS queries rather than the default transport.", command: "check dns records for example.com over tcp" },
     { label: "Two worker threads", explanation: "Sets the DNSRecon worker count to two. OPOSITE limits this profile to one through three threads.", command: "check dns records for example.com with 2 threads" },
     { label: "Three-second query timeout", explanation: "Sets the DNS query lifetime to three seconds. Supported values are one through five seconds.", command: "check dns records for example.com with 3 second timeout" },
+  ],
+
+
+  "WordPress Security Scan (wpscan)": [
+    { label: "Default WordPress scan", explanation: "Checks WordPress core, theme and common exposed findings using WPScan's default profile.", command: "check example.com for wordpress issues" },
+    { label: "Vulnerable plugins", explanation: "Enumerates plugins and checks the discovered plugins against WPScan's vulnerability data.", command: "check example.com for vulnerable wordpress plugins" },
+    { label: "All plugins, passive detection", explanation: "Enumerates all plugins using passive detection to reduce additional requests.", command: "check example.com for all wordpress plugins using passive detection" },
+    { label: "All plugins, mixed detection", explanation: "Uses WPScan's mixed plugin detection mode for broader discovery. This can make more requests than passive detection.", command: "check example.com for all wordpress plugins using mixed detection" },
+    { label: "Vulnerable themes", explanation: "Enumerates themes and checks them against known vulnerability data.", command: "check example.com for vulnerable wordpress themes" },
+    { label: "All themes", explanation: "Enumerates themes visible through the configured WPScan detection methods.", command: "check example.com for all wordpress themes" },
+    { label: "Configuration backups", explanation: "Looks for exposed WordPress configuration backup files. Do not access or copy any discovered secrets.", command: "find example.com for wordpress config backups" },
+    { label: "Database exports", explanation: "Checks for publicly exposed WordPress database exports. The tool reports findings without downloading the database.", command: "find example.com for wordpress database exports" },
+    { label: "Backup folders", explanation: "Checks for exposed WordPress backup directories.", command: "find example.com for wordpress backup folders" },
   ],
 
 };
