@@ -2178,6 +2178,37 @@ function buildDirhuntOperationExamples() {
   return examples;
 }
 
+function buildTlsOperationExamples() {
+  const checks = [
+    ["protocols", "Protocol support"],
+    ["cipher suites", "Cipher suites"],
+    ["forward secrecy", "Forward secrecy"],
+    ["server preference", "Server cipher preference"],
+    ["server defaults", "Server defaults and certificate details"],
+    ["security headers", "HTTP security headers"],
+  ];
+  const examples = [];
+  for (let mask = 1; mask <= 50; mask += 1) {
+    const selected = checks.filter((_, index) => mask & (1 << index));
+    examples.push({
+      label: selected.map(([, label]) => label).join(" + "),
+      explanation: "Runs testssl.sh checks for " + selected.map(([phrase]) => phrase).join(", ") + ". Cipher-suite checks can take longer.",
+      command: "check tls for example.com and " + selected.map(([phrase]) => phrase).join(" and "),
+    });
+  }
+  return examples;
+}
+
+function buildDnsxOperationExamples() {
+  const records = ["A", "AAAA", "CNAME", "MX", "TXT", "NS", "SRV", "PTR", "SOA", "CAA"];
+  const rates = [5, 10, 25, 50, 100];
+  return records.flatMap((record) => rates.map((rate) => ({
+    label: record + " record · " + rate + " queries/s",
+    explanation: "Queries only " + record + " records and caps DNS requests at " + rate + " per second.",
+    command: "look up " + record + " DNS records for example.com at " + rate + " queries per second",
+  })));
+}
+
 const TOOL_OPERATIONS = {
   "Port & Service Scan (Nmap)": buildNmapOperationExamples(),
 
@@ -2235,12 +2266,8 @@ const TOOL_OPERATIONS = {
   ],
 
 
-  "DNS Toolkit Lookup (dnsx)": [
-    { label: "Common DNS records", explanation: "Queries A, AAAA, CNAME, MX, TXT, and NS records, matching OPOSITE's existing default.", command: "look up all dns records for example.com" },
-    { label: "Selected record types", explanation: "Queries only the record types you name. Supported types are A, AAAA, CNAME, MX, TXT, NS, SRV, PTR, SOA, and CAA.", command: "look up A and MX DNS records for example.com" },
-    { label: "Service and authority records", explanation: "Checks SRV and SOA records without running DNS brute-force or zone-transfer checks.", command: "look up SRV and SOA records for example.com" },
-    { label: "Rate-limited query", explanation: "Sets a maximum DNS query rate between 1 and 100 queries per second.", command: "look up all dns records for example.com at 25 queries per second" },
-  ],
+  "DNS Toolkit Lookup (dnsx)": buildDnsxOperationExamples(),
+
   "Static Code Security Scan (Semgrep)": [
     { label: "Auto rules", explanation: "Uses Semgrep's auto configuration to select an appropriate default ruleset.", command: "scan my code at ./project" },
     { label: "Security audit rules", explanation: "Runs Semgrep's security-audit ruleset against the local code folder.", command: "scan my code at ./project with security audit rules" },
@@ -2250,16 +2277,7 @@ const TOOL_OPERATIONS = {
   ],
 
 
-  "TLS/SSL Configuration Check (testssl.sh)": [
-    { label: "Quick TLS audit", explanation: "Runs OPOSITE's existing fast TLS profile.", command: "check tls for example.com" },
-    { label: "Protocol support", explanation: "Checks supported SSL/TLS protocol versions, including outdated protocol support.", command: "check tls for example.com and protocols" },
-    { label: "Cipher suites", explanation: "Enumerates the server's supported cipher suites. This is more thorough and can take longer.", command: "check tls for example.com and cipher suites" },
-    { label: "Forward secrecy", explanation: "Checks forward-secrecy key exchange and supported elliptic curves or DH groups.", command: "check tls for example.com and forward secrecy" },
-    { label: "Server cipher preference", explanation: "Reports the cipher order and negotiated preference exposed by the server.", command: "check tls for example.com and server preference" },
-    { label: "Server defaults and certificate details", explanation: "Collects TLS extensions, session details and certificate-chain information.", command: "check tls for example.com and server defaults" },
-    { label: "HTTP security headers", explanation: "Runs the HTTP header checks available in testssl.sh.", command: "check tls for example.com and security headers" },
-  ],
-
+  "TLS/SSL Configuration Check (testssl.sh)": buildTlsOperationExamples(),
 
   "Go Code Security Scan (gosec)": [
     { label: "Full Go security scan", explanation: "Runs gosec against the local Go module with the default full rule set.", command: "check my go code at ./project" },
