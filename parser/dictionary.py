@@ -1086,7 +1086,25 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- go_code_scan ---
+        (
+        r"^(check|scan)\\s+(my\\s+)?go\\s+code\\s+(at|in)\\s+(?P<target>\\S+)\\s+and\\s+show\\s+(low|medium|high)\\s+severity\\s+findings$",
+        "go_code_scan",
+        "Scan Go code at {target} and filter findings by severity",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\\s+(my\\s+)?go\\s+code\\s+(at|in)\\s+(?P<target>\\S+)\\s+and\\s+show\\s+(low|medium|high)\\s+confidence\\s+findings$",
+        "go_code_scan",
+        "Scan Go code at {target} and filter findings by confidence",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\\s+(my\\s+)?go\\s+code\\s+(at|in)\\s+(?P<target>\\S+)\\s+and\\s+(include tests|exclude generated code)$",
+        "go_code_scan",
+        "Scan Go code at {target} with selected source coverage",
+        "passive",
+    ),
+# --- go_code_scan ---
     (
         r"^(check|scan)\s+(my\s+)?go\s+code\s+(at|in)\s+(?P<target>\S+)$",
         "go_code_scan",
@@ -1542,6 +1560,19 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             if phrase in text:
                 options["checks"] = [check]
                 break
+        return options
+
+    if tool == "go_code_scan":
+        severity = re.search(r"\\b(low|medium|high)\\s+severity\\b", text)
+        confidence = re.search(r"\\b(low|medium|high)\\s+confidence\\b", text)
+        if severity:
+            options["severity"] = severity.group(1)
+        if confidence:
+            options["confidence"] = confidence.group(1)
+        if "include tests" in text:
+            options["include_tests"] = True
+        if "exclude generated code" in text:
+            options["exclude_generated"] = True
         return options
 
     if tool == "port_scan":
