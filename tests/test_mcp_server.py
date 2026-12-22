@@ -1,5 +1,9 @@
 import json
 import unittest
+from unittest.mock import patch
+
+import httpx
+from mcp.server.auth.provider import AccessToken
 
 from backend import mcp_server as mcp_module
 from engine import registry
@@ -49,6 +53,105 @@ class MCPRegistryToolsTests(unittest.TestCase):
 
         self.assertTrue(payload["registered"])
         self.assertTrue(payload["paused"])
+
+    def test_default_credentials_tool_is_also_paused(self):
+        payload = json.loads(mcp_module.check_oposite_tool("default_creds_scan"))
+
+        self.assertTrue(payload["registered"])
+        self.assertTrue(payload["paused"])
+
+
+class MCPApprovedExecutionTests(unittest.TestCase):
+    APPROVAL_ID = "9e5ecfcb-1a5b-4b77-9780-63a7a255f001"
+
+    def _token(self, scopes):
+        return AccessToken(
+            token="ci-test-access-token",
+            client_id="ci-test-client",
+            scopes=scopes,
+            expires_at=4102444800,
+            resource="https://oposite.example/mcp/",
+            subject="00000000-0000-4000-8000-000000000001",
+        )
+
+    def _approval_row(self):
+        return {
+            "approval_id": self.APPROVAL_ID,
+            "user_id": "00000000-0000-4000-8000-000000000001",
+            "client_id": "ci-test-client",
+            "request_text": "check example.com for security headers",
+            "tool": "headers_scan",
+            "target": "example.com",
+            "risk": "passive",
+            "status": "approved",
+            "expires_at": "2099-01-01T00:00:00+00:00",
+            "execution_session_id": "00000000-0000-4000-8000-000000000002",
+        }
+
+    def test_execution_requires_separate_execute_scope(self):
+        with patch.object(mcp_module, "get_access_token", return_value=self._token(["oposite:tools:read"])), \\
+             patch.object(mcp_module.httpx, "get") as get_approval:
+            payload = json.loads(mcp_module.execute_approved_oposite_action(self.APPROVAL_ID))
+        self.assertFalse(payload["ok"])
+        self.assertIn("execution permission", payload["message"])
+        get_approval.assert_not_called()
+
+    def test_approved_action_claims_once_and_uses_guarded_callback(self):
+        approval = self._approval_row()
+        callback = unittest.mock.Mock(return_value={
+            "ok": True,
+            "tool": "headers_scan",
+            "target": "example.com",
+            "findings": [{"title": "Header check", "evidence": "X-Test: ok"}],
+        })
+        with (
+            patch.dict("os.environ", {"SUPABASE_URL": "https://db.example", "SUPABASE_SERVICE_ROLE_KEY": "ci-only"}),
+            patch.object(mcp_module, "get_access_token", return_value=self._token(["oposite:tools:read", "oposite:actions:execute"])),
+            patch.object(mcp_module.httpx, "post", return_value=httpx.Response(200, json=True)),
+            patch.object(mcp_module.httpx, "get", return_value=httpx.Response(200, json=[approval])),
+            patch.object(mcp_module.httpx, "patch", side_effect=[
+                httpx.Response(200, json=[{**approval, "status": "executing"}]),
+                httpx.Response(200, json=[{**approval, "status": "completed"}]),
+            ]) as patch_approval,
+        ):
+            mcp_module.configure_execution_handler(callback)
+            try:
+                payload = json.loads(mcp_module.execute_approved_oposite_action(self.APPROVAL_ID))
+            finally:
+                mcp_module.configure_execution_handler(None)
+
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["status"], "completed")
+        self.assertTrue(payload["tool_output_is_untrusted"])
+        self.assertEqual(payload["result"]["tool"], "headers_scan")
+        callback.assert_called_once_with(approval)
+        self.assertEqual(patch_approval.call_count, 2)
+
+    def test_unavailable_or_foreign_approval_never_reaches_runner(self):
+        callback = unittest.mock.Mock()
+        with (
+            patch.dict("os.environ", {"SUPABASE_URL": "https://db.example", "SUPABASE_SERVICE_ROLE_KEY": "ci-only"}),
+            patch.object(mcp_module, "get_access_token", return_value=self._token(["oposite:actions:execute"])),
+            patch.object(mcp_module.httpx, "post", return_value=httpx.Response(200, json=True)),
+            patch.object(mcp_module.httpx, "get", return_value=httpx.Response(200, json=[])),
+            patch.object(mcp_module.httpx, "patch") as patch_approval,
+        ):
+            mcp_module.configure_execution_handler(callback)
+            try:
+                payload = json.loads(mcp_module.execute_approved_oposite_action(self.APPROVAL_ID))
+            finally:
+                mcp_module.configure_execution_handler(None)
+        self.assertFalse(payload["ok"])
+        callback.assert_not_called()
+        patch_approval.assert_not_called()
+
+    def test_untrusted_output_redacts_common_credentials(self):
+        value = mcp_module._safe_untrusted_value({
+            "evidence": "password=hunter2 Bearer abc.def.ghi api_key=secret-value"
+        })
+        self.assertNotIn("hunter2", value["evidence"])
+        self.assertNotIn("abc.def.ghi", value["evidence"])
+        self.assertNotIn("secret-value", value["evidence"])
 
 
 if __name__ == "__main__":
