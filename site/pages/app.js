@@ -339,7 +339,13 @@ const TOOL_COMMANDS = {
     "find dns records for <target>",
     "find dns records on <target>",
     "scan <target> dns",
-    "check <target> dns"
+    "check <target> dns",
+    "check srv records for <target>",
+    "find subdomains for <target> using certificate transparency",
+    "check dns records for <target> using dns server 8.8.8.8",
+    "check dns records for <target> over tcp",
+    "check dns records for <target> with 2 threads",
+    "check dns records for <target> with 3 second timeout"
   ],
   "Document Metadata Harvesting (metagoofil)": [
     "find document metadata for example.com",
@@ -2026,6 +2032,17 @@ const TOOL_OPERATIONS = {
     { label: "Selected port range", explanation: "Checks an ascending range no wider than 5,000 ports. This helps avoid a full-range scan when you know where to look.", command: "run an ultra-fast port scan on example.com for port range 8000-9000" },
     { label: "Smaller batches", explanation: "Uses a smaller RustScan batch size of 250 to reduce simultaneous connection pressure. Supported sizes are 100, 250 and 500.", command: "run an ultra-fast port scan on example.com using 250 port batches" },
     { label: "Ports only", explanation: "Lists discovered open ports without launching the secondary Nmap service/version scan.", command: "run an ultra-fast port scan on example.com and only list open ports" },
+  ],
+
+
+  "DNS Reconnaissance (dnsrecon)": [
+    { label: "Standard DNS records", explanation: "Queries the standard SOA, NS, A, AAAA, MX and SRV records.", command: "check dns records for example.com" },
+    { label: "SRV service records", explanation: "Focuses on service records commonly used to locate network services such as mail, directory and VoIP endpoints.", command: "check srv records for example.com" },
+    { label: "Certificate-transparency subdomains", explanation: "Uses DNSRecon's crt.sh search mode to discover publicly logged certificate names.", command: "find subdomains for example.com using certificate transparency" },
+    { label: "Custom DNS resolver", explanation: "Sends queries through the DNS server you specify. Enter only an IPv4 address for this option.", command: "check dns records for example.com using dns server 8.8.8.8" },
+    { label: "DNS over TCP", explanation: "Uses TCP for DNS queries rather than the default transport.", command: "check dns records for example.com over tcp" },
+    { label: "Two worker threads", explanation: "Sets the DNSRecon worker count to two. OPOSITE limits this profile to one through three threads.", command: "check dns records for example.com with 2 threads" },
+    { label: "Three-second query timeout", explanation: "Sets the DNS query lifetime to three seconds. Supported values are one through five seconds.", command: "check dns records for example.com with 3 second timeout" },
   ],
 
 };
