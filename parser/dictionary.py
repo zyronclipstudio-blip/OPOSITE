@@ -1332,7 +1332,31 @@ _PATTERNS = [
         "intrusive",
     ),
 
-    # --- smart_directory_scan ---
+        (
+        r"^(do|run)\s+a\s+smart\s+directory\s+(scan|search)\s+on\s+(?P<target>\S+)\s+to\s+depth\s+[1-4]$",
+        "smart_directory_scan",
+        "Run a smart directory search on {target} to a selected depth",
+        "active",
+    ),
+    (
+        r"^(do|run)\s+a\s+smart\s+directory\s+(scan|search)\s+on\s+(?P<target>\S+)\s+with\s+page\s+limit\s+\d{2,3}$",
+        "smart_directory_scan",
+        "Run a smart directory search on {target} with a bounded page limit",
+        "active",
+    ),
+    (
+        r"^(do|run)\s+a\s+smart\s+directory\s+(scan|search)\s+on\s+(?P<target>\S+)\s+with\s+[1-3]\s+second\s+delay$",
+        "smart_directory_scan",
+        "Run a smart directory search on {target} with a request delay",
+        "active",
+    ),
+    (
+        r"^(do|run)\s+a\s+smart\s+directory\s+(scan|search)\s+on\s+(?P<target>\S+)\s+without\s+following\s+subdomains$",
+        "smart_directory_scan",
+        "Keep the Dirhunt crawl on the target's own hostname",
+        "active",
+    ),
+# --- smart_directory_scan ---
     (
         r"^(do|run)\s+a\s+smart\s+directory\s+(scan|search)\s+on\s+(?P<target>\S+)$",
         "smart_directory_scan",
@@ -1654,6 +1678,23 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             options["wayback"] = True
         if "only extract urls" in text:
             options["only_urls"] = True
+        return options
+
+    if tool == "smart_directory_scan":
+        depth = re.search(r"\bto\s+depth\s+([1-4])\b", text)
+        limit = re.search(r"\bpage\s+limit\s+(\d{2,3})\b", text)
+        delay = re.search(r"\b([1-3])\s+second\s+delay\b", text)
+        if depth:
+            options["max_depth"] = int(depth.group(1))
+        if limit:
+            value = int(limit.group(1))
+            if not 10 <= value <= 500:
+                return None
+            options["page_limit"] = value
+        if delay:
+            options["delay_seconds"] = int(delay.group(1))
+        if "without following subdomains" in text:
+            options["same_site_only"] = True
         return options
 
     if tool == "port_scan":
