@@ -16,7 +16,7 @@ def scan(target: str, templates: str = "", options: dict | None = None) -> ToolR
     if not isinstance(options, dict) or set(options) - allowed:
         return ToolResult(tool="nuclei", target=target, ok=False, raw_output="", error="Unsupported Nuclei options were supplied.")
 
-    allowed_tags = {"cves", "misconfig", "exposure", "tech", "ssl", "dns"}
+    allowed_tags = {"cve", "misconfig", "exposure", "tech", "ssl", "dns"}
     tags = options.get("tags", templates)
     if isinstance(tags, str) and tags:
         # Preserve the legacy comma-separated templates argument.
