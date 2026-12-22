@@ -50,6 +50,8 @@ class NaabuOperationMatrixTests(unittest.TestCase):
                         self.assertEqual("-sD" in argv, service_discovery)
                         if "ports" in expected:
                             self.assertEqual(argv[argv.index("-p") + 1], expected["ports"])
+                        elif expected["top_ports"] == "full":
+                            self.assertEqual(argv[argv.index("-p") + 1], "-")
                         else:
                             self.assertEqual(argv[argv.index("-top-ports") + 1], expected["top_ports"])
                         seen.add(tuple(sorted(expected.items())))
