@@ -204,7 +204,13 @@ _PATTERNS = [
         "intrusive",
     ),
 
-    # --- tls_scan ---
+        (
+        r"^(check|test|scan)\\s+(tls|ssl)\\s+(for|on)\\s+(?P<target>\\S+)\\s+and\\s+(protocols|cipher suites|forward secrecy|server preference|server defaults|security headers)$",
+        "tls_scan",
+        "Run the selected TLS configuration check against {target}",
+        "active",
+    ),
+# --- tls_scan ---
     (
         r"^(audit|check|test|scan)\s+(?P<target>\S+)\s+(tls|ssl)(\s+(config|configuration|security))?$",
         "tls_scan",
@@ -1520,6 +1526,21 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
         for phrase, rule_set in rules.items():
             if phrase in text and "rules" in text:
                 options["rule_sets"] = [rule_set]
+                break
+        return options
+
+    if tool == "tls_scan":
+        check_map = {
+            "protocols": "protocols",
+            "cipher suites": "ciphers",
+            "forward secrecy": "forward_secrecy",
+            "server preference": "server_preference",
+            "server defaults": "server_defaults",
+            "security headers": "headers",
+        }
+        for phrase, check in check_map.items():
+            if phrase in text:
+                options["checks"] = [check]
                 break
         return options
 
