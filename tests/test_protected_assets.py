@@ -45,9 +45,24 @@ class ProtectedAssetsTests(unittest.TestCase):
             with self.subTest(target=target):
                 self.assertTrue(is_non_public_ip_target(target))
 
+    def test_cloud_guard_blocks_legacy_numeric_loopback_ipv4_forms(self):
+        # inet_aton-compatible forms accepted by common URL/network stacks.
+        for target in (
+            "127.1",
+            "127.0.1",
+            "2130706433",
+            "0x7f000001",
+            "0177.0.0.1",
+            "http://127.1:8080",
+            "https://0x7f000001/admin",
+        ):
+            with self.subTest(target=target):
+                self.assertTrue(is_non_public_ip_target(target))
+
     def test_cloud_guard_allows_public_ip_literals(self):
         self.assertFalse(is_non_public_ip_target("https://1.1.1.1"))
         self.assertFalse(is_non_public_ip_target("8.8.8.8"))
+        self.assertFalse(is_non_public_ip_target("0x08080808"))
 
     def test_cloud_guard_rejects_hostname_resolving_to_private_address(self):
         private_record = (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.12.0.8", 0))
@@ -68,10 +83,9 @@ class ProtectedAssetsTests(unittest.TestCase):
             with self.subTest(target=target):
                 self.assertTrue(is_non_public_ip_target(target))
 
-    def test_cloud_guard_checks_ip_literals_inside_command_flags(self):
-        self.assertTrue(command_targets_non_public_ip([
-            "--url=https://127.0.0.1/admin"
-        ]))
+    def test_cloud_guard_checks_legacy_ipv4_inside_command_flags(self):
+        self.assertTrue(command_targets_non_public_ip(["--url=http://2130706433/admin"]))
+        self.assertTrue(command_targets_non_public_ip(["--target=0x7f000001"]))
 
     def test_worker_rejects_private_target_before_process_execution(self):
         body = worker.ExecuteIn(cmd=["nmap", "127.0.0.1"], target="127.0.0.1")
@@ -95,6 +109,18 @@ class ProtectedAssetsTests(unittest.TestCase):
                 worker.execute(body, x_internal_token="internal-secret")
         self.assertEqual(raised.exception.status_code, 403)
         run_process.assert_not_called()
+
+    def test_worker_rejects_legacy_ipv4_before_process_execution(self):
+        for target in ("127.1", "2130706433", "0x7f000001", "0177.0.0.1"):
+            with self.subTest(target=target):
+                body = worker.ExecuteIn(cmd=["nmap", target], target=target)
+                with patch.object(worker, "_TOKEN", "internal-secret"), patch.object(
+                    worker, "_run_process"
+                ) as run_process:
+                    with self.assertRaises(HTTPException) as raised:
+                        worker.execute(body, x_internal_token="internal-secret")
+                self.assertEqual(raised.exception.status_code, 403)
+                run_process.assert_not_called()
 
     def test_unrelated_target_is_not_blocked(self):
         self.assertFalse(is_protected_target("https://example.org"))

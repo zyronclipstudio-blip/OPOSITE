@@ -64,6 +64,24 @@ def _extract_host(target: str) -> str:
         return ""
 
 
+def _parse_ip_address(value: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    """Parse standard IP literals and legacy numeric IPv4 forms.
+
+    Some URL/network stacks accept shortened, integer, hexadecimal, and octal
+    IPv4 representations. Python's ipaddress parser intentionally rejects those,
+    so use inet_aton as a compatibility parser and normalize the result.
+    """
+    candidate = value.strip().strip("[]")
+    try:
+        return ipaddress.ip_address(candidate)
+    except ValueError:
+        pass
+    try:
+        return ipaddress.IPv4Address(socket.inet_aton(candidate))
+    except (OSError, ValueError):
+        return None
+
+
 def _protected_networks() -> tuple[ipaddress._BaseNetwork, ...]:
     networks = []
     for value in _csv_values("OPOSITE_PROTECTED_IPS"):
@@ -97,11 +115,8 @@ _HOSTNAME_RE = re.compile(
 def _is_dns_hostname(host: str) -> bool:
     if not host or "/" in host or "\\" in host:
         return False
-    try:
-        ipaddress.ip_address(host.strip("[]"))
+    if _parse_ip_address(host) is not None:
         return False
-    except ValueError:
-        pass
     if host.rsplit(".", 1)[-1] and "." in host:
         if "." + host.rsplit(".", 1)[-1].lower() in _FILE_SUFFIXES:
             return False
@@ -144,23 +159,19 @@ def is_non_public_ip_target(target: str | None) -> bool:
     if not value:
         return False
 
-    # Accept bare IPv6 literals as well as bracketed URL hosts.
-    try:
-        address = ipaddress.ip_address(value.strip("[]"))
+    address = _parse_ip_address(value)
+    if address is not None:
         return not address.is_global
-    except ValueError:
-        pass
 
     host = _extract_host(value)
     if not host:
         return False
     if host in _NON_PUBLIC_HOSTS or any(host.endswith(suffix) for suffix in _NON_PUBLIC_HOST_SUFFIXES):
         return True
-    try:
-        address = ipaddress.ip_address(host)
+
+    address = _parse_ip_address(host)
+    if address is not None:
         return not address.is_global
-    except ValueError:
-        pass
 
     if not _is_dns_hostname(host):
         return False
@@ -214,9 +225,8 @@ def is_protected_target(target: str | None) -> bool:
     if any(host == domain or host.endswith("." + domain) for domain in domains):
         return True
 
-    try:
-        address = ipaddress.ip_address(host)
-    except ValueError:
+    address = _parse_ip_address(host)
+    if address is None:
         return False
 
     return any(address.version == network.version and address in network
@@ -224,8 +234,7 @@ def is_protected_target(target: str | None) -> bool:
 
 
 def protected_target_message() -> str:
-    return "This target belongs to OPOSITE infrastructure and is permanently blocked.";
-
+    return "This target belongs to OPOSITE infrastructure and is permanently blocked."
 
 
 def record_blocked_attempt(target: str | None, source: str) -> None:
@@ -258,6 +267,8 @@ def command_targets_protected_asset(command: list[str]) -> bool:
             if is_protected_target(candidate):
                 return True
     return False
+
+
 def text_targets_protected_asset(value: str | None) -> bool:
     """Inspect newline/whitespace-delimited stdin payloads for protected hosts."""
     if not value:
