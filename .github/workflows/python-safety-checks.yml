@@ -76,12 +76,12 @@ jobs:
           file: Dockerfile
           push: false
           load: true
-          tags: oposite-backend:ci
+          tags: oposite-download-site:ci
           cache-from: type=gha,scope=oposite-backend
           cache-to: type=gha,mode=max,scope=oposite-backend
-      - name: Start the static download portal
+      - name: Smoke-test the static download portal
         run: |
-          docker run -d --name oposite-download-site -p 18080:8080 oposite-backend:ci
+          docker run -d --name oposite-download-site -p 18080:8080 oposite-download-site:ci
           trap 'docker rm -f oposite-download-site >/dev/null 2>&1 || true' EXIT
           healthy=0
           for attempt in $(seq 1 20); do
@@ -89,8 +89,6 @@ jobs:
             sleep 1
           done
           test "$healthy" = "1"
-      - name: Verify portal content and retired browser workspace
-        run: |
           curl -fsS http://127.0.0.1:18080/ | grep -q "Choose your platform"
           curl -fsS http://127.0.0.1:18080/app/ | grep -q "browser terminal is no longer available"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/api/health)" = "404"
