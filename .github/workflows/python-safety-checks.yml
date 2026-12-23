@@ -75,6 +75,7 @@ jobs:
           context: .
           file: Dockerfile
           push: false
+          load: true
           tags: oposite-backend:ci
           cache-from: type=gha,scope=oposite-backend
           cache-to: type=gha,mode=max,scope=oposite-backend
