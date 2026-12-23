@@ -1,8 +1,8 @@
 {
   "name": "OPOSITE — plain-English security testing",
   "short_name": "OPOSITE",
-  "description": "A plain-English interface for security testing and bug bounty work.",
-  "start_url": "/app/",
+  "description": "Download and setup information for the local OPOSITE desktop app.",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#0a0906",
   "theme_color": "#0a0906",

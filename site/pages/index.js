@@ -95,7 +95,7 @@ export default function Home() {
     <div>
       <Head>
         <title>OPOSITE — plain-English security testing</title>
-        <meta name="description" content="Plain-English security testing for Windows, Android and the browser." />
+        <meta name="description" content="Download the OPOSITE Windows desktop app for local, plain-English security testing." />
         <link rel="manifest" href="/manifest.json" />
         <link rel="icon" type="image/png" href="/favicon.png" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -124,14 +124,14 @@ export default function Home() {
               <h1>OPOSITE</h1>
               <p className="tagline">A plain-English interface for security testing and bug bounty work.</p>
               <p className="subtagline">
-                Use the browser terminal, install the Windows desktop app, or add the Android web app to your home screen.
+                Download the Windows desktop app. OPOSITE runs its security tools locally on your computer, not on this website.
               </p>
 
               <section className="download-section" aria-labelledby="download-heading">
                 <div className="download-heading">
                   <span className="eyebrow">GET OPOSITE</span>
                   <h2 id="download-heading">Choose your platform</h2>
-                  <p>Use OPOSITE in your browser or install the version made for your device.</p>
+                  <p>This website provides downloads and setup information. Security tools run in the Windows desktop app.</p>
                 </div>
                 <div className="platform-grid">
                   <article className="platform-card">
@@ -149,22 +149,17 @@ export default function Home() {
                     <div className="platform-icon android-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.1 8.1 5.5 5.4m11.4 2.7 1.6-2.7M4.3 10.1c0-3.3 3.4-5.9 7.7-5.9s7.7 2.6 7.7 5.9H4.3Zm0 1.4h15.4v6.2c0 1-.8 1.8-1.8 1.8H6.1c-1 0-1.8-.8-1.8-1.8v-6.2Zm3.1 9v-2.1m9.2 2.1v-2.1" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="9" cy="8" r=".7" fill="currentColor"/><circle cx="15" cy="8" r=".7" fill="currentColor"/></svg></div>
                     <div className="platform-copy">
                       <h3>Android</h3>
-                      <p>Install OPOSITE from your browser. No APK is published yet.</p>
+                      <p>A native Android app is not available yet. This website is only a download and information page.</p>
                       <a className="platform-link" href="#android-install">
-                        <span>Install on Android</span><span aria-hidden="true">↗</span>
+                        <span>Android availability</span><span aria-hidden="true">↗</span>
                       </a>
-                      <span className="platform-meta">Android · Installable web app</span>
+                      <span className="platform-meta">Native Android app · Not available yet</span>
                     </div>
                   </article>
                 </div>
                 <div className="android-install" id="android-install">
-                  <h3>Install OPOSITE on Android</h3>
-                  <ol>
-                    <li>Open this OPOSITE website in Chrome on your Android device.</li>
-                    <li>Open Chrome&apos;s menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
-                    <li>Confirm. OPOSITE will appear on your home screen like an app.</li>
-                  </ol>
-                  <p>This is the browser-based Android version. A separate native Android APK is not available yet.</p>
+                  <h3>Android availability</h3>
+                  <p>A native Android app and local Android tool runtime are not available yet. Adding this website to your home screen would only save the download page; it would not run security tools.</p>
                 </div>
               </section>
 
@@ -177,7 +172,7 @@ export default function Home() {
               </p>
             </section>
 
-            <section className="steps" aria-label="How OPOSITE works">
+            <section className="steps" aria-label="How the OPOSITE Windows desktop app works">
               <div className="step">
                 <span className="step-num">01</span>
                 <h3>Say what you want, plainly</h3>
@@ -214,7 +209,7 @@ export default function Home() {
               <div className="card-head">
                 <h2>Every tool it can run</h2>
                 <p className="note">
-                  Type what you want checked in the terminal — OPOSITE picks the right one from
+                  Type what you want checked in the desktop app — OPOSITE picks the right tool from
                   this list.
                 </p>
                 <p className="note">

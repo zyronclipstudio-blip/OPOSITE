@@ -1,14 +1,11 @@
 // OPOSITE service worker.
 //
-// This does NOT make scanning work offline - that always needs the
-// Railway backend, which needs real internet access, same as every
-// other bug-bounty tool out there. What this DOES do: let the static
-// shell (the page itself, fonts, icons) load instantly on a repeat
-// visit, and let the browser treat this as a real installable app
-// ("Add to Home Screen") instead of just a bookmark.
+// The website is a download and information portal. Caching its static
+// shell lets the page reopen offline after the first successful visit.
+// Security tools run in the local desktop app, not in this service worker.
 
-const CACHE_NAME = "oposite-shell-v3";
-const SHELL_FILES = ["/", "/app/", "/manifest.json", "/icon-192.png", "/icon-512.png", "/favicon.png"];
+const CACHE_NAME = "oposite-shell-v4";
+const SHELL_FILES = ["/", "/manifest.json", "/icon-192.png", "/icon-512.png", "/favicon.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

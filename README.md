@@ -72,10 +72,16 @@ matters.
 - **You stay in control.** OPOSITE never decides something is a
   confirmed vulnerability on your behalf — it runs real, trusted
   tools and shows you their real output, clearly explained.
-- **Browser-first execution.** The website sends approved jobs to the
-  private cloud tools service. The desktop app remains a separate local
-  execution path; browser scans require network access and the hosted
-  runner's installed tools.
+- **Local-first desktop execution.** The Windows desktop app runs
+  security tools on the user's own computer. It ignores hosted worker
+  URLs and does not upload temporary workspaces for remote execution.
+  Tools must be installed locally; OPOSITE can offer to download missing
+  dependencies when the user is online and approves. Local file/code
+  checks can then run without internet, while live network checks still
+  need access to their target.
+- **The website is distribution-only.** It provides release downloads,
+  setup information and the authorized-use policy. Browser-based scanning
+  is unavailable. A native Android runtime and APK have not been released.
 
 ## Project structure
 
@@ -94,6 +100,8 @@ oposite/
 
 ## Status
 
-Early development. Core modules (parser, Guardian, adapters, history,
-explanations) are in place; the CLI entry point wiring them together
-is in progress.
+The Windows desktop app and CLI use the shared parser, Guardian,
+tool registry and local execution engine. Tool availability depends on
+the user's operating system and installed dependencies; not all
+registered tools have been live-tested on every platform. A native
+Android runtime is not available yet.

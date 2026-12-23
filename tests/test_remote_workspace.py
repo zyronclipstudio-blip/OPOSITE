@@ -78,6 +78,52 @@ class RemoteWorkspaceTests(unittest.TestCase):
                     self.assertFalse(adapter_base.check_binary(binary))
         remote.assert_not_called()
 
+    def test_local_execution_mode_disables_remote_workers_and_workspace_transfer(self):
+        original_local = adapter_base._LOCAL_EXECUTION_ONLY
+        original_urls = adapter_base._TOOLS_SERVICE_URLS.copy()
+        original_legacy = adapter_base._LEGACY_TOOLS_SERVICE_URL
+        original_zap = adapter_base._ZAP_TOOLS_SERVICE_URL
+        original_token = adapter_base._TOOLS_SERVICE_TOKEN
+        try:
+            adapter_base._LOCAL_EXECUTION_ONLY = True
+            adapter_base._TOOLS_SERVICE_URLS.update({
+                "standard": "http://standard.internal",
+                "pro": "http://pro.internal",
+                "pro_max": "http://promax.internal",
+            })
+            adapter_base._LEGACY_TOOLS_SERVICE_URL = "http://legacy.internal"
+            adapter_base._ZAP_TOOLS_SERVICE_URL = "http://zap.internal"
+            adapter_base._TOOLS_SERVICE_TOKEN = "test-token"
+
+            self.assertEqual(adapter_base._service_url_for_binary("nmap"), "")
+            self.assertEqual(adapter_base._service_url_for_binary("httpx"), "")
+            with unittest.mock.patch.object(adapter_base.shutil, "which", return_value=None):
+                with unittest.mock.patch.object(adapter_base, "_remote_binary_available") as remote:
+                    self.assertFalse(adapter_base.check_binary("nmap"))
+                    self.assertFalse(adapter_base.check_binary("httpx"))
+                remote.assert_not_called()
+
+                local_result = subprocess.CompletedProcess(
+                    args=["httpx"], returncode=0, stdout="local execution", stderr=""
+                )
+                with unittest.mock.patch.object(adapter_base, "_resolved_commands", return_value={}):
+                    with unittest.mock.patch.object(adapter_base.subprocess, "run", return_value=local_result) as local_run:
+                        with unittest.mock.patch.object(adapter_base, "_run_remote") as remote_run:
+                            with unittest.mock.patch.object(adapter_base, "prepare_workspace") as stage_workspace:
+                                result = adapter_base.run(["httpx", "-u", "https://example.org"])
+
+            self.assertEqual(result.stdout, "local execution")
+            local_run.assert_called_once()
+            remote_run.assert_not_called()
+            stage_workspace.assert_not_called()
+        finally:
+            adapter_base._LOCAL_EXECUTION_ONLY = original_local
+            adapter_base._TOOLS_SERVICE_URLS.clear()
+            adapter_base._TOOLS_SERVICE_URLS.update(original_urls)
+            adapter_base._LEGACY_TOOLS_SERVICE_URL = original_legacy
+            adapter_base._ZAP_TOOLS_SERVICE_URL = original_zap
+            adapter_base._TOOLS_SERVICE_TOKEN = original_token
+
     def test_zap_worker_falls_back_to_tier_worker_when_not_configured(self):
         original = adapter_base._TOOLS_SERVICE_URLS.copy()
         original_legacy = adapter_base._LEGACY_TOOLS_SERVICE_URL

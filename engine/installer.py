@@ -1120,18 +1120,19 @@ def offer_install(tool: str, confirm_callback) -> bool:
     if shutil.which(tool) is not None:
         return True
 
-    # On the server, only skip installation when a worker is actually
-    # configured for this exact executable. A ZAP-only worker must not make
-    # Prowler, ScoutSuite, or Docker Bench look remotely installable.
+    # Hosted workers must not install user-machine-only tools. The desktop
+    # runtime explicitly opts into local execution, even if worker URLs happen
+    # to exist in the parent process environment.
     from engine.adapters import base as adapter_base
-    if tool in adapter_base.LOCAL_ONLY_BINARIES:
-        return False if any(os.environ.get(name) for name in (
+    if tool in adapter_base.LOCAL_ONLY_BINARIES and not adapter_base._LOCAL_EXECUTION_ONLY:
+        if any(os.environ.get(name) for name in (
             "TOOLS_SERVICE_URL",
             "TOOLS_SERVICE_STANDARD_URL",
             "TOOLS_SERVICE_PRO_URL",
             "TOOLS_SERVICE_PRO_MAX_URL",
             "TOOLS_SERVICE_ZAP_URL",
-        )) else None
+        )):
+            return False
     if adapter_base._service_url_for_binary(tool):
         return True
 

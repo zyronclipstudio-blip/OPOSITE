@@ -26,6 +26,7 @@ _TOOLS_SERVICE_URLS = {
 # worker remains usable until all three tier workers are deployed.
 _LEGACY_TOOLS_SERVICE_URL = os.environ.get("TOOLS_SERVICE_URL", "").rstrip("/")
 _ZAP_TOOLS_SERVICE_URL = os.environ.get("TOOLS_SERVICE_ZAP_URL", "").rstrip("/")
+_LOCAL_EXECUTION_ONLY = os.environ.get("OPOSITE_LOCAL_EXECUTION_ONLY", "").strip().lower() in {"1", "true", "yes", "on"}
 
 # These tools must execute on the user's own machine. Their runtime needs
 # access to a local Docker daemon or user-controlled cloud credentials; a
@@ -50,8 +51,8 @@ _REMOTE_FIRST_BINARIES = frozenset({"httpx"})
 
 
 def _service_url_for_binary(name: str) -> str:
-    """Route a binary to its dedicated or tier worker, when cloud execution is valid."""
-    if name in LOCAL_ONLY_BINARIES:
+    """Route to a worker only when remote execution has not been disabled."""
+    if _LOCAL_EXECUTION_ONLY or name in LOCAL_ONLY_BINARIES:
         return ""
 
     tier_url = ""
@@ -140,11 +141,9 @@ def _remote_binary_available(name: str) -> bool:
 
 
 def check_binary(name: str) -> bool:
-    """True only when the executable is available locally or remotely.
-
-    A configured tools-service URL is not sufficient: ask that service
-    whether this exact command exists before claiming the adapter is ready.
-    """
+    """True only when the executable is available in the active runtime."""
+    if _LOCAL_EXECUTION_ONLY:
+        return shutil.which(name) is not None or name in _resolved_commands()
     if name in LOCAL_ONLY_BINARIES:
         # Local-only tools may run on the user's own machine, but are never
         # advertised through or routed to a shared cloud worker.
@@ -254,10 +253,10 @@ def run(cmd: list[str], timeout: int = 120, input_text: str | None = None):
     tools (like ppmap) that take their target on stdin instead of as
     a command-line argument.
 
-    If the binary isn't installed locally, the command is routed to
-    the worker assigned to its registry tier (standard, pro, or pro_max).
-    During migration, TOOLS_SERVICE_URL remains a fallback for the old
-    single-worker deployment.
+    The desktop application sets OPOSITE_LOCAL_EXECUTION_ONLY=1, which
+    prevents any command or temporary workspace from being sent to a
+    hosted tools worker. Remote routing remains available only to the
+    separate hosted web runtime.
     """
     if cmd and cmd[0] in _REMOTE_FIRST_BINARIES:
         service_url = _service_url_for_binary(cmd[0])

@@ -30,6 +30,10 @@ if sys.stdout is None:
 if sys.stderr is None:
     sys.stderr = open(os.devnull, "w")
 
+# The installed desktop app executes security tools on this computer only.
+# Ignore worker URLs inherited from the surrounding environment.
+os.environ["OPOSITE_LOCAL_EXECUTION_ONLY"] = "1"
+
 import json
 import queue
 import difflib
@@ -129,18 +133,12 @@ class OpositeApp:
         if APP_VERSION != "dev":
             self.root.after(400, self._check_for_update)
 
-        # Also check plain connectivity - many tools (amass, subfinder,
-        # nuclei's templates) need the network, and a silent per-tool
-        # failure is confusing. One clear notice up front is better.
-        self.root.after(600, self._check_connectivity)
-
     # How often to re-check, in milliseconds, once the app is open - not
     # just once at launch. Update checks are spaced out since a new
     # release is a rare event; connectivity is checked often enough that
     # the offline banner actually reflects "right now", not "whenever
     # you happened to open the app".
     _UPDATE_RECHECK_MS = 15 * 60 * 1000   # 15 minutes
-    _CONNECTIVITY_RECHECK_MS = 60 * 1000  # 1 minute
 
     def _check_for_update(self):
         thread = threading.Thread(target=self._check_for_update_worker, daemon=True)
@@ -165,58 +163,6 @@ class OpositeApp:
 
         if latest_tag and latest_tag != APP_VERSION:
             self.root.after(0, lambda: self._show_update_available(latest_tag, download_url))
-
-    def _check_connectivity(self):
-        thread = threading.Thread(target=self._check_connectivity_worker, daemon=True)
-        thread.start()
-        self.root.after(self._CONNECTIVITY_RECHECK_MS, self._check_connectivity)
-
-    def _check_connectivity_worker(self):
-        # Was pinging api.github.com here, every 60 seconds, forever -
-        # that's 60 requests/hour from this ONE check alone, on top of
-        # the update check (every 15 min) and every single GitHub-based
-        # tool download, all hitting the same endpoint. GitHub caps
-        # unauthenticated requests at 60/hour, so a long test session
-        # could exhaust that by itself - and once it did, this check
-        # would report "no internet" even with a perfectly good
-        # connection, because it couldn't tell "actually offline" apart
-        # from "GitHub said slow down". Pointing this at a plain,
-        # effectively unlimited host fixes both: it stops contributing
-        # to GitHub's rate limit, and it isn't a GitHub problem to
-        # confuse with a real connectivity problem anymore.
-        try:
-            urllib.request.urlopen("https://www.gstatic.com/generate_204", timeout=4)
-            online = True
-        except urllib.error.HTTPError:
-            # Got an actual response from the server - the network path
-            # works, whatever the status code says. Only a real
-            # connection failure (no response at all) means offline.
-            online = True
-        except Exception:
-            online = False
-        # Reflect the current state either way - show the banner the
-        # moment you go offline, and take it down the moment you're
-        # back, without needing to restart the app to notice.
-        if online:
-            self.root.after(0, self._hide_offline_notice)
-        else:
-            self.root.after(0, self._show_offline_notice)
-
-    def _show_offline_notice(self):
-        if hasattr(self, "_offline_label") and self._offline_label.winfo_exists():
-            return
-        self._offline_label = tk.Label(
-            self.root,
-            text="⚠  No internet connection - tools that need the network "
-                 "(amass, subfinder, nuclei, etc.) won't work until you're back online.",
-            font=("Segoe UI", 10, "bold"), bg=_ACCENT_WARN, fg="#1a1200",
-            padx=14, pady=8, wraplength=1020, justify=tk.LEFT, anchor="w",
-        )
-        self._offline_label.pack(side=tk.TOP, fill=tk.X, after=self._header)
-
-    def _hide_offline_notice(self):
-        if hasattr(self, "_offline_label") and self._offline_label.winfo_exists():
-            self._offline_label.destroy()
 
     def _show_update_available(self, latest_tag: str, download_url: str = ""):
         if hasattr(self, "_update_btn") and self._update_btn.winfo_exists():
