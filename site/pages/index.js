@@ -130,7 +130,7 @@ export default function Home() {
     <div>
       <Head>
         <title>OPOSITE — plain-English security testing</title>
-        <meta name="description" content="A plain-English interface for security testing and bug bounty work." />
+        <meta name="description" content="Download OPOSITE for Windows. Run the desktop terminal locally, including offline for local features." />
         <link rel="icon" type="image/png" href="/favicon.png" />
         <meta name="theme-color" content="#0a0906" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -154,12 +154,12 @@ export default function Home() {
               <h1>OPOSITE</h1>
               <p className="tagline">A plain-English interface for security testing and bug bounty work.</p>
               <p className="subtagline">
-                Designed for Windows desktop use. The Windows app is the primary supported experience.
+                Download the Windows desktop app. The terminal runs locally; tools that need the internet will tell you.
               </p>
 
               <div className="launch-row">
-                <Link href="/app" className="btn">
-                  Launch OPOSITE
+                <Link href="/download" className="btn">
+                  Download OPOSITE for Windows
                 </Link>
               </div>
 
