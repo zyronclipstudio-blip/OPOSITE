@@ -60,9 +60,11 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
             'https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE.zip',
             DOWNLOAD_SOURCE,
         )
+        self.assertIn("OPOSITE-Setup.exe", DOWNLOAD_SOURCE)
+        self.assertIn("Download Windows installer", DOWNLOAD_SOURCE)
         self.assertIn("OPOSITE.zip", DOWNLOAD_SOURCE)
         self.assertIn("OPOSITE.exe", DOWNLOAD_SOURCE)
-        self.assertIn("extract the complete OPOSITE folder", DOWNLOAD_SOURCE)
+        self.assertIn("extract the complete ZIP folder", DOWNLOAD_SOURCE)
 
     def test_desktop_gui_uses_the_local_cli_engine(self):
         self.assertIn("from cli import handle_input", DESKTOP_SOURCE)
