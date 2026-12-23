@@ -34,7 +34,7 @@ jobs:
       - name: Install backend dependencies
         run: python -m pip install -r requirements.txt
       - name: Compile Python modules
-        run: python -m compileall -q backend engine parser tools_service reporting guardian
+        run: python -m compileall -q backend engine parser tools_service reporting guardian gui
       - name: Run backend safety regression tests
         run: python -m unittest discover -s tests -v
 
