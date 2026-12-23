@@ -26,12 +26,12 @@ export default function BrowserWorkspaceUnavailable() {
             OPOSITE
           </p>
           <h1 style={{ fontSize: "clamp(32px, 6vw, 52px)", margin: "12px 0" }}>
-            Runs on your computer.
+            Runs on your device.
           </h1>
           <p style={{ color: "#b9b6ad", lineHeight: 1.7 }}>
-            The browser terminal is no longer available. OPOSITE's security tools
-            run locally in the Windows desktop app instead of being sent to a
-            hosted worker.
+            The browser terminal has been retired. OPOSITE runs as a native app on your
+            device. Local tools stay on your device; Android network checks connect
+            directly to the authorized target from your phone.
           </p>
           <p style={{ color: "#b9b6ad", lineHeight: 1.7 }}>
             Android and Windows downloads are available from the OPOSITE downloads page.
