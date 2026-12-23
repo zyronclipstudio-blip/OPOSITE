@@ -21,6 +21,7 @@ from typing import Any
 from engine import registry
 
 STORE_FILE = Path.home() / ".oposite" / "mcp_clients.json"
+AUDIT_FILE = Path.home() / ".oposite" / "mcp_audit.log"
 _FILE_MODE = 0o600
 _DEFAULT_TTL_SECONDS = 300
 
@@ -161,6 +162,35 @@ def authenticate(token: str | None) -> dict[str, Any]:
             return {"client_id": client_id, **record}
     raise PairingError("MCP client token is invalid or has been revoked.")
 
+
+
+def record_client_event(client_id: str, event: str, tool: str, target: str) -> None:
+    """Append a client-attributed audit event without storing raw targets."""
+    entry = {
+        "timestamp": _stamp(_now()),
+        "client_id": str(client_id)[:64],
+        "event": str(event)[:48],
+        "tool": str(tool)[:80],
+        "target_fingerprint": _digest(str(target or ""))[:16],
+    }
+    payload = (json.dumps(entry, separators=(",", ":")) + "\\n").encode("utf-8")
+    try:
+        AUDIT_FILE.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            os.chmod(AUDIT_FILE.parent, 0o700)
+        except OSError:
+            pass
+        descriptor = os.open(str(AUDIT_FILE), os.O_CREAT | os.O_APPEND | os.O_WRONLY, _FILE_MODE)
+        try:
+            os.write(descriptor, payload)
+        finally:
+            os.close(descriptor)
+        try:
+            os.chmod(AUDIT_FILE, _FILE_MODE)
+        except OSError:
+            pass
+    except OSError as exc:
+        raise PairingError("MCP audit storage is unavailable; execution is blocked.") from exc
 
 def can_use_tool(client: dict[str, Any], tool: str) -> bool:
     allowed = client.get("allowed_tools", [])
