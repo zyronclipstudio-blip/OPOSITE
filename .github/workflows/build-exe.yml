@@ -80,7 +80,7 @@ jobs:
       - name: Build the Windows installer
         shell: pwsh
         run: |
-          & "${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe" "/DMyAppVersion=${{ steps.version.outputs.tag }}" installer\\oposite.iss
+          & "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=${{ steps.version.outputs.tag }}" installer\oposite.iss
 
       - name: Zip the app folder for portable distribution and self-updates
         run: Compress-Archive -Path dist/OPOSITE -DestinationPath dist/OPOSITE.zip
