@@ -3345,6 +3345,16 @@ export default function AppPage() {
               <span className="file-dot" />
               terminal.ops
             </div>
+            <button
+              type="button"
+              className="refresh-btn"
+              onClick={() => window.location.reload()}
+              title="Refresh OPOSITE to load the latest update"
+              aria-label="Refresh OPOSITE to load the latest update"
+            >
+              <span aria-hidden="true">↻</span>
+              Refresh
+            </button>
           </div>
 
           <div className="editor-surface">
@@ -4054,6 +4064,28 @@ export default function AppPage() {
           background: var(--ide-panel);
           border-right: 1px solid var(--ide-border);
           font-family: Consolas, "SF Mono", Menlo, monospace;
+        }
+        .refresh-btn {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          margin-left: auto;
+          padding: 0 12px;
+          border: 0;
+          border-left: 1px solid var(--ide-border);
+          background: transparent;
+          color: var(--ide-muted);
+          font: inherit;
+          font-size: 0.75rem;
+          cursor: pointer;
+        }
+        .refresh-btn:hover {
+          color: var(--gold-bright);
+          background: #292929;
+        }
+        .refresh-btn:focus-visible {
+          outline: 1px solid var(--gold);
+          outline-offset: -2px;
         }
         .file-dot {
           width: 7px;
