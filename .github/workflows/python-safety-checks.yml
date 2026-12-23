@@ -14,6 +14,7 @@ on:
       - feature/english-command-expansion-67-2026-12-22
       - feature/real-command-operations-2026-12-22
       - feat/offline-platform-foundation
+      - feat/oposite-download-portal
   pull_request:
     branches:
       - main
