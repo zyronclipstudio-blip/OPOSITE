@@ -1,6 +1,6 @@
 # Connect an AI assistant to OPOSITE
 
-OPOSITE runs its MCP server locally on your computer. Your AI assistant sends tool requests to your own OPOSITE installation; scans and local files stay on that computer. OPOSITE does not need a hosted scanner for this connection.
+OPOSITE runs its MCP server locally on your computer. Scans execute through your local OPOSITE installation; findings returned by MCP are sent to your AI client/provider as part of the conversation. The MCP server does not upload local files or use a hosted scanner.
 
 ## 1. Install the MCP dependency
 
@@ -99,7 +99,7 @@ scope add example.com
 scope
 ```
 
-The MCP server can read existing scope but cannot add or change it. This prevents an AI assistant from silently expanding its own testing permissions.
+The MCP server can read existing scope but cannot add or change it. This prevents an AI assistant from silently expanding its own testing permissions. Active and intrusive MCP execution is disabled by default. To enable it, add `OPOSITE_MCP_ALLOW_ACTIVE: "true"` to the MCP server environment only if your AI client requires user approval for each tool call. Keep those approval prompts enabled. The per-call `permission_confirmed` argument is an additional gate, not proof that the client displayed a human approval prompt.
 
 ## 4. Try it
 
@@ -109,7 +109,7 @@ Ask your AI assistant:
 - "Show my OPOSITE authorized scope."
 - "Use OPOSITE to check DNS records for example.com."
 
-For active or intrusive operations, the assistant must ask you to approve the exact action and target before invoking the tool. Keep your MCP client's tool-approval prompts enabled. Do not approve tests against systems outside your authorized scope.
+For active or intrusive operations, the server blocks execution by default. Enabling it requires `OPOSITE_MCP_ALLOW_ACTIVE=true` in the server environment, and each call also requires `permission_confirmed=true`. Only enable this when the MCP client is configured to request your approval for each tool call. The argument alone cannot prove a human approved it. Do not approve tests against systems outside your authorized scope.
 
 ## What is exposed
 
