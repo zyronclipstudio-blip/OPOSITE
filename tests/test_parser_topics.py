@@ -38,7 +38,7 @@ class TopicMatchingTests(unittest.TestCase):
             Path(__file__).resolve().parents[1] / "site" / "pages" / "app.js"
         ).read_text(encoding="utf-8").lower()
         self.assertIn("browserworkspaceunavailable", source)
-        self.assertIn("browser terminal is no longer available", source)
+        self.assertIn("browser terminal has been retired", source)
         self.assertNotIn("fetch(", source)
         self.assertNotIn("runintent(", source)
         self.assertNotIn("/api/run", source)

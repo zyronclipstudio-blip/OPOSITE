@@ -51,7 +51,7 @@ class UiCommandCatalogTests(unittest.TestCase):
     def test_website_does_not_expose_a_browser_execution_surface(self):
         self.assertIn("download", HOME_SOURCE.lower())
         self.assertIn("BrowserWorkspaceUnavailable", APP_SOURCE)
-        self.assertIn("browser terminal is no longer available", APP_SOURCE.lower())
+        self.assertIn("browser terminal has been retired", APP_SOURCE.lower())
         for retired_runtime_marker in ("fetch(", "runIntent(", "API_BASE", "TOOL_HELP", "TOOL_OPERATIONS"):
             with self.subTest(marker=retired_runtime_marker):
                 self.assertNotIn(retired_runtime_marker, APP_SOURCE)
