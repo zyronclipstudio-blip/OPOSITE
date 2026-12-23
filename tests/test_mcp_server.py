@@ -10,7 +10,7 @@ from oposite_mcp import server
 class McpServerTests(unittest.TestCase):
     def test_registers_every_desktop_registry_tool(self):
         registered = {f"oposite_{name}" for name in server.registry._REGISTRY}
-        actual = {tool.name for tool in server.mcp._tool_manager.list_tools()}
+        actual = set(server.mcp._tool_manager._tools)
         self.assertTrue(registered.issubset(actual))
 
     def test_health_reports_every_registered_tool_without_running_it(self):
