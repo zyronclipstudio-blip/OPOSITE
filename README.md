@@ -9,48 +9,19 @@ to do before anything runs.
 
 ## Supported platform
 
-OPOSITE's supported application is the Windows desktop app. There is no Android or iOS app, APK/AAB package, or installable mobile PWA. The browser workspace remains available as a desktop companion; mobile installation and offline-app support have been retired.
+OPOSITE's application is the **Windows 10/11 desktop app**. The website is a download page, not the terminal. There is no Android, iOS, or mobile-browser app.
 
-## Getting Started (Windows - easiest way: just download it)
+## Getting Started (Windows)
 
-No Python, no Git, no PowerShell script - like downloading any other
-app:
+1. Open the [OPOSITE download page](https://oposite-production.up.railway.app/download/).
+2. Download and run `OPOSITE-Setup.exe` when it is available in the latest release. For the current portable package, download `OPOSITE.zip`, extract the complete folder, and run `OPOSITE.exe` inside it.
+3. OPOSITE opens as a local Windows desktop terminal. It does not need the website to remain open.
 
-1. Go to this repo's **Actions** tab, click the newest "Build
-   OPOSITE.exe" run, and download the `OPOSITE.zip` file under
-   **Artifacts** at the bottom of that page. (Once a version is
-   tagged, it'll also show up on the **Releases** page instead -
-   same file, easier to find.)
-2. Extract `OPOSITE.zip`, then run the included executable. The exact
-   executable name is shown in the artifact contents.
+The desktop app keeps its local settings, authorized scope, and history on your PC. Local commands and local-file checks can work offline. Scans, DNS/online lookups, downloading missing tools, and update checks require an internet connection. OPOSITE indicates when connectivity is unavailable.
 
-The Windows artifact is rebuilt automatically by the Actions workflow.
+## Building for Windows
 
-## Getting Started (running it from the source code instead)
-
-If you'd rather run it from the code directly (for example, to make
-your own changes):
-
-1. Download `install.ps1` from this repo (the "Code" button, or
-   `git clone` if you already have Git).
-2. Open PowerShell, go to the folder you downloaded it to, and run:
-   ```
-   powershell -ExecutionPolicy Bypass -File install.ps1
-   ```
-3. It checks for Git and Python (installing them if you say yes),
-   downloads OPOSITE, and launches it - all in one step. Running it
-   again later re-downloads the newest version and starts it fresh.
-
-OPOSITE also has its own desktop window if you're running from
-source - same engine, just its own look instead of a plain console:
-
-```
-python gui/oposite_gui.py
-```
-
-(`build_exe.ps1` is the same build the Actions workflow above runs
-automatically - use it if you want to build your own .exe by hand
-instead of downloading the pre-built one.)
+Run `powershell -ExecutionPolicy Bypass -File build_exe.ps1` from the repository root on Windows with Python 3.11 or newer. The script creates `dist\\OPOSITE\\OPOSITE.exe` and its bundled runtime. The Windows Actions workflow also packages the app and creates the per-user `OPOSITE-Setup.exe` installer using Inno Setup.
 
 ## Why this exists
 
@@ -76,10 +47,7 @@ matters.
 - **You stay in control.** OPOSITE never decides something is a
   confirmed vulnerability on your behalf — it runs real, trusted
   tools and shows you their real output, clearly explained.
-- **Browser-first execution.** The website sends approved jobs to the
-  private cloud tools service. The desktop app remains a separate local
-  execution path; browser scans require network access and the hosted
-  runner's installed tools.
+- **Local-first desktop execution.** The Windows desktop app uses the local parser, Guardian, adapters, settings, scope, and history. Online scanners and lookups require internet access.
 
 ## Project structure
 
