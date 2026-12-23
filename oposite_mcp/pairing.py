@@ -173,7 +173,7 @@ def record_client_event(client_id: str, event: str, tool: str, target: str) -> N
         "tool": str(tool)[:80],
         "target_fingerprint": _digest(str(target or ""))[:16],
     }
-    payload = (json.dumps(entry, separators=(",", ":")) + "\\n").encode("utf-8")
+    payload = (json.dumps(entry, separators=(",", ":")) + "\n").encode("utf-8")
     try:
         AUDIT_FILE.parent.mkdir(parents=True, exist_ok=True)
         try:
