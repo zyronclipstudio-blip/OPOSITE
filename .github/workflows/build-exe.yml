@@ -1,22 +1,8 @@
-name: Build OPOSITE.exe
-
-# This builds the real, standalone Windows app - the one people
-# download and double-click, with no Python install needed to run it.
-#
-# It runs automatically on every push to main, and every single run
-# publishes a real GitHub Release with OPOSITE.exe attached - nobody
-# has to manually click "Publish release" anymore. Each push gets its
-# own version number (v1.<run number>), and the site's /download link
-# always points at "latest", so the newest push is live within a few
-# minutes with zero manual steps.
-#
-# A version tag (like "v1.0") pushed by hand still works too and takes
-# that exact name as its version, for an occasional deliberately-named
-# milestone release.
+name: Build OPOSITE Windows desktop app
 
 on:
   push:
-    branches: [main]
+    branches: [main, product/windows-desktop-only-2026-12-23]
     tags: ["v*"]
   workflow_dispatch: {}
 
@@ -54,38 +40,56 @@ jobs:
         shell: bash
         run: echo "APP_VERSION = \"${{ steps.version.outputs.tag }}\"" > gui/_version.py
 
-      - name: Build the standalone app
+      - name: Build the standalone desktop app
+        shell: pwsh
         run: |
-          # --onedir instead of --onefile: a onefile build has to
-          # unpack its whole Python runtime into a temp folder on
-          # EVERY launch before it can run, and antivirus scanning that
-          # freshly-written temp folder mid-extraction is what caused
-          # the "Failed to load Python DLL" error people kept seeing.
-          # --onedir ships those files already in place next to the
-          # exe, so there's no extraction step (and no AV race) on
-          # every single launch - just this one build.
-          python -m PyInstaller `
-            --name OPOSITE `
-            --onedir `
-            --windowed `
-            --icon assets\icon.ico `
-            --version-file assets\version_info.txt `
-            --add-data "assets;assets" `
-            --paths . `
-            gui\oposite_gui.py
+          python -m PyInstaller --clean --name OPOSITE --onedir --windowed --icon assets\icon.ico --version-file assets\version_info.txt --add-data "assets;assets" --paths . gui\oposite_gui.py
+          if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed." }
+          if (-not (Test-Path "dist\OPOSITE\OPOSITE.exe")) { throw "OPOSITE.exe was not produced." }
 
-      - name: Zip the app folder for distribution
-        run: Compress-Archive -Path dist/OPOSITE -DestinationPath dist/OPOSITE.zip
+      - name: Smoke-test local desktop startup
+        shell: pwsh
+        run: |
+          $process = Start-Process -FilePath "dist\OPOSITE\OPOSITE.exe" -PassThru
+          Start-Sleep -Seconds 8
+          $process.Refresh()
+          if ($process.HasExited) { throw "OPOSITE exited during the startup smoke test." }
+          Stop-Process -Id $process.Id -Force
 
-      - name: Save OPOSITE.zip as a build artifact
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build the Windows installer
+        shell: pwsh
+        run: |
+          $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $compiler)) { throw "Inno Setup compiler not found at $compiler" }
+          & $compiler "/DMyAppVersion=${{ steps.version.outputs.tag }}" installer\oposite.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup installer build failed." }
+          if (-not (Test-Path "dist\OPOSITE-Setup.exe")) { throw "OPOSITE-Setup.exe was not produced." }
+
+      - name: Create the portable app ZIP
+        shell: pwsh
+        run: Compress-Archive -Path dist/OPOSITE -DestinationPath dist/OPOSITE.zip -Force
+
+      - name: Save portable bundle as a build artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: OPOSITE.zip
+          name: OPOSITE-portable.zip
           path: dist/OPOSITE.zip
 
-      - name: Publish the GitHub Release with OPOSITE.zip attached
+      - name: Save Windows installer as a build artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: OPOSITE-Setup.exe
+          path: dist/OPOSITE-Setup.exe
+
+      - name: Publish the GitHub Release
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3.0.2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           name: ${{ steps.version.outputs.tag }}
-          files: dist/OPOSITE.zip
+          files: |
+            dist/OPOSITE.zip
+            dist/OPOSITE-Setup.exe
