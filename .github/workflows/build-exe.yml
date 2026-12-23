@@ -23,8 +23,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install PyInstaller
-        run: python -m pip install --quiet pyinstaller
+      - name: Install desktop runtime dependencies and PyInstaller
+        run: python -m pip install --quiet -r requirements.txt pyinstaller
 
       - name: Work out this build's version
         id: version
