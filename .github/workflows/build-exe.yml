@@ -16,7 +16,7 @@ name: Build OPOSITE.exe
 
 on:
   push:
-    branches: [main, feat/offline-platform-foundation]
+    branches: [main, feat/offline-platform-foundation, feat/oposite-download-portal]
     tags: ["v*"]
   workflow_dispatch: {}
 
@@ -107,5 +107,4 @@ jobs:
           name: ${{ steps.version.outputs.tag }}
           files: |
             dist/OPOSITE.zip
-            dist/OPOSITE-Setup.exe
             dist/OPOSITE-Setup.exe
