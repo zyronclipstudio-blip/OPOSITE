@@ -18,6 +18,21 @@ from pathlib import Path
 
 HISTORY_FILE = Path.home() / ".oposite" / "history.json"
 
+LEGACY_HISTORY_FILE = HISTORY_FILE
+
+
+def configure_storage_dir(directory: str | Path) -> Path:
+    """Store command history in the selected workspace, preserving old history."""
+    global HISTORY_FILE
+    destination = Path(directory).expanduser().resolve() / "Logs" / "history.json"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if not destination.exists() and LEGACY_HISTORY_FILE.exists():
+        import shutil
+        shutil.copy2(LEGACY_HISTORY_FILE, destination)
+    HISTORY_FILE = destination
+    return HISTORY_FILE
+
+
 _CREDENTIAL_PAIR_RE = re.compile(
     r"(?i)(?P<scheme>https?://)?(?P<user>[^:/@\s]+):"
     r"(?P<password>[^@/\s]+)@(?P<host>[^/\s?#]+)"
