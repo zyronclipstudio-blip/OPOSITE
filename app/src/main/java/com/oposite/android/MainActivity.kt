@@ -264,7 +264,7 @@ class MainActivity : Activity() {
         terminalScroll = ScrollView(this).apply {
             isFillViewport = true
             isVerticalScrollBarEnabled = true
-            addView(terminalOutput, ScrollView.LayoutParams(
+            addView(terminalOutput, ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ))
@@ -404,7 +404,7 @@ class MainActivity : Activity() {
             setTextColor(white)
             setHintTextColor(muted)
             textSize = 13f
-            singleLine = true
+            setSingleLine(true)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setPadding(dp(12), dp(10), dp(12), dp(10))
             background = rounded(inputColor, dp(10), borderColor)
