@@ -146,7 +146,9 @@ def check_binary(name: str) -> bool:
     whether this exact command exists before claiming the adapter is ready.
     """
     if name in LOCAL_ONLY_BINARIES:
-        return False
+        # Local-only tools may run on the user's own machine, but are never
+        # advertised through or routed to a shared cloud worker.
+        return shutil.which(name) is not None or name in _resolved_commands()
     service_url = _service_url_for_binary(name)
     if name in _REMOTE_FIRST_BINARIES and service_url and _TOOLS_SERVICE_TOKEN:
         return _remote_binary_available(name)

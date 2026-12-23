@@ -54,8 +54,8 @@ export default function Legal() {
         <section>
           <h2>What OPOSITE does to help</h2>
           <ul>
-            <li>Active web scans require confirmation and a DNS TXT challenge proving control of the target domain.</li>
-            <li>DNS ownership proof does not verify bug-bounty scope or permission to test third-party systems. You must check the program's written rules yourself.</li>
+            <li>Active web scans require a session-bound permission attestation and a separate confirmation for each run.</li>
+            <li>OPOSITE does not independently verify bug-bounty scope or permission to test third-party systems. You must check the program's written rules yourself.</li>
             <li>Browser scan activity is recorded in OPOSITE's server-side run log; desktop activity uses the local audit log.</li>
           </ul>
           <p>

@@ -68,7 +68,14 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- port_scan operation profiles ---
+    # --- Nmap combined operation profiles ---
+    (
+        r"^scan\s+(?P<target>\S+)\s+(?:for\s+(?:top\s+\d{1,4}\s+ports|all\s+ports)|ports\s+\d{1,5}(?:,\d{1,5})*)(?:\s+(?:using\s+TCP\s+scan|using\s+UDP|and\s+service\s+version\s+detection|and\s+operating\s+system\s+detection|with\s+service\s+version\s+detection\s+and\s+operating\s+system\s+detection|with\s+a\s+slow\s+scan|with\s+normal\s+timing|with\s+a\s+fast\s+scan|using\s+UDP\s+with\s+service\s+version\s+detection|using\s+UDP\s+with\s+a\s+slow\s+scan))$",
+        "port_scan",
+        "Run the selected Nmap port and detection profile against {target}",
+        "active",
+    ),
+# --- port_scan operation profiles ---
     (
         r"^(scan|check)\s+(?P<target>\S+)\s+for\s+(all|every)\s+(tcp\s+)?ports$",
         "port_scan",
@@ -155,6 +162,13 @@ _PATTERNS = [
         "Run a request-rate-limited file discovery check against {target}",
         "active",
     ),
+# --- FFUF combined operation profiles ---
+    (
+        r"^scan\s+(?P<target>\S+)\s+for\s+hidden\s+files(?:\s+using\s+the\s+(?:api|admin|backup)\s+wordlist)?(?:\s+with\s+the\s+(?:web|scripts|backup)\s+extension\s+profile)?(?:\s+at\s+\d{1,2}\s+requests?\s+per\s+second)?$",
+        "directory_scan",
+        "Discover hidden paths on {target} using selected bounded options",
+        "active",
+    ),
 # --- directory_scan ---
     (
         r"^(find|check for|look for)\s+exposed\s+(services|directories)\s+on\s+(?P<target>\S+)$",
@@ -175,7 +189,14 @@ _PATTERNS = [
         "active",
     ),
 
-        # --- Nuclei operation profiles ---
+        # --- Nuclei combined tag/severity profiles ---
+    (
+        r"^(check|scan|test)\s+(?P<target>\S+)\s+for\s+(?:cve|cves|misconfiguration|misconfigurations|exposure|exposures|technology\s+templates|ssl\s+templates|dns\s+templates)(?:\s+and\s+(?:cve|cves|misconfiguration|misconfigurations|exposure|exposures|technology\s+templates|ssl\s+templates|dns\s+templates))*\s+vulnerabilities(?:\s+at\s+(?:info|informational|low|medium|moderate|high|critical)\s+severity)?$",
+        "vuln_scan",
+        "Run selected Nuclei tags and severity against {target}",
+        "active",
+    ),
+# --- Nuclei operation profiles ---
     (
         r"^(check|scan|test)\s+(?P<target>\S+)\s+for\s+(info|informational|low|medium|moderate|high|critical)\s+severity\s+vulnerabilit(y|ies)$",
         "vuln_scan",
@@ -223,7 +244,7 @@ _PATTERNS = [
     ),
 
         (
-        r"^(check|test|scan)\s+(tls|ssl)\s+(for|on)\s+(?P<target>\S+)\s+and\s+(protocols|cipher suites|forward secrecy|server preference|server defaults|security headers)$",
+        r"^(check|test|scan)\s+(tls|ssl)\s+(for|on)\s+(?P<target>\S+)\s+and\s+(protocols|cipher suites|forward secrecy|server preference|server defaults|security headers)(?:\s+and\s+(?:protocols|cipher suites|forward secrecy|server preference|server defaults|security headers))*$",
         "tls_scan",
         "Run the selected TLS configuration check against {target}",
         "active",
@@ -308,6 +329,13 @@ _PATTERNS = [
         "Crawl {target} and include known discovery files",
         "active",
     ),
+# --- Katana combined crawl profiles ---
+    (
+        r"^crawl\s+(?P<target>\S+)\s+to\s+depth\s+[1-4](?:\s+and\s+include\s+javascript\s+endpoints)?(?:\s+and\s+include\s+robots\.txt\s+and\s+sitemap\.xml)?$",
+        "crawl_scan",
+        "Crawl {target} with the selected depth and discovery sources",
+        "active",
+    ),
 # --- crawl_scan ---
     (
         r"^(crawl|map)\s+(?P<target>\S+)$",
@@ -323,6 +351,12 @@ _PATTERNS = [
     ),
 
         (
+        r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)(?:\s+using\s+(get|post|json|xml))?(?:\s+with\s+(?:a\s+)?chunk\s+size\s+(25|50|100|250|500))?(?:\s+at\s+[1-5]\s+requests?\s+per\s+second)?(?:\s+with\s+[1-3]\s+second\s+delay)?(?:\s+with\s+(?:a\s+)?stable\s+request\s+mode)?$",
+        "param_scan",
+        "Discover hidden parameters on {target} with selected safe request settings",
+        "active",
+    ),
+    (
         r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)\s+using\s+(get|post|json|xml)$",
         "param_scan",
         "Discover hidden parameters on {target} using a selected HTTP method",
@@ -625,6 +659,13 @@ _PATTERNS = [
         "Run a rate-limited Naabu port scan against {target}",
         "active",
     ),
+# --- Naabu combined port scan profiles ---
+    (
+        r"^(do\s+)?(a\s+)?fast\s+port\s+scan\s+on\s+(?P<target>\S+)(?:\s+for\s+(?:top\s+(?:100|1000)\s+ports|all\s+ports)|\s+ports\s+\d{1,5}(?:,\d{1,5})*)(?:\s+at\s+\d{2,4}\s+probes?\s+per\s+second)?(?:\s+with\s+service\s+discovery)?$",
+        "fast_port_scan",
+        "Run the selected bounded Naabu port scan against {target}",
+        "active",
+    ),
 # --- fast_port_scan ---
     (
         r"^(do\s+)?(a\s+)?(quick|fast)\s+port\s+scan\s+(on|for)\s+(?P<target>\S+)$",
@@ -633,7 +674,14 @@ _PATTERNS = [
         "active",
     ),
 
-        # --- HTTPX optional response probes ---
+        # --- HTTPX combined response probes ---
+    (
+        r"^probe\s+(?P<target>\S+)\s+and\s+include\s+(?:content\s+length|content\s+type|response\s+time|redirect\s+location)(?:\s+and\s+(?:content\s+length|content\s+type|response\s+time|redirect\s+location))*$",
+        "probe_scan",
+        "Probe {target} and include selected HTTP response details",
+        "passive",
+    ),
+# --- HTTPX optional response probes ---
     (
         r"^probe\s+(?P<target>\S+)\s+and\s+include\s+(content\s+length|content\s+type|response\s+time|redirect\s+location)$",
         "probe_scan",
@@ -1068,6 +1116,13 @@ _PATTERNS = [
         "Deep crawl {target} using bounded concurrency",
         "active",
     ),
+# --- Photon combined crawl profiles ---
+    (
+        r"^do\s+a\s+deep\s+crawl\s+of\s+(?P<target>\S+)\s+to\s+depth\s+[1-4]\s+with\s+[1-4]\s+threads?(?:\s+using\s+archived\s+urls)?(?:\s+and\s+only\s+extract\s+urls)?$",
+        "deep_crawl_scan",
+        "Run the selected bounded Photon crawl profile against {target}",
+        "active",
+    ),
 # --- deep_crawl_scan ---
     (
         r"^(do\s+)?(a\s+)?deep\s+crawl\s+(of|on)\s+(?P<target>\S+)$",
@@ -1264,6 +1319,12 @@ _PATTERNS = [
         "passive",
     ),
 # --- iac_scan ---
+    (
+        r"^(check|scan)\s+my\s+infrastructure\s+code\s+at\s+(?P<target>\S+)\s+for\s+.+$",
+        "iac_scan",
+        "Scan {target} using the selected infrastructure frameworks",
+        "passive",
+    ),
     (
         r"^(check|scan)\s+(my\s+)?(infrastructure\s+code|iac|terraform)\s+(at|in)\s+(?P<target>\S+)$",
         "iac_scan",
@@ -1642,6 +1703,13 @@ _PATTERNS = [
         "Keep the Dirhunt crawl on the target's own hostname",
         "active",
     ),
+# --- Dirhunt combined discovery profiles ---
+    (
+        r"^(do|run)\s+a\s+smart\s+directory\s+(?:scan|search)\s+on\s+(?P<target>\S+)(?:\s+to\s+depth\s+[1-4])?(?:\s+with\s+page\s+limit\s+(?:[1-9]\d|[1-4]\d{2}|500))?(?:\s+and\s+[1-3]\s+second\s+delay)?(?:\s+without\s+following\s+subdomains)?$",
+        "smart_directory_scan",
+        "Run Dirhunt with selected bounded crawl settings against {target}",
+        "active",
+    ),
 # --- smart_directory_scan ---
     (
         r"^(do|run)\s+a\s+smart\s+directory\s+(scan|search)\s+on\s+(?P<target>\S+)$",
@@ -1791,7 +1859,7 @@ _PATTERNS = [
     ),
 
         (
-        r"^look up (?P<types>(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa)(?:\s+and\s+(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa))*)\s+(?:dns\s+)?records\s+for\s+(?P<target>\S+)$",
+        r"^look up (?P<types>(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa)(?:\s+and\s+(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa))*)\s+(?:dns\s+)?records\s+for\s+(?P<target>\S+)(?:\s+at\s+\d{1,3}\s+queries\s+per\s+second)?$",
         "dns_toolkit_scan",
         "Look up selected DNS record types for {target}",
         "passive",
@@ -2076,18 +2144,34 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
 
     if tool == "iac_scan":
         framework_map = {
-            "terraform": "terraform",
+            "terraform plan": "terraform_plan",
+            "cloudformation": "cloudformation",
             "kubernetes": "kubernetes",
             "k8s": "kubernetes",
             "dockerfile": "dockerfile",
-            "cloudformation": "cloudformation",
             "helm": "helm",
             "serverless": "serverless",
             "openapi": "openapi",
+            "secrets": "secrets",
+            "arm": "arm",
+            "bicep": "bicep",
+            "argo workflows": "argo_workflows",
+            "github actions": "github_actions",
+            "gitlab ci": "gitlab_ci",
+            "terraform": "terraform",
         }
-        matches = [value for phrase, value in framework_map.items() if re.search(r"\b" + re.escape(phrase) + r"\b", text)]
+        matches_with_positions = []
+        for phrase, value in framework_map.items():
+            for match in re.finditer(r"\b" + re.escape(phrase) + r"\b", text):
+                if phrase == "terraform" and re.match(r"\s+plan\b", text[match.end():]):
+                    continue
+                matches_with_positions.append((match.start(), -len(phrase), value))
+        matches = []
+        for _position, _length, value in sorted(matches_with_positions):
+            if value not in matches:
+                matches.append(value)
         if matches:
-            options["frameworks"] = [matches[0]]
+            options["frameworks"] = matches
         return options
 
     if tool == "spider_scan":
@@ -2142,10 +2226,9 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
             "server defaults": "server_defaults",
             "security headers": "headers",
         }
-        for phrase, check in check_map.items():
-            if phrase in text:
-                options["checks"] = [check]
-                break
+        selected = [check for phrase, check in check_map.items() if re.search(r"\b" + re.escape(phrase) + r"\b", text)]
+        if selected:
+            options["checks"] = selected
         return options
 
     if tool == "ssh_audit_scan":
@@ -2269,7 +2352,7 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
 
     if tool == "deep_crawl_scan":
         depth = re.search(r"\bto\s+depth\s+([1-4])\b", text)
-        threads = re.search(r"\bwith\s+([1-4])\s+threads\b", text)
+        threads = re.search(r"\bwith\s+([1-4])\s+threads?\b", text)
         if depth:
             options["depth"] = int(depth.group(1))
         if threads:
@@ -2465,7 +2548,7 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
     if tool == "port_scan":
         # These options remain unavailable until their safety and execution
         # semantics have a dedicated implementation.
-        if re.search(r"\b(script scan|nse|stealth|decoy|spoof|fragment|evasion|aggressive scan)\b", text):
+        if re.search(r"\b(script scan|nse|stealth|decoy|spoof|fragment(?:ation)?|evasion|aggressive scan)\b", text):
             return None
 
         all_ports = bool(re.search(r"\b(all|every)\s+(tcp\s+)?ports?\b", text))

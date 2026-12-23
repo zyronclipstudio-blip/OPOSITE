@@ -296,8 +296,7 @@ def _has_embedded_credentials(target: str) -> bool:
     try:
         parsed = urlsplit(target)
         return parsed.scheme in ("http", "https") and (
-            parsed.username is not None or parsed.password is not None
-        )
+            parsed.username is not None or parsed.password is not None        )
     except ValueError:
         return True
 
@@ -439,6 +438,66 @@ def _auto_confirm_install(prompt_text: str) -> bool:
 @app.get("/api/health")
 def health():
     return {"ok": True, "supabase_configured": _supabase_configured}
+
+@app.get("/internal/testing/worker-audit")
+def testing_worker_audit(request: Request):
+    """Test-only inventory of registered executables on the private tools worker."""
+    if os.environ.get("RAILWAY_ENVIRONMENT_NAME", "").lower() != "testing":
+        return JSONResponse(status_code=404, content={"ok": False, "message": "Not found."})
+
+    expected = os.environ.get("TOOLS_SERVICE_TOKEN", "")
+    supplied = request.headers.get("x-internal-token", "")
+    if not expected or not secrets.compare_digest(supplied, expected):
+        return JSONResponse(status_code=404, content={"ok": False, "message": "Not found."})
+
+    from concurrent.futures import ThreadPoolExecutor
+    from engine.adapters.base import (
+        LOCAL_ONLY_BINARIES, _remote_binary_available, _service_url_for_binary,
+    )
+
+    checks = []
+    pending = []
+    for tool_name, binary in sorted(registry._BINARY_NAMES.items()):
+        if tool_name in PAUSED_TOOLS:
+            checks.append({"tool": tool_name, "binary": binary, "status": "paused"})
+        elif binary is None:
+            checks.append({"tool": tool_name, "binary": None, "status": "python_only"})
+        elif binary in LOCAL_ONLY_BINARIES:
+            checks.append({"tool": tool_name, "binary": binary, "status": "local_only"})
+        elif not _service_url_for_binary(binary):
+            checks.append({"tool": tool_name, "binary": binary, "status": "worker_not_configured"})
+        else:
+            pending.append((tool_name, binary))
+
+    def check(item):
+        tool_name, binary = item
+        try:
+            available = _remote_binary_available(binary)
+            return {
+                "tool": tool_name,
+                "binary": binary,
+                "status": "available" if available else "missing_or_unreachable",
+            }
+        except Exception:
+            return {"tool": tool_name, "binary": binary, "status": "check_error"}
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        checks.extend(pool.map(check, pending))
+
+    checks.sort(key=lambda item: item["tool"])
+    counts = {}
+    for item in checks:
+        counts[item["status"]] = counts.get(item["status"], 0) + 1
+
+    return {
+        "ok": True,
+        "environment": "testing",
+        "registered_tools": len(registry._REGISTRY),
+        "checked_tools": len(checks),
+        "worker_url_configured": bool(os.environ.get("TOOLS_SERVICE_URL")),
+        "counts": counts,
+        "tools": checks,
+    }
 
 
 @app.post("/api/session")
@@ -596,8 +655,7 @@ def api_verify(body: VerifyIn, request: Request):
     except (httpx.HTTPError, ValueError):
         return {"ok": False, "message": "DNS verification lookup failed. Try again shortly."}
     if not any(
-        hashlib.sha256(value.encode("utf-8")).hexdigest() == token_hash
-        for value in values
+        hashlib.sha256(value.encode("utf-8")).hexdigest() == token_hash        for value in values
     ):
         return {
             "ok": False,

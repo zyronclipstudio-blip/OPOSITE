@@ -26,6 +26,12 @@ class ToolAvailabilityTests(unittest.TestCase):
             with self.subTest(binary=binary):
                 self.assertEqual(_service_url_for_binary(binary), "")
 
+    def test_local_only_tool_is_available_when_installed_on_this_machine(self):
+        from engine.adapters import base as adapter_base
+        with unittest.mock.patch.object(adapter_base.shutil, "which", return_value="/usr/bin/prowler"), \
+             unittest.mock.patch.object(adapter_base, "_resolved_commands", return_value={}):
+            self.assertTrue(adapter_base.check_binary("prowler"))
+
     def test_only_trufflehog_accepts_a_remote_repository_url(self):
         self.assertEqual(REPO_FILE_TOOLS, {"secret_scan", "verified_secret_scan"})
         self.assertEqual(REMOTE_REPO_TOOLS, {"verified_secret_scan"})

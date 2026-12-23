@@ -13,15 +13,14 @@ No Python, no Git, no PowerShell script - like downloading any other
 app:
 
 1. Go to this repo's **Actions** tab, click the newest "Build
-   OPOSITE.exe" run, and download the `OPOSITE.exe` file under
+   OPOSITE.exe" run, and download the `OPOSITE.zip` file under
    **Artifacts** at the bottom of that page. (Once a version is
    tagged, it'll also show up on the **Releases** page instead -
    same file, easier to find.)
-2. Double-click `OPOSITE.exe`. That's it - it opens straight into
-   OPOSITE's own app window. Nothing else to install first.
+2. Extract `OPOSITE.zip`, then run the included executable. The exact
+   executable name is shown in the artifact contents.
 
-This .exe is rebuilt automatically every time the project is
-updated, so it's always current.
+The Windows artifact is rebuilt automatically by the Actions workflow.
 
 ## Getting Started (running it from the source code instead)
 

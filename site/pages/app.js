@@ -1941,71 +1941,362 @@ const TOOL_COMMANDS = {
 };
 
 
-const TOOL_OPERATIONS = {
-  "Port & Service Scan (Nmap)": [
-    {
-      label: "Quick TCP scan",
-      explanation: "Checks the 20 most common TCP ports. This is the default, fastest profile.",
-      command: "scan example.com for open ports",
-    },
-    {
-      label: "All TCP ports",
-      explanation: "Checks the full TCP port range. It can take longer than the quick scan.",
-      command: "scan example.com for all ports",
-    },
-    {
-      label: "Top 100 TCP ports",
-      explanation: "Checks the 100 most common TCP ports for a broader first pass.",
-      command: "scan example.com for top 100 ports",
-    },
-    {
-      label: "Selected ports",
-      explanation: "Checks only the ports you name. You can use comma-separated ports and ascending ranges.",
-      command: "scan example.com ports 22,80,443",
-    },
-    {
-      label: "UDP ports",
-      explanation: "Checks UDP services. UDP scans are slower and may need a longer timeout.",
-      command: "scan example.com for udp ports",
-    },
-    {
-      label: "Service and version detection",
-      explanation: "Attempts to identify the services and their versions on discovered TCP ports.",
-      command: "scan example.com for open ports and service version detection",
-    },
-    {
-      label: "Operating system detection",
-      explanation: "Attempts to fingerprint the target operating system. Results depend on network access and privileges.",
-      command: "scan example.com for open ports and operating system detection",
-    },
-    {
-      label: "Slower scan timing",
-      explanation: "Uses a slower timing profile to reduce scan speed on networks where a gentler pace is preferred.",
-      command: "scan example.com for open ports with a slow scan",
-    },
-  ],
+function buildNmapOperationExamples() {
+  const portProfiles = [
+    { label: "Top 20 ports", phrase: "for top 20 ports", detail: "Checks the 20 most common ports." },
+    { label: "Top 100 ports", phrase: "for top 100 ports", detail: "Checks the 100 most common ports." },
+    { label: "Top 1,000 ports", phrase: "for top 1000 ports", detail: "Checks the 1,000 most common ports." },
+    { label: "All ports", phrase: "for all ports", detail: "Checks the full TCP or UDP port range and can take longer." },
+    { label: "Selected ports", phrase: "ports 22,80,443", detail: "Checks only ports 22, 80, and 443." },
+  ];
+  const modes = [
+    { label: "TCP default", suffix: "using TCP scan", detail: "Uses TCP with the default timing and detection settings." },
+    { label: "UDP", suffix: "using UDP", detail: "Uses UDP transport." },
+    { label: "Service versions", suffix: "and service version detection", detail: "Attempts to identify service names and versions." },
+    { label: "Operating system", suffix: "and operating system detection", detail: "Attempts operating-system fingerprinting." },
+    { label: "Service and operating system", suffix: "with service version detection and operating system detection", detail: "Combines service-version and operating-system detection." },
+    { label: "Slow timing", suffix: "with a slow scan", detail: "Uses the slower T2 timing profile." },
+    { label: "Normal timing", suffix: "with normal timing", detail: "Uses the normal T3 timing profile." },
+    { label: "Fast timing", suffix: "with a fast scan", detail: "Uses the faster T4 timing profile." },
+    { label: "UDP service versions", suffix: "using UDP with service version detection", detail: "Uses UDP and attempts service-version detection." },
+    { label: "UDP slow timing", suffix: "using UDP with a slow scan", detail: "Uses UDP with the slower T2 timing profile." },
+  ];
+  return portProfiles.flatMap((profile) => modes.map((mode) => ({
+    label: profile.label + " · " + mode.label,
+    explanation: profile.detail + " " + mode.detail,
+    command: ("scan example.com " + profile.phrase + " " + mode.suffix).trim(),
+  })));
+}
 
-  "Templated Vulnerability Scan (Nuclei)": [
-    { label: "Default template scan", explanation: "Runs the current default Nuclei template set against the authorized target.", command: "check example.com for common web vulnerabilities" },
-    { label: "High-severity findings", explanation: "Filters Nuclei templates to high-severity results.", command: "check example.com for high severity vulnerabilities" },
-    { label: "Critical findings", explanation: "Filters Nuclei templates to critical-severity results.", command: "check example.com for critical severity vulnerabilities" },
-    { label: "CVE templates", explanation: "Runs templates tagged for known CVEs.", command: "check example.com for cve vulnerabilities" },
-    { label: "Misconfiguration templates", explanation: "Runs templates focused on common security misconfigurations.", command: "check example.com for misconfiguration templates" },
-    { label: "Exposure templates", explanation: "Runs templates tagged for exposed services or resources.", command: "check example.com for exposure templates" },
-  ],
-  "Live Host Probing (httpx)": [
-    { label: "Default live-host details", explanation: "Reports status code, page title, and detected technology.", command: "check example.com alive" },
-    { label: "Content length", explanation: "Adds the HTTP response body length to the default probe output.", command: "probe example.com and include content length" },
-    { label: "Content type", explanation: "Adds the HTTP response content type to the default probe output.", command: "probe example.com and include content type" },
-    { label: "Response time", explanation: "Adds the HTTP response time to the default probe output.", command: "probe example.com and include response time" },
-    { label: "Redirect location", explanation: "Adds the redirect Location header to the default probe output.", command: "probe example.com and include redirect location" },
-  ],
-  "Site Crawling (katana)": [
-    { label: "Quick crawl", explanation: "Crawls to the default depth of two levels.", command: "crawl example.com" },
-    { label: "Deeper crawl", explanation: "Crawls up to four levels deep. Larger sites may take longer.", command: "crawl example.com to depth 4" },
-    { label: "JavaScript endpoint parsing", explanation: "Enables JavaScript crawling and endpoint extraction.", command: "crawl example.com and include javascript endpoints" },
-    { label: "Known discovery files", explanation: "Includes robots.txt and sitemap.xml in the crawl.", command: "crawl example.com and include robots.txt" },
-  ],
+function buildNucleiOperationExamples() {
+  const severities = ["info", "low", "medium", "high", "critical"];
+  const tags = [
+    { label: "CVE", phrase: "cve", value: "cve" },
+    { label: "Misconfiguration", phrase: "misconfiguration", value: "misconfig" },
+    { label: "Exposure", phrase: "exposure", value: "exposure" },
+    { label: "Technology", phrase: "technology templates", value: "tech" },
+    { label: "SSL/TLS", phrase: "ssl templates", value: "ssl" },
+    { label: "DNS", phrase: "dns templates", value: "dns" },
+  ];
+  const examples = severities.map((severity) => ({
+    label: severity.toUpperCase() + " severity",
+    explanation: "Runs Nuclei templates filtered to " + severity + " severity.",
+    command: "check example.com for " + severity + " severity vulnerabilities",
+  }));
+  for (const tag of tags) {
+    examples.push({
+      label: tag.label + " templates",
+      explanation: "Runs Nuclei templates tagged for " + tag.label.toLowerCase() + ".",
+      command: "check example.com for " + tag.phrase + " vulnerabilities",
+    });
+    for (const severity of severities) {
+      examples.push({
+        label: tag.label + " · " + severity.toUpperCase(),
+        explanation: "Runs " + tag.label.toLowerCase() + " templates filtered to " + severity + " severity.",
+        command: "check example.com for " + tag.phrase + " vulnerabilities at " + severity + " severity",
+      });
+    }
+  }
+  const pairs = [
+    [0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [2, 3],
+  ];
+  for (const [left, right] of pairs) {
+    const a = tags[left];
+    const b = tags[right];
+    examples.push({
+      label: a.label + " + " + b.label + " · CRITICAL",
+      explanation: "Combines " + a.label.toLowerCase() + " and " + b.label.toLowerCase() + " templates, filtered to critical severity.",
+      command: "check example.com for " + a.phrase + " and " + b.phrase + " vulnerabilities at critical severity",
+    });
+  }
+  return examples;
+}
+
+function buildHttpxOperationExamples() {
+  const probes = [
+    ["content length", "Content length"],
+    ["content type", "Content type"],
+    ["response time", "Response time"],
+    ["redirect location", "Redirect location"],
+  ];
+  const examples = [{
+    label: "Default live-host details",
+    explanation: "Reports status code, page title, and detected technology.",
+    command: "check example.com alive",
+  }];
+  for (let mask = 1; mask < 16; mask += 1) {
+    const selected = probes.filter((_, index) => mask & (1 << index));
+    const names = selected.map(([phrase]) => phrase);
+    examples.push({
+      label: "Include " + selected.map(([, label]) => label).join(" + "),
+      explanation: "Adds " + names.join(", ") + " to the standard live-host probe.",
+      command: "probe example.com and include " + names.join(" and "),
+    });
+  }
+  return examples;
+}
+
+function buildKatanaOperationExamples() {
+  const examples = [];
+  for (let depth = 1; depth <= 4; depth += 1) {
+    for (const javascript of [false, true]) {
+      for (const knownFiles of [false, true]) {
+        const extras = [
+          javascript ? "and include javascript endpoints" : "",
+          knownFiles ? "and include robots.txt and sitemap.xml" : "",
+        ].filter(Boolean);
+        examples.push({
+          label: "Depth " + depth + (javascript ? " · JavaScript" : "") + (knownFiles ? " · Discovery files" : ""),
+          explanation: "Crawls up to " + depth + " level(s)" +
+            (javascript ? ", including JavaScript endpoint parsing" : "") +
+            (knownFiles ? ", and checks robots.txt and sitemap.xml" : "") + ".",
+          command: ("crawl example.com to depth " + depth + " " + extras.join(" ")).trim(),
+        });
+      }
+    }
+  }
+  return examples;
+}
+
+function buildNaabuOperationExamples() {
+  const profiles = [
+    { label: "Top 100", phrase: "for top 100 ports", detail: "Scans the top 100 TCP ports." },
+    { label: "Top 1,000", phrase: "for top 1000 ports", detail: "Scans the top 1,000 TCP ports." },
+    { label: "All ports", phrase: "for all ports", detail: "Scans the full TCP port range and can take longer." },
+    { label: "Selected common ports", phrase: "ports 22,80,443", detail: "Scans ports 22, 80, and 443." },
+    { label: "Selected application ports", phrase: "ports 3000,5000,8000,8080,8443", detail: "Scans common application and alternate web ports." },
+  ];
+  const rates = [25, 100, 250, 500, 1000];
+  const examples = [];
+  for (const profile of profiles) {
+    for (const rate of rates) {
+      for (const serviceDiscovery of [false, true]) {
+        examples.push({
+          label: profile.label + " · " + rate + "/s" + (serviceDiscovery ? " · Service labels" : ""),
+          explanation: profile.detail + " Limits the probe rate to " + rate + " per second." +
+            (serviceDiscovery ? " Adds service-name labels based on discovered ports." : ""),
+          command: "do a fast port scan on example.com " + profile.phrase +
+            " at " + rate + " probes per second" +
+            (serviceDiscovery ? " with service discovery" : ""),
+        });
+      }
+    }
+  }
+  return examples;
+}
+
+function buildFfufOperationExamples() {
+  const wordlists = [
+    { label: "Common paths", phrase: "", detail: "Uses the small bundled common-path list." },
+    { label: "API paths", phrase: "using the api wordlist", detail: "Uses the focused API route wordlist." },
+    { label: "Admin paths", phrase: "using the admin wordlist", detail: "Uses the focused administrative-path wordlist." },
+    { label: "Backup paths", phrase: "using the backup wordlist", detail: "Uses the focused backup and archive wordlist." },
+  ];
+  const extensions = [
+    { label: "No extension filter", phrase: "", detail: "" },
+    { label: "Web extensions", phrase: "with the web extension profile", detail: "Adds common web-page extensions." },
+    { label: "Script extensions", phrase: "with the scripts extension profile", detail: "Adds JavaScript, JSON, and XML extensions." },
+    { label: "Backup extensions", phrase: "with the backup extension profile", detail: "Adds common backup and archive extensions." },
+  ];
+  const examples = [];
+  for (const wordlist of wordlists) {
+    for (const extension of extensions) {
+      for (const rate of [null, 5, 20]) {
+        const details = [wordlist.detail, extension.detail];
+        if (rate !== null) details.push("Caps requests at " + rate + " per second.");
+        examples.push({
+          label: wordlist.label + " · " + extension.label + (rate === null ? "" : " · " + rate + "/s"),
+          explanation: details.filter(Boolean).join(" ") || "Uses the default bounded directory-discovery profile.",
+          command: [
+            "scan example.com for hidden files",
+            wordlist.phrase,
+            extension.phrase,
+            rate === null ? "" : "at " + rate + " requests per second",
+          ].filter(Boolean).join(" "),
+        });
+      }
+    }
+  }
+  for (const rate of [1, 10]) {
+    examples.push({
+      label: "Common paths · " + rate + "/s",
+      explanation: "Uses the common-path list and caps requests at " + rate + " per second.",
+      command: "scan example.com for hidden files at " + rate + " requests per second",
+    });
+  }
+  return examples;
+}
+
+function buildPhotonOperationExamples() {
+  const examples = [];
+  for (let depth = 1; depth <= 4; depth += 1) {
+    for (let threads = 1; threads <= 4; threads += 1) {
+      for (const wayback of [false, true]) {
+        for (const onlyUrls of [false, true]) {
+          const extras = [
+            wayback ? "using archived urls" : "",
+            onlyUrls ? "and only extract urls" : "",
+          ].filter(Boolean);
+          examples.push({
+            label: "Depth " + depth + " · " + threads + (threads === 1 ? " thread" : " threads") +
+              (wayback ? " · Archive seeds" : "") + (onlyUrls ? " · URLs only" : ""),
+            explanation: "Crawls to depth " + depth + " using " + threads + " thread(s)" +
+              (wayback ? ", adding archived URLs as seeds" : "") +
+              (onlyUrls ? ", collecting URLs without the extra content-intelligence extraction" : "") + ".",
+            command: ("do a deep crawl of example.com to depth " + depth +
+              " with " + threads + (threads === 1 ? " thread " : " threads ") + extras.join(" ")).trim(),
+          });
+        }
+      }
+    }
+  }
+  return examples;
+}
+
+function buildDirhuntOperationExamples() {
+  const examples = [];
+  for (const depth of [1, 2, 3, 4]) {
+    for (const pageLimit of [50, 100, 250, 500]) {
+      for (const delay of [1, 2, 3]) {
+        examples.push({
+          label: "Depth " + depth + " · " + pageLimit + " pages · " + delay + "s delay",
+          explanation: "Follows links up to depth " + depth + ", stops after " + pageLimit +
+            " pages, and waits " + delay + " second(s) between requests.",
+          command: "do a smart directory search on example.com to depth " + depth +
+            " with page limit " + pageLimit + " and " + delay + " second delay",
+        });
+      }
+    }
+  }
+  for (const delay of [1, 2]) {
+    examples.push({
+      label: "Same-site only · Depth 2 · 100 pages · " + delay + "s delay",
+      explanation: "Keeps discovery on the same site, follows links to depth 2, stops after 100 pages, and waits " + delay + " second(s) between requests.",
+      command: "do a smart directory search on example.com to depth 2 with page limit 100 and " + delay + " second delay without following subdomains",
+    });
+  }
+  return examples;
+}
+
+function buildTlsOperationExamples() {
+  const checks = [
+    ["protocols", "Protocol support"],
+    ["cipher suites", "Cipher suites"],
+    ["forward secrecy", "Forward secrecy"],
+    ["server preference", "Server cipher preference"],
+    ["server defaults", "Server defaults and certificate details"],
+    ["security headers", "HTTP security headers"],
+  ];
+  const examples = [];
+  for (let mask = 1; mask <= 50; mask += 1) {
+    const selected = checks.filter((_, index) => mask & (1 << index));
+    examples.push({
+      label: selected.map(([, label]) => label).join(" + "),
+      explanation: "Runs testssl.sh checks for " + selected.map(([phrase]) => phrase).join(", ") + ". Cipher-suite checks can take longer.",
+      command: "check tls for example.com and " + selected.map(([phrase]) => phrase).join(" and "),
+    });
+  }
+  for (const method of ["get", "post"]) {
+    examples.push({
+      label: method.toUpperCase() + " · Stable request mode",
+      explanation: "Uses Arjun's stable, serialized request mode with a randomized pause.",
+      command: "find hidden parameters on https://example.com/api using " + method + " with a stable request mode",
+    });
+  }
+  return examples;
+}
+
+function buildDnsxOperationExamples() {
+  const records = ["A", "AAAA", "CNAME", "MX", "TXT", "NS", "SRV", "PTR", "SOA", "CAA"];
+  const rates = [5, 10, 25, 50, 100];
+  return records.flatMap((record) => rates.map((rate) => ({
+    label: record + " record · " + rate + " queries/s",
+    explanation: "Queries only " + record + " records and caps DNS requests at " + rate + " per second.",
+    command: "look up " + record + " DNS records for example.com at " + rate + " queries per second",
+  })));
+}
+
+function buildArjunOperationExamples() {
+  const methods = ["get", "post", "json", "xml"];
+  const chunks = [25, 50, 100, 250, 500];
+  const rates = [1, 2, 3, 4, 5];
+  const examples = [];
+  for (const method of methods) {
+    for (const chunk of chunks) {
+      examples.push({
+        label: method.toUpperCase() + " · Chunk " + chunk,
+        explanation: "Discovers parameters using " + method.toUpperCase() + " requests and " + chunk + " parameter names per request chunk.",
+        command: "find hidden parameters on https://example.com/api using " + method + " with a chunk size " + chunk,
+      });
+    }
+  }
+  for (const method of methods) {
+    for (const rate of rates) {
+      examples.push({
+        label: method.toUpperCase() + " · " + rate + " requests/s",
+        explanation: "Discovers parameters using " + method.toUpperCase() + " requests, capped at " + rate + " request(s) per second.",
+        command: "find hidden parameters on https://example.com/api using " + method + " at " + rate + " requests per second",
+      });
+    }
+  }
+  for (const method of methods) {
+    for (const delay of [1, 2]) {
+      examples.push({
+        label: method.toUpperCase() + " · " + delay + "s delay",
+        explanation: "Discovers parameters using " + method.toUpperCase() + " requests with a " + delay + " second delay.",
+        command: "find hidden parameters on https://example.com/api using " + method + " with " + delay + " second delay",
+      });
+    }
+  }
+  return examples;
+}
+
+function buildCheckovOperationExamples() {
+  const frameworks = [
+    ["Terraform", "terraform"],
+    ["Terraform plan", "terraform plan"],
+    ["CloudFormation", "cloudformation"],
+    ["Kubernetes", "kubernetes"],
+    ["Dockerfile", "dockerfile"],
+    ["Helm", "helm"],
+    ["Serverless", "serverless"],
+    ["OpenAPI", "openapi"],
+    ["Secrets", "secrets"],
+    ["ARM", "arm"],
+    ["Bicep", "bicep"],
+    ["Argo Workflows", "argo workflows"],
+    ["GitHub Actions", "github actions"],
+    ["GitLab CI", "gitlab ci"],
+  ];
+  const examples = frameworks.map(([label, phrase]) => ({
+    label: label + " configuration",
+    explanation: "Runs Checkov only against the " + label + " framework in the local infrastructure project.",
+    command: "check my infrastructure code at ./infra for " + phrase,
+  }));
+  let pairCount = 0;
+  for (let left = 0; left < frameworks.length && pairCount < 36; left += 1) {
+    for (let right = left + 1; right < frameworks.length && pairCount < 36; right += 1) {
+      const a = frameworks[left];
+      const b = frameworks[right];
+      examples.push({
+        label: a[0] + " + " + b[0],
+        explanation: "Runs Checkov against both " + a[0] + " and " + b[0] + " configuration files in the local project.",
+        command: "check my infrastructure code at ./infra for " + a[1] + " and " + b[1],
+      });
+      pairCount += 1;
+    }
+  }
+  return examples;
+}
+
+const TOOL_OPERATIONS = {
+  "Port & Service Scan (Nmap)": buildNmapOperationExamples(),
+
+  "Templated Vulnerability Scan (Nuclei)": buildNucleiOperationExamples(),
+  "Live Host Probing (httpx)": buildHttpxOperationExamples(),
+
+  "Site Crawling (katana)": buildKatanaOperationExamples(),
+
   "Technology Fingerprinting (whatweb)": [
     { label: "Standard fingerprint", explanation: "Uses OPOSITE's current standard WhatWeb profile.", command: "find the technology on example.com" },
     { label: "Low-impact fingerprint", explanation: "Uses WhatWeb's one-request aggression level to reduce additional requests.", command: "identify technology on example.com using a low-impact request" },
@@ -2029,24 +2320,9 @@ const TOOL_OPERATIONS = {
     { label: "Recursive passive enumeration", explanation: "Uses only passive sources that support recursive subdomain discovery.", command: "find subdomains for example.com recursively" },
     { label: "All configured passive sources", explanation: "Uses all configured passive sources. It may take longer and depends on source availability and any configured API keys.", command: "find subdomains for example.com using all passive sources" },
   ],
-  "Fast Port Scan (naabu)": [
-    { label: "Top 100 TCP ports", explanation: "Runs the existing quick default profile against the top 100 TCP ports.", command: "do a quick port scan on example.com" },
-    { label: "Top 1,000 TCP ports", explanation: "Expands the scan to the top 1,000 TCP ports.", command: "do a fast port scan on example.com for top 1000 ports" },
-    { label: "All TCP ports", explanation: "Checks ports 1 through 65,535. This can take substantially longer than the default scan.", command: "do a fast port scan on example.com for all ports" },
-    { label: "Selected TCP ports", explanation: "Checks only the comma-separated ports or ascending port ranges you specify.", command: "do a fast port scan on example.com ports 22,80,443" },
-    { label: "Service labels", explanation: "Maps discovered ports to likely service names by port number. This does not perform full version probing.", command: "do a fast port scan on example.com with service discovery" },
-    { label: "Rate-limited scan", explanation: "Sets a bounded probe rate between 25 and 1,000 probes per second.", command: "do a fast port scan on example.com at 250 probes per second" },
-  ],
-  "Infrastructure-as-Code Scan (Checkov)": [
-    { label: "Auto-detect frameworks", explanation: "Scans local infrastructure code using Checkov's detected frameworks.", command: "check my infrastructure code at ./infra" },
-    { label: "Terraform", explanation: "Limits the scan to Terraform configuration files.", command: "check my terraform at ./infra" },
-    { label: "Kubernetes", explanation: "Limits the scan to Kubernetes manifests.", command: "check my kubernetes at ./infra" },
-    { label: "Dockerfile", explanation: "Limits the scan to Dockerfile configuration.", command: "check my dockerfile at ./infra" },
-    { label: "CloudFormation", explanation: "Limits the scan to AWS CloudFormation templates.", command: "check my cloudformation at ./infra" },
-    { label: "Helm", explanation: "Limits the scan to Helm charts.", command: "check my helm at ./infra" },
-    { label: "Serverless", explanation: "Limits the scan to Serverless framework configuration.", command: "check my serverless at ./infra" },
-    { label: "OpenAPI", explanation: "Limits the scan to OpenAPI specifications.", command: "check my openapi at ./infra" },
-  ],
+  "Fast Port Scan (naabu)": buildNaabuOperationExamples(),
+  "Infrastructure-as-Code Scan (Checkov)": buildCheckovOperationExamples(),
+
   "Independent Spider Crawl (GoSpider)": [
     { label: "Default crawl", explanation: "Runs the current two-level GoSpider crawl.", command: "run a spider on example.com" },
     { label: "Depth four", explanation: "Allows the crawl to follow links up to four levels deep.", command: "run a spider on example.com to depth 4" },
@@ -2055,12 +2331,8 @@ const TOOL_OPERATIONS = {
   ],
 
 
-  "DNS Toolkit Lookup (dnsx)": [
-    { label: "Common DNS records", explanation: "Queries A, AAAA, CNAME, MX, TXT, and NS records, matching OPOSITE's existing default.", command: "look up all dns records for example.com" },
-    { label: "Selected record types", explanation: "Queries only the record types you name. Supported types are A, AAAA, CNAME, MX, TXT, NS, SRV, PTR, SOA, and CAA.", command: "look up A and MX DNS records for example.com" },
-    { label: "Service and authority records", explanation: "Checks SRV and SOA records without running DNS brute-force or zone-transfer checks.", command: "look up SRV and SOA records for example.com" },
-    { label: "Rate-limited query", explanation: "Sets a maximum DNS query rate between 1 and 100 queries per second.", command: "look up all dns records for example.com at 25 queries per second" },
-  ],
+  "DNS Toolkit Lookup (dnsx)": buildDnsxOperationExamples(),
+
   "Static Code Security Scan (Semgrep)": [
     { label: "Auto rules", explanation: "Uses Semgrep's auto configuration to select an appropriate default ruleset.", command: "scan my code at ./project" },
     { label: "Security audit rules", explanation: "Runs Semgrep's security-audit ruleset against the local code folder.", command: "scan my code at ./project with security audit rules" },
@@ -2070,16 +2342,7 @@ const TOOL_OPERATIONS = {
   ],
 
 
-  "TLS/SSL Configuration Check (testssl.sh)": [
-    { label: "Quick TLS audit", explanation: "Runs OPOSITE's existing fast TLS profile.", command: "check tls for example.com" },
-    { label: "Protocol support", explanation: "Checks supported SSL/TLS protocol versions, including outdated protocol support.", command: "check tls for example.com and protocols" },
-    { label: "Cipher suites", explanation: "Enumerates the server's supported cipher suites. This is more thorough and can take longer.", command: "check tls for example.com and cipher suites" },
-    { label: "Forward secrecy", explanation: "Checks forward-secrecy key exchange and supported elliptic curves or DH groups.", command: "check tls for example.com and forward secrecy" },
-    { label: "Server cipher preference", explanation: "Reports the cipher order and negotiated preference exposed by the server.", command: "check tls for example.com and server preference" },
-    { label: "Server defaults and certificate details", explanation: "Collects TLS extensions, session details and certificate-chain information.", command: "check tls for example.com and server defaults" },
-    { label: "HTTP security headers", explanation: "Runs the HTTP header checks available in testssl.sh.", command: "check tls for example.com and security headers" },
-  ],
-
+  "TLS/SSL Configuration Check (testssl.sh)": buildTlsOperationExamples(),
 
   "Go Code Security Scan (gosec)": [
     { label: "Full Go security scan", explanation: "Runs gosec against the local Go module with the default full rule set.", command: "check my go code at ./project" },
@@ -2090,17 +2353,7 @@ const TOOL_OPERATIONS = {
   ],
 
 
-  "Directory & File Discovery (ffuf)": [
-    { label: "Common paths", explanation: "Checks a small bundled list of common directories and files. This remains the default quick profile.", command: "check example.com for hidden files" },
-    { label: "API route wordlist", explanation: "Uses a focused list of API routes, documentation endpoints, and common API resources.", command: "scan example.com for hidden files using the api wordlist" },
-    { label: "Admin path wordlist", explanation: "Uses a focused list of administrative, management, and sign-in paths.", command: "scan example.com for hidden files using the admin wordlist" },
-    { label: "Backup path wordlist", explanation: "Checks a small list of backup, archive, export, and old-file names.", command: "scan example.com for hidden files using the backup wordlist" },
-    { label: "Web file extensions", explanation: "Adds common web page extensions such as HTML, PHP, ASP, and ASPX to the discovered paths.", command: "scan example.com for hidden files with the web extension profile" },
-    { label: "Script and data extensions", explanation: "Adds JavaScript, JSON, and XML extensions to the discovered paths.", command: "scan example.com for hidden files with the scripts extension profile" },
-    { label: "Backup extensions", explanation: "Adds common backup archive extensions such as BAK, OLD, ZIP, TAR, and GZ.", command: "scan example.com for hidden files with the backup extension profile" },
-    { label: "Gentle request rate", explanation: "Caps the scan at a maximum of 5 requests per second. OPOSITE limits this profile to 1–20 requests per second.", command: "scan example.com for hidden files at 5 requests per second" },
-  ],
-
+  "Directory & File Discovery (ffuf)": buildFfufOperationExamples(),
 
   "Deep Subdomain Discovery (amass)": [
     { label: "Passive subdomain enumeration", explanation: "Runs Amass in passive mode using its configured data sources. It does not switch to active DNS brute force or validation.", command: "do a deep subdomain scan for example.com" },
@@ -2109,36 +2362,11 @@ const TOOL_OPERATIONS = {
   ],
 
 
-  "Deep OSINT Crawl (Photon)": [
-    { label: "Standard deep crawl", explanation: "Crawls the site at the current default depth and extracts public emails, JavaScript files, and forms.", command: "do a deep crawl of example.com" },
-    { label: "Depth four", explanation: "Follows links up to four crawl levels. More depth can make the crawl take longer.", command: "do a deep crawl of example.com to depth 4" },
-    { label: "Archived URL seeds", explanation: "Uses URLs from the Wayback Machine as additional crawl seeds.", command: "do a deep crawl of example.com using archived urls" },
-    { label: "URL-only collection", explanation: "Collects URLs while skipping Photon’s additional content-intelligence extraction.", command: "do a deep crawl of example.com and only extract urls" },
-    { label: "Four-thread crawl", explanation: "Uses a bounded maximum of four request threads for the crawl.", command: "do a deep crawl of example.com with 4 threads" },
-  ],
+  "Deep OSINT Crawl (Photon)": buildPhotonOperationExamples(),
 
+  "Smart Directory Discovery (Dirhunt)": buildDirhuntOperationExamples(),
 
-  "Smart Directory Discovery (Dirhunt)": [
-    { label: "Default smart discovery", explanation: "Follows real links and infers likely directories instead of relying only on a fixed wordlist.", command: "do a smart directory search on example.com" },
-    { label: "Maximum depth four", explanation: "Sets Dirhunt's maximum directory depth to four.", command: "do a smart directory search on example.com to depth 4" },
-    { label: "Page limit 100", explanation: "Stops after processing at most 100 pages for directory inference.", command: "do a smart directory search on example.com with page limit 100" },
-    { label: "Two-second request delay", explanation: "Adds a two-second delay between requests to reduce request pressure on the target.", command: "do a smart directory search on example.com with 2 second delay" },
-    { label: "Do not follow subdomains", explanation: "Keeps the crawl on the supplied hostname rather than following subdomains.", command: "do a smart directory search on example.com without following subdomains" },
-  ],
-
-
-  "Hidden Parameter Discovery (arjun)": [
-    { label: "GET parameter discovery", explanation: "Uses Arjun's default GET method against the supplied endpoint.", command: "find hidden parameters on https://example.com/api" },
-    { label: "POST parameter discovery", explanation: "Tests parameters using the HTTP POST method. Use only on endpoints included in your authorized test scope.", command: "find hidden parameters on https://example.com/api using post" },
-    { label: "JSON parameter discovery", explanation: "Uses JSON request-body parameter discovery against the endpoint.", command: "find hidden parameters on https://example.com/api using json" },
-    { label: "XML parameter discovery", explanation: "Uses XML request-body parameter discovery against the endpoint.", command: "find hidden parameters on https://example.com/api using xml" },
-    { label: "Rate-limited discovery", explanation: "Caps request rate at a selected value between 1 and 5 requests per second.", command: "find hidden parameters on https://example.com/api at 2 requests per second" },
-    { label: "Stable low-rate mode", explanation: "Uses Arjun's stable mode, which serializes requests and adds a randomized pause to handle rate limits.", command: "find hidden parameters on https://example.com/api with a stable request mode" },
-    { label: "Passive public-source hints", explanation: "Uses Common Crawl, OTX and Wayback public data as sources of likely parameter names, then checks them against the endpoint.", command: "find hidden parameters on https://example.com/api with passive sources" },
-    { label: "Smaller request chunks", explanation: "Sends 250 parameter names per request chunk to reduce request size. Supported range is 25 to 500.", command: "find hidden parameters on https://example.com/api with a chunk size 250" },
-    { label: "Two-second request delay", explanation: "Adds a two-second delay and uses one worker, reducing request pressure.", command: "find hidden parameters on https://example.com/api with a 2 second delay" },
-  ],
-
+  "Hidden Parameter Discovery (arjun)": buildArjunOperationExamples(),
 
   "Archived URL Collection (gau)": [
     { label: "All archive sources", explanation: "Collects known URLs from Wayback, Common Crawl, OTX and URLScan, including subdomains by default.", command: "collect archived urls for example.com from multiple sources" },
@@ -2223,6 +2451,67 @@ const TOOL_OPERATIONS = {
     { label: "RDP TLS mode", explanation: "Checks the TLS layer of a Remote Desktop service. Use a target with the correct RDP service endpoint.", command: "check example.com:3389 as an rdp service" },
   ],
 
+
+  "SSH Configuration Check (ssh-audit)": [
+    { label: "Full SSH configuration audit", explanation: "Checks the SSH service configuration using the default ssh-audit profile.", command: "audit ssh on example.com" },
+    { label: "Warnings only", explanation: "Reports SSH configuration warnings only.", command: "audit ssh on example.com with warnings only" },
+    { label: "Failures only", explanation: "Reports SSH configuration failures only.", command: "audit ssh on example.com with failures only" },
+    { label: "Custom port 2222", explanation: "Checks the SSH service on port 2222.", command: "audit ssh on port 2222 for example.com" },
+  ],
+  "Subdomain Permutation Discovery (altdns)": [
+    { label: "Generate and resolve permutations", explanation: "Generates candidate subdomains and checks which ones resolve.", command: "find subdomain permutations for example.com" },
+    { label: "Generate candidates without DNS lookups", explanation: "Generates candidate names without making DNS queries.", command: "generate subdomain permutations for example.com without resolving them" },
+  ],
+  "Website Screenshotting (gowitness)": [
+    { label: "Viewport screenshot", explanation: "Captures the default browser viewport.", command: "take a screenshot of example.com" },
+    { label: "Full-page screenshot", explanation: "Captures the full scrollable page.", command: "take a full-page screenshot of example.com" },
+    { label: "PNG screenshot", explanation: "Saves the screenshot in PNG format.", command: "take a PNG screenshot of example.com" },
+  ],
+  "Multi-Cloud Storage Discovery (CloudBrute)": [
+    { label: "Storage discovery across configured providers", explanation: "Checks the configured providers for storage resources.", command: "find cloud storage for example.com" },
+    { label: "Application resource discovery", explanation: "Checks for cloud application resources.", command: "find cloud apps for example.com" },
+    { label: "Amazon only", explanation: "Limits discovery to AWS resources.", command: "find AWS cloud storage for example.com" },
+    { label: "Google only", explanation: "Limits discovery to GCP resources.", command: "find GCP cloud storage for example.com" },
+    { label: "Microsoft only", explanation: "Limits discovery to Azure resources.", command: "find Azure cloud storage for example.com" },
+    { label: "DigitalOcean only", explanation: "Limits discovery to DigitalOcean resources.", command: "find DigitalOcean cloud storage for example.com" },
+  ],
+  "WAF Detection (wafw00f)": [
+    { label: "Detect a WAF", explanation: "Identifies the WAF protecting the target, when detectable.", command: "check if example.com is behind a WAF" },
+    { label: "Find all matching WAFs", explanation: "Reports all matching WAF signatures instead of stopping at the first match.", command: "detect all WAFs for example.com" },
+  ],
+  "Typosquatting Domain Detection (dnstwist)": [
+    { label: "Registered lookalike domains", explanation: "Finds registered lookalike domains.", command: "find lookalike domains for example.com" },
+    { label: "Add WHOIS details", explanation: "Adds WHOIS enrichment to lookalike-domain results.", command: "find lookalike domains for example.com with whois details" },
+  ],
+  "Vulnerable JS Library Detection (retire.js)": [
+    { label: "Vulnerable JavaScript library scan", explanation: "Checks detected static JavaScript libraries for known vulnerabilities.", command: "check example.com for vulnerable JavaScript libraries" },
+    { label: "Generate CycloneDX SBOM", explanation: "Generates a CycloneDX software bill of materials alongside the library check.", command: "check example.com for vulnerable JavaScript libraries and generate an SBOM" },
+  ],
+  "Public Info Gathering (theHarvester)": [
+    { label: "Default passive sources", explanation: "Uses the configured passive sources.", command: "find emails for example.com" },
+    { label: "crt.sh only", explanation: "Uses certificate-transparency results from crt.sh only.", command: "find emails for example.com using crtsh only" },
+    { label: "Cert Spotter only", explanation: "Uses Cert Spotter only.", command: "find emails for example.com using certspotter only" },
+    { label: "Limit to 100 results", explanation: "Caps the requested result count at 100.", command: "find emails for example.com with a limit of 100 results" },
+    { label: "Limit to 250 results", explanation: "Caps the requested result count at 250.", command: "find emails for example.com with a limit of 250 results" },
+  ],
+  "Dependency Vulnerability Scan (OSV-Scanner)": [
+    { label: "Recursive project scan", explanation: "Scans supported dependency manifests recursively in the project folder.", command: "check dependencies at ./project" },
+    { label: "Single lockfile scan", explanation: "Scans one specified lockfile instead of searching the whole project.", command: "scan dependencies using lockfile at ./project" },
+  ],
+  "Document Metadata Harvesting (metagoofil)": [
+    { label: "All supported document types", explanation: "Searches all supported public document types.", command: "find document metadata for example.com" },
+    { label: "PDF files only", explanation: "Limits the search to PDF documents.", command: "find document metadata for example.com using pdf files" },
+    { label: "Word files only", explanation: "Limits the search to Word documents.", command: "find document metadata for example.com using word files" },
+    { label: "Spreadsheets only", explanation: "Limits the search to spreadsheets.", command: "find document metadata for example.com using spreadsheet files" },
+    { label: "Presentations only", explanation: "Limits the search to presentation documents.", command: "find document metadata for example.com using presentation files" },
+    { label: "Limit to 10 documents", explanation: "Limits the document search to 10 results.", command: "find document metadata for example.com with a limit of 10 documents" },
+    { label: "Limit to 50 documents", explanation: "Limits the document search to 50 results.", command: "find document metadata for example.com with a limit of 50 documents" },
+  ],
+  "Rails Code Security Scan (Brakeman)": [
+    { label: "All Brakeman findings", explanation: "Runs the default Brakeman scan across the local Rails project.", command: "check my ruby code at ./project" },
+    { label: "High confidence findings", explanation: "Filters the report to high-confidence findings.", command: "check my ruby code at ./project and show high confidence findings" },
+    { label: "Medium confidence findings", explanation: "Filters the report to medium-confidence findings.", command: "check my ruby code at ./project and show medium confidence findings" },
+  ],
 };
 
 
@@ -2859,7 +3148,7 @@ export default function AppPage() {
                         <button type="button" className="tool-row" title={"Use " + name} onClick={() => setInput(TOOL_HELP[name]?.example || name)}>
                           {name}
                         </button>
-                        <button type="button" className="tool-help-trigger" title={"Help for " + name} aria-label={"Help for " + name} onClick={() => { setToolCommandQuery(""); setToolHelp(name); }}>?</button>
+                        <button type="button" className="tool-help-trigger" title={"Help for " + name} aria-label={"Help for " + name} onClick={() => { setToolCommandQuery(""); setToolHelp(name); }}>Help</button>
                       </div>
                     </li>
                   ))}
@@ -3276,8 +3565,8 @@ export default function AppPage() {
         }
 
         .ide {
-          height: 100dvh;
           height: 100vh;
+          height: 100dvh;
           display: flex;
           flex-direction: column;
           background: var(--ide-bg);
@@ -3425,7 +3714,7 @@ export default function AppPage() {
             position: fixed;
             top: 38px;
             bottom: 22px;
-            left: 48px;
+            left: 78px;
             z-index: 30;
             box-shadow: 20px 0 40px rgba(0, 0, 0, 0.4);
           }

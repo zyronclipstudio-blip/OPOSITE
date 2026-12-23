@@ -23,7 +23,7 @@ PRESETS = {
 # the whole app can be tested end to end before real payment is wired
 # up. This does not touch the website's checkout/verify code at all;
 # it only decides what a fresh install defaults to on this machine.
-TESTING_MODE = True
+TESTING_MODE = False
 
 _DEFAULTS = {
     "accent": PRESETS["Gold (default)"],
@@ -40,6 +40,10 @@ def _load() -> dict:
             data = json.load(fh)
         merged = dict(_DEFAULTS)
         merged.update(data)
+        # Old test installs may have cached every tier before paid access
+        # was enabled. Do not retain premium access without a verified key.
+        if not merged.get("license_key"):
+            merged["unlocked_tiers"] = ["standard"]
         return merged
     except Exception:
         return dict(_DEFAULTS)

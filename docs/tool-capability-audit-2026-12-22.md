@@ -2,10 +2,14 @@
 
 **Audit date:** 2026-12-22  
 **Catalogue:** 106 tools  
-**Typed operation profiles:** 39  
+**Tools with typed operation-option contracts:** 39  
 **Remaining single-mode or restricted tools:** 67
 
 A typed operation profile is counted only when the operation is wired through the English parser, option validation, adapter, registry, GUI operation selector, and tests. A help example or a phrase in the command dictionary does not count.
+
+The 39 figure is a **tool count**, not a count of individual operations. The browser Help panel now exposes typed choices for all 39 option-capable tools; 11 choices that previously appeared only in the desktop selector were added to the website Help panel in this pass. The browser panel contains 12 generated option matrices (546 selectable configurations) and 27 fixed option lists (82 selectable configurations). These are distinct validated option configurations, not 546 separate scanner capabilities.
+
+The other 67 tools retain one default adapter action. Their shared 10/25/50/100 findings limit changes only how many results are displayed; it does not create another scanner operation. A universal target of 50 genuine operations for every tool is not supported by the current adapters and would require inventing modes or expanding restricted behavior. The honest maximum varies by tool.
 
 ## Studio command expansion for the remaining 67
 

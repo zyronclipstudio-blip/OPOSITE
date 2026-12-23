@@ -117,6 +117,9 @@ def _run_process(command: list[str], timeout: int, input_text: str | None,
         "cwd": workspace,
         "env": child_env,
     }
+    if input_text is not None:
+        options["stdin"] = subprocess.PIPE
+
     if os.name == "nt":
         options["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
     else:

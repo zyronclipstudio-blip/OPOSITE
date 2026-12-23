@@ -12,10 +12,30 @@ trail.
 """
 
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
 HISTORY_FILE = Path.home() / ".oposite" / "history.json"
+
+_CREDENTIAL_PAIR_RE = re.compile(
+    r"(?i)(?P<scheme>https?://)?(?P<user>[^:/@\s]+):"
+    r"(?P<password>[^@/\s]+)@(?P<host>[^/\s?#]+)"
+)
+_SENSITIVE_VALUE_RE = re.compile(
+    r"(?i)(\b(?:password|passwd|token|api[_-]?key|secret|authorization)\b"
+    r"\s*[=:]\s*)([^\s,;&]+)"
+)
+
+
+def _redact_sensitive(value: str) -> str:
+    """Remove common credentials before persisting user-facing history."""
+    value = _CREDENTIAL_PAIR_RE.sub(
+        lambda match: (match.group("scheme") or "") + match.group("user")
+        + ":[REDACTED]@" + match.group("host"),
+        str(value),
+    )
+    return _SENSITIVE_VALUE_RE.sub(r"\1[REDACTED]", value)
 
 
 def _ensure_storage():
@@ -42,10 +62,10 @@ def record(tool: str, target: str, phrase: str, outcome: str, summary: str = "")
     entries.append({
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "tool": tool,
-        "target": target,
-        "phrase": phrase,
+        "target": _redact_sensitive(target),
+        "phrase": _redact_sensitive(phrase),
         "outcome": outcome,
-        "summary": summary,
+        "summary": _redact_sensitive(summary),
     })
     _save(entries)
 
