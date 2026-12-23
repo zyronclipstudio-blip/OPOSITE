@@ -141,7 +141,7 @@ export default function Home() {
                 </div>
                 <div className="platform-grid">
                   <article className="platform-card">
-                    <div className="platform-icon" aria-hidden="true">▣</div>
+                    <div className="platform-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 4.2 10.8 3v8.4H2V4.2Zm10.2-1.35L22 1.5v9.9h-9.8V2.85ZM2 12.8h8.8v8.3L2 19.9v-7.1Zm10.2 0H22v9.7l-9.8-1.35V12.8Z" fill="currentColor"/></svg></div>
                     <div className="platform-copy">
                       <h3>Windows</h3>
                       <p>Install the OPOSITE desktop app on your Windows PC.</p>
@@ -152,7 +152,7 @@ export default function Home() {
                     </div>
                   </article>
                   <article className="platform-card">
-                    <div className="platform-icon android-icon" aria-hidden="true">◉</div>
+                    <div className="platform-icon android-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.1 8.1 5.5 5.4m11.4 2.7 1.6-2.7M4.3 10.1c0-3.3 3.4-5.9 7.7-5.9s7.7 2.6 7.7 5.9H4.3Zm0 1.4h15.4v6.2c0 1-.8 1.8-1.8 1.8H6.1c-1 0-1.8-.8-1.8-1.8v-6.2Zm3.1 9v-2.1m9.2 2.1v-2.1" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="9" cy="8" r=".7" fill="currentColor"/><circle cx="15" cy="8" r=".7" fill="currentColor"/></svg></div>
                     <div className="platform-copy">
                       <h3>Android</h3>
                       <p>Install OPOSITE from your browser. No APK is published yet.</p>
