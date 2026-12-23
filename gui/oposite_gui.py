@@ -42,7 +42,7 @@ import threading
 import urllib.request
 import webbrowser
 import tkinter as tk
-from tkinter import colorchooser, filedialog, messagebox, scrolledtext, simpledialog, ttk
+from tkinter import colorchooser, filedialog, messagebox, scrolledtext, ttk
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -489,6 +489,7 @@ class OpositeApp:
         )
         self.entry.pack(fill=tk.X, expand=True, side=tk.LEFT, ipady=7, padx=(0, 10), pady=4)
         self.entry.bind("<Return>", self._on_submit)
+        self.entry.bind("<Shift-Return>", self._insert_editor_newline)
         self.entry.focus_set()
         tk.Button(
             input_frame, text="Run", bg=_GOLD, fg="#161200",
@@ -1215,6 +1216,10 @@ class OpositeApp:
         # question (not an Intent object, unlike the normal per-tool
         # confirm path) - route it straight to the same dialog box.
         return self._confirm_dialog(message)
+
+    def _insert_editor_newline(self, _event=None):
+        self.entry.insert(tk.INSERT, "\n")
+        return "break"
 
     def _on_submit(self, _event=None):
         text = self.entry.get("1.0", "end-1c").strip()
