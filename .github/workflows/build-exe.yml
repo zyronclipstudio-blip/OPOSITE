@@ -47,13 +47,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed." }
           if (-not (Test-Path "dist\OPOSITE\OPOSITE.exe")) { throw "OPOSITE.exe was not produced." }
 
-      - name: Smoke-test local desktop startup
+      - name: Smoke-test local desktop startup with network unavailable
         shell: pwsh
+        env:
+          HTTP_PROXY: http://127.0.0.1:9
+          HTTPS_PROXY: http://127.0.0.1:9
+          ALL_PROXY: http://127.0.0.1:9
+          NO_PROXY: ""
+          no_proxy: ""
         run: |
           $process = Start-Process -FilePath "dist\OPOSITE\OPOSITE.exe" -PassThru
-          Start-Sleep -Seconds 8
+          Start-Sleep -Seconds 10
           $process.Refresh()
-          if ($process.HasExited) { throw "OPOSITE exited during the startup smoke test." }
+          if ($process.HasExited) { throw "OPOSITE exited when network access was unavailable." }
           Stop-Process -Id $process.Id -Force
 
       - name: Install Inno Setup
