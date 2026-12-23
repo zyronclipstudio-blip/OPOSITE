@@ -90,5 +90,5 @@ jobs:
           done
           test "$healthy" = "1"
           curl -fsS http://127.0.0.1:18080/ | grep -q "Choose your platform"
-          curl -fsS http://127.0.0.1:18080/app/ | grep -q "browser terminal is no longer available"
+          curl -fsS http://127.0.0.1:18080/app/ | grep -q "browser terminal has been retired"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/api/health)" = "404"
