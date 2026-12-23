@@ -55,9 +55,21 @@ jobs:
           ALL_PROXY: http://127.0.0.1:9
           NO_PROXY: ""
         run: |
-          $output = python -c "from cli import handle_input; handle_input('help')"
-          if ($LASTEXITCODE -ne 0) { throw "Local terminal help command failed." }
-          if ($output -notmatch "Help works tool by tool") { throw "Local terminal did not return its help output." }
+          @'
+          import contextlib
+          import io
+          from cli import handle_input
+
+          captured = io.StringIO()
+          with contextlib.redirect_stdout(captured):
+              handle_input("help")
+          output = captured.getvalue()
+          print(output, end="")
+          if "Help works tool by tool" not in output:
+              raise SystemExit("Local terminal did not return its expected help output.")
+          '@ | Set-Content -Encoding utf8 offline_cli_smoke.py
+          python offline_cli_smoke.py
+          if ($LASTEXITCODE -ne 0) { throw "Local terminal offline help command failed." }
           $process = Start-Process -FilePath "dist\OPOSITE\OPOSITE.exe" -PassThru
           Start-Sleep -Seconds 10
           $process.Refresh()
