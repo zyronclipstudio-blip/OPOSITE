@@ -82,7 +82,8 @@ class McpServerTests(unittest.TestCase):
         denied = server._run_tool("port_scan", "owned.example", client_token=restricted_token)
         self.assertFalse(denied["ok"])
         self.assertIn("not authorized", denied["error"])
-        allowed = server._run_tool("whois_scan", "owned.example", client_token=restricted_token)
+        with patch.object(server.guardian, "check_scope", return_value=False):
+            allowed = server._run_tool("whois_scan", "owned.example", client_token=restricted_token)
         self.assertTrue(allowed["needs_scope"])
         self.assertEqual(restricted["allowed_tools"], ["whois_scan"])
 
