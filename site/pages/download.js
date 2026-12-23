@@ -1,7 +1,8 @@
 import Head from "next/head";
 import Link from "next/link";
 
-const DOWNLOAD_URL = "https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE.zip";
+const INSTALLER_URL = "https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE-Setup.exe";
+const PORTABLE_URL = "https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE.zip";
 const RELEASES_URL = "https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest";
 
 export default function DownloadPage() {
@@ -26,9 +27,9 @@ export default function DownloadPage() {
         <p style={{color: "#c7a033", letterSpacing: "0.16em", fontSize: 12, fontWeight: 700}}>OPOSITE DESKTOP</p>
         <h1 style={{fontSize: "clamp(30px, 6vw, 48px)", margin: "12px 0"}}>Download for Windows</h1>
         <p style={{color: "#b9b6ad", lineHeight: 1.7}}>
-          OPOSITE is a native Windows desktop terminal. Download the ZIP, extract the complete OPOSITE folder, then open OPOSITE.exe. You do not need to keep this website open to use the desktop app.
+          OPOSITE is a native Windows desktop terminal. Run the Windows installer to install it and create shortcuts. You do not need to keep this website open to use the desktop app.
         </p>
-        <a href={DOWNLOAD_URL} style={{
+        <a href={INSTALLER_URL} style={{
           display: "inline-block",
           marginTop: 18,
           padding: "14px 24px",
@@ -38,10 +39,16 @@ export default function DownloadPage() {
           fontWeight: 700,
           textDecoration: "none"
         }}>
-          Download OPOSITE.zip
+          Download Windows installer
         </a>
         <p style={{color: "#b9b6ad", lineHeight: 1.7, marginTop: 22}}>
-          Windows 10 or Windows 11. Extract the ZIP before opening OPOSITE.exe; do not run the EXE from inside the ZIP preview.
+          Windows 10 or Windows 11. Run the installer and follow the prompts. OPOSITE installs into your user profile; administrator access is not required.
+        </p>
+        <p style={{marginTop: 12}}>
+          <a href={PORTABLE_URL} style={{color: "#e9c96c"}}>Or download the portable ZIP</a>
+        </p>
+        <p style={{color: "#b9b6ad", lineHeight: 1.7}}>
+          For the portable version, extract the complete ZIP folder before opening OPOSITE.exe.
         </p>
         <p style={{color: "#b9b6ad", lineHeight: 1.7}}>
           Local terminal features, saved scope, settings, and history run on your PC. Network scans, online lookups, downloads, and update checks need an internet connection.
