@@ -7,6 +7,10 @@ translates it into a real, structured operation using proven,
 widely-used security tools — then shows you exactly what it's about
 to do before anything runs.
 
+## Supported platform
+
+OPOSITE's supported application is the Windows desktop app. There is no Android or iOS app, APK/AAB package, or installable mobile PWA. The browser workspace remains available as a desktop companion; mobile installation and offline-app support have been retired.
+
 ## Getting Started (Windows - easiest way: just download it)
 
 No Python, no Git, no PowerShell script - like downloading any other
