@@ -215,6 +215,7 @@ def _main() -> int:
     authorize = sub.add_parser("authorize", help="Redeem a pairing code and print a client config.")
     authorize.add_argument("code")
     authorize.add_argument("--tools", default="*", help="Comma-separated tool names, or * for all.")
+    authorize.add_argument("--client-format", choices=("claude-desktop", "cursor", "vscode", "claude-code", "generic"), default="generic", help="Generate the configuration shape for this MCP client.")
     sub.add_parser("list", help="List paired AI clients.")
     revoke = sub.add_parser("revoke", help="Revoke one AI-client connection.")
     revoke.add_argument("client_id")
@@ -229,20 +230,22 @@ def _main() -> int:
             print("It expires soon and can only be used once.")
         elif args.command == "authorize":
             token, client = redeem_code(args.code, args.tools)
-            config = {
-                "mcpServers": {
-                    "oposite": {
-                        "command": "python",
-                        "args": ["-m", "oposite_mcp.server"],
-                        "env": {"OPOSITE_MCP_TOKEN": token},
-                    }
-                }
-            }
+            server_entry = {"command": "python", "args": ["-m", "oposite_mcp.server"], "env": {"OPOSITE_MCP_TOKEN": token}}
+            if args.client_format == "vscode":
+                config = {"servers": {"oposite": {"type": "stdio", **server_entry}}}
+            elif args.client_format == "claude-code":
+                config = None
+            else:
+                config = {"mcpServers": {"oposite": server_entry}}
             print("Paired client:", client["label"])
             print("Client ID:", client["client_id"])
             print("Allowed tools:", ", ".join(client["allowed_tools"]))
-            print("Add this server entry to your AI client's local MCP configuration. Keep the token private:")
-            print(json.dumps(config, indent=2))
+            print("Client format:", args.client_format)
+            print("Add this entry to your AI client's configuration. Merge it with existing entries; keep the token private:")
+            if args.client_format == "claude-code":
+                print("claude mcp add --transport stdio --env OPOSITE_MCP_TOKEN=" + token + " oposite -- python -m oposite_mcp.server")
+            else:
+                print(json.dumps(config, indent=2))
             print("The token is shown once. Revoke this client if the configuration is exposed.")
         elif args.command == "list":
             print(json.dumps(list_clients(), indent=2))
