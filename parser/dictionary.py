@@ -1920,6 +1920,122 @@ _PATTERNS = [
 ]
 
 
+# Additional natural-language aliases for the 67 single-mode tools.
+# Each alias is a complete phrase, not a new scanner option or execution mode.
+_COMMAND_ALIAS_EXAMPLES = [
+    ("inspect <target> for xss", "xss_scan", "Run Cross-Site Scripting Test (dalfox) for {target}", "active"),
+    ("look for cross-site scripting on <target>", "xss_scan", "Run Cross-Site Scripting Test (dalfox) for {target}", "active"),
+    ("run an xss check on <target>", "xss_scan", "Run Cross-Site Scripting Test (dalfox) for {target}", "active"),
+    ("inspect <target> for command injection", "cmdi_scan", "Run Command Injection Testing (commix) for {target}", "intrusive"),
+    ("look for command injection on <target>", "cmdi_scan", "Run Command Injection Testing (commix) for {target}", "intrusive"),
+    ("identify command injection on <target>", "cmdi_scan", "Run Command Injection Testing (commix) for {target}", "intrusive"),
+    ("run a command injection check on <target>", "cmdi_scan", "Run Command Injection Testing (commix) for {target}", "intrusive"),
+    ("check command injection on <target>", "cmdi_scan", "Run Command Injection Testing (commix) for {target}", "intrusive"),
+    ("inspect <target> for subdomain takeover", "takeover_scan", "Run Subdomain Takeover Check (subzy) for {target}", "active"),
+    ("look for subdomain takeover on <target>", "takeover_scan", "Run Subdomain Takeover Check (subzy) for {target}", "active"),
+    ("identify takeover risk on <target>", "takeover_scan", "Run Subdomain Takeover Check (subzy) for {target}", "active"),
+    ("check takeover risk for <target>", "takeover_scan", "Run Subdomain Takeover Check (subzy) for {target}", "active"),
+    ("run a subdomain takeover check on <target>", "takeover_scan", "Run Subdomain Takeover Check (subzy) for {target}", "active"),
+    ("inspect <target> for cors configuration", "cors_scan", "Run CORS Misconfiguration Check (Corsy) for {target}", "passive"),
+    ("audit jwt token <target>", "jwt_scan", "Run JWT Security Testing (jwt_tool) for {target}", "active"),
+    ("inspect <target> for ssti", "ssti_scan", "Run Server-Side Template Injection Testing (tplmap) for {target}", "intrusive"),
+    ("look for server-side template injection on <target>", "ssti_scan", "Run Server-Side Template Injection Testing (tplmap) for {target}", "intrusive"),
+    ("run an ssti check on <target>", "ssti_scan", "Run Server-Side Template Injection Testing (tplmap) for {target}", "intrusive"),
+    ("inspect <target> for open redirects", "redirect_scan", "Run Open Redirect Testing (Oralyzer) for {target}", "active"),
+    ("look for open redirect issues on <target>", "redirect_scan", "Run Open Redirect Testing (Oralyzer) for {target}", "active"),
+    ("run an open redirect check on <target>", "redirect_scan", "Run Open Redirect Testing (Oralyzer) for {target}", "active"),
+    ("inspect <target> security headers", "headers_scan", "Run Security Headers Check (shcheck) for {target}", "passive"),
+    ("review security headers on <target>", "headers_scan", "Run Security Headers Check (shcheck) for {target}", "passive"),
+    ("audit http security headers for <target>", "headers_scan", "Run Security Headers Check (shcheck) for {target}", "passive"),
+    ("inspect <target> for nosql injection", "nosqli_scan", "Run NoSQL Injection Testing (NoSQLMap) for {target}", "intrusive"),
+    ("look for nosql injection on <target>", "nosqli_scan", "Run NoSQL Injection Testing (NoSQLMap) for {target}", "intrusive"),
+    ("identify nosql injection issues on <target>", "nosqli_scan", "Run NoSQL Injection Testing (NoSQLMap) for {target}", "intrusive"),
+    ("run a nosql injection check on <target>", "nosqli_scan", "Run NoSQL Injection Testing (NoSQLMap) for {target}", "intrusive"),
+    ("check nosql injection on <target>", "nosqli_scan", "Run NoSQL Injection Testing (NoSQLMap) for {target}", "intrusive"),
+    ("inspect <target> for xxe", "xxe_scan", "Run XXE Testing (XXExploiter) for {target}", "intrusive"),
+    ("look for xml external entity issues on <target>", "xxe_scan", "Run XXE Testing (XXExploiter) for {target}", "intrusive"),
+    ("identify xxe issues on <target>", "xxe_scan", "Run XXE Testing (XXExploiter) for {target}", "intrusive"),
+    ("run an xxe check on <target>", "xxe_scan", "Run XXE Testing (XXExploiter) for {target}", "intrusive"),
+    ("check xml external entity issues on <target>", "xxe_scan", "Run XXE Testing (XXExploiter) for {target}", "intrusive"),
+    ("inspect repository <target> for secrets", "verified_secret_scan", "Run Verified Secret Scanning (TruffleHog) for {target}", "passive"),
+    ("find verified secrets in <target>", "verified_secret_scan", "Run Verified Secret Scanning (TruffleHog) for {target}", "passive"),
+    ("check <target> repository for exposed credentials", "verified_secret_scan", "Run Verified Secret Scanning (TruffleHog) for {target}", "passive"),
+    ("run verified secret scanning on <target>", "verified_secret_scan", "Run Verified Secret Scanning (TruffleHog) for {target}", "passive"),
+    ("look for leaked secrets in repository <target>", "verified_secret_scan", "Run Verified Secret Scanning (TruffleHog) for {target}", "passive"),
+    ("audit login strength on <target>", "bruteforce_scan", "Run Login Brute-Forcing (Hydra) for {target}", "intrusive"),
+    ("inspect <target> graphql", "graphql_scan", "Run GraphQL Security Check (graphql-cop) for {target}", "passive"),
+    ("review graphql security on <target>", "graphql_scan", "Run GraphQL Security Check (graphql-cop) for {target}", "passive"),
+    ("run a graphql security check on <target>", "graphql_scan", "Run GraphQL Security Check (graphql-cop) for {target}", "passive"),
+    ("inspect <target> for ssrf", "ssrf_scan", "Run SSRF Testing (SSRFmap) for {target}", "intrusive"),
+    ("look for server-side request forgery on <target>", "ssrf_scan", "Run SSRF Testing (SSRFmap) for {target}", "intrusive"),
+    ("identify ssrf issues on <target>", "ssrf_scan", "Run SSRF Testing (SSRFmap) for {target}", "intrusive"),
+    ("run an ssrf check on <target>", "ssrf_scan", "Run SSRF Testing (SSRFmap) for {target}", "intrusive"),
+    ("check server-side request forgery on <target>", "ssrf_scan", "Run SSRF Testing (SSRFmap) for {target}", "intrusive"),
+    ("inspect <target> for kubernetes issues", "k8s_scan", "Run Kubernetes Security Scan (kube-hunter) for {target}", "active"),
+    ("check kubernetes exposure on <target>", "k8s_scan", "Run Kubernetes Security Scan (kube-hunter) for {target}", "active"),
+    ("look for exposed kubernetes services on <target>", "k8s_scan", "Run Kubernetes Security Scan (kube-hunter) for {target}", "active"),
+    ("run a kubernetes security check on <target>", "k8s_scan", "Run Kubernetes Security Scan (kube-hunter) for {target}", "active"),
+    ("identify kubernetes security issues on <target>", "k8s_scan", "Run Kubernetes Security Scan (kube-hunter) for {target}", "active"),
+    ("inspect <target> for network shares", "ad_scan", "Run Network Share Enumeration (CrackMapExec) for {target}", "active"),
+    ("inspect javascript on <target> for secrets", "js_secret_scan", "Run Live JavaScript Secret Scan (SecretFinder) for {target}", "passive"),
+    ("look for exposed secrets in <target> javascript", "js_secret_scan", "Run Live JavaScript Secret Scan (SecretFinder) for {target}", "passive"),
+    ("scan javascript files on <target> for secrets", "js_secret_scan", "Run Live JavaScript Secret Scan (SecretFinder) for {target}", "passive"),
+    ("look up accounts for username <target>", "username_scan", "Run Username OSINT (Sherlock) for {target}", "passive"),
+    ("search public sites for username <target>", "username_scan", "Run Username OSINT (Sherlock) for {target}", "passive"),
+    ("find public profiles for username <target>", "username_scan", "Run Username OSINT (Sherlock) for {target}", "passive"),
+    ("look up public information for phone number <target>", "phone_scan", "Run Phone Number OSINT (PhoneInfoga) for {target}", "passive"),
+    ("search public sources for phone number <target>", "phone_scan", "Run Phone Number OSINT (PhoneInfoga) for {target}", "passive"),
+    ("check phone number details for <target>", "phone_scan", "Run Phone Number OSINT (PhoneInfoga) for {target}", "passive"),
+    ("review kubernetes cis compliance for <target>", "k8s_compliance_scan", "Run Kubernetes CIS Compliance Check (kube-bench) for {target}", "passive"),
+    ("assess cis benchmark compliance for kubernetes <target>", "k8s_compliance_scan", "Run Kubernetes CIS Compliance Check (kube-bench) for {target}", "passive"),
+    ("run a kubernetes compliance audit for <target>", "k8s_compliance_scan", "Run Kubernetes CIS Compliance Check (kube-bench) for {target}", "passive"),
+    ("review aws iam risk", "iam_risk_scan", "Run AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining) for {target}", "passive"),
+    ("assess aws iam permissions", "iam_risk_scan", "Run AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining) for {target}", "passive"),
+    ("find aws iam privilege escalation risks", "iam_risk_scan", "Run AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining) for {target}", "passive"),
+    ("audit aws iam for privilege escalation", "iam_risk_scan", "Run AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining) for {target}", "passive"),
+    ("look for <target> on github for exposed secrets", "github_leak_scan", "Run GitHub Leak Search (GitGraber) for {target}", "passive"),
+    ("search public github for leaks related to <target>", "github_leak_scan", "Run GitHub Leak Search (GitGraber) for {target}", "passive"),
+    ("find public github secrets for <target>", "github_leak_scan", "Run GitHub Leak Search (GitGraber) for {target}", "passive"),
+    ("check github repositories for <target> leaks", "github_leak_scan", "Run GitHub Leak Search (GitGraber) for {target}", "passive"),
+    ("search github code for exposed data about <target>", "github_leak_scan", "Run GitHub Leak Search (GitGraber) for {target}", "passive"),
+    ("discover archived url parameters for <target>", "passive_param_scan", "Run Passive Parameter Discovery (ParamSpider) for {target}", "passive"),
+    ("find historical parameters for <target>", "passive_param_scan", "Run Passive Parameter Discovery (ParamSpider) for {target}", "passive"),
+    ("search archived urls for parameters on <target>", "passive_param_scan", "Run Passive Parameter Discovery (ParamSpider) for {target}", "passive"),
+    ("look up registration information for <target>", "whois_scan", "Run Domain Registration Lookup (whois) for {target}", "passive"),
+    ("find domain owner details for <target>", "whois_scan", "Run Domain Registration Lookup (whois) for {target}", "passive"),
+    ("retrieve whois registration data for <target>", "whois_scan", "Run Domain Registration Lookup (whois) for {target}", "passive"),
+    ("inspect firebase exposure for <target>", "firebase_scan", "Run Firebase Database Exposure Check (Firebase Scanner) for {target}", "passive"),
+    ("check <target> for exposed firebase data", "firebase_scan", "Run Firebase Database Exposure Check (Firebase Scanner) for {target}", "passive"),
+    ("look for public firebase databases for <target>", "firebase_scan", "Run Firebase Database Exposure Check (Firebase Scanner) for {target}", "passive"),
+    ("look up ssl labs rating for <target>", "ssl_grade_scan", "Run SSL Labs Grade (ssllabs-scan) for {target}", "passive"),
+    ("retrieve the ssl labs grade for <target>", "ssl_grade_scan", "Run SSL Labs Grade (ssllabs-scan) for {target}", "passive"),
+    ("check tls grade for <target>", "ssl_grade_scan", "Run SSL Labs Grade (ssllabs-scan) for {target}", "passive"),
+    ("inspect <target> for exposed sensitive files", "exposed_files_scan", "Run Exposed Sensitive File Check (Snallygaster) for {target}", "passive"),
+    ("verify dnssec records for <target>", "dnssec_scan", "Run DNSSEC Check (dig) for {target}", "passive"),
+    ("inspect dnssec configuration for <target>", "dnssec_scan", "Run DNSSEC Check (dig) for {target}", "passive"),
+    ("check dns security extensions on <target>", "dnssec_scan", "Run DNSSEC Check (dig) for {target}", "passive"),
+    ("audit dnssec for <target>", "dnssec_scan", "Run DNSSEC Check (dig) for {target}", "passive"),
+    ("look up dnssec status for <target>", "dnssec_scan", "Run DNSSEC Check (dig) for {target}", "passive"),
+    ("look up certificate transparency entries for <target>", "cert_transparency_scan", "Run Certificate Transparency Lookup (crt.sh) for {target}", "passive"),
+    ("search certificate logs for <target>", "cert_transparency_scan", "Run Certificate Transparency Lookup (crt.sh) for {target}", "passive"),
+    ("find certificates issued for <target>", "cert_transparency_scan", "Run Certificate Transparency Lookup (crt.sh) for {target}", "passive"),
+    ("inspect <target> for vpn endpoints", "vpn_scan", "Run VPN/IPSec Endpoint Check (ike-scan) for {target}", "passive"),
+    ("check ipsec availability on <target>", "vpn_scan", "Run VPN/IPSec Endpoint Check (ike-scan) for {target}", "passive"),
+    ("identify vpn services on <target>", "vpn_scan", "Run VPN/IPSec Endpoint Check (ike-scan) for {target}", "passive"),
+    ("inspect rdp security on <target>", "rdp_scan", "Run RDP Configuration Check (rdp-sec-check) for {target}", "passive"),
+    ("review remote desktop configuration for <target>", "rdp_scan", "Run RDP Configuration Check (rdp-sec-check) for {target}", "passive"),
+    ("check remote desktop security on <target>", "rdp_scan", "Run RDP Configuration Check (rdp-sec-check) for {target}", "passive"),
+    ("inspect <target> for prototype pollution", "proto_pollution_scan", "Run Prototype Pollution Check (PPMap) for {target}", "active"),
+    ("look for prototype pollution issues on <target>", "proto_pollution_scan", "Run Prototype Pollution Check (PPMap) for {target}", "active"),
+    ("identify prototype pollution on <target>", "proto_pollution_scan", "Run Prototype Pollution Check (PPMap) for {target}", "active"),
+    ("run a prototype pollution check on <target>", "proto_pollution_scan", "Run Prototype Pollution Check (PPMap) for {target}", "active"),
+    ("check for javascript prototype pollution on <target>", "proto_pollution_scan", "Run Prototype Pollution Check (PPMap) for {target}", "active"),
+]
+for _phrase, _tool, _description, _risk in _COMMAND_ALIAS_EXAMPLES:
+    _pattern = r"(?P<target>\S+)".join(re.escape(part) for part in _phrase.split("<target>"))
+    _PATTERNS.append((rf"^{_pattern}$", _tool, _description, _risk))
+
+
 def _operation_options(tool: str, raw_input: str) -> dict | None:
     """Extract only explicitly supported, typed options; never pass raw CLI text."""
     text = raw_input.lower()
@@ -2486,6 +2602,47 @@ def _operation_options(tool: str, raw_input: str) -> dict | None:
 
     return options
 
+def _normalize_natural_command(raw_input: str) -> str:
+    """Remove conversational wrappers without changing the command or target.
+
+    This only normalizes polite framing. It does not infer a tool, invent
+    scanner flags, or turn arbitrary text into a shell command.
+    """
+    command = str(raw_input or "").strip()
+    # Strip common request framing in a bounded loop so stacked politeness
+    # ("please, can you...") is accepted without rewriting the command body.
+    prefixes = (
+        r"^(?:hey,?\s+)?(?:can|could|would|will)\s+you(?:\s+please)?\s+",
+        r"^(?:please,?\s+)?i\s+(?:want|need)\s+you\s+to\s+",
+        r"^(?:please,?\s+)?i\s+(?:want|need)\s+to\s+",
+        r"^please,?\s+",
+        r"^help\s+me\s+(?:to\s+)?",
+        r"^would\s+you\s+mind\s+",
+    )
+    for _ in range(3):
+        previous = command
+        for pattern in prefixes:
+            command = re.sub(pattern, "", command, count=1, flags=re.IGNORECASE)
+        if command == previous:
+            break
+    # Remove conversational closers only; preserve all words in the actual
+    # scan request and all case-sensitive target material.
+    command = re.sub(
+        r"[,\s]+(?:please|for\s+me|right\s+now|now|thanks|thank\s+you)[.!?,\s]*$",
+        "",
+        command,
+        flags=re.IGNORECASE,
+    )
+    return command.strip().rstrip(".!?").strip()
+
+
+def _clean_target(target: Optional[str]) -> Optional[str]:
+    """Remove a trailing English possessive marker from a captured target."""
+    if target and target.lower().endswith("'s"):
+        return target[:-2]
+    return target
+
+
 def parse(raw_input: str) -> Optional[Intent]:
     """
     Match raw English input against the phrase dictionary.
@@ -2496,7 +2653,7 @@ def parse(raw_input: str) -> Optional[Intent]:
     # but pull the actual target text back out of the ORIGINAL, un-lowered
     # input - lowercasing a captured target would silently mangle anything
     # case-sensitive inside it, like a password in "user:Secret123@host".
-    raw_stripped = raw_input.strip()
+    raw_stripped = _normalize_natural_command(raw_input)
     # Presentation-only result caps are safe for every registered tool.
     limit_match = re.search(r"\s+and\s+limit\s+findings\s+to\s+(10|25|50|100)\s*$", raw_stripped, re.IGNORECASE)
     if limit_match:
@@ -2519,7 +2676,7 @@ def parse(raw_input: str) -> Optional[Intent]:
         if match:
             groups = match.groupdict()
             if "target" in groups and groups["target"] is not None:
-                target = raw_stripped[match.start("target"):match.end("target")]
+                target = _clean_target(raw_stripped[match.start("target"):match.end("target")])
             else:
                 target = None
             description = desc_template.format(target=target) if target else desc_template
@@ -2589,7 +2746,7 @@ def _fallback_parse(raw_input: str) -> Optional[Intent]:
     target_match = _TARGET_TOKEN_RE.search(raw_input)
     if not target_match:
         return None
-    target = target_match.group(0)
+    target = _clean_target(target_match.group(0))
 
     # Do not let tool names embedded in a target hostname/URL influence intent.
     topic_text = _TARGET_TOKEN_RE.sub(" ", raw_input)

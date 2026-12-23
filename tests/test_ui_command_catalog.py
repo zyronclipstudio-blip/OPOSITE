@@ -8,6 +8,7 @@ from pathlib import Path
 
 from engine import registry
 from parser.dictionary import _PATTERNS, parse
+from gui.tool_operations import SINGLE_MODE_OPERATION_LABELS
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -81,10 +82,48 @@ class UiCommandCatalogTests(unittest.TestCase):
                 self.assertTrue(registry.is_registered(intent.tool), name)
                 self.assertEqual(intent.risk, risk)
 
+    def test_conversational_wrappers_work_for_every_tool_help_command(self):
+        examples = _help_examples()
+        for name, (phrase, _risk) in examples.items():
+            expected = parse(phrase)
+            self.assertIsNotNone(expected, name)
+            wrapped_phrases = (
+                f"Can you please {phrase} for me?",
+                f"I need you to {phrase} now",
+                f"Please {phrase}",
+            )
+            for wrapped in wrapped_phrases:
+                with self.subTest(tool=name, phrase=wrapped):
+                    intent = parse(wrapped)
+                    self.assertIsNotNone(intent, f"Command does not parse: {wrapped}")
+                    self.assertEqual(intent.tool, expected.tool)
+                    self.assertEqual(intent.target, expected.target)
+                    self.assertEqual(intent.extra, expected.extra)
+                    self.assertEqual(intent.risk, expected.risk)
+
+
+    def test_all_67_single_mode_tools_have_at_least_eight_distinct_commands(self):
+        examples = _help_examples()
+        groups = _command_groups()
+        for tool in SINGLE_MODE_OPERATION_LABELS:
+            matches = [
+                (name, phrases)
+                for name, phrases in groups.items()
+                if parse(examples[name][0]).tool == tool
+            ]
+            with self.subTest(tool=tool):
+                self.assertEqual(len(matches), 1, f"Expected one command group for {tool}")
+                name, phrases = matches[0]
+                self.assertGreaterEqual(len(phrases), 8, f"{name} needs more English command variants")
+                self.assertEqual(len(phrases), len(set(phrases)), f"{name} has duplicate commands")
+
     def test_every_command_phrase_routes_only_to_its_intended_adapter(self):
         examples = _help_examples()
         groups = _command_groups()
+        self.assertEqual(len(groups), 106)
+        self.assertEqual(sum(len(phrases) for phrases in groups.values()), 1545)
         for name, phrases in groups.items():
+            self.assertEqual(len(phrases), len(set(phrases)), f"Duplicate commands for {name}")
             example_intent = parse(examples[name][0])
             self.assertIsNotNone(example_intent, name)
             expected_tool = example_intent.tool
@@ -96,6 +135,11 @@ class UiCommandCatalogTests(unittest.TestCase):
                     self.assertIsNotNone(intent, f"Command does not parse: {phrase}")
                     self.assertEqual(intent.tool, expected_tool)
                     self.assertTrue(registry.is_registered(intent.tool))
+                    if "<target>" in phrase:
+                        target_intent = parse(phrase.replace("<target>", "owned.example"))
+                        self.assertIsNotNone(target_intent, f"Target variant does not parse: {phrase}")
+                        self.assertEqual(target_intent.tool, expected_tool)
+                        self.assertEqual(target_intent.target, "owned.example")
 
                     explicit_matches = {
                         tool
