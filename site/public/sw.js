@@ -7,8 +7,8 @@
 // visit, and let the browser treat this as a real installable app
 // ("Add to Home Screen") instead of just a bookmark.
 
-const CACHE_NAME = "oposite-shell-v2";
-const SHELL_FILES = ["/", "/manifest.json", "/icon-192.png", "/icon-512.png", "/favicon.png"];
+const CACHE_NAME = "oposite-shell-v3";
+const SHELL_FILES = ["/", "/app/", "/manifest.json", "/icon-192.png", "/icon-512.png", "/favicon.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
