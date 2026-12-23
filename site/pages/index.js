@@ -80,9 +80,44 @@ export default function Home() {
   const [tab, setTab] = useState("standard");
 
   useEffect(() => {
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
-    }
+    const retireLegacyPwa = () => {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((registrations) =>
+            Promise.all(
+              registrations
+                .filter((registration) =>
+                  [registration.active, registration.waiting, registration.installing].some((worker) => {
+                    if (!worker) return false;
+                    try {
+                      return new URL(worker.scriptURL).pathname === "/sw.js";
+                    } catch {
+                      return false;
+                    }
+                  })
+                )
+                .map((registration) => registration.unregister())
+            )
+          )
+          .catch(() => {});
+      }
+
+      if ("caches" in window) {
+        window.caches
+          .keys()
+          .then((names) =>
+            Promise.all(
+              names
+                .filter((name) => name.startsWith("oposite-shell-"))
+                .map((name) => window.caches.delete(name))
+            )
+          )
+          .catch(() => {});
+      }
+    };
+
+    retireLegacyPwa();
   }, []);
 
   const features = [
@@ -96,13 +131,8 @@ export default function Home() {
       <Head>
         <title>OPOSITE — plain-English security testing</title>
         <meta name="description" content="A plain-English interface for security testing and bug bounty work." />
-        <link rel="manifest" href="/manifest.json" />
         <link rel="icon" type="image/png" href="/favicon.png" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="theme-color" content="#0a0906" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="OPOSITE" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
         <link
@@ -124,7 +154,7 @@ export default function Home() {
               <h1>OPOSITE</h1>
               <p className="tagline">A plain-English interface for security testing and bug bounty work.</p>
               <p className="subtagline">
-                Built to run in your browser — on a phone as easily as a laptop. No install, no setup.
+                Designed for Windows desktop use. The Windows app is the primary supported experience.
               </p>
 
               <div className="launch-row">
