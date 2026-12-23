@@ -106,7 +106,7 @@ the user's operating system and installed dependencies; not all
 registered tools have been live-tested on every platform.
 
 A native Android preview is built separately. It provides a
-phone-sized OPOSITE terminal workspace with 10 local/offline tools and
+phone-sized OPOSITE terminal workspace with 11 local/offline tools and
 5 network tools that connect directly from the phone. It does not run
 the 106-tool desktop catalogue or use cloud execution. See
 [the Android runtime guide](docs/android-offline-runtime.md) for its

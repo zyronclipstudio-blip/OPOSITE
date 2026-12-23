@@ -8,15 +8,16 @@ The Android runtime is native Kotlin. It does not embed the Windows GUI, execute
 
 ## Android tool catalogue
 
-The Android preview contains 15 implemented tools:
+The Android preview contains 16 implemented tools:
 
-### Offline tools (10)
+### Offline tools (11)
 
 - JSON formatter and validator
 - Base64 encoder and decoder
 - SHA-256 text hash
 - URL component inspector (parses only; does not open the URL)
 - IPv4 CIDR subnet calculator
+- IPv4 address validator
 - JWT header and payload decoder (does not verify signatures)
 - URL component encoder and decoder
 - Hex encoder and decoder
@@ -50,7 +51,7 @@ These operations require a network connection and are sent directly from the pho
 
 The desktop catalogue contains 106 registered tools. That does not make all 106 Android-compatible. Many require Linux/Windows executables, package managers, privileged network access, Docker, cloud credentials, or operating-system facilities that an ordinary Android app cannot assume. They are not shown as working Android tools. Android compatibility should be expanded only when a native implementation or Android package is actually built and verified.
 
-The current Android count is 10 offline operations and 5 network operations. It is a tested native subset, not a claim that the entire desktop suite has been ported.
+The current Android count is 11 offline operations and 5 network operations. It is a tested native subset, not a claim that the entire desktop suite has been ported.
 
 ## Download status
 

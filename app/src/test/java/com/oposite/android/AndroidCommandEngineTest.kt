@@ -9,8 +9,8 @@ import org.junit.Test
 
 class AndroidCommandEngineTest {
     @Test fun androidCatalogueContainsOnlyImplementedTools() {
-        assertEquals(15, AndroidToolCatalog.tools.size)
-        assertEquals(10, AndroidToolCatalog.tools.count { it.mode == "OFFLINE" })
+        assertEquals(16, AndroidToolCatalog.tools.size)
+        assertEquals(11, AndroidToolCatalog.tools.count { it.mode == "OFFLINE" })
         assertEquals(5, AndroidToolCatalog.tools.count { it.mode != "OFFLINE" })
         assertTrue(AndroidToolCatalog.tools.all { it.example.isNotBlank() && it.help.isNotBlank() })
     }

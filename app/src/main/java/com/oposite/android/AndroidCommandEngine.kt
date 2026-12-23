@@ -18,6 +18,7 @@ object AndroidToolCatalog {
         AndroidToolInfo("sha256", "SHA-256 hash", "OFFLINE", "Generate a SHA-256 digest from text.", "hash sha256 OPOSITE", "Use 'hash sha256 <text>'. This hashes the text you enter, not a selected file."),
         AndroidToolInfo("url", "URL inspector", "OFFLINE", "Split a URL into its components without opening it.", "inspect url https://example.com/path?q=1", "Use 'inspect url <complete URL>'. This does not contact the URL."),
         AndroidToolInfo("cidr", "IPv4 subnet calculator", "OFFLINE", "Calculate network, broadcast, netmask and host counts.", "calculate subnet 192.168.1.10/24", "Use 'calculate subnet <IPv4/CIDR>'."),
+        AndroidToolInfo("ipv4", "IPv4 address validator", "OFFLINE", "Validate a dotted-decimal IPv4 address locally.", "validate ipv4 192.168.1.10", "Use 'validate ipv4 <address>'. Every section must be a decimal number from 0 to 255."),
         AndroidToolInfo("jwt", "JWT decoder", "OFFLINE", "Decode a JWT header and payload without verifying it.", "decode jwt <token>", "This only decodes the first two JWT sections. It does not validate the signature, issuer, audience or expiry."),
         AndroidToolInfo("urlcodec", "URL encoder / decoder", "OFFLINE", "Encode or decode URL component text.", "encode url hello world", "Use 'encode url <text>' or 'decode url <encoded text>'."),
         AndroidToolInfo("hex", "Hex codec", "OFFLINE", "Convert UTF-8 text to hexadecimal and back.", "encode hex OPOSITE", "Use 'encode hex <text>' or 'decode hex <hex>'."),
