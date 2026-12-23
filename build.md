@@ -1,42 +1,32 @@
-# Building a standalone OPOSITE executable
+# Building OPOSITE for Windows
 
-PyInstaller bundles Python itself into the output, so end users don't
-need Python installed at all — they just run the one file.
+OPOSITE's supported application target is Windows 10/11 desktop. Android, iOS, macOS, Linux, and mobile-browser terminal builds are not provided.
 
-**Important:** PyInstaller does NOT cross-compile. You must run this
-build ON the target OS — a Windows build has to happen on Windows, a
-Mac build on Mac, a Linux build on Linux. There's no way around this
-without a separate CI pipeline (GitHub Actions can do this later,
-running one build job per OS automatically).
+## Requirements
 
-## One-time setup (per machine you build on)
+- Windows 10 or Windows 11
+- Python 3.11 or newer
+- PowerShell
+- Inno Setup 6 (only if you are building the installer manually)
 
-```bash
-pip install pyinstaller
+## Build the desktop bundle
+
+From the repository root, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build_exe.ps1
 ```
 
-## Build command (same on every OS)
+The script creates `dist\\OPOSITE\\OPOSITE.exe` and the bundled runtime files. Keep the complete folder together.
 
-```bash
-python -m PyInstaller --onefile --name oposite cli.py
-```
+## Build the installer
 
-Output lands in `dist/`:
-- `dist/oposite` on Mac/Linux
-- `dist/oposite.exe` on Windows
+After building the bundle, compile `installer\\oposite.iss` with Inno Setup 6. The output is `dist\\OPOSITE-Setup.exe`. The installer is per-user and does not require administrator privileges.
 
-## What you get
+## Automated Windows build
 
-A single file, no Python installation required on the machine that
-runs it. Just double-click (Windows) or run it directly
-(`./oposite` on Mac/Linux).
+The `.github/workflows/build-exe.yml` workflow builds the app on GitHub's Windows runner, launches it for a startup smoke test, creates the installer, and uploads both the portable ZIP and installer as workflow artifacts. Main-branch and version-tag builds also attach both files to the public GitHub Release.
 
-## Rebuilding after code changes
+## Offline behaviour
 
-Delete `build/` and `dist/` first, then re-run the build command —
-PyInstaller caches aggressively and can serve stale code otherwise:
-
-```bash
-rm -rf build dist
-python -m PyInstaller --onefile --name oposite cli.py
-```
+The app shell, parser, Guardian, local settings, authorized scope, and local history run on the Windows PC. Tools that contact remote targets, use public online data, download dependencies, or check for updates require an internet connection. The offline notice is informational; it does not make remote scanners work without a network.

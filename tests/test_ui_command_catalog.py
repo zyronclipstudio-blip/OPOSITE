@@ -1,4 +1,4 @@
-"""Verify every visible OPOSITE command maps to its intended registered adapter."""
+"""Regression tests for the Windows-only, local-first OPOSITE experience."""
 
 from __future__ import annotations
 
@@ -6,201 +6,83 @@ import re
 import unittest
 from pathlib import Path
 
-from engine import registry
-from parser.dictionary import _PATTERNS, parse
-from gui.tool_operations import SINGLE_MODE_OPERATION_LABELS
-
 
 ROOT = Path(__file__).resolve().parents[1]
-APP_SOURCE = (ROOT / "site" / "pages" / "app.js").read_text(encoding="utf-8")
 HOME_SOURCE = (ROOT / "site" / "pages" / "index.js").read_text(encoding="utf-8")
+APP_SOURCE = (ROOT / "site" / "pages" / "app.js").read_text(encoding="utf-8")
+DOWNLOAD_SOURCE = (ROOT / "site" / "pages" / "download.js").read_text(encoding="utf-8")
+DESKTOP_SOURCE = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
 
 
-def _object_block(source: str, name: str) -> str:
+def _catalog(source: str) -> dict[str, set[str]]:
     match = re.search(
-        rf"const {re.escape(name)} = \{{(.*?)^\}};",
+        r"const CATALOG = \{(.*?)^\};",
         source,
         flags=re.MULTILINE | re.DOTALL,
     )
     if not match:
-        raise AssertionError(f"Could not find {name} object in the website source.")
-    return match.group(1)
-
-
-def _catalog(source: str) -> dict[str, set[str]]:
-    block = _object_block(source, "CATALOG")
+        raise AssertionError("Could not find the homepage tool catalogue.")
     result: dict[str, set[str]] = {}
     for tier, values in re.findall(
         r"^\s*(standard|pro|pro_max):\s*\[(.*?)\],?\s*$",
-        block,
+        match.group(1),
         flags=re.MULTILINE | re.DOTALL,
     ):
         result[tier] = set(re.findall(r'"([^"]+)"', values))
     return result
 
 
-def _help_examples() -> dict[str, tuple[str, str]]:
-    block = _object_block(APP_SOURCE, "TOOL_HELP")
-    return {
-        name: (example, risk)
-        for name, example, risk in re.findall(
-            r'^\s*"([^"]+)": \{ example: "([^"]+)", description: "[^"]*", risk: "(passive|active|intrusive)" \},?$',
-            block,
-            flags=re.MULTILINE,
+class WindowsDesktopExperienceTests(unittest.TestCase):
+    def test_homepage_advertises_the_existing_tool_catalogue(self):
+        catalog = _catalog(HOME_SOURCE)
+        self.assertEqual(set(catalog), {"standard", "pro", "pro_max"})
+        self.assertEqual(sum(len(names) for names in catalog.values()), 106)
+        for tier, names in catalog.items():
+            with self.subTest(tier=tier):
+                self.assertTrue(names)
+                self.assertEqual(len(names), len(set(names)))
+
+    def test_homepage_primary_action_downloads_desktop_app(self):
+        self.assertIn('<Link href="/download" className="btn">', HOME_SOURCE)
+        self.assertIn("Download OPOSITE for Windows", HOME_SOURCE)
+        self.assertNotIn('<Link href="/app"', HOME_SOURCE)
+
+    def test_browser_workspace_no_longer_exposes_online_terminal(self):
+        self.assertIn("The browser terminal has been retired.", APP_SOURCE)
+        self.assertIn("Windows 10 or Windows 11", APP_SOURCE)
+        self.assertIn("not an Android or mobile app", APP_SOURCE)
+        self.assertIn('href="/download"', APP_SOURCE)
+        self.assertNotIn("API_BASE", APP_SOURCE)
+        self.assertNotIn("fetch(", APP_SOURCE)
+
+    def test_download_page_points_to_the_public_portable_release(self):
+        self.assertIn(
+            'https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE.zip',
+            DOWNLOAD_SOURCE,
         )
-    }
+        self.assertIn("OPOSITE-Setup.exe", DOWNLOAD_SOURCE)
+        self.assertIn("Download Windows installer", DOWNLOAD_SOURCE)
+        self.assertIn("OPOSITE.zip", DOWNLOAD_SOURCE)
+        self.assertIn("OPOSITE.exe", DOWNLOAD_SOURCE)
+        self.assertIn("extract the complete ZIP folder", DOWNLOAD_SOURCE)
 
+    def test_desktop_gui_uses_the_local_cli_engine(self):
+        self.assertIn("from cli import handle_input", DESKTOP_SOURCE)
+        self.assertIn("self._work_queue", DESKTOP_SOURCE)
+        self.assertIn("threading.Thread", DESKTOP_SOURCE)
 
-def _command_groups() -> dict[str, list[str]]:
-    block = _object_block(APP_SOURCE, "TOOL_COMMANDS")
-    groups: dict[str, list[str]] = {}
-    for name, values in re.findall(
-        r'^\s*"([^"]+)":\s*\[(.*?)^\s*\],?\s*$',
-        block,
-        flags=re.MULTILINE | re.DOTALL,
-    ):
-        groups[name] = re.findall(r'"([^"]+)"', values)
-    return groups
+    def test_optional_connectivity_checks_are_scheduled_after_window_creation(self):
+        self.assertIn("self.root.after(400, self._check_for_update)", DESKTOP_SOURCE)
+        self.assertIn("self.root.after(600, self._check_connectivity)", DESKTOP_SOURCE)
+        self.assertIn("def _check_connectivity_worker(self):", DESKTOP_SOURCE)
+        self.assertIn("def _show_offline_notice(self):", DESKTOP_SOURCE)
 
-
-class UiCommandCatalogTests(unittest.TestCase):
-    def test_homepage_and_app_advertise_the_same_catalog(self):
-        app_catalog = _catalog(APP_SOURCE)
-        self.assertEqual(app_catalog, _catalog(HOME_SOURCE))
-        self.assertEqual(sum(map(len, app_catalog.values())), 106)
-
-    def test_every_advertised_tool_has_help_and_a_registered_adapter(self):
-        catalog = set().union(*_catalog(APP_SOURCE).values())
-        examples = _help_examples()
-        self.assertEqual(catalog, set(examples))
-        self.assertEqual(catalog, set(_command_groups()))
-
-        for name, (phrase, risk) in examples.items():
-            with self.subTest(tool=name, phrase=phrase):
-                intent = parse(phrase)
-                self.assertIsNotNone(intent, f"Help example does not parse: {phrase}")
-                self.assertTrue(registry.is_registered(intent.tool), name)
-                self.assertEqual(intent.risk, risk)
-
-    def test_browser_help_exposes_the_new_typed_operation_profiles(self):
-        block = _object_block(APP_SOURCE, "TOOL_OPERATIONS")
-        expected = {
-            "SSH Configuration Check (ssh-audit)",
-            "Subdomain Permutation Discovery (altdns)",
-            "Website Screenshotting (gowitness)",
-            "Multi-Cloud Storage Discovery (CloudBrute)",
-            "WAF Detection (wafw00f)",
-            "Typosquatting Domain Detection (dnstwist)",
-            "Vulnerable JS Library Detection (retire.js)",
-            "Public Info Gathering (theHarvester)",
-            "Dependency Vulnerability Scan (OSV-Scanner)",
-            "Document Metadata Harvesting (metagoofil)",
-            "Rails Code Security Scan (Brakeman)",
-        }
-        for tool in expected:
-            with self.subTest(tool=tool):
-                self.assertIn(f'"{tool}":', block)
-
-    def test_browser_operation_examples_parse_to_their_real_adapters(self):
-        block = _object_block(APP_SOURCE, "TOOL_OPERATIONS")
-        expected_tools = {
-            "SSH Configuration Check (ssh-audit)": "ssh_audit_scan",
-            "Subdomain Permutation Discovery (altdns)": "subdomain_permutation_scan",
-            "Website Screenshotting (gowitness)": "screenshot_scan",
-            "Multi-Cloud Storage Discovery (CloudBrute)": "cloud_bucket_scan",
-            "WAF Detection (wafw00f)": "waf_scan",
-            "Typosquatting Domain Detection (dnstwist)": "typosquat_scan",
-            "Vulnerable JS Library Detection (retire.js)": "jslib_scan",
-            "Public Info Gathering (theHarvester)": "osint_scan",
-            "Dependency Vulnerability Scan (OSV-Scanner)": "dependency_scan",
-            "Document Metadata Harvesting (metagoofil)": "metadata_scan",
-            "Rails Code Security Scan (Brakeman)": "ruby_code_scan",
-        }
-        for label, tool in expected_tools.items():
-            match = re.search(
-                rf'"{re.escape(label)}": \[(.*?)^  \],',
-                block,
-                flags=re.MULTILINE | re.DOTALL,
-            )
-            self.assertIsNotNone(match, label)
-            commands = re.findall(r'command: "([^"]+)"', match.group(1))
-            self.assertTrue(commands, f"{label} has no command examples")
-            for command in commands:
-                with self.subTest(label=label, command=command):
-                    intent = parse(command)
-                    self.assertIsNotNone(intent, f"Browser operation command does not parse: {command}")
-                    self.assertEqual(intent.tool, tool)
-                    self.assertTrue(registry.is_registered(intent.tool))
-
-    def test_conversational_wrappers_work_for_every_tool_help_command(self):
-        examples = _help_examples()
-        for name, (phrase, _risk) in examples.items():
-            expected = parse(phrase)
-            self.assertIsNotNone(expected, name)
-            wrapped_phrases = (
-                f"Can you please {phrase} for me?",
-                f"I need you to {phrase} now",
-                f"Please {phrase}",
-            )
-            for wrapped in wrapped_phrases:
-                with self.subTest(tool=name, phrase=wrapped):
-                    intent = parse(wrapped)
-                    self.assertIsNotNone(intent, f"Command does not parse: {wrapped}")
-                    self.assertEqual(intent.tool, expected.tool)
-                    self.assertEqual(intent.target, expected.target)
-                    self.assertEqual(intent.extra, expected.extra)
-                    self.assertEqual(intent.risk, expected.risk)
-
-
-    def test_all_67_single_mode_tools_have_at_least_eight_distinct_commands(self):
-        examples = _help_examples()
-        groups = _command_groups()
-        for tool in SINGLE_MODE_OPERATION_LABELS:
-            matches = [
-                (name, phrases)
-                for name, phrases in groups.items()
-                if parse(examples[name][0]).tool == tool
-            ]
-            with self.subTest(tool=tool):
-                self.assertEqual(len(matches), 1, f"Expected one command group for {tool}")
-                name, phrases = matches[0]
-                self.assertGreaterEqual(len(phrases), 8, f"{name} needs more English command variants")
-                self.assertEqual(len(phrases), len(set(phrases)), f"{name} has duplicate commands")
-
-    def test_every_command_phrase_routes_only_to_its_intended_adapter(self):
-        examples = _help_examples()
-        groups = _command_groups()
-        self.assertEqual(len(groups), 106)
-        self.assertEqual(sum(len(phrases) for phrases in groups.values()), 1545)
-        for name, phrases in groups.items():
-            self.assertEqual(len(phrases), len(set(phrases)), f"Duplicate commands for {name}")
-            example_intent = parse(examples[name][0])
-            self.assertIsNotNone(example_intent, name)
-            expected_tool = example_intent.tool
-
-            for phrase in phrases:
-                normalized = phrase.strip().lower().rstrip(".")
-                with self.subTest(tool=name, phrase=phrase):
-                    intent = parse(phrase)
-                    self.assertIsNotNone(intent, f"Command does not parse: {phrase}")
-                    self.assertEqual(intent.tool, expected_tool)
-                    self.assertTrue(registry.is_registered(intent.tool))
-                    if "<target>" in phrase:
-                        target_intent = parse(phrase.replace("<target>", "owned.example"))
-                        self.assertIsNotNone(target_intent, f"Target variant does not parse: {phrase}")
-                        self.assertEqual(target_intent.tool, expected_tool)
-                        self.assertEqual(target_intent.target, "owned.example")
-
-                    explicit_matches = {
-                        tool
-                        for pattern, tool, _description, _risk in _PATTERNS
-                        if re.match(pattern, normalized)
-                    }
-                    self.assertEqual(
-                        explicit_matches,
-                        {expected_tool},
-                        f"Command matches multiple tools or no explicit tool: {phrase}",
-                    )
+    def test_desktop_update_fallback_uses_railway_not_vercel(self):
+        self.assertIn(
+            '_DOWNLOAD_PAGE = "https://oposite-production.up.railway.app/download/"',
+            DESKTOP_SOURCE,
+        )
+        self.assertNotIn("vercel.app", DESKTOP_SOURCE.lower())
 
 
 if __name__ == "__main__":

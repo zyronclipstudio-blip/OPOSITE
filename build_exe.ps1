@@ -1,43 +1,26 @@
-# Packages OPOSITE's GUI into a single standalone .exe - no Python
-# install needed to RUN it afterward (Python is still needed to BUILD
-# it, once, on this machine).
-#
-# Must be run on Windows - PyInstaller builds for whatever OS it runs
-# on, it can't build a Windows .exe from Linux or Mac.
-#
-# How to run this:
-#   1. Open PowerShell in the OPOSITE folder.
-#   2. Run: powershell -ExecutionPolicy Bypass -File build_exe.ps1
-#   3. The finished file appears at: dist\OPOSITE.exe
-#      That one file can be copied anywhere and double-clicked - it
-#      doesn't need Python installed on the machine it runs on.
+# Build OPOSITE's standalone Windows application bundle.
+# The GitHub Actions workflow also creates OPOSITE-Setup.exe.
+# Run on Windows: powershell -ExecutionPolicy Bypass -File build_exe.ps1
+# Output: dist\OPOSITE\OPOSITE.exe and its bundled runtime files.
 
 $ErrorActionPreference = "Stop"
 
-Write-Host ""
-Write-Host "OPOSITE .exe builder"
-Write-Host "===================="
-Write-Host ""
-
 if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
-    Write-Host "Python is needed to build the .exe (not to run it afterward)."
-    Write-Host "Install it from https://python.org/ and run this script again."
-    exit 1
+    throw "Python 3.11 or newer is required to build OPOSITE."
 }
 
-Write-Host "Installing PyInstaller (one-time)..."
-python -m pip install --quiet pyinstaller
+Write-Host "Installing OPOSITE runtime dependencies and PyInstaller..."
+python -m pip install --quiet -r requirements.txt pyinstaller
+if ($LASTEXITCODE -ne 0) { throw "OPOSITE dependency installation failed." }
 
-Write-Host "Building OPOSITE.exe - this can take a minute or two..."
-python -m PyInstaller `
-    --name OPOSITE `
-    --onefile `
-    --windowed `
-    --icon assets\icon.ico `
-    --add-data "assets;assets" `
-    --paths . `
-    gui\oposite_gui.py
+Write-Host "Building OPOSITE..."
+python -m PyInstaller --clean --name OPOSITE --onedir --windowed --icon assets\icon.ico --version-file assets\version_info.txt --add-data "assets;assets" --paths . gui\oposite_gui.py
+if ($LASTEXITCODE -ne 0) { throw "OPOSITE build failed." }
+
+if (-not (Test-Path "dist\OPOSITE\OPOSITE.exe")) {
+    throw "Build finished without dist\OPOSITE\OPOSITE.exe."
+}
 
 Write-Host ""
-Write-Host "Done. Your standalone app is at: dist\OPOSITE.exe"
-Write-Host "Copy that one file anywhere - it runs without Python installed."
+Write-Host "Build complete: dist\OPOSITE\OPOSITE.exe"
+Write-Host "This folder contains the app and its bundled runtime."
