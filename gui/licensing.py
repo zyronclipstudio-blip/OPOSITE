@@ -1,22 +1,11 @@
-"""
-License unlocking for Pro / Pro Max tiers.
+"""Optional Pro / Pro Max licence verification.
 
-How it works, end to end:
-  1. Person clicks "Unlock Pro" / "Unlock Pro Max" in the app -> opens
-     https://oposite-site.vercel.app/upgrade in their browser.
-  2. They pay through Stripe Checkout on that page. Stripe's webhook
-     (handled server-side on the website, never in this app) generates
-     a license key and stores it in Supabase.
-  3. Person copies that key back into this app's Settings window and
-     taps Verify.
-  4. This module calls the website's /api/license/verify endpoint,
-     which checks the key against Supabase and returns which tier it
-     unlocks. Nothing about payment or card details ever touches this
-     app - it only ever sees "this key is valid for tier X" or not.
+Premium activation is currently disabled because the repository does not
+contain an implemented licence-verification API or checkout flow. When
+that backend exists, configure OPOSITE_LICENSE_VERIFY_URL to its approved
+verification endpoint. There is deliberately no hardcoded hosting fallback.
 
-The unlocked tier(s) are cached in ~/.oposite/settings.json (via
-gui/theme.py) so the app doesn't need to re-verify on every launch.
-A person can always re-verify if they switch machines.
+The app never treats a missing verifier as successful activation.
 """
 
 import json
@@ -34,7 +23,7 @@ _VERIFY_URL = os.environ.get("OPOSITE_LICENSE_VERIFY_URL", "").strip()
 
 def verify_key(license_key: str) -> tuple[bool, str]:
     """
-    Calls the website to check a license key.
+    Calls the configured licence API to check a licence key.
     Returns (ok, message). On success, also unlocks the matching
     tier(s) locally via theme.set_unlocked_tiers().
     """
