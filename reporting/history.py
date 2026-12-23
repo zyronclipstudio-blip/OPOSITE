@@ -26,9 +26,9 @@ def configure_storage_dir(directory: str | Path) -> Path:
     global HISTORY_FILE
     destination = Path(directory).expanduser().resolve() / "Logs" / "history.json"
     destination.parent.mkdir(parents=True, exist_ok=True)
-    if not destination.exists() and LEGACY_HISTORY_FILE.exists():
+    if not destination.exists() and HISTORY_FILE.exists():
         import shutil
-        shutil.copy2(LEGACY_HISTORY_FILE, destination)
+        shutil.copy2(HISTORY_FILE, destination)
     HISTORY_FILE = destination
     return HISTORY_FILE
 
