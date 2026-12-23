@@ -2829,13 +2829,18 @@ export default function AppPage() {
       setPreview(null);
       return;
     }
+    const controller = new AbortController();
     const timer = setTimeout(() => {
       fetch(`${API_BASE}/api/parse`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: input.trim() }),
+        signal: controller.signal,
       })
-        .then((r) => r.json())
+        .then((response) => {
+          if (!response.ok) throw new Error("Parse request failed");
+          return response.json();
+        })
         .then((data) => {
           if (data.ok && data.recognized) {
             setPreview({ tool: data.tool, description: data.description, risk: data.risk });
@@ -2843,9 +2848,14 @@ export default function AppPage() {
             setPreview(null);
           }
         })
-        .catch(() => setPreview(null));
+        .catch((error) => {
+          if (error.name !== "AbortError") setPreview(null);
+        });
     }, 450);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [input, pendingConfirm, busy]);
 
   async function runIntent(text, includeAttachments = false, permissionConfirmed = false) {
@@ -2944,9 +2954,9 @@ export default function AppPage() {
     e.preventDefault();
     const text = (overrideText === undefined ? input : overrideText).trim();
     if (!text || busy) return;
-    setInput("");
 
     if (pendingConfirm) {
+      setInput("");
       const confirmed = /^y(es)?$/i.test(text);
       const target = pendingConfirm.target;
       const originalText = pendingConfirm.text;
@@ -2970,10 +2980,11 @@ export default function AppPage() {
     pushLine("user", text);
 
     if (!sessionId) {
-      pushLine("error", "Still setting up your session — try again in a second.");
+      pushLine("error", "Still setting up your session — your command is still in the editor. Try again in a second.");
       return;
     }
 
+    setInput("");
     setBusy(true);
     try {
       const resp = await fetch(`${API_BASE}/api/parse`, {
@@ -3376,23 +3387,31 @@ export default function AppPage() {
               aria-label="Choose a project folder"
             />
 
-            <form onSubmit={handleSubmit} className="input-row">
-              <span className="gutter">&gt;</span>
-              <input
-                className="terminal-input"
+            <form onSubmit={handleSubmit} className="input-row" aria-label="Command editor">
+              <span className="gutter" aria-hidden="true">&gt;</span>
+              <textarea
+                className="terminal-input command-editor"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={pendingConfirm ? "Use the authorization buttons below" : "e.g. " + EXAMPLES[1]}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+                    event.preventDefault();
+                    handleSubmit(event);
+                  }
+                }}
+                rows={2}
+                placeholder={pendingConfirm ? "Use the authorization buttons below" : "Write or edit a command in plain English…"}
                 disabled={busy}
                 autoComplete="off"
                 spellCheck="false"
                 autoFocus
-                aria-label="Ask OPOSITE to check something"
+                aria-label="Command editor. Press Enter to run, or Shift plus Enter for a new line."
               />
-              <button type="submit" className="send-btn" disabled={busy || !input.trim()} aria-label="Run">
-                Run
+              <button type="submit" className="send-btn" disabled={busy || !input.trim()} aria-label="Run command">
+                {busy ? "Running…" : "Run"}
               </button>
             </form>
+            <p className="editor-hint">Edit the command before running · Enter to run · Shift + Enter for a new line</p>
 
             {pendingConfirm ? (
               <div className="authorization-card" role="group" aria-label="Target authorization">
@@ -4116,6 +4135,13 @@ export default function AppPage() {
           padding: 10px 14px;
           flex-shrink: 0;
         }
+        .editor-hint {
+          margin: 5px 2px 0;
+          color: var(--ide-muted);
+          font-size: 0.68rem;
+          line-height: 1.35;
+          flex-shrink: 0;
+        }
         .input-row:focus-within {
           border-color: var(--gold);
         }
@@ -4132,6 +4158,20 @@ export default function AppPage() {
           font: inherit;
           caret-color: var(--gold);
           min-width: 0;
+        }
+        .command-editor {
+          display: block;
+          min-height: 2.8em;
+          max-height: 10em;
+          padding: 2px 0;
+          line-height: 1.5;
+          resize: vertical;
+          overflow-y: auto;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+        }
+        .command-editor:focus-visible {
+          outline: none;
         }
         .terminal-input::placeholder {
           color: var(--ide-muted);
