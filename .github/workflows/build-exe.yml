@@ -47,7 +47,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed." }
           if (-not (Test-Path "dist\OPOSITE\OPOSITE.exe")) { throw "OPOSITE.exe was not produced." }
 
-      - name: Smoke-test local desktop startup with network unavailable
+      - name: Smoke-test local terminal and desktop startup with network unavailable
         shell: pwsh
         env:
           HTTP_PROXY: http://127.0.0.1:9
@@ -55,6 +55,9 @@ jobs:
           ALL_PROXY: http://127.0.0.1:9
           NO_PROXY: ""
         run: |
+          $output = python -c "from cli import handle_input; handle_input('help')"
+          if ($LASTEXITCODE -ne 0) { throw "Local terminal help command failed." }
+          if ($output -notmatch "Help works tool by tool") { throw "Local terminal did not return its help output." }
           $process = Start-Process -FilePath "dist\OPOSITE\OPOSITE.exe" -PassThru
           Start-Sleep -Seconds 10
           $process.Refresh()
