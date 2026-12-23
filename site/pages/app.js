@@ -2653,26 +2653,49 @@ function formatBytes(bytes) {
 
 function useSession() {
   const [sessionId, setSessionId] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    const existing = typeof window !== "undefined" ? localStorage.getItem("oposite_session") : null;
+    let retryTimer;
+    let existing = null;
+    try {
+      existing = typeof window !== "undefined" ? localStorage.getItem("oposite_session") : null;
+    } catch {
+      // Storage can be blocked; a session can still be used for this visit.
+    }
     if (existing) {
       setSessionId(existing);
-      return;
+      return () => {
+        cancelled = true;
+      };
     }
+
     fetch(`${API_BASE}/api/session`, { method: "POST" })
-      .then((r) => r.json())
-      .then((data) => {
-        if (cancelled || !data.ok) return;
-        localStorage.setItem("oposite_session", data.session_id);
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok || !data.session_id) {
+          throw new Error(data.message || ("Session request failed (HTTP " + response.status + ")."));
+        }
+        if (cancelled) return;
+        try {
+          localStorage.setItem("oposite_session", data.session_id);
+        } catch {
+          // Keep the in-memory session even when browser storage is unavailable.
+        }
         setSessionId(data.session_id);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) {
+          retryTimer = setTimeout(() => setRetryCount((count) => count + 1), 10000);
+        }
+      });
+
     return () => {
       cancelled = true;
+      clearTimeout(retryTimer);
     };
-  }, []);
+  }, [retryCount]);
 
   return sessionId;
 }
@@ -2883,8 +2906,10 @@ export default function AppPage() {
         body: JSON.stringify(requestBody),
         signal: controller.signal,
       });
-      const data = await resp.json();
-      if (!data.ok && data.needs_authorization) {
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        pushLine("error", data.message || ("The server returned HTTP " + resp.status + " while running that command."));
+      } else if (!data.ok && data.needs_authorization) {
         pushLine("error", data.message);
       } else if (!data.ok) {
         pushLine("error", data.message || "Something went wrong running that.");
@@ -2992,11 +3017,11 @@ export default function AppPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
       });
-      const data = await resp.json();
+      const data = await resp.json().catch(() => ({}));
       setBusy(false);
 
-      if (!data.ok) {
-        pushLine("error", data.message);
+      if (!resp.ok || !data.ok) {
+        pushLine("error", data.message || ("The server could not understand that command (HTTP " + resp.status + ")."));
         return;
       }
 
