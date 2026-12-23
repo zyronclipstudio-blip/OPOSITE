@@ -127,12 +127,6 @@ export default function Home() {
                 Use the browser terminal, install the Windows desktop app, or add the Android web app to your home screen.
               </p>
 
-              <div className="launch-row">
-                <Link href="/app" className="btn">
-                  Launch OPOSITE
-                </Link>
-              </div>
-
               <section className="download-section" aria-labelledby="download-heading">
                 <div className="download-heading">
                   <span className="eyebrow">GET OPOSITE</span>
