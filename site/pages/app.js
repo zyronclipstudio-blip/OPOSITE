@@ -3684,6 +3684,31 @@ export default function AppPage() {
           gap: 6px;
           padding: 10px 4px 0;
         }
+        @media (max-width: 640px) {
+          .activity-bar {
+            width: 52px;
+            padding-left: 3px;
+            padding-right: 3px;
+          }
+          .activity-icon {
+            width: 44px;
+            min-height: 48px;
+          }
+          .explorer {
+            left: 52px;
+          }
+          .input-row {
+            gap: 7px;
+            padding: 8px;
+          }
+          .input-row .send-btn {
+            padding-left: 10px;
+            padding-right: 10px;
+          }
+          .command-editor {
+            min-height: 3.2em;
+          }
+        }
         .activity-icon {
           width: 68px;
           min-height: 54px;
