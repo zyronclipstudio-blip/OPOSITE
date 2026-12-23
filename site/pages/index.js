@@ -150,7 +150,7 @@ export default function Home() {
                     <div className="platform-copy">
                       <h3>Android</h3>
                       <p>Native Android preview with an OPOSITE terminal layout, offline utilities, and direct-from-phone network checks.</p>
-                      <a className="platform-link" href="https://github.com/zyronclipstudio-blip/OPOSITE/actions/runs/51391289868/artifacts/17686068870" target="_blank" rel="noopener noreferrer">
+                      <a className="platform-link" href="https://github.com/zyronclipstudio-blip/OPOSITE/actions/runs/51396554434/artifacts/17688578889" target="_blank" rel="noopener noreferrer">
                         <span>Download Android preview APK</span><span aria-hidden="true">↓</span>
                       </a>
                       <span className="platform-meta">Android 8.0+ · Preview APK · Download ZIP, extract, then install the APK</span>
