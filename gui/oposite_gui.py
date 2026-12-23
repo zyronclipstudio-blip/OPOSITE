@@ -134,10 +134,9 @@ class OpositeApp:
             self.root.after(400, self._check_for_update)
 
     # How often to re-check, in milliseconds, once the app is open - not
-    # just once at launch. Update checks are spaced out since a new
-    # release is a rare event; connectivity is checked often enough that
-    # the offline banner actually reflects "right now", not "whenever
-    # you happened to open the app".
+    # just once at launch. Update checks are spaced out because a new
+    # release is a rare event. The app itself never needs an online
+    # connectivity check to start or run its local tools.
     _UPDATE_RECHECK_MS = 15 * 60 * 1000   # 15 minutes
 
     def _check_for_update(self):
