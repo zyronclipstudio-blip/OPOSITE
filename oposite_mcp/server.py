@@ -84,7 +84,9 @@ def _run_tool(
     try:
         client = pairing.authenticate(client_token)
         if not pairing.can_use_tool(client, tool):
+            pairing.record_client_event(client["client_id"], "tool_denied", tool, str(target or ""))
             return {"ok": False, "tool": tool, "error": "This AI client is not authorized to use this OPOSITE tool."}
+        pairing.record_client_event(client["client_id"], "tool_requested", tool, str(target or ""))
     except pairing.PairingError as exc:
         return {"ok": False, "tool": tool, "error": str(exc)}
 
@@ -138,6 +140,7 @@ def _run_tool(
     )
     try:
         guardian.record_decision(intent, "confirmed")
+        pairing.record_client_event(client["client_id"], "tool_dispatched", tool, target)
         result = registry.run(tool, target)
         return {
             "ok": bool(result.ok),
