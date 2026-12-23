@@ -29,10 +29,10 @@ OPOSITE prints a one-time code. It expires after five minutes by default. Keep i
 Redeem the code locally:
 
 ```powershell
-python -m oposite_mcp.pairing authorize OP-PASTE-CODE-HERE
+python -m oposite_mcp.pairing authorize OP-PASTE-CODE-HERE --client-format claude-desktop
 ```
 
-The command prints a client-specific MCP configuration containing a unique token. The token is shown once and stored only as a hash in `%USERPROFILE%\.oposite\mcp_clients.json` (or the equivalent home directory on another OS).
+The command prints a client-specific MCP configuration containing a unique token. Choose `claude-desktop`, `cursor`, `vscode`, `claude-code`, or `generic` with `--client-format`. Claude Desktop and Cursor use the `mcpServers` shape; VS Code uses its `servers` shape; Claude Code gets a CLI command. The token is shown once and stored only as a hash in `%USERPROFILE%\.oposite\mcp_clients.json` (or the equivalent home directory on another OS).
 
 Copy the generated server entry into the AI client's local MCP configuration. Merge it with existing entries; do not replace the whole configuration file. Keep `OPOSITE_MCP_TOKEN` private. If the configuration or token is exposed, revoke that client and pair it again.
 
@@ -40,23 +40,23 @@ Copy the generated server entry into the AI client's local MCP configuration. Me
 
 ## 4. Client configuration locations
 
-The `authorize` command outputs a generic `mcpServers` entry. Use the format required by your client:
+The `authorize` command can generate the relevant config shape with `--client-format`:
 
 ### Claude Desktop
 
-Open Claude Desktop settings → Developer → Edit Config. Merge the generated `oposite` entry into `mcpServers`, then restart Claude Desktop.
+Run authorization with `--client-format claude-desktop`. Open Claude Desktop settings → Developer → Edit Config. Merge the generated `oposite` entry into `mcpServers`, then restart Claude Desktop.
 
 ### Cursor
 
-Add the generated server fields to `.cursor/mcp.json` in your workspace, under `mcpServers`. Restart or reload MCP connections.
+Run authorization with `--client-format cursor`. Add the generated server entry to `.cursor/mcp.json` in your workspace, under `mcpServers`. Restart or reload MCP connections.
 
 ### VS Code
 
-VS Code uses a `servers` object and a `type: "stdio"` field in `.vscode/mcp.json`. Copy the generated command, arguments, and environment token into that client-specific structure.
+Run authorization with `--client-format vscode`. VS Code uses a `servers` object and a `type: "stdio"` field in `.vscode/mcp.json`. Merge the generated entry into that file.
 
 ### Claude Code
 
-Claude Code supports local stdio MCP servers. Add the server with the configuration format supported by your installed Claude Code version, including the `OPOSITE_MCP_TOKEN` environment variable. Do not put the token in a chat prompt.
+Run authorization with `--client-format claude-code`, then run the printed command in your OPOSITE terminal. Do not put the token in a chat prompt.
 
 Other clients must support launching local stdio MCP processes. A client that only accepts remote HTTPS MCP servers cannot launch this local server directly.
 
