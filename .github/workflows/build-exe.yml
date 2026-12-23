@@ -62,6 +62,9 @@ jobs:
           Start-Sleep -Seconds 10
           $process.Refresh()
           if ($process.HasExited) { throw "OPOSITE exited when network access was unavailable." }
+          if ($process.MainWindowTitle -ne "OPOSITE") {
+            throw "OPOSITE.exe did not open its terminal window. Current title: '$($process.MainWindowTitle)'"
+          }
           Stop-Process -Id $process.Id -Force
 
       - name: Install Inno Setup
