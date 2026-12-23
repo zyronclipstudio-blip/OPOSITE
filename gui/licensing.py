@@ -20,13 +20,16 @@ A person can always re-verify if they switch machines.
 """
 
 import json
+import os
 import urllib.request
 import urllib.error
 import urllib.parse
 
 from gui import theme
 
-_VERIFY_URL = "https://oposite-site.vercel.app/api/license/verify"
+# Configure this only when the approved licensing API is implemented and
+# deployed. Never fall back to an obsolete hosting URL.
+_VERIFY_URL = os.environ.get("OPOSITE_LICENSE_VERIFY_URL", "").strip()
 
 
 def verify_key(license_key: str) -> tuple[bool, str]:
@@ -38,6 +41,8 @@ def verify_key(license_key: str) -> tuple[bool, str]:
     license_key = license_key.strip()
     if not license_key:
         return False, "Enter a license key first."
+    if not _VERIFY_URL:
+        return False, "Premium activation is not configured yet. Standard access remains available."
 
     try:
         req = urllib.request.Request(
