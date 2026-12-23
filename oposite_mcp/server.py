@@ -5,6 +5,7 @@ It never invokes a shell, installs dependencies, or uses a hosted scanner.
 """
 from __future__ import annotations
 
+import os
 import shutil
 from types import SimpleNamespace
 from typing import Any
@@ -28,6 +29,7 @@ mcp = FastMCP(
 )
 
 _PAUSED_TOOLS = {"phone_scan", "default_creds_scan"}
+_ACTIVE_ALLOWED = os.environ.get("OPOSITE_MCP_ALLOW_ACTIVE", "").strip().lower() in {"1", "true", "yes"}
 _RISK_RANK = {"passive": 0, "active": 1, "intrusive": 2}
 
 
@@ -84,6 +86,13 @@ def _run_tool(tool: str, target: str, permission_confirmed: bool = False) -> dic
         return {"ok": False, "tool": tool, "error": str(exc)}
 
     risk = _TOOL_RISKS.get(tool, "active")
+    if risk in ("active", "intrusive") and not _ACTIVE_ALLOWED:
+        return {
+            "ok": False,
+            "tool": tool,
+            "error": "Active MCP execution is disabled by default. Set OPOSITE_MCP_ALLOW_ACTIVE=true only when your MCP client requires user approval for each tool call.",
+            "needs_opt_in": True,
+        }
     if risk in ("active", "intrusive") and permission_confirmed is not True:
         return {
             "ok": False,
@@ -150,7 +159,7 @@ def oposite_tool_health() -> dict[str, Any]:
         elif binary is None:
             status = "python_adapter"
         elif binary in LOCAL_ONLY_BINARIES:
-            status = "local_only_dependency"
+            status = "available_local_only" if shutil.which(binary) else "missing_local_dependency"
         else:
             status = "available" if shutil.which(binary) else "missing_dependency"
         tools.append({
