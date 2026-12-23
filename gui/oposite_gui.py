@@ -59,6 +59,7 @@ from engine import installer as installer_mod  # noqa: E402
 from reporting import history as history_mod  # noqa: E402
 from reporting.health_score import compute_for_target  # noqa: E402
 from guardian import guardian  # noqa: E402
+from gui.update_utils import extract_release_app, verify_release_digest  # noqa: E402
 
 try:
     from gui._version import APP_VERSION  # noqa: E402
@@ -153,27 +154,38 @@ class OpositeApp:
                 data = json.loads(resp.read().decode("utf-8"))
             latest_tag = data.get("tag_name", "")
             download_url = ""
+            expected_digest = ""
             for asset in data.get("assets", []):
                 if asset.get("name") == "OPOSITE.zip":
                     download_url = asset.get("browser_download_url", "")
+                    expected_digest = asset.get("digest", "")
                     break
         except Exception:
             return  # no network, or GitHub unreachable - just skip quietly, next recheck will try again
 
         if latest_tag and latest_tag != APP_VERSION:
-            self.root.after(0, lambda: self._show_update_available(latest_tag, download_url))
+            self.root.after(
+                0,
+                lambda: self._show_update_available(latest_tag, download_url, expected_digest),
+            )
 
-    def _show_update_available(self, latest_tag: str, download_url: str = ""):
+    def _show_update_available(
+        self, latest_tag: str, download_url: str = "", expected_digest: str = ""
+    ):
         if hasattr(self, "_update_btn") and self._update_btn.winfo_exists():
             return  # already showing
-        can_self_update = bool(download_url) and getattr(sys, "frozen", False)
+        can_self_update = (
+            bool(download_url)
+            and expected_digest.startswith("sha256:")
+            and getattr(sys, "frozen", False)
+        )
         label = (
             f"⬆  Update available ({latest_tag}) - tap to install it automatically"
             if can_self_update
             else f"⬆  Update available ({latest_tag}) - tap to get it"
         )
         action = (
-            (lambda: self._start_self_update(download_url, latest_tag))
+            (lambda: self._start_self_update(download_url, latest_tag, expected_digest))
             if can_self_update
             else (lambda: webbrowser.open(_DOWNLOAD_PAGE))
         )
@@ -186,7 +198,9 @@ class OpositeApp:
         )
         self._update_btn.pack(side=tk.TOP, fill=tk.X, after=self._header)
 
-    def _start_self_update(self, download_url: str, latest_tag: str):
+    def _start_self_update(
+        self, download_url: str, latest_tag: str, expected_digest: str
+    ):
         """
         Real one-tap update: download the new .exe, then hand off to a
         tiny batch script that waits for this process to fully exit
@@ -203,84 +217,91 @@ class OpositeApp:
             return
         self._update_btn.configure(state=tk.DISABLED, text="Downloading update...")
         threading.Thread(
-            target=self._self_update_worker, args=(download_url, latest_tag), daemon=True,
+            target=self._self_update_worker,
+            args=(download_url, latest_tag, expected_digest),
+            daemon=True,
         ).start()
 
-    def _self_update_worker(self, download_url: str, latest_tag: str):
+    def _self_update_worker(
+        self, download_url: str, latest_tag: str, expected_digest: str
+    ):
+        zip_path = None
+        staging_root = None
         try:
             current_exe = sys.executable
-            exe_dir = os.path.dirname(current_exe)          # .../OPOSITE
-            parent_dir = os.path.dirname(exe_dir)            # folder that contains OPOSITE\
+            exe_dir = os.path.dirname(current_exe)
+            parent_dir = os.path.dirname(exe_dir)
             zip_path = os.path.join(parent_dir, "OPOSITE_update_download.zip")
-            new_dir = os.path.join(parent_dir, "OPOSITE_update_new")
+            staging_root = os.path.join(parent_dir, "OPOSITE_update_new")
             bat_path = os.path.join(parent_dir, "oposite_apply_update.bat")
+            backup_dir = exe_dir + "_previous"
 
-            req = urllib.request.Request(download_url, headers={"User-Agent": "OPOSITE-desktop"})
+            req = urllib.request.Request(
+                download_url, headers={"User-Agent": "OPOSITE-desktop"}
+            )
             with urllib.request.urlopen(req, timeout=120) as resp:
                 data = resp.read()
-            if len(data) < 1_000_000:  # a real build is many MB; anything tiny means something went wrong
-                raise ValueError("downloaded file looks too small to be real")
+            if len(data) < 1_000_000:
+                raise ValueError("downloaded update is unexpectedly small")
+
+            # GitHub's release API supplies the SHA-256 digest for the exact asset.
+            # Do not extract or install an archive unless its bytes match that digest.
+            verify_release_digest(data, expected_digest)
             with open(zip_path, "wb") as f:
                 f.write(data)
 
-            # Extract into a brand-new folder right now, while OPOSITE is
-            # still running - nothing here is locked yet, since it's not
-            # the folder in use. Only the final swap below (after this
-            # process actually exits) touches the live, locked folder.
-            if os.path.isdir(new_dir):
-                shutil.rmtree(new_dir, ignore_errors=True)
-            with zipfile.ZipFile(zip_path, "r") as zf:
-                zf.extractall(new_dir)
+            # Stage and validate the complete app before touching the installed copy.
+            if os.path.isdir(staging_root):
+                shutil.rmtree(staging_root)
+            staged_app_dir = extract_release_app(zip_path, staging_root)
             os.remove(zip_path)
+            staged_exe = os.path.join(staged_app_dir, "OPOSITE.exe")
+            if not os.path.isfile(staged_exe):
+                raise ValueError("update archive does not contain OPOSITE.exe")
 
-            # The zip is "dist/OPOSITE" compressed, so it unpacks to one
-            # top-level "OPOSITE" folder inside new_dir - step into that
-            # so new_dir's contents line up directly with exe_dir's.
-            entries = os.listdir(new_dir)
-            if len(entries) == 1 and os.path.isdir(os.path.join(new_dir, entries[0])):
-                new_dir = os.path.join(new_dir, entries[0])
-
-            new_exe = os.path.join(exe_dir, "OPOSITE.exe")
-
-            # rmdir /s /q on the WHOLE folder (not just the .exe) confirms
-            # every file in it - including the _internal\ DLLs - is truly
-            # unlocked before we touch anything, the same "retry until it
-            # actually works" approach as before, just at folder level
-            # since a onedir build is more than one file.
+            # Keep the previous working app until the staged replacement is in place.
+            # If the move fails, the batch script restores the previous directory.
             bat_contents = (
                 "@echo off\r\n"
-                ":retry\r\n"
-                f'rmdir /s /q "{exe_dir}" >nul 2>&1\r\n'
-                f'if exist "{exe_dir}" (\r\n'
-                "  timeout /t 1 /nobreak >nul\r\n"
-                "  goto retry\r\n"
-                ")\r\n"
-                f'move /y "{new_dir}" "{exe_dir}" >nul\r\n'
-                # A brand-new, unsigned .exe that was just written to disk
-                # and is about to be run immediately is exactly what
-                # antivirus real-time scanning flags hardest - launching
-                # it the instant the move finishes can race that scan and
-                # throw a scary (but harmless) "Failed to load Python
-                # DLL" error on this one launch, even though the file is
-                # fine. A couple seconds' pause here lets that scan clear
-                # first, so the actual relaunch doesn't get caught by it.
+                f'set "LIVE={exe_dir}"\r\n'
+                f'set "STAGED={staged_app_dir}"\r\n'
+                f'set "BACKUP={backup_dir}"\r\n'
+                "if exist \"%BACKUP%\" rmdir /s /q \"%BACKUP%\" >nul 2>&1\r\n"
+                "if exist \"%BACKUP%\" goto abort_update\r\n"
+                "set /a tries=0\r\n"
+                ":wait_for_old\r\n"
+                "move \"%LIVE%\" \"%BACKUP%\" >nul 2>&1\r\n"
+                "if not exist \"%LIVE%\" goto install_new\r\n"
+                "set /a tries+=1\r\n"
+                "if %tries% GEQ 20 goto abort_update\r\n"
+                "timeout /t 1 /nobreak >nul\r\n"
+                "goto wait_for_old\r\n"
+                ":install_new\r\n"
+                "move \"%STAGED%\" \"%LIVE%\" >nul 2>&1\r\n"
+                "if exist \"%LIVE%\\OPOSITE.exe\" goto launch_new\r\n"
+                ":rollback\r\n"
+                "if exist \"%LIVE%\" rmdir /s /q \"%LIVE%\" >nul 2>&1\r\n"
+                "if exist \"%BACKUP%\" move \"%BACKUP%\" \"%LIVE%\" >nul 2>&1\r\n"
+                "if exist \"%LIVE%\\OPOSITE.exe\" start \"\" \"%LIVE%\\OPOSITE.exe\"\r\n"
+                "goto cleanup\r\n"
+                ":abort_update\r\n"
+                "if exist \"%LIVE%\\OPOSITE.exe\" start \"\" \"%LIVE%\\OPOSITE.exe\"\r\n"
+                "goto cleanup\r\n"
+                ":launch_new\r\n"
                 "timeout /t 2 /nobreak >nul\r\n"
-                f'start "" "{new_exe}"\r\n'
+                "start \"\" \"%LIVE%\\OPOSITE.exe\"\r\n"
+                ":cleanup\r\n"
+                f'rmdir /s /q "{staging_root}" >nul 2>&1\r\n'
                 'del "%~f0"\r\n'
             )
             with open(bat_path, "w") as f:
                 f.write(bat_contents)
 
-            # CREATE_NO_WINDOW alone can still let a console flash briefly
-            # on some Windows versions - a little black/white window with
-            # its own title bar (and close button) blinking into view for
-            # a moment during the swap. Also passing a STARTUPINFO that
-            # explicitly hides the window closes that gap for good.
             startupinfo = None
             if hasattr(subprocess, "STARTUPINFO"):
                 startupinfo = subprocess.STARTUPINFO()
                 startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-                startupinfo.wShowWindow = 0  # SW_HIDE
+                startupinfo.wShowWindow = 0
 
             subprocess.Popen(
                 ["cmd", "/c", bat_path],
@@ -293,7 +314,15 @@ class OpositeApp:
             )
             self.root.after(0, self.root.destroy)
         except Exception as e:
-            self.root.after(0, lambda: self._self_update_failed(e))
+            for temporary_path in (zip_path, staging_root):
+                try:
+                    if temporary_path and os.path.isdir(temporary_path):
+                        shutil.rmtree(temporary_path, ignore_errors=True)
+                    elif temporary_path and os.path.isfile(temporary_path):
+                        os.remove(temporary_path)
+                except OSError:
+                    pass
+            self.root.after(0, lambda error=e: self._self_update_failed(error))
 
     def _self_update_failed(self, error: Exception):
         messagebox.showerror(
