@@ -3,8 +3,8 @@ name: Build OPOSITE.exe
 # This builds the real, standalone Windows app - the one people
 # download and double-click, with no Python install needed to run it.
 #
-# It runs automatically on every push to main, and every single run
-# publishes a real GitHub Release with OPOSITE.exe attached - nobody
+# It runs automatically on pushes to main and this feature branch. Main-branch
+# builds publish a GitHub Release with the Windows installer and portable ZIP - nobody
 # has to manually click "Publish release" anymore. Each push gets its
 # own version number (v1.<run number>), and the site's /download link
 # always points at "latest", so the newest push is live within a few
@@ -99,7 +99,7 @@ jobs:
           name: OPOSITE-Setup.exe
           path: dist/OPOSITE-Setup.exe
 
-      - name: Publish the GitHub Release with OPOSITE.zip attached
+      - name: Publish the GitHub Release with the installer and portable ZIP attached
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3.0.2
         with:
@@ -107,4 +107,5 @@ jobs:
           name: ${{ steps.version.outputs.tag }}
           files: |
             dist/OPOSITE.zip
+            dist/OPOSITE-Setup.exe
             dist/OPOSITE-Setup.exe
