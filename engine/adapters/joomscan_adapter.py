@@ -9,7 +9,7 @@ import subprocess
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     binary = None
     for name in ("joomscan", "joomscan.pl"):
         if check_binary(name):
@@ -21,14 +21,31 @@ def scan(target: str) -> ToolResult:
             error="JoomScan is not installed. Install from: https://github.com/OWASP/joomscan",
         )
 
+    options = {} if options is None else options
+    if not isinstance(options, dict) or set(options) - {"enumerate_components", "timeout_seconds"}:
+        return ToolResult(tool="joomscan", target=target, ok=False, raw_output="", error="Unsupported JoomScan options were supplied.")
+    enumerate_components = options.get("enumerate_components", False)
+    timeout_seconds = options.get("timeout_seconds")
+    if not isinstance(enumerate_components, bool):
+        return ToolResult(tool="joomscan", target=target, ok=False, raw_output="", error="Joomla component enumeration must be true or false.")
+    if timeout_seconds is not None and (
+        isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int) or not 5 <= timeout_seconds <= 30
+    ):
+        return ToolResult(tool="joomscan", target=target, ok=False, raw_output="", error="JoomScan request timeout must be between 5 and 30 seconds.")
+
     base_url = target if target.startswith(("http://", "https://")) else f"https://{target}"
+    command = [binary, "-u", base_url]
+    if enumerate_components:
+        command.append("--enumerate-components")
+    if timeout_seconds is not None:
+        command.extend(["--timeout", str(timeout_seconds)])
 
     try:
-        proc = run([binary, "-u", base_url], timeout=90)
+        proc = run(command, timeout=120 if enumerate_components else 90)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="joomscan", target=target, ok=False, raw_output="",
-            error="The Joomla scan took longer than 90 seconds and was stopped.",
+            error="The Joomla scan exceeded its configured time limit and was stopped.",
         )
     except Exception as e:
         return ToolResult(tool="joomscan", target=target, ok=False, raw_output="", error=str(e))
@@ -36,7 +53,7 @@ def scan(target: str) -> ToolResult:
     findings = []
     for line in proc.stdout.splitlines():
         line = line.strip()
-        if line and ("vulnerab" in line.lower() or "version" in line.lower()):
+        if line and ("vulnerab" in line.lower() or "version" in line.lower() or "component" in line.lower()):
             findings.append(line)
 
     if not findings:

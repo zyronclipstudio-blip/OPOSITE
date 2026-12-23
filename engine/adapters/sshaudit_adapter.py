@@ -9,15 +9,31 @@ import subprocess
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     if not check_binary("ssh-audit"):
         return ToolResult(
             tool="ssh-audit", target=target, ok=False, raw_output="",
             error="ssh-audit is not installed. Install with: pip install ssh-audit",
         )
 
+    options = {} if options is None else options
+    if not isinstance(options, dict) or set(options) - {"level", "port"}:
+        return ToolResult(tool="ssh-audit", target=target, ok=False, raw_output="", error="Unsupported ssh-audit options were supplied.")
+    level = options.get("level")
+    port = options.get("port")
+    if level is not None and (not isinstance(level, str) or level not in {"info", "warn", "fail"}):
+        return ToolResult(tool="ssh-audit", target=target, ok=False, raw_output="", error="SSH audit level must be info, warn, or fail.")
+    if port is not None and (not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535):
+        return ToolResult(tool="ssh-audit", target=target, ok=False, raw_output="", error="SSH port must be an integer from 1 to 65535.")
+
+    command = ["ssh-audit"]
+    if level is not None:
+        command.extend(["--level", level])
+    if port is not None:
+        command.extend(["--port", str(port)])
+    command.append(target)
     try:
-        proc = run(["ssh-audit", target], timeout=30)
+        proc = run(command, timeout=30)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="ssh-audit", target=target, ok=False, raw_output="",

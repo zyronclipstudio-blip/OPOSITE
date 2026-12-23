@@ -21,7 +21,7 @@ def _find_binary() -> str | None:
     return None
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     binary = _find_binary()
     if binary is None:
         return ToolResult(
@@ -29,18 +29,32 @@ def scan(target: str) -> ToolResult:
             error="theHarvester is not installed. Install from https://github.com/laramies/theHarvester.",
         )
 
+    options = {} if options is None else options
+    if not isinstance(options, dict) or set(options) - {"sources", "limit"}:
+        return ToolResult(tool="theharvester", target=target, ok=False, raw_output="", error="Unsupported theHarvester options were supplied.")
+    allowed_sources = {"crtsh", "certspotter"}
+    sources = options.get("sources", ["crtsh", "certspotter"])
+    limit = options.get("limit")
+    if not isinstance(sources, list) or not sources or any(not isinstance(item, str) or item not in allowed_sources for item in sources) or len(sources) != len(set(sources)):
+        return ToolResult(tool="theharvester", target=target, ok=False, raw_output="", error="Choose crtsh, certspotter, or both as passive sources.")
+    if limit is not None and (not isinstance(limit, int) or isinstance(limit, bool) or limit not in {50, 100, 250, 500}):
+        return ToolResult(tool="theharvester", target=target, ok=False, raw_output="", error="theHarvester result limit must be 50, 100, 250, or 500.")
+
     output_path = None
     try:
         with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as tmp:
             output_path = tmp.name
         # strip extension - theHarvester appends it itself based on -f
         base_path = output_path[:-4] if output_path.endswith(".csv") else output_path
+        command = [binary, "-d", target, "-b", ",".join(sources), "-f", base_path]
+        if limit is not None:
+            command.extend(["-l", str(limit)])
 
         try:
             proc = run(
                 # Start with free passive providers so a default scan does not
                 # require API keys or fan out to dozens of third parties.
-                [binary, "-d", target, "-b", "crtsh,certspotter", "-f", base_path],
+                command,
                 timeout=120,
             )
         except subprocess.TimeoutExpired:

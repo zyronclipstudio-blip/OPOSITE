@@ -24,7 +24,19 @@ class Intent:
 # Each entry: (regex pattern, tool name, description template, risk level)
 # Patterns are intentionally simple and explicit — no fuzzy LLM guessing.
 _PATTERNS = [
-    # --- subdomain_scan ---
+        (
+        r"^find\s+subdomains?\s+for\s+(?P<target>\S+)\s+recursively$",
+        "subdomain_scan",
+        "Recursively enumerate passive subdomains for {target}",
+        "passive",
+    ),
+    (
+        r"^find\s+subdomains?\s+for\s+(?P<target>\S+)\s+using\s+all\s+passive\s+sources$",
+        "subdomain_scan",
+        "Enumerate subdomains for {target} using all configured passive sources",
+        "passive",
+    ),
+# --- subdomain_scan ---
     (
         r"^(find|enumerate|discover|list)\s+(?P<target>\S+)\s+subdomains?$",
         "subdomain_scan",
@@ -56,6 +68,49 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- port_scan operation profiles ---
+    (
+        r"^(scan|check)\s+(?P<target>\S+)\s+for\s+(all|every)\s+(tcp\s+)?ports$",
+        "port_scan",
+        "Scan {target} across all TCP ports",
+        "active",
+    ),
+    (
+        r"^(scan|check)\s+(?P<target>\S+)\s+for\s+(top|first)\s+\d{1,4}\s+ports$",
+        "port_scan",
+        "Scan {target} across a selected number of common ports",
+        "active",
+    ),
+    (
+        r"^(scan|check)\s+(?P<target>\S+)\s+(tcp\s+)?ports\s+\d{1,5}(?:\s*-\s*\d{1,5})?(?:\s*,\s*\d{1,5}(?:\s*-\s*\d{1,5})?)*$",
+        "port_scan",
+        "Scan selected ports on {target}",
+        "active",
+    ),
+    (
+        r"^(scan|check)\s+(?P<target>\S+)\s+for\s+udp\s+ports$",
+        "port_scan",
+        "Scan UDP ports on {target}",
+        "active",
+    ),
+    (
+        r"^scan\s+(?P<target>\S+)\s+for\s+open\s+ports\s+and\s+(service\s+version|version)\s+detection$",
+        "port_scan",
+        "Scan {target} and identify service versions",
+        "active",
+    ),
+    (
+        r"^scan\s+(?P<target>\S+)\s+for\s+open\s+ports\s+and\s+(os|operating\s+system)\s+detection$",
+        "port_scan",
+        "Scan {target} and identify its operating system",
+        "active",
+    ),
+    (
+        r"^scan\s+(?P<target>\S+)\s+for\s+open\s+ports\s+with\s+a\s+slow\s+scan$",
+        "port_scan",
+        "Run a slower port scan against {target}",
+        "active",
+    ),
     # --- port_scan ---
     (
         r"^(scan|check)\s+(?P<target>\S+)\s+for\s+open\s+ports$",
@@ -82,7 +137,25 @@ _PATTERNS = [
         "active",
     ),
 
-    # --- directory_scan ---
+        (
+        r"^scan\s+(?P<target>\S+)\s+for\s+hidden\s+files\s+using\s+the\s+(api|admin|backup)\s+wordlist$",
+        "directory_scan",
+        "Discover selected paths on {target} using a bounded wordlist",
+        "active",
+    ),
+    (
+        r"^scan\s+(?P<target>\S+)\s+for\s+hidden\s+files\s+with\s+the\s+(web|scripts|backup)\s+extension\s+profile$",
+        "directory_scan",
+        "Discover selected file extensions on {target}",
+        "active",
+    ),
+    (
+        r"^scan\s+(?P<target>\S+)\s+for\s+hidden\s+files\s+at\s+\d{1,2}\s+requests?\s+per\s+second$",
+        "directory_scan",
+        "Run a request-rate-limited file discovery check against {target}",
+        "active",
+    ),
+# --- directory_scan ---
     (
         r"^(find|check for|look for)\s+exposed\s+(services|directories)\s+on\s+(?P<target>\S+)$",
         "directory_scan",
@@ -102,7 +175,20 @@ _PATTERNS = [
         "active",
     ),
 
-    # --- vuln_scan ---
+        # --- Nuclei operation profiles ---
+    (
+        r"^(check|scan|test)\s+(?P<target>\S+)\s+for\s+(info|informational|low|medium|moderate|high|critical)\s+severity\s+vulnerabilit(y|ies)$",
+        "vuln_scan",
+        "Run {target} vulnerability templates at the requested severity",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+(cve|cves|misconfiguration|misconfigurations|exposure|exposures)\s+(vulnerabilit(y|ies)|templates)$",
+        "vuln_scan",
+        "Run selected Nuclei template tags against {target}",
+        "active",
+    ),
+# --- vuln_scan ---
     (
         r"^(check|scan|test)\s+(?P<target>\S+)\s+for\s+(common\s+)?(web\s+)?vulnerabilit(y|ies)$",
         "vuln_scan",
@@ -136,7 +222,13 @@ _PATTERNS = [
         "intrusive",
     ),
 
-    # --- tls_scan ---
+        (
+        r"^(check|test|scan)\s+(tls|ssl)\s+(for|on)\s+(?P<target>\S+)\s+and\s+(protocols|cipher suites|forward secrecy|server preference|server defaults|security headers)$",
+        "tls_scan",
+        "Run the selected TLS configuration check against {target}",
+        "active",
+    ),
+# --- tls_scan ---
     (
         r"^(audit|check|test|scan)\s+(?P<target>\S+)\s+(tls|ssl)(\s+(config|configuration|security))?$",
         "tls_scan",
@@ -197,7 +289,26 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- crawl_scan ---
+        # --- Katana operation profiles ---
+    (
+        r"^crawl\s+(?P<target>\S+)\s+(to|with)\s+(?:a\s+)?depth\s+\d{1,2}$",
+        "crawl_scan",
+        "Crawl {target} to a selected depth",
+        "active",
+    ),
+    (
+        r"^crawl\s+(?P<target>\S+)\s+(?:and\s+)?(?:include|crawl)\s+javascript(?:\s+endpoints|\s+files)?$",
+        "crawl_scan",
+        "Crawl {target} and parse JavaScript endpoints",
+        "active",
+    ),
+    (
+        r"^crawl\s+(?P<target>\S+)\s+(?:and\s+)?include\s+(robots(?:\.txt)?|sitemap(?:\.xml)?)$",
+        "crawl_scan",
+        "Crawl {target} and include known discovery files",
+        "active",
+    ),
+# --- crawl_scan ---
     (
         r"^(crawl|map)\s+(?P<target>\S+)$",
         "crawl_scan",
@@ -211,7 +322,43 @@ _PATTERNS = [
         "active",
     ),
 
-    # --- param_scan ---
+        (
+        r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)\s+using\s+(get|post|json|xml)$",
+        "param_scan",
+        "Discover hidden parameters on {target} using a selected HTTP method",
+        "active",
+    ),
+    (
+        r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)\s+at\s+[1-5]\s+requests?\s+per\s+second$",
+        "param_scan",
+        "Discover hidden parameters on {target} with a bounded request rate",
+        "active",
+    ),
+    (
+        r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)\s+with\s+(?:a\s+)?stable\s+request\s+mode$",
+        "param_scan",
+        "Discover hidden parameters on {target} using Arjun's low-rate stable mode",
+        "active",
+    ),
+    (
+        r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)\s+with\s+passive\s+sources$",
+        "param_scan",
+        "Discover likely parameter names for {target} using passive public sources",
+        "active",
+    ),
+    (
+        r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)\s+with\s+(?:a\s+)?chunk\s+size\s+(25|50|100|250|500)$",
+        "param_scan",
+        "Discover hidden parameters on {target} using a selected request chunk size",
+        "active",
+    ),
+    (
+        r"^(find|check|scan)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)\s+with\s+(?:a\s+)?([1-3])\s+second\s+delay$",
+        "param_scan",
+        "Discover hidden parameters on {target} with a request delay",
+        "active",
+    ),
+# --- param_scan ---
     (
         r"^(find|check)\s+hidden\s+parameters\s+(on|for)\s+(?P<target>\S+)$",
         "param_scan",
@@ -225,7 +372,14 @@ _PATTERNS = [
         "active",
     ),
 
-    # --- tech_scan ---
+        # --- WhatWeb low-impact operation ---
+    (
+        r"^(find|check|identify|show)\s+(?:the\s+)?technology\s+(on|for|behind)\s+(?P<target>\S+)\s+(?:using\s+)?(a\s+)?(low[ -]impact|single[ -]request|lightweight)\s+(request|scan)$",
+        "tech_scan",
+        "Identify technology on {target} with a low-impact request",
+        "passive",
+    ),
+# --- tech_scan ---
     (
         r"^(find|check|show)\s+(the\s+)?technology\s+(on|for|behind)\s+(?P<target>\S+)$",
         "tech_scan",
@@ -245,6 +399,19 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- osint_scan operation profiles ---
+    (
+        r"^(find|gather)\s+emails\s+(for|on)\s+(?P<target>\S+)\s+using\s+(crtsh|certspotter)\s+only$",
+        "osint_scan",
+        "Gather public email and host evidence from one selected passive source for {target}",
+        "passive",
+    ),
+    (
+        r"^(find|gather)\s+emails\s+(for|on)\s+(?P<target>\S+)\s+with\s+a\s+limit\s+of\s+(50|100|250|500)\s+results$",
+        "osint_scan",
+        "Gather a bounded number of public email and host findings for {target}",
+        "passive",
+    ),
     # --- osint_scan ---
     (
         r"^(find|gather)\s+emails\s+(for|on)\s+(?P<target>\S+)$",
@@ -259,7 +426,19 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- deep_subdomain_scan ---
+        (
+        r"^(do\s+)?(a\s+)?deep\s+subdomain\s+scan\s+(for|on)\s+(?P<target>\S+)\s+and\s+include\s+data\s+sources$",
+        "deep_subdomain_scan",
+        "Run a passive Amass subdomain scan for {target} and include data-source details",
+        "passive",
+    ),
+    (
+        r"^(do\s+)?(a\s+)?deep\s+subdomain\s+scan\s+(for|on)\s+(?P<target>\S+)\s+for\s+[2-5]\s+minutes$",
+        "deep_subdomain_scan",
+        "Run a bounded passive Amass subdomain scan for {target}",
+        "passive",
+    ),
+# --- deep_subdomain_scan ---
     (
         r"^(do\s+)?(a\s+)?deep\s+subdomain\s+scan\s+(for|on)\s+(?P<target>\S+)$",
         "deep_subdomain_scan",
@@ -287,6 +466,13 @@ _PATTERNS = [
         "active",
     ),
 
+    # --- waf_scan operation profile ---
+    (
+        r"^(detect|find)\s+all\s+wafs\s+(for|on)\s+(?P<target>\S+)$",
+        "waf_scan",
+        "Detect all matching WAF signatures for {target}",
+        "passive",
+    ),
     # --- waf_scan ---
     (
         r"^(check|is)\s+(?P<target>\S+)\s+(behind\s+a\s+waf|for\s+a\s+waf)\??$",
@@ -307,7 +493,43 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- dns_scan ---
+        (
+        r"^(check|find|get)\s+srv\s+records\s+(for|on)\s+(?P<target>\S+)$",
+        "dns_scan",
+        "Check DNS SRV service records for {target}",
+        "passive",
+    ),
+    (
+        r"^(find|discover)\s+subdomains\s+for\s+(?P<target>\S+)\s+using\s+certificate\s+transparency$",
+        "dns_scan",
+        "Find subdomains for {target} using certificate-transparency records",
+        "passive",
+    ),
+    (
+        r"^(check|get|find)\s+dns\s+records\s+(for|on)\s+(?P<target>\S+)\s+using\s+dns\s+server\s+\d{1,3}(?:\.\d{1,3}){3}$",
+        "dns_scan",
+        "Check DNS records for {target} using a selected DNS server",
+        "passive",
+    ),
+    (
+        r"^(check|get|find)\s+dns\s+records\s+(for|on)\s+(?P<target>\S+)\s+over\s+tcp$",
+        "dns_scan",
+        "Check DNS records for {target} over TCP",
+        "passive",
+    ),
+    (
+        r"^(check|get|find)\s+dns\s+records\s+(for|on)\s+(?P<target>\S+)\s+with\s+[1-3]\s+threads$",
+        "dns_scan",
+        "Check DNS records for {target} using bounded concurrency",
+        "passive",
+    ),
+    (
+        r"^(check|get|find)\s+dns\s+records\s+(for|on)\s+(?P<target>\S+)\s+with\s+[1-5]\s+second\s+timeout$",
+        "dns_scan",
+        "Check DNS records for {target} with a bounded DNS timeout",
+        "passive",
+    ),
+# --- dns_scan ---
     (
         r"^(check|get|find)\s+dns\s+records\s+(for|on)\s+(?P<target>\S+)$",
         "dns_scan",
@@ -329,7 +551,37 @@ _PATTERNS = [
         "intrusive",
     ),
 
-    # --- web_scan ---
+        (
+        r"^(run|do)\s+a\s+nikto\s+scan\s+on\s+(?P<target>\S+)\s+using\s+safe\s+baseline\s+checks$",
+        "web_scan",
+        "Run Nikto's restricted safe-baseline checks against {target}",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+nikto\s+misconfiguration\s+only$",
+        "web_scan",
+        "Check {target} for Nikto misconfiguration findings only",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+nikto\s+interesting\s+files\s+only$",
+        "web_scan",
+        "Check {target} for interesting files only",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+nikto\s+information\s+disclosure\s+only$",
+        "web_scan",
+        "Check {target} for information disclosure only",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+nikto\s+software\s+identification\s+only$",
+        "web_scan",
+        "Identify server software exposed by {target}",
+        "active",
+    ),
+# --- web_scan ---
     (
         r"^(run|do)\s+a\s+full\s+web\s+scan\s+(on|against)\s+(?P<target>\S+)$",
         "web_scan",
@@ -343,7 +595,37 @@ _PATTERNS = [
         "active",
     ),
 
-    # --- fast_port_scan ---
+        (
+        r"^(do\s+)?(a\s+)?(quick|fast)\s+port\s+scan\s+(on|for)\s+(?P<target>\S+)\s+for\s+(all|every)\s+ports$",
+        "fast_port_scan",
+        "Scan all TCP ports on {target} with Naabu",
+        "active",
+    ),
+    (
+        r"^(do\s+)?(a\s+)?(quick|fast)\s+port\s+scan\s+(on|for)\s+(?P<target>\S+)\s+for\s+top\s+(100|1000)\s+ports$",
+        "fast_port_scan",
+        "Scan a selected top-port set on {target} with Naabu",
+        "active",
+    ),
+    (
+        r"^(do\s+)?(a\s+)?(quick|fast)\s+port\s+scan\s+(on|for)\s+(?P<target>\S+)\s+ports\s+\d{1,5}(?:-\d{1,5})?(?:,\d{1,5}(?:-\d{1,5})?)*$",
+        "fast_port_scan",
+        "Scan selected TCP ports on {target} with Naabu",
+        "active",
+    ),
+    (
+        r"^(do\s+)?(a\s+)?(quick|fast)\s+port\s+scan\s+(on|for)\s+(?P<target>\S+)\s+with\s+service\s+discovery$",
+        "fast_port_scan",
+        "Identify likely service names for discovered ports on {target}",
+        "active",
+    ),
+    (
+        r"^(do\s+)?(a\s+)?(quick|fast)\s+port\s+scan\s+(on|for)\s+(?P<target>\S+)\s+at\s+\d{2,4}\s+probes?\s+per\s+second$",
+        "fast_port_scan",
+        "Run a rate-limited Naabu port scan against {target}",
+        "active",
+    ),
+# --- fast_port_scan ---
     (
         r"^(do\s+)?(a\s+)?(quick|fast)\s+port\s+scan\s+(on|for)\s+(?P<target>\S+)$",
         "fast_port_scan",
@@ -351,7 +633,20 @@ _PATTERNS = [
         "active",
     ),
 
-    # --- probe_scan ---
+        # --- HTTPX optional response probes ---
+    (
+        r"^probe\s+(?P<target>\S+)\s+and\s+include\s+(content\s+length|content\s+type|response\s+time|redirect\s+location)$",
+        "probe_scan",
+        "Probe {target} and include the selected HTTP response detail",
+        "passive",
+    ),
+    (
+        r"^(check|probe)\s+(?P<target>\S+)\s+and\s+show\s+(content\s+length|content\s+type|response\s+time|redirect\s+location)$",
+        "probe_scan",
+        "Probe {target} and show the selected HTTP response detail",
+        "passive",
+    ),
+# --- probe_scan ---
     (
         r"^(check|is)\s+(?P<target>\S+)\s+(alive|up|live)\??$",
         "probe_scan",
@@ -407,6 +702,19 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- screenshot_scan operation profiles ---
+    (
+        r"^take\s+a\s+full-page\s+screenshot\s+of\s+(?P<target>\S+)$",
+        "screenshot_scan",
+        "Capture a full-page website screenshot for {target}",
+        "passive",
+    ),
+    (
+        r"^take\s+a\s+png\s+screenshot\s+of\s+(?P<target>\S+)$",
+        "screenshot_scan",
+        "Capture a PNG website screenshot for {target}",
+        "passive",
+    ),
     # --- screenshot_scan ---
     (
         r"^(take\s+a\s+)?screenshot\s+(of\s+)?(?P<target>\S+)$",
@@ -495,6 +803,19 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- metadata_scan operation profiles ---
+    (
+        r"^(find|check)\s+document\s+metadata\s+(for|on)\s+(?P<target>\S+)\s+using\s+(pdf|word|spreadsheet|presentation)\s+files$",
+        "metadata_scan",
+        "Harvest selected public document metadata for {target}",
+        "passive",
+    ),
+    (
+        r"^(find|check)\s+document\s+metadata\s+(for|on)\s+(?P<target>\S+)\s+with\s+a\s+limit\s+of\s+(10|20|50)\s+documents$",
+        "metadata_scan",
+        "Harvest a bounded number of public document metadata records for {target}",
+        "passive",
+    ),
     # --- metadata_scan ---
     (
         r"^(find|check)\s+document\s+metadata\s+(for|on)\s+(?P<target>\S+)$",
@@ -503,7 +824,19 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- joomla_scan ---
+        (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+joomla\s+components$",
+        "joomla_scan",
+        "Enumerate Joomla components on {target}",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+joomla\s+with\s+(5|10|15|20|30)\s+second\s+timeout$",
+        "joomla_scan",
+        "Run a Joomla security scan against {target} with a selected request timeout",
+        "active",
+    ),
+# --- joomla_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+joomla\s+(issues|vulnerabilit(y|ies))$",
         "joomla_scan",
@@ -525,7 +858,37 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- drupal_scan ---
+        (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+drupal\s+plugins\s+only$",
+        "drupal_scan",
+        "Enumerate Drupal plugins on {target}",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+drupal\s+themes\s+only$",
+        "drupal_scan",
+        "Enumerate Drupal themes on {target}",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+drupal\s+versions\s+only$",
+        "drupal_scan",
+        "Identify possible Drupal versions on {target}",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+interesting\s+drupal\s+urls\s+only$",
+        "drupal_scan",
+        "Find interesting Drupal URLs on {target}",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+drupal\s+plugins\s+with\s+[1-4]\s+threads$",
+        "drupal_scan",
+        "Enumerate Drupal plugins on {target} with bounded concurrency",
+        "active",
+    ),
+# --- drupal_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+drupal$",
         "drupal_scan",
@@ -539,6 +902,13 @@ _PATTERNS = [
         "active",
     ),
 
+    # --- jslib_scan operation profile ---
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+vulnerable\s+(js|javascript)\s+librar(y|ies)\s+and\s+generate\s+an?\s+sbom$",
+        "jslib_scan",
+        "Scan {target} for vulnerable JavaScript libraries and generate a CycloneDX SBOM",
+        "passive",
+    ),
     # --- jslib_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+vulnerable\s+(js|javascript)\s+librar(y|ies)$",
@@ -547,7 +917,49 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- quick_tls_scan ---
+        (
+        r"^(check|scan)\s+(?P<target>\S+)\s+and\s+show\s+the\s+full\s+certificate\s+chain$",
+        "quick_tls_scan",
+        "Show the full TLS certificate chain for {target}",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+and\s+include\s+rejected\s+ciphers$",
+        "quick_tls_scan",
+        "Include rejected TLS cipher suites for {target}",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+and\s+show\s+iana\s+cipher\s+names$",
+        "quick_tls_scan",
+        "Show IANA cipher names for {target}",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+using\s+ipv6$",
+        "quick_tls_scan",
+        "Run SSLScan against the IPv6 address of {target}",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+and\s+show\s+accepted\s+client\s+certificate\s+authorities$",
+        "quick_tls_scan",
+        "Show accepted client certificate authorities for {target}",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+and\s+show\s+key\s+exchange\s+details$",
+        "quick_tls_scan",
+        "Show key exchange and cipher strength details for {target}",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+as\s+an\s+rdp\s+service$",
+        "quick_tls_scan",
+        "Check TLS information on the RDP service at {target}",
+        "passive",
+    ),
+# --- quick_tls_scan ---
     (
         r"^(do\s+)?(a\s+)?quick\s+tls\s+(check|scan)\s+(for|on)\s+(?P<target>\S+)$",
         "quick_tls_scan",
@@ -617,6 +1029,13 @@ _PATTERNS = [
         "active",
     ),
 
+    # --- typosquat_scan operation profile ---
+    (
+        r"^(find|check)\s+(for\s+)?(lookalike|typosquat(ting)?)\s+domains\s+(for|of)\s+(?P<target>\S+)\s+with\s+whois\s+details$",
+        "typosquat_scan",
+        "Find registered lookalike domains for {target} with passive WHOIS/GeoIP enrichment",
+        "passive",
+    ),
     # --- typosquat_scan ---
     (
         r"^(find|check)\s+(for\s+)?(lookalike|typosquat(ting)?)\s+domains\s+(for|of)\s+(?P<target>\S+)$",
@@ -625,7 +1044,31 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- deep_crawl_scan ---
+        (
+        r"^(do\s+)?(a\s+)?deep\s+crawl\s+(of|on)\s+(?P<target>\S+)\s+to\s+depth\s+[1-4]$",
+        "deep_crawl_scan",
+        "Deep crawl {target} to the selected depth",
+        "active",
+    ),
+    (
+        r"^(do\s+)?(a\s+)?deep\s+crawl\s+(of|on)\s+(?P<target>\S+)\s+using\s+(archived|wayback)\s+urls$",
+        "deep_crawl_scan",
+        "Deep crawl {target} using archived URLs as additional seeds",
+        "active",
+    ),
+    (
+        r"^(do\s+)?(a\s+)?deep\s+crawl\s+(of|on)\s+(?P<target>\S+)\s+and\s+only\s+extract\s+urls$",
+        "deep_crawl_scan",
+        "Collect URLs from {target} without the additional content extraction pass",
+        "active",
+    ),
+    (
+        r"^(do\s+)?(a\s+)?deep\s+crawl\s+(of|on)\s+(?P<target>\S+)\s+with\s+[1-4]\s+threads$",
+        "deep_crawl_scan",
+        "Deep crawl {target} using bounded concurrency",
+        "active",
+    ),
+# --- deep_crawl_scan ---
     (
         r"^(do\s+)?(a\s+)?deep\s+crawl\s+(of|on)\s+(?P<target>\S+)$",
         "deep_crawl_scan",
@@ -715,7 +1158,26 @@ _PATTERNS = [
         "intrusive",
     ),
 
-    # --- container_scan ---
+        # --- Trivy scanner-category profiles ---
+    (
+        r"^scan\s+(?:the\s+)?container\s+image\s+(?P<target>\S+)\s+for\s+misconfigurations\s+and\s+secrets$",
+        "container_scan",
+        "Scan container image {target} for misconfigurations and secrets",
+        "passive",
+    ),
+    (
+        r"^scan\s+(?:the\s+)?container\s+image\s+(?P<target>\S+)\s+for\s+(misconfigurations?|secrets?|licenses?)$",
+        "container_scan",
+        "Scan container image {target} for a selected security category",
+        "passive",
+    ),
+    (
+        r"^scan\s+(?:the\s+)?container\s+image\s+(?P<target>\S+)\s+for\s+(vulnerabilities|misconfigurations)\s+and\s+(secrets|licenses)$",
+        "container_scan",
+        "Scan container image {target} for multiple security categories",
+        "passive",
+    ),
+# --- container_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+(image\s+)?for\s+vulnerabilities\s+\(container\)$",
         "container_scan",
@@ -729,7 +1191,13 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- code_scan ---
+        (
+        r"^scan (?:my\s+)?code\s+(?:at|in)\s+(?P<target>\S+)\s+with\s+(security audit|owasp top ten|secrets|default)\s+rules$",
+        "code_scan",
+        "Scan code at {target} with the selected Semgrep ruleset",
+        "passive",
+    ),
+# --- code_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+code\s+issues$",
         "code_scan",
@@ -789,7 +1257,13 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- iac_scan ---
+        (
+        r"^(check|scan)\s+(my\s+)?(kubernetes|k8s|dockerfile|cloudformation|helm|serverless|openapi)\s+(at|in)\s+(?P<target>\S+)$",
+        "iac_scan",
+        "Scan {target} using the selected infrastructure framework",
+        "passive",
+    ),
+# --- iac_scan ---
     (
         r"^(check|scan)\s+(my\s+)?(infrastructure\s+code|iac|terraform)\s+(at|in)\s+(?P<target>\S+)$",
         "iac_scan",
@@ -869,14 +1343,40 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- cloud_bucket_scan operation profiles ---
+    (
+        r"^(find|check)\s+(?P<provider>amazon|aws|google|gcp|microsoft|azure|digitalocean|alibaba|vultr|linode)\s+cloud\s+storage\s+(for|of)\s+(?P<target>\S+)$",
+        "cloud_bucket_scan",
+        "Find exposed cloud storage for {target} on a selected provider",
+        "active",
+    ),
+    (
+        r"^(find|check)\s+cloud\s+apps\s+(for|of)\s+(?P<target>\S+)$",
+        "cloud_bucket_scan",
+        "Find exposed cloud application resources for {target}",
+        "active",
+    ),
+    (
+        r"^(find|check)\s+cloud\s+storage\s+(for|of)\s+(?P<target>\S+)$",
+        "cloud_bucket_scan",
+        "Find exposed cloud storage for {target}",
+        "active",
+    ),
     # --- cloud_bucket_scan ---
     (
         r"^(find|check)\s+(?P<target>[^\s']+)'?s?\s+cloud\s+storage$",
         "cloud_bucket_scan",
         "Check for exposed cloud storage matching {target}",
-        "passive",
+        "active",
     ),
 
+    # --- dependency_scan operation profile ---
+    (
+        r"^scan\s+dependencies\s+using\s+lockfile\s+at\s+(?P<target>\S+)$",
+        "dependency_scan",
+        "Scan the selected dependency lockfile at {target}",
+        "passive",
+    ),
     # --- dependency_scan ---
     (
         r"^(check|scan)\s+(my\s+)?dependencies\s+(at|in)\s+(?P<target>\S+)$",
@@ -885,7 +1385,20 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- python_code_scan ---
+        # --- Bandit finding filters ---
+    (
+        r"^(check|scan)\s+(my\s+)?python\s+code\s+(at|in)\s+(?P<target>\S+)\s+and\s+show\s+(low|medium|high)\s+severity\s+(issues|findings)$",
+        "python_code_scan",
+        "Scan Python code at {target} and filter by severity",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\s+(my\s+)?python\s+code\s+(at|in)\s+(?P<target>\S+)\s+and\s+show\s+(low|medium|high)\s+confidence\s+(issues|findings)$",
+        "python_code_scan",
+        "Scan Python code at {target} and filter by confidence",
+        "passive",
+    ),
+# --- python_code_scan ---
     (
         r"^(check|scan)\s+(my\s+)?python\s+code\s+(at|in)\s+(?P<target>\S+)$",
         "python_code_scan",
@@ -893,7 +1406,25 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- go_code_scan ---
+        (
+        r"^(check|scan)\s+(my\s+)?go\s+code\s+(at|in)\s+(?P<target>\S+)\s+and\s+show\s+(low|medium|high)\s+severity\s+findings$",
+        "go_code_scan",
+        "Scan Go code at {target} and filter findings by severity",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\s+(my\s+)?go\s+code\s+(at|in)\s+(?P<target>\S+)\s+and\s+show\s+(low|medium|high)\s+confidence\s+findings$",
+        "go_code_scan",
+        "Scan Go code at {target} and filter findings by confidence",
+        "passive",
+    ),
+    (
+        r"^(check|scan)\s+(my\s+)?go\s+code\s+(at|in)\s+(?P<target>\S+)\s+and\s+(include tests|exclude generated code)$",
+        "go_code_scan",
+        "Scan Go code at {target} with selected source coverage",
+        "passive",
+    ),
+# --- go_code_scan ---
     (
         r"^(check|scan)\s+(my\s+)?go\s+code\s+(at|in)\s+(?P<target>\S+)$",
         "go_code_scan",
@@ -925,6 +1456,13 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- ruby_code_scan operation profile ---
+    (
+        r"^(check|scan)\s+(my\s+)?(ruby|rails)\s+code\s+(at|in)\s+(?P<target>\S+)\s+and\s+show\s+(low|medium|high)\s+confidence\s+findings$",
+        "ruby_code_scan",
+        "Scan the Rails code at {target} and filter by Brakeman confidence",
+        "passive",
+    ),
     # --- ruby_code_scan ---
     (
         r"^(check|scan)\s+(my\s+)?(ruby|rails)\s+code\s+(at|in)\s+(?P<target>\S+)$",
@@ -1057,6 +1595,13 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- subdomain_permutation_scan operation profile ---
+    (
+        r"^generate\s+subdomain\s+permutations\s+for\s+(?P<target>\S+)\s+without\s+resolving\s+them$",
+        "subdomain_permutation_scan",
+        "Generate candidate subdomain permutations for {target} without DNS lookups",
+        "passive",
+    ),
     # --- subdomain_permutation_scan ---
     (
         r"^(find|check)\s+subdomain\s+permutations?\s+for\s+(?P<target>\S+)$",
@@ -1073,7 +1618,31 @@ _PATTERNS = [
         "intrusive",
     ),
 
-    # --- smart_directory_scan ---
+        (
+        r"^(do|run)\s+a\s+smart\s+directory\s+(scan|search)\s+on\s+(?P<target>\S+)\s+to\s+depth\s+[1-4]$",
+        "smart_directory_scan",
+        "Run a smart directory search on {target} to a selected depth",
+        "active",
+    ),
+    (
+        r"^(do|run)\s+a\s+smart\s+directory\s+(scan|search)\s+on\s+(?P<target>\S+)\s+with\s+page\s+limit\s+(?:[1-9]\d|[1-4]\d{2}|500)$",
+        "smart_directory_scan",
+        "Run a smart directory search on {target} with a bounded page limit",
+        "active",
+    ),
+    (
+        r"^(do|run)\s+a\s+smart\s+directory\s+(scan|search)\s+on\s+(?P<target>\S+)\s+with\s+[1-3]\s+second\s+delay$",
+        "smart_directory_scan",
+        "Run a smart directory search on {target} with a request delay",
+        "active",
+    ),
+    (
+        r"^(do|run)\s+a\s+smart\s+directory\s+(scan|search)\s+on\s+(?P<target>\S+)\s+without\s+following\s+subdomains$",
+        "smart_directory_scan",
+        "Keep the Dirhunt crawl on the target's own hostname",
+        "active",
+    ),
+# --- smart_directory_scan ---
     (
         r"^(do|run)\s+a\s+smart\s+directory\s+(scan|search)\s+on\s+(?P<target>\S+)$",
         "smart_directory_scan",
@@ -1089,6 +1658,19 @@ _PATTERNS = [
         "passive",
     ),
 
+    # --- ssh_audit_scan operation profiles ---
+    (
+        r"^(check|audit)\s+ssh\s+on\s+port\s+(?P<port>\d+)\s+for\s+(?P<target>\S+)$",
+        "ssh_audit_scan",
+        "Audit SSH configuration on a custom port for {target}",
+        "passive",
+    ),
+    (
+        r"^(check|audit)\s+ssh\s+(on|for)\s+(?P<target>\S+)\s+with\s+(warnings|failures)\s+only$",
+        "ssh_audit_scan",
+        "Filter SSH audit findings to warnings or failures for {target}",
+        "passive",
+    ),
     # --- ssh_audit_scan ---
     (
         r"^(check|audit)\s+ssh\s+(on|for)\s+(?P<target>\S+)$",
@@ -1105,7 +1687,31 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- ultra_fast_port_scan ---
+        (
+        r"^(do|run)\s+an?\s+ultra[\s-]fast\s+port\s+scan\s+on\s+(?P<target>\S+)\s+for\s+ports\s+\d{1,5}(?:,\d{1,5})*$",
+        "ultra_fast_port_scan",
+        "Run an ultra-fast port scan on {target} for selected ports",
+        "active",
+    ),
+    (
+        r"^(do|run)\s+an?\s+ultra[\s-]fast\s+port\s+scan\s+on\s+(?P<target>\S+)\s+for\s+port\s+range\s+\d{1,5}-\d{1,5}$",
+        "ultra_fast_port_scan",
+        "Run an ultra-fast port scan on {target} for a selected range",
+        "active",
+    ),
+    (
+        r"^(do|run)\s+an?\s+ultra[\s-]fast\s+port\s+scan\s+on\s+(?P<target>\S+)\s+using\s+(100|250|500)\s+port\s+batches$",
+        "ultra_fast_port_scan",
+        "Run an ultra-fast port scan on {target} using a smaller batch size",
+        "active",
+    ),
+    (
+        r"^(do|run)\s+an?\s+ultra[\s-]fast\s+port\s+scan\s+on\s+(?P<target>\S+)\s+and\s+only\s+list\s+open\s+ports$",
+        "ultra_fast_port_scan",
+        "List open ports on {target} without running Nmap service detection",
+        "active",
+    ),
+# --- ultra_fast_port_scan ---
     (
         r"^(do|run)\s+an?\s+ultra[\s-]fast\s+port\s+scan\s+on\s+(?P<target>\S+)$",
         "ultra_fast_port_scan",
@@ -1113,7 +1719,43 @@ _PATTERNS = [
         "active",
     ),
 
-    # --- archive_url_scan ---
+        (
+        r"^(find|collect)\s+archived\s+urls\s+(for|on)\s+(?P<target>\S+)\s+from\s+(wayback|commoncrawl|otx|urlscan)\s+only$",
+        "archive_url_scan",
+        "Collect archived URLs for {target} from one selected public source",
+        "passive",
+    ),
+    (
+        r"^(find|collect)\s+archived\s+urls\s+(for|on)\s+(?P<target>\S+)\s+from\s+wayback\s+and\s+commoncrawl$",
+        "archive_url_scan",
+        "Collect archived URLs for {target} from Wayback and Common Crawl",
+        "passive",
+    ),
+    (
+        r"^(find|collect)\s+archived\s+urls\s+(for|on)\s+(?P<target>\S+)\s+and\s+collapse\s+query\s+parameters$",
+        "archive_url_scan",
+        "Collect archived URLs for {target} with similar query variants collapsed",
+        "passive",
+    ),
+    (
+        r"^(find|collect)\s+archived\s+urls\s+(for|on)\s+(?P<target>\S+)\s+without\s+subdomains$",
+        "archive_url_scan",
+        "Collect archived URLs for the supplied domain without its subdomains",
+        "passive",
+    ),
+    (
+        r"^(find|collect)\s+archived\s+urls\s+(for|on)\s+(?P<target>\S+)\s+and\s+skip\s+(images|static files|archives)$",
+        "archive_url_scan",
+        "Collect archived URLs for {target} while excluding a selected file category",
+        "passive",
+    ),
+    (
+        r"^(find|collect)\s+archived\s+urls\s+(for|on)\s+(?P<target>\S+)\s+using\s+[1-3]\s+workers$",
+        "archive_url_scan",
+        "Collect archived URLs for {target} using bounded concurrency",
+        "passive",
+    ),
+# --- archive_url_scan ---
     (
         r"^(find|collect)\s+archive(d)?\s+urls\s+(for|on)\s+(?P<target>\S+)\s+"
         r"(from|across)\s+(all\s+sources|multiple\s+sources)$",
@@ -1122,7 +1764,25 @@ _PATTERNS = [
         "passive",
     ),
 
-    # --- spider_scan ---
+        (
+        r"^(run\s+)?(a\s+)?spider\s+(on|against)\s+(?P<target>\S+)\s+to\s+depth\s+[1-4]$",
+        "spider_scan",
+        "Crawl {target} to a selected depth with GoSpider",
+        "active",
+    ),
+    (
+        r"^(run\s+)?(a\s+)?spider\s+(on|against)\s+(?P<target>\S+)\s+and\s+include\s+sitemap$",
+        "spider_scan",
+        "Crawl {target} and include sitemap discovery",
+        "active",
+    ),
+    (
+        r"^(run\s+)?(a\s+)?spider\s+(on|against)\s+(?P<target>\S+)\s+with\s+(web|mobile)\s+user\s+agent$",
+        "spider_scan",
+        "Crawl {target} using the selected GoSpider user agent",
+        "active",
+    ),
+# --- spider_scan ---
     (
         r"^(run\s+)?(a\s+)?(second\s+)?spider\s+(on|against)\s+(?P<target>\S+)$",
         "spider_scan",
@@ -1130,7 +1790,19 @@ _PATTERNS = [
         "active",
     ),
 
-    # --- dns_toolkit_scan ---
+        (
+        r"^look up (?P<types>(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa)(?:\s+and\s+(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa))*)\s+(?:dns\s+)?records\s+for\s+(?P<target>\S+)$",
+        "dns_toolkit_scan",
+        "Look up selected DNS record types for {target}",
+        "passive",
+    ),
+    (
+        r"^look up all dns records for (?P<target>\S+) at \d{1,3} queries per second$",
+        "dns_toolkit_scan",
+        "Look up all DNS record types for {target} at a bounded query rate",
+        "passive",
+    ),
+# --- dns_toolkit_scan ---
     (
         r"^(look\s+up\s+(all\s+)?|check\s+all\s+)dns\s+records\s+(for|on)\s+(?P<target>\S+)$",
         "dns_toolkit_scan",
@@ -1162,7 +1834,49 @@ _PATTERNS = [
         "active",
     ),
 
-    # --- wordpress_scan ---
+        (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+vulnerable\s+wordpress\s+plugins$",
+        "wordpress_scan",
+        "Check {target} for vulnerable WordPress plugins",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+all\s+wordpress\s+plugins\s+using\s+(passive|mixed)\s+detection$",
+        "wordpress_scan",
+        "Enumerate WordPress plugins on {target} using the selected detection mode",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+vulnerable\s+wordpress\s+themes$",
+        "wordpress_scan",
+        "Check {target} for vulnerable WordPress themes",
+        "active",
+    ),
+    (
+        r"^(check|scan)\s+(?P<target>\S+)\s+for\s+all\s+wordpress\s+themes$",
+        "wordpress_scan",
+        "Enumerate WordPress themes on {target}",
+        "active",
+    ),
+    (
+        r"^(find|check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+config\s+backups$",
+        "wordpress_scan",
+        "Check {target} for exposed WordPress configuration backups",
+        "active",
+    ),
+    (
+        r"^(find|check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+database\s+exports$",
+        "wordpress_scan",
+        "Check {target} for exposed WordPress database exports",
+        "active",
+    ),
+    (
+        r"^(find|check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+backup\s+folders$",
+        "wordpress_scan",
+        "Check {target} for exposed WordPress backup folders",
+        "active",
+    ),
+# --- wordpress_scan ---
     (
         r"^(check|scan)\s+(?P<target>\S+)\s+for\s+wordpress\s+(issues|vulnerabilit(y|ies))$",
         "wordpress_scan",
@@ -1206,6 +1920,572 @@ _PATTERNS = [
 ]
 
 
+def _operation_options(tool: str, raw_input: str) -> dict | None:
+    """Extract only explicitly supported, typed options; never pass raw CLI text."""
+    text = raw_input.lower()
+    options: dict = {}
+
+    if tool == "subdomain_scan":
+        if re.search(r"\brecursiv(e|ely)\b", text):
+            options["recursive"] = True
+        if "all passive sources" in text:
+            options["all_sources"] = True
+        return options
+
+    if tool == "fast_port_scan":
+        if re.search(r"\b(all|every)\s+ports?\b", text):
+            options["top_ports"] = "full"
+        top_match = re.search(r"\btop\s+(100|1000)\s+ports?\b", text)
+        if top_match:
+            options["top_ports"] = top_match.group(1)
+        port_match = re.search(r"\bports\s+((?:\d{1,5}(?:-\d{1,5})?)(?:,\d{1,5}(?:-\d{1,5})?)*)", text)
+        if port_match:
+            spec = port_match.group(1)
+            for item in spec.split(","):
+                parts = [int(value) for value in item.split("-")]
+                if any(value < 1 or value > 65535 for value in parts) or (len(parts) == 2 and parts[0] > parts[1]):
+                    return None
+            options["ports"] = spec
+        rate_match = re.search(r"\bat\s+(\d{2,4})\s+probes?\s+per\s+second\b", text)
+        if rate_match:
+            rate = int(rate_match.group(1))
+            if not 25 <= rate <= 1000:
+                return None
+            options["rate"] = rate
+        if "service discovery" in text:
+            options["service_discovery"] = True
+        if "top_ports" in options and "ports" in options:
+            return None
+        return options
+
+    if tool == "iac_scan":
+        framework_map = {
+            "terraform": "terraform",
+            "kubernetes": "kubernetes",
+            "k8s": "kubernetes",
+            "dockerfile": "dockerfile",
+            "cloudformation": "cloudformation",
+            "helm": "helm",
+            "serverless": "serverless",
+            "openapi": "openapi",
+        }
+        matches = [value for phrase, value in framework_map.items() if re.search(r"\b" + re.escape(phrase) + r"\b", text)]
+        if matches:
+            options["frameworks"] = [matches[0]]
+        return options
+
+    if tool == "spider_scan":
+        depth = re.search(r"\bto\s+depth\s+([1-4])\b", text)
+        if depth:
+            options["depth"] = int(depth.group(1))
+        if "include sitemap" in text:
+            options["sitemap"] = True
+        agent = re.search(r"\b(web|mobile)\s+user\s+agent\b", text)
+        if agent:
+            options["user_agent"] = "mobi" if agent.group(1) == "mobile" else "web"
+        return options
+
+    if tool == "dns_toolkit_scan":
+        allowed_types = {"a", "aaaa", "cname", "mx", "txt", "ns", "srv", "ptr", "soa", "caa"}
+        type_match = re.search(
+            r"\blook up ((?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa)(?:\s+and\s+(?:a|aaaa|cname|mx|txt|ns|srv|ptr|soa|caa))*)\s+(?:dns\s+)?records\b",
+            text,
+        )
+        if type_match:
+            record_types = [part.strip() for part in type_match.group(1).split(" and ")]
+            if not record_types or any(item not in allowed_types for item in record_types):
+                return None
+            options["record_types"] = record_types
+        rate_match = re.search(r"\bat\s+(\d{1,3})\s+queries\s+per\s+second\b", text)
+        if rate_match:
+            rate = int(rate_match.group(1))
+            if not 1 <= rate <= 100:
+                return None
+            options["rate_limit"] = rate
+        return options
+
+    if tool == "code_scan":
+        rules = {
+            "security audit": "security-audit",
+            "owasp top ten": "owasp-top-ten",
+            "secrets": "secrets",
+            "default": "default",
+        }
+        for phrase, rule_set in rules.items():
+            if phrase in text and "rules" in text:
+                options["rule_sets"] = [rule_set]
+                break
+        return options
+
+    if tool == "tls_scan":
+        check_map = {
+            "protocols": "protocols",
+            "cipher suites": "ciphers",
+            "forward secrecy": "forward_secrecy",
+            "server preference": "server_preference",
+            "server defaults": "server_defaults",
+            "security headers": "headers",
+        }
+        for phrase, check in check_map.items():
+            if phrase in text:
+                options["checks"] = [check]
+                break
+        return options
+
+    if tool == "ssh_audit_scan":
+        if "warnings only" in text:
+            options["level"] = "warn"
+        elif "failures only" in text:
+            options["level"] = "fail"
+        port = re.search(r"\bport\s+(\d+)\b", text)
+        if port:
+            options["port"] = int(port.group(1))
+        return options
+
+    if tool == "subdomain_permutation_scan":
+        if "without resolving" in text:
+            options["resolve"] = False
+        return options
+
+    if tool == "screenshot_scan":
+        if "full-page" in text:
+            options["full_page"] = True
+        if re.search(r"\bpng\b", text):
+            options["format"] = "png"
+        return options
+
+    if tool == "cloud_bucket_scan":
+        if "cloud apps" in text:
+            options["mode"] = "app"
+        provider = re.search(r"\b(amazon|aws|google|gcp|microsoft|azure|digitalocean|alibaba|vultr|linode)\b", text)
+        if provider:
+            options["provider"] = {
+                "aws": "amazon",
+                "gcp": "google",
+                "azure": "microsoft",
+            }.get(provider.group(1), provider.group(1))
+        return options
+
+    if tool == "waf_scan":
+        if "all wafs" in text:
+            options["find_all"] = True
+        return options
+
+    if tool == "typosquat_scan":
+        if "whois" in text:
+            options["whois"] = True
+        return options
+
+    if tool == "jslib_scan":
+        if "generate an sbom" in text:
+            options["sbom"] = True
+        return options
+
+    if tool == "osint_scan":
+        source = re.search(r"\busing\s+(crtsh|certspotter)\s+only\b", text)
+        if source:
+            options["sources"] = [source.group(1)]
+        limit = re.search(r"\bwith\s+a\s+limit\s+of\s+(50|100|250|500)\s+results\b", text)
+        if limit:
+            options["limit"] = int(limit.group(1))
+        return options
+
+    if tool == "dependency_scan":
+        if "using lockfile" in text:
+            options["mode"] = "lockfile"
+        return options
+
+    if tool == "metadata_scan":
+        file_type = re.search(r"\busing\s+(pdf|word|spreadsheet|presentation)\s+files\b", text)
+        if file_type:
+            options["file_types"] = {
+                "pdf": ["pdf"],
+                "word": ["doc", "docx"],
+                "spreadsheet": ["xls", "xlsx"],
+                "presentation": ["ppt", "pptx"],
+            }[file_type.group(1)]
+        limit = re.search(r"\bwith\s+a\s+limit\s+of\s+(10|20|50)\s+documents\b", text)
+        if limit:
+            options["limit"] = int(limit.group(1))
+        return options
+
+    if tool == "ruby_code_scan":
+        confidence = re.search(r"\b(low|medium|high) confidence\b", text)
+        if confidence:
+            options["confidence"] = confidence.group(1)
+        return options
+
+    if tool == "go_code_scan":
+        severity = re.search(r"\b(low|medium|high)\s+severity\b", text)
+        confidence = re.search(r"\b(low|medium|high)\s+confidence\b", text)
+        if severity:
+            options["severity"] = severity.group(1)
+        if confidence:
+            options["confidence"] = confidence.group(1)
+        if "include tests" in text:
+            options["include_tests"] = True
+        if "exclude generated code" in text:
+            options["exclude_generated"] = True
+        return options
+
+    if tool == "directory_scan":
+        profile_match = re.search(r"\b(api|admin|backup)\s+wordlist\b", text)
+        extension_match = re.search(r"\b(web|scripts|backup)\s+extension\s+profile\b", text)
+        rate_match = re.search(r"\bat\s+(\d{1,2})\s+requests?\s+per\s+second\b", text)
+        if profile_match:
+            options["wordlist_profile"] = profile_match.group(1)
+        if extension_match:
+            options["extension_profile"] = extension_match.group(1)
+        if rate_match:
+            rate = int(rate_match.group(1))
+            if not 1 <= rate <= 20:
+                return None
+            options["rate_per_second"] = rate
+        return options
+
+    if tool == "deep_subdomain_scan":
+        if "include data sources" in text:
+            options["show_sources"] = True
+        duration = re.search(r"\bfor\s+([2-5])\s+minutes\b", text)
+        if duration:
+            options["timeout_minutes"] = int(duration.group(1))
+        return options
+
+    if tool == "deep_crawl_scan":
+        depth = re.search(r"\bto\s+depth\s+([1-4])\b", text)
+        threads = re.search(r"\bwith\s+([1-4])\s+threads\b", text)
+        if depth:
+            options["depth"] = int(depth.group(1))
+        if threads:
+            options["threads"] = int(threads.group(1))
+        if re.search(r"\b(archived|wayback)\s+urls\b", text):
+            options["wayback"] = True
+        if "only extract urls" in text:
+            options["only_urls"] = True
+        return options
+
+    if tool == "smart_directory_scan":
+        depth = re.search(r"\bto\s+depth\s+([1-4])\b", text)
+        limit = re.search(r"\bpage\s+limit\s+(\d+)\b", text)
+        delay = re.search(r"\b([1-3])\s+second\s+delay\b", text)
+        if depth:
+            options["max_depth"] = int(depth.group(1))
+        if limit:
+            value = int(limit.group(1))
+            if not 10 <= value <= 500:
+                return None
+            options["page_limit"] = value
+        if delay:
+            options["delay_seconds"] = int(delay.group(1))
+        if "without following subdomains" in text:
+            options["same_site_only"] = True
+        return options
+
+    if tool == "param_scan":
+        method = re.search(r"\busing\s+(get|post|json|xml)\b", text)
+        chunk = re.search(r"\bchunk\s+size\s+(25|50|100|250|500)\b", text)
+        rate = re.search(r"\bat\s+(\d+)\s+requests?\s+per\s+second\b", text)
+        delay = re.search(r"\b([1-3])\s+second\s+delay\b", text)
+        if method:
+            options["method"] = method.group(1).upper()
+        if chunk:
+            options["chunk_size"] = int(chunk.group(1))
+        if rate:
+            rate_value = int(rate.group(1))
+            if not 1 <= rate_value <= 5:
+                return None
+            options["rate_limit"] = rate_value
+        if delay:
+            options["delay_seconds"] = int(delay.group(1))
+        if "stable request mode" in text:
+            options["stable"] = True
+        if "passive sources" in text:
+            options["passive_sources"] = True
+        if options.get("stable") and ("rate_limit" in options or "delay_seconds" in options):
+            return None
+        return options
+
+    if tool == "archive_url_scan":
+        providers = []
+        if "from wayback only" in text:
+            providers = ["wayback"]
+        elif "from commoncrawl only" in text:
+            providers = ["commoncrawl"]
+        elif "from otx only" in text:
+            providers = ["otx"]
+        elif "from urlscan only" in text:
+            providers = ["urlscan"]
+        elif "from wayback and commoncrawl" in text:
+            providers = ["wayback", "commoncrawl"]
+        if providers:
+            options["providers"] = providers
+        if "collapse query parameters" in text:
+            options["collapse_parameters"] = True
+        if "without subdomains" in text:
+            options["include_subdomains"] = False
+        blacklist = re.search(r"\bskip\s+(images|static files|archives)\b", text)
+        if blacklist:
+            options["blacklist_profile"] = {
+                "images": "images",
+                "static files": "static",
+                "archives": "archives",
+            }[blacklist.group(1)]
+        threads = re.search(r"\busing\s+([1-3])\s+workers\b", text)
+        if threads:
+            options["threads"] = int(threads.group(1))
+        return options
+
+    if tool == "ultra_fast_port_scan":
+        port_list = re.search(r"\bfor\s+ports\s+((?:\d{1,5})(?:,\d{1,5})*)\b", text)
+        port_range = re.search(r"\bfor\s+port\s+range\s+(\d{1,5}-\d{1,5})\b", text)
+        batch = re.search(r"\busing\s+(100|250|500)\s+port\s+batches\b", text)
+        if port_list:
+            values = [int(value) for value in port_list.group(1).split(",")]
+            if any(value < 1 or value > 65535 for value in values) or len(values) != len(set(values)):
+                return None
+            options["ports"] = port_list.group(1)
+        if port_range:
+            start, end = [int(value) for value in port_range.group(1).split("-")]
+            if not 1 <= start < end <= 65535 or end - start > 5000:
+                return None
+            options["range"] = port_range.group(1)
+        if port_list and port_range:
+            return None
+        if batch:
+            options["batch_size"] = int(batch.group(1))
+        if "only list open ports" in text:
+            options["ports_only"] = True
+        return options
+
+    if tool == "dns_scan":
+        if re.search(r"\bsrv\s+records\b", text):
+            options["type"] = "srv"
+        elif "using certificate transparency" in text:
+            options["type"] = "crt"
+        server = re.search(r"\busing dns server\s+(\d{1,3}(?:\.\d{1,3}){3})\b", text)
+        if server:
+            options["name_server"] = server.group(1)
+        if "over tcp" in text:
+            options["tcp"] = True
+        threads = re.search(r"\bwith\s+([1-3])\s+threads\b", text)
+        if threads:
+            options["threads"] = int(threads.group(1))
+        lifetime = re.search(r"\bwith\s+([1-5])\s+second\s+timeout\b", text)
+        if lifetime:
+            options["lifetime"] = int(lifetime.group(1))
+        return options
+
+    if tool == "wordpress_scan":
+        mapping = {
+            "vulnerable wordpress plugins": "vp",
+            "all wordpress plugins": "ap",
+            "vulnerable wordpress themes": "vt",
+            "all wordpress themes": "at",
+            "wordpress config backups": "cb",
+            "wordpress database exports": "dbe",
+            "wordpress backup folders": "bf",
+        }
+        for phrase, code in mapping.items():
+            if phrase in text:
+                options["enumerate"] = [code]
+                break
+        detection = re.search(r"\b(passive|mixed)\s+detection\b", text)
+        if detection:
+            options["plugins_detection"] = detection.group(1)
+        return options
+
+    if tool == "web_scan":
+        if "safe baseline checks" in text:
+            options["profile"] = "safe_baseline"
+        elif "misconfiguration only" in text:
+            options["profile"] = "misconfiguration"
+        elif "interesting files only" in text:
+            options["profile"] = "interesting_files"
+        elif "information disclosure only" in text:
+            options["profile"] = "information_disclosure"
+        elif "software identification only" in text:
+            options["profile"] = "software_identification"
+        return options
+
+    if tool == "drupal_scan":
+        for phrase, code in (
+            ("drupal plugins only", "plugins"),
+            ("drupal plugins with", "plugins"),
+            ("drupal themes only", "themes"),
+            ("drupal versions only", "versions"),
+            ("interesting drupal urls only", "interesting_urls"),
+        ):
+            if phrase in text:
+                options["enumerate"] = [code]
+                break
+        threads = re.search(r"\bwith\s+([1-4])\s+threads\b", text)
+        if threads:
+            options["threads"] = int(threads.group(1))
+        return options
+
+    if tool == "joomla_scan":
+        if "joomla components" in text:
+            options["enumerate_components"] = True
+        timeout = re.search(r"\bwith\s+(5|10|15|20|30)\s+second\s+timeout\b", text)
+        if timeout:
+            options["timeout_seconds"] = int(timeout.group(1))
+        return options
+
+    if tool == "quick_tls_scan":
+        mapping = (
+            ("full certificate chain", "full_certificate_chain"),
+            ("rejected ciphers", "show_rejected_ciphers"),
+            ("iana cipher names", "iana_cipher_names"),
+            ("using ipv6", "force_ipv6"),
+            ("accepted client certificate authorities", "show_client_cas"),
+            ("key exchange details", "cipher_details"),
+            ("as an rdp service", "rdp"),
+        )
+        for phrase, option in mapping:
+            if phrase in text:
+                options[option] = True
+        return options
+
+    if tool == "port_scan":
+        # These options remain unavailable until their safety and execution
+        # semantics have a dedicated implementation.
+        if re.search(r"\b(script scan|nse|stealth|decoy|spoof|fragment|evasion|aggressive scan)\b", text):
+            return None
+
+        all_ports = bool(re.search(r"\b(all|every)\s+(tcp\s+)?ports?\b", text))
+        top_match = re.search(r"\b(?:top|first)\s+(\d{1,4})\s+ports?\b", text)
+        port_match = re.search(
+            r"\bports?\s+((?:\d{1,5}(?:\s*-\s*\d{1,5})?)(?:\s*,\s*\d{1,5}(?:\s*-\s*\d{1,5})?)*)",
+            text,
+        )
+        if sum((all_ports, top_match is not None, port_match is not None)) > 1:
+            return None
+        if all_ports:
+            options["port_spec"] = "all"
+        elif top_match:
+            count = int(top_match.group(1))
+            if not 1 <= count <= 1000:
+                return None
+            options["port_spec"] = "top"
+            options["top_ports"] = count
+        elif port_match:
+            spec = re.sub(r"\s+", "", port_match.group(1))
+            for item in spec.split(","):
+                parts = item.split("-")
+                values = [int(part) for part in parts]
+                if any(value < 1 or value > 65535 for value in values):
+                    return None
+                if len(values) == 2 and values[0] > values[1]:
+                    return None
+            options["port_spec"] = "explicit"
+            options["ports"] = spec
+
+        if re.search(r"\b(udp|user datagram protocol)\b", text):
+            options["transport"] = "udp"
+        elif re.search(r"\b(tcp only|tcp scan)\b", text):
+            options["transport"] = "tcp"
+
+        if re.search(r"\b(service version|version detection|identify service versions?|detect service versions?|service detection)\b", text):
+            options["service_detection"] = True
+        if re.search(r"\b(os detection|operating system detection|detect the operating system|identify the operating system|identify operating system)\b", text):
+            options["os_detection"] = True
+
+        if re.search(r"\b(slow|less intrusive|careful) scan\b", text):
+            options["timing"] = 2
+        elif re.search(r"\b(normal speed|normal timing)\b", text):
+            options["timing"] = 3
+        elif re.search(r"\b(fast scan|faster scan)\b", text):
+            options["timing"] = 4
+        return options
+
+    if tool == "vuln_scan":
+        tag_map = {
+            "cve": "cve",
+            "cves": "cve",
+            "misconfiguration": "misconfig",
+            "misconfigurations": "misconfig",
+            "exposure": "exposure",
+            "exposures": "exposure",
+            "technology templates": "tech",
+            "ssl templates": "ssl",
+            "tls templates": "ssl",
+            "dns templates": "dns",
+        }
+        for phrase, tag in tag_map.items():
+            if re.search(r"\b" + re.escape(phrase) + r"\b", text):
+                options.setdefault("tags", [])
+                if tag not in options["tags"]:
+                    options["tags"].append(tag)
+        severity = re.search(r"\b(info|informational|low|medium|moderate|high|critical) severity\b", text)
+        if severity:
+            value = severity.group(1)
+            options["severity"] = {"informational": "info", "moderate": "medium"}.get(value, value)
+        return options
+
+    if tool == "tech_scan":
+        if re.search(r"\b(low impact|low-impact|single request|one request|lightweight)\b", text):
+            options["aggression"] = 1
+        return options
+
+    if tool == "probe_scan":
+        probes = []
+        for phrase, key in (
+            ("content length", "content_length"),
+            ("content type", "content_type"),
+            ("response time", "response_time"),
+            ("redirect location", "redirect_location"),
+        ):
+            if phrase in text:
+                probes.append(key)
+        if probes:
+            options["probes"] = probes
+        return options
+
+    if tool == "crawl_scan":
+        depth = re.search(r"\b(?:to|with)\s+(?:a\s+)?depth\s+(\d{1,2})\b", text)
+        if depth:
+            value = int(depth.group(1))
+            if not 1 <= value <= 4:
+                return None
+            options["depth"] = value
+        if re.search(r"\b(javascript|js)\s+(?:endpoints|crawling|files)|crawl javascript|include javascript\b", text):
+            options["javascript"] = True
+        if re.search(r"\b(robots(?:\.txt)?|sitemap(?:\.xml)?)\b", text):
+            options["known_files"] = True
+        return options
+
+    if tool == "python_code_scan":
+        severity = re.search(r"\b(low|medium|high) severity\b", text)
+        confidence = re.search(r"\b(low|medium|high) confidence\b", text)
+        if severity:
+            options["severity"] = severity.group(1)
+        if confidence:
+            options["confidence"] = confidence.group(1)
+        return options
+
+    if tool == "container_scan":
+        scanners = []
+        for phrase, scanner in (
+            ("vulnerability", "vuln"),
+            ("vulnerabilities", "vuln"),
+            ("misconfiguration", "misconfig"),
+            ("misconfigurations", "misconfig"),
+            ("secret", "secret"),
+            ("secrets", "secret"),
+            ("license", "license"),
+            ("licenses", "license"),
+        ):
+            if re.search(r"\b" + re.escape(phrase) + r"\b", text) and scanner not in scanners:
+                scanners.append(scanner)
+        # The ordinary help example describes vulnerabilities, which is also
+        # the image scanner's default. Only set the list when a narrower mode
+        # was explicitly named or multiple scanner categories were requested.
+        if scanners and ("misconfig" in scanners or "secret" in scanners or "license" in scanners or len(scanners) > 1):
+            options["scanners"] = scanners
+        return options
+
+    return options
+
 def parse(raw_input: str) -> Optional[Intent]:
     """
     Match raw English input against the phrase dictionary.
@@ -1217,6 +2497,21 @@ def parse(raw_input: str) -> Optional[Intent]:
     # input - lowercasing a captured target would silently mangle anything
     # case-sensitive inside it, like a password in "user:Secret123@host".
     raw_stripped = raw_input.strip()
+    # Presentation-only result caps are safe for every registered tool.
+    limit_match = re.search(r"\s+and\s+limit\s+findings\s+to\s+(10|25|50|100)\s*$", raw_stripped, re.IGNORECASE)
+    if limit_match:
+        base_phrase = raw_stripped[:limit_match.start()].rstrip()
+        intent = parse(base_phrase)
+        if intent is None:
+            return None
+        intent.extra = dict(intent.extra or {})
+        intent.extra["max_findings"] = int(limit_match.group(1))
+        intent.description += f" (show at most {limit_match.group(1)} findings)"
+        intent.raw_phrase = raw_input
+        return intent
+    if re.search(r"\band\s+limit\s+findings\s+to\b", raw_stripped, re.IGNORECASE):
+        return None
+
     normalized = raw_stripped.lower().rstrip(".")
 
     for pattern, tool, desc_template, risk in _PATTERNS:
@@ -1228,12 +2523,38 @@ def parse(raw_input: str) -> Optional[Intent]:
             else:
                 target = None
             description = desc_template.format(target=target) if target else desc_template
+            extra = _operation_options(tool, raw_input)
+            if extra is None:
+                return None
+            if extra and target:
+                details = []
+                if extra.get("port_spec") == "all":
+                    details.append("all TCP ports")
+                elif extra.get("port_spec") == "explicit":
+                    details.append(f"ports {extra['ports']}")
+                elif extra.get("port_spec") == "top":
+                    details.append(f"top {extra['top_ports']} ports")
+                if extra.get("transport") == "udp":
+                    details.append("UDP")
+                if extra.get("service_detection"):
+                    details.append("service/version detection")
+                if extra.get("os_detection"):
+                    details.append("OS detection")
+                if extra.get("timing") == 2:
+                    details.append("slower timing")
+                elif extra.get("timing") == 3:
+                    details.append("normal timing")
+                elif extra.get("timing") == 4:
+                    details.append("fast timing")
+                if details:
+                    description += " (" + ", ".join(details) + ")"
             return Intent(
                 tool=tool,
                 target=target,
                 description=description,
                 risk=risk,
                 raw_phrase=raw_input,
+                extra=extra,
             )
 
     return _fallback_parse(raw_input)
@@ -1288,12 +2609,38 @@ def _fallback_parse(raw_input: str) -> Optional[Intent]:
         desc_template.format(target=target) if desc_template
         else f"Run {tool.replace('_', ' ')} against {target}"
     )
+    extra = _operation_options(tool, raw_input)
+    if extra is None:
+        return None
+    if extra and target:
+        details = []
+        if extra.get("port_spec") == "all":
+            details.append("all TCP ports")
+        elif extra.get("port_spec") == "explicit":
+            details.append(f"ports {extra['ports']}")
+        elif extra.get("port_spec") == "top":
+            details.append(f"top {extra['top_ports']} ports")
+        if extra.get("transport") == "udp":
+            details.append("UDP")
+        if extra.get("service_detection"):
+            details.append("service/version detection")
+        if extra.get("os_detection"):
+            details.append("OS detection")
+        if extra.get("timing") == 2:
+            details.append("slower timing")
+        elif extra.get("timing") == 3:
+            details.append("normal timing")
+        elif extra.get("timing") == 4:
+            details.append("fast timing")
+        if details:
+            description += " (" + ", ".join(details) + ")"
     return Intent(
         tool=tool,
         target=target,
         description=description,
         risk=risk,
         raw_phrase=raw_input,
+        extra=extra,
     )
 
 

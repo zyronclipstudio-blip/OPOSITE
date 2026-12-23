@@ -13,7 +13,7 @@ import subprocess
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     """`target` is a local Python project folder, not a domain."""
     if not check_binary("bandit"):
         return ToolResult(
@@ -28,8 +28,24 @@ def scan(target: str) -> ToolResult:
                   f"Python project folder or file.",
         )
 
+    options = options or {}
+    if not isinstance(options, dict) or set(options) - {"severity", "confidence"}:
+        return ToolResult(tool="bandit", target=target, ok=False, raw_output="", error="Unsupported Bandit options were supplied.")
+    allowed_levels = {"low", "medium", "high"}
+    severity = options.get("severity")
+    confidence = options.get("confidence")
+    if severity is not None and severity not in allowed_levels:
+        return ToolResult(tool="bandit", target=target, ok=False, raw_output="", error="Bandit severity must be low, medium, or high.")
+    if confidence is not None and confidence not in allowed_levels:
+        return ToolResult(tool="bandit", target=target, ok=False, raw_output="", error="Bandit confidence must be low, medium, or high.")
+
+    command = ["bandit", "-r", target, "-f", "json"]
+    if severity:
+        command.extend(["--severity-level", severity])
+    if confidence:
+        command.extend(["--confidence-level", confidence])
     try:
-        proc = run(["bandit", "-r", target, "-f", "json"], timeout=90)
+        proc = run(command, timeout=90)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="bandit", target=target, ok=False, raw_output="",

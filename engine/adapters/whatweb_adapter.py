@@ -9,17 +9,24 @@ import subprocess
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     if not check_binary("whatweb"):
         return ToolResult(
             tool="whatweb", target=target, ok=False, raw_output="",
             error="whatweb is not installed. Install with: sudo apt install whatweb",
         )
 
+    options = options or {}
+    if not isinstance(options, dict) or set(options) - {"aggression"}:
+        return ToolResult(tool="whatweb", target=target, ok=False, raw_output="", error="Unsupported WhatWeb options were supplied.")
+    aggression = options.get("aggression", 3)
+    if isinstance(aggression, bool) or not isinstance(aggression, int) or aggression not in {1, 3}:
+        return ToolResult(tool="whatweb", target=target, ok=False, raw_output="", error="Choose WhatWeb aggression 1 (one-request, low-impact) or 3 (more thorough).")
+
     base_url = target if target.startswith(("http://", "https://")) else f"https://{target}"
 
     try:
-        proc = run(["whatweb", "--color=never", "-a", "3", base_url], timeout=60)
+        proc = run(["whatweb", "--color=never", "-a", str(aggression), base_url], timeout=60)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="whatweb", target=target, ok=False, raw_output="",

@@ -12,7 +12,7 @@ import subprocess
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     if not check_binary("semgrep"):
         return ToolResult(
             tool="semgrep", target=target, ok=False, raw_output="",
@@ -27,8 +27,34 @@ def scan(target: str) -> ToolResult:
                    f"folder containing source code."),
         )
 
+    options = {} if options is None else options
+    if not isinstance(options, dict) or set(options) - {"rule_sets"}:
+        return ToolResult(tool="semgrep", target=target, ok=False, raw_output="", error="Unsupported Semgrep options were supplied.")
+    allowed_rule_sets = {
+        "security-audit": "p/security-audit",
+        "owasp-top-ten": "p/owasp-top-ten",
+        "secrets": "p/secrets",
+        "default": "p/default",
+    }
+    rule_sets = options.get("rule_sets")
+    if (
+        rule_sets is not None
+        and (
+            not isinstance(rule_sets, list) or not rule_sets
+            or any(not isinstance(item, str) or item not in allowed_rule_sets for item in rule_sets)
+            or len(rule_sets) != len(set(rule_sets))
+        )
+    ):
+        return ToolResult(tool="semgrep", target=target, ok=False, raw_output="", error="Choose Semgrep rulesets from security audit, OWASP Top 10, secrets, or default.")
+    command = ["semgrep"]
+    if rule_sets:
+        for rule_set in rule_sets:
+            command.extend(["--config", allowed_rule_sets[rule_set]])
+    else:
+        command.append("--config=auto")
+    command.extend(["--json", "--quiet", target])
     try:
-        proc = run(["semgrep", "--config=auto", "--json", "--quiet", target], timeout=180)
+        proc = run(command, timeout=240 if rule_sets else 180)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="semgrep", target=target, ok=False, raw_output="",

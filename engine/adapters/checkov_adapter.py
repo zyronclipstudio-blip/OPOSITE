@@ -14,7 +14,7 @@ import subprocess
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     """
     `target` is a local folder or file path containing infrastructure
     config - not a domain. This reads config on disk, it doesn't touch
@@ -33,8 +33,27 @@ def scan(target: str) -> ToolResult:
                   f"folder or file with your infrastructure config in it.",
         )
 
+    options = {} if options is None else options
+    if not isinstance(options, dict) or set(options) - {"frameworks"}:
+        return ToolResult(tool="checkov", target=target, ok=False, raw_output="", error="Unsupported Checkov options were supplied.")
+    allowed_frameworks = {
+        "terraform", "terraform_plan", "cloudformation", "kubernetes",
+        "dockerfile", "helm", "serverless", "openapi", "secrets",
+        "arm", "bicep", "argo_workflows", "github_actions", "gitlab_ci",
+    }
+    frameworks = options.get("frameworks")
+    if frameworks is not None and (
+        not isinstance(frameworks, list)
+        or not frameworks
+        or any(not isinstance(item, str) or item not in allowed_frameworks for item in frameworks)
+        or len(frameworks) != len(set(frameworks))
+    ):
+        return ToolResult(tool="checkov", target=target, ok=False, raw_output="", error="Choose supported Checkov frameworks from Terraform, CloudFormation, Kubernetes, Dockerfile, Helm, Serverless, OpenAPI, Secrets, ARM, Bicep, Argo Workflows, GitHub Actions, or GitLab CI.")
+    command = ["checkov", "-d", target, "-o", "json", "--compact"]
+    if frameworks:
+        command.extend(["--framework", *frameworks])
     try:
-        proc = run(["checkov", "-d", target, "-o", "json", "--compact"], timeout=90)
+        proc = run(command, timeout=120 if frameworks else 90)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="checkov", target=target, ok=False, raw_output="",

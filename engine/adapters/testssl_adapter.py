@@ -4,7 +4,7 @@ import subprocess
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     if not check_binary("testssl.sh") and not check_binary("testssl"):
         return ToolResult(
             tool="testssl.sh", target=target, ok=False, raw_output="",
@@ -18,14 +18,43 @@ def scan(target: str) -> ToolResult:
     binary = "testssl.sh" if check_binary("testssl.sh") else "testssl"
     host = target if target.startswith(("http://", "https://")) else f"https://{target}"
 
+    options = {} if options is None else options
+    if not isinstance(options, dict) or set(options) - {"checks"}:
+        return ToolResult(tool="testssl.sh", target=target, ok=False, raw_output="", error="Unsupported testssl.sh options were supplied.")
+    allowed_checks = {
+        "protocols": "--protocols",
+        "ciphers": "--each-cipher",
+        "forward_secrecy": "--forward-secrecy",
+        "server_preference": "--server-preference",
+        "server_defaults": "--server_defaults",
+        "headers": "--headers",
+    }
+    checks = options.get("checks", [])
+    if (
+        not isinstance(checks, list)
+        or any(not isinstance(item, str) or item not in allowed_checks for item in checks)
+        or len(checks) != len(set(checks))
+    ):
+        return ToolResult(tool="testssl.sh", target=target, ok=False, raw_output="", error="Choose testssl checks from protocols, cipher suites, forward secrecy, server preference, server defaults, or HTTP security headers.")
+
+    # Preserve the default fast profile. Explicit check selections use the
+    # tool's single-check mode, avoiding an accidental full scan.
+    command = [binary, "--quiet", "--color", "0"]
+    timeout = 120
+    if checks:
+        command.extend(allowed_checks[item] for item in checks)
+        if "ciphers" in checks:
+            timeout = 240
+    else:
+        command.append("--fast")
+    command.append(host)
+
     try:
-        # --quiet, --color 0 keep the output clean and script-parseable.
-        # --fast skips some slower checks for a quicker everyday result.
-        proc = run([binary, "--quiet", "--color", "0", "--fast", host], timeout=120)
+        proc = run(command, timeout=timeout)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="testssl.sh", target=target, ok=False, raw_output="",
-            error="The TLS check took longer than 120 seconds and was stopped.",
+            error="The TLS check exceeded its configured time limit and was stopped.",
         )
     except Exception as e:
         return ToolResult(tool="testssl.sh", target=target, ok=False, raw_output="", error=str(e))

@@ -6,24 +6,36 @@ versions, internal paths - info that's rarely meant to be public.
 """
 
 import os
+import shutil
 import subprocess
 import tempfile
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     if not check_binary("metagoofil"):
         return ToolResult(
             tool="metagoofil", target=target, ok=False, raw_output="",
             error="metagoofil is not installed. Install from: https://github.com/laramies/metagoofil",
         )
 
+    options = {} if options is None else options
+    if not isinstance(options, dict) or set(options) - {"file_types", "limit"}:
+        return ToolResult(tool="metagoofil", target=target, ok=False, raw_output="", error="Unsupported Metagoofil options were supplied.")
+    allowed_types = {"pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx"}
+    file_types = options.get("file_types", ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx"])
+    limit = options.get("limit", 20)
+    if not isinstance(file_types, list) or not file_types or any(not isinstance(item, str) or item not in allowed_types for item in file_types) or len(file_types) != len(set(file_types)):
+        return ToolResult(tool="metagoofil", target=target, ok=False, raw_output="", error="Choose supported document types: PDF, DOC, DOCX, XLS, XLSX, PPT, or PPTX.")
+    if not isinstance(limit, int) or isinstance(limit, bool) or limit not in {10, 20, 50}:
+        return ToolResult(tool="metagoofil", target=target, ok=False, raw_output="", error="Metagoofil result limit must be 10, 20, or 50.")
+
     out_dir = tempfile.mkdtemp(prefix="oposite_metagoofil_")
 
     try:
         proc = run(
-            ["metagoofil", "-d", target, "-t", "pdf,doc,docx,xls,xlsx,ppt,pptx",
-             "-l", "20", "-o", out_dir],
+            ["metagoofil", "-d", target, "-t", ",".join(file_types),
+             "-l", str(limit), "-o", out_dir],
             timeout=120,
         )
     except subprocess.TimeoutExpired:
@@ -33,6 +45,10 @@ def scan(target: str) -> ToolResult:
         )
     except Exception as e:
         return ToolResult(tool="metagoofil", target=target, ok=False, raw_output="", error=str(e))
+    finally:
+        # Harvested documents may contain personal metadata. Never retain them
+        # in the shared worker's temporary filesystem after the scan.
+        shutil.rmtree(out_dir, ignore_errors=True)
 
     findings = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
     if not findings:

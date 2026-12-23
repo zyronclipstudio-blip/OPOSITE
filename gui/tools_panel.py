@@ -44,11 +44,12 @@ def _add_paste_menu(entry: tk.Entry):
         menu.tk_popup(event.x_root, event.y_root)
 
     entry.bind("<Button-3>", _show)
-from parser.dictionary import Intent, risk_for
+from parser.dictionary import Intent
 from parser.explanations import get_explanation, annotate_jargon, EXPLANATIONS
 from reporting import history
 from reporting.formatter import format_result
 from gui import theme
+from gui.tool_operations import TOOL_OPERATION_COMMANDS, operation_labels, build_operation_intent
 
 _BG = "#0a0a08"
 _PANEL = "#161512"
@@ -448,8 +449,9 @@ class ToolsPanel(tk.Toplevel):
         dialog = tk.Toplevel(self)
         dialog.title(f"How it works - {display_name}")
         dialog.configure(bg=_PANEL)
-        dialog.geometry("460x320")
-        dialog.resizable(False, False)
+        operations = TOOL_OPERATION_COMMANDS.get(tool_key, ())
+        dialog.geometry("520x640" if operations else "460x320")
+        dialog.resizable(True, bool(operations))
         dialog.transient(self)
         _add_exit_controls(dialog)
 
@@ -490,6 +492,25 @@ class ToolsPanel(tk.Toplevel):
                 dialog, text=body, bg=_PANEL, fg=_FG, font=_FONT,
                 wraplength=420, justify=tk.LEFT,
             ).pack(anchor="w", padx=16, pady=(2, 0))
+
+        if operations:
+            tk.Label(
+                dialog, text="Supported operations and example commands",
+                bg=_PANEL, fg=_GOLD_SOFT, font=_FONT_BOLD,
+            ).pack(anchor="w", padx=16, pady=(12, 4))
+            sample_target = (
+                "./project" if tool_key in {"python_code_scan", "iac_scan", "code_scan", "go_code_scan"}
+                else "nginx:latest" if tool_key == "container_scan"
+                else "example.com"
+            )
+            for operation_label, phrase in operations:
+                example = phrase.format(target=sample_target)
+                tk.Label(
+                    dialog,
+                    text=f"{operation_label}\n  {example}",
+                    bg=_PANEL, fg=_FG, font=("Segoe UI", 9),
+                    wraplength=480, justify=tk.LEFT,
+                ).pack(anchor="w", padx=16, pady=(2, 3))
 
         close_btn = tk.Button(
             dialog, text="Got it", font=_FONT, bg=_GOLD, fg="#161200",
@@ -562,7 +583,7 @@ class ToolsPanel(tk.Toplevel):
         dialog = tk.Toplevel(self)
         dialog.title(f"Run - {display_name}")
         dialog.configure(bg=_PANEL)
-        dialog.geometry("460x200")
+        dialog.geometry("480x270")
         dialog.resizable(False, False)
         dialog.transient(self)
         dialog.grab_set()
@@ -579,8 +600,26 @@ class ToolsPanel(tk.Toplevel):
                 font=("Segoe UI", 9), wraplength=420, justify=tk.LEFT,
             ).pack(anchor="w", padx=16, pady=(0, 10))
 
+        choices = operation_labels(tool_key)
+        operation_var = tk.StringVar(value=choices[0] if choices else "")
+        if choices:
+            tk.Label(
+                dialog, text="Operation",
+                bg=_PANEL, fg=_FG, font=_FONT,
+            ).pack(anchor="w", padx=16, pady=(0, 2))
+            tk.OptionMenu(dialog, operation_var, *choices).pack(
+                anchor="w", padx=16, pady=(0, 8)
+            )
+
+        target_hint = (
+            "Local project folder you're authorized to scan:"
+            if tool_key in {"python_code_scan", "iac_scan", "code_scan", "go_code_scan"}
+            else "Container image reference or tag:"
+            if tool_key == "container_scan"
+            else "Target (domain, URL, or IP you're authorized to test):"
+        )
         tk.Label(
-            dialog, text="Target (domain, URL, or IP you're authorized to test):",
+            dialog, text=target_hint,
             bg=_PANEL, fg=_FG, font=_FONT,
         ).pack(anchor="w", padx=16)
 
@@ -606,13 +645,21 @@ class ToolsPanel(tk.Toplevel):
             if not target:
                 status_var.set("Enter a target first.")
                 return
+            try:
+                intent = build_operation_intent(
+                    tool_key, target, operation_var.get() if choices else ""
+                )
+            except ValueError as exc:
+                status_var.set(str(exc))
+                return
+
             run_btn.configure(state=tk.DISABLED, text="Running...")
             entry.configure(state=tk.DISABLED)
             theme.add_recent_target(target)
 
             def work():
-                self._log(f"oposite> [Tools] {display_name} -> {target}")
-                output = self._run_tool(tool_key, target)
+                self._log(f"oposite> [Tools] {display_name} -> {intent.description}")
+                output = self._run_tool(tool_key, target, intent=intent)
                 self._log(output)
                 self.after(0, lambda: self._show_result(display_name, target, output, dialog))
 
@@ -626,25 +673,19 @@ class ToolsPanel(tk.Toplevel):
         run_btn.pack(anchor="e", padx=16, pady=(0, 16))
         dialog.bind("<Return>", lambda _e: submit())
 
-    def _run_tool(self, tool_key: str, target: str) -> str:
+    def _run_tool(self, tool_key: str, target: str, intent: Intent | None = None) -> str:
         """
-        Same safety sequence cli.py's typed-phrase path uses, in the
-        same order: scope gate first (offering to add the target to
-        scope inline if it isn't there yet, rather than silently
-        failing), then the confirm-before-run gate, then install if
-        missing, then the actual scan.
+        Same safety sequence as the typed-phrase path: scope gate first,
+        then the confirm-before-run gate, then install if missing, then
+        the actual scan. A selected GUI operation is parsed before this
+        method, so its structured options and risk classification are
+        retained through Guardian and execution.
         """
-        explanation = get_explanation(tool_key)
-        description = (
-            f"Run {explanation.name if explanation else tool_key} on {target}"
-        )
-        intent = Intent(
-            tool=tool_key,
-            target=target,
-            description=description,
-            risk=risk_for(tool_key),
-            raw_phrase=f"[tools panel] {tool_key} {target}",
-        )
+        if intent is None:
+            try:
+                intent = build_operation_intent(tool_key, target, "")
+            except ValueError as exc:
+                return str(exc)
 
         if not guardian.check_scope(target):
             added = self._confirm_intent_for_scope(target)
@@ -667,7 +708,11 @@ class ToolsPanel(tk.Toplevel):
                             f"{binary} not available")
             return f"'{binary}' isn't installed, and you chose not to install it."
 
-        result = registry.run(tool_key, target)
+        options = getattr(intent, "extra", {})
+        result = (
+            registry.run(tool_key, target, options=options)
+            if options else registry.run(tool_key, target)
+        )
         self.after(0, lambda: self._refresh_row(tool_key, binary))
         return format_result(result)
 

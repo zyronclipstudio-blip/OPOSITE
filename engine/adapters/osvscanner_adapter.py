@@ -13,7 +13,7 @@ import subprocess
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     """`target` is a local project folder, not a domain."""
     if not check_binary("osv-scanner"):
         return ToolResult(
@@ -22,15 +22,27 @@ def scan(target: str) -> ToolResult:
                   "https://github.com/google/osv-scanner (go install or binary release)",
         )
 
-    if not os.path.isdir(target):
+    options = {} if options is None else options
+    if not isinstance(options, dict) or set(options) - {"mode"}:
+        return ToolResult(tool="osv-scanner", target=target, ok=False, raw_output="", error="Unsupported OSV-Scanner options were supplied.")
+    mode = options.get("mode", "recursive")
+    if not isinstance(mode, str) or mode not in {"recursive", "lockfile"}:
+        return ToolResult(tool="osv-scanner", target=target, ok=False, raw_output="", error="OSV-Scanner mode must be recursive or lockfile.")
+    if mode == "lockfile" and not os.path.isfile(target):
+        return ToolResult(tool="osv-scanner", target=target, ok=False, raw_output="", error=f"'{target}' isn't a lockfile file I can find.")
+    if mode == "recursive" and not os.path.isdir(target):
         return ToolResult(
             tool="osv-scanner", target=target, ok=False, raw_output="",
-            error=f"'{target}' isn't a folder I can find. Point this at a local "
-                  f"project folder with a dependency manifest in it.",
+            error=f"'{target}' isn't a folder I can find. Point this at a local project folder.",
         )
 
+    command = ["osv-scanner", "scan", "source", "--format", "json"]
+    if mode == "lockfile":
+        command.extend(["-L", target])
+    else:
+        command.extend(["-r", target])
     try:
-        proc = run(["osv-scanner", "--format", "json", "-r", target], timeout=90)
+        proc = run(command, timeout=90)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="osv-scanner", target=target, ok=False, raw_output="",

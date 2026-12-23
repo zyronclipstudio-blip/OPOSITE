@@ -239,7 +239,7 @@ _BINARY_NAMES = {
     "reflected_param_scan": "kxss",
     "github_leak_scan": "gitgraber",
     "webapp_fuzz_scan": "wapiti",
-    "passive_param_scan": "paramspider",
+    "passive_param_scan": "paramspider-isolated",
     "whois_scan": "whois",
     "exposure_scan": None,  # pure Python, no local binary needed
     "firebase_scan": "firebase-scanner",
@@ -344,7 +344,16 @@ def binary_for(tool: str) -> str | None:
     return _BINARY_NAMES.get(tool)
 
 
-def run(tool: str, target: str) -> ToolResult:
+# Only these adapters have a documented, typed operation-options contract.
+_OPTION_CAPABLE_TOOLS = frozenset({
+    "port_scan", "vuln_scan", "tech_scan", "probe_scan", "directory_scan", "param_scan", "deep_subdomain_scan", "deep_crawl_scan", "smart_directory_scan", "archive_url_scan", "ultra_fast_port_scan", "dns_scan", "wordpress_scan", "web_scan", "drupal_scan", "joomla_scan",
+    "crawl_scan", "python_code_scan", "container_scan",
+    "fast_port_scan", "subdomain_scan", "iac_scan", "spider_scan",
+    "dns_toolkit_scan", "code_scan", "tls_scan", "go_code_scan", "quick_tls_scan", "ruby_code_scan", "metadata_scan", "dependency_scan", "osint_scan", "jslib_scan", "typosquat_scan", "waf_scan", "cloud_bucket_scan", "screenshot_scan", "subdomain_permutation_scan", "ssh_audit_scan",
+})
+
+
+def run(tool: str, target: str, options: dict | None = None) -> ToolResult:
     """
     Execute the adapter registered for this tool name.
     Returns a ToolResult even on failure (never raises) so the CLI can
@@ -369,7 +378,25 @@ def run(tool: str, target: str) -> ToolResult:
 
     active_target_token = ACTIVE_TARGET.set(target)
     try:
-        return handler(target)
+        options = dict(options or {})
+        max_findings = options.pop("max_findings", None)
+        if max_findings is not None and (isinstance(max_findings, bool) or max_findings not in (10, 25, 50, 100)):
+            return ToolResult(tool=tool, target=target, ok=False, raw_output="", error="The findings display limit must be 10, 25, 50, or 100.")
+        if options:
+            # Only tools with an explicitly implemented option contract may
+            # receive modifiers. Never forward arbitrary flags to a binary.
+            if tool not in _OPTION_CAPABLE_TOOLS:
+                return ToolResult(
+                    tool=tool, target=target, ok=False, raw_output="",
+                    error=f"Custom operation options are not implemented for '{tool}'.",
+                )
+            result = handler(target, options=options)
+        else:
+            result = handler(target)
+        if max_findings is not None and result.findings:
+            result.findings = result.findings[:max_findings]
+            result.raw_output = (result.raw_output + f"\nDisplayed at most {max_findings} findings.").strip()
+        return result
     except Exception:
         # Keep internal exception details out of user-visible tool output.
         return ToolResult(

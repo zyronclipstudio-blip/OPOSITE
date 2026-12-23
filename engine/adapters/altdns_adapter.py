@@ -15,12 +15,19 @@ import tempfile
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     if not check_binary("altdns"):
         return ToolResult(
             tool="altdns", target=target, ok=False, raw_output="",
             error="altdns is not installed. Install with: pip install py-altdns",
         )
+
+    options = {} if options is None else options
+    if not isinstance(options, dict) or set(options) - {"resolve"}:
+        return ToolResult(tool="altdns", target=target, ok=False, raw_output="", error="Unsupported altdns options were supplied.")
+    resolve = options.get("resolve", True)
+    if not isinstance(resolve, bool):
+        return ToolResult(tool="altdns", target=target, ok=False, raw_output="", error="The resolve option must be true or false.")
 
     subdomains_file = None
     output_file = None
@@ -34,10 +41,10 @@ def scan(target: str) -> ToolResult:
         output_file = subdomains_file + ".out"
 
         try:
-            proc = run(
-                ["altdns", "-i", subdomains_file, "-o", output_file, "-r", "-s", output_file + ".resolved"],
-                timeout=90,
-            )
+            command = ["altdns", "-i", subdomains_file, "-o", output_file]
+            if resolve:
+                command.extend(["-r", "-s", output_file + ".resolved"])
+            proc = run(command, timeout=90)
         except subprocess.TimeoutExpired:
             return ToolResult(
                 tool="altdns", target=target, ok=False, raw_output="",
@@ -46,14 +53,14 @@ def scan(target: str) -> ToolResult:
         except Exception as e:
             return ToolResult(tool="altdns", target=target, ok=False, raw_output="", error=str(e))
 
-        resolved_path = output_file + ".resolved"
+        result_path = output_file + ".resolved" if resolve else output_file
         findings = []
-        if os.path.exists(resolved_path):
-            with open(resolved_path, "r", errors="replace") as f:
+        if os.path.exists(result_path):
+            with open(result_path, "r", errors="replace") as f:
                 findings = [line.strip() for line in f if line.strip()]
 
         if not findings:
-            findings.append("No additional resolvable subdomain permutations found.")
+            findings.append("No additional subdomain permutations were generated or resolved.")
 
         return ToolResult(
             tool="altdns", target=target, ok=proc.returncode == 0,

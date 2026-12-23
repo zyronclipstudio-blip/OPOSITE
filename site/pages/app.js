@@ -120,7 +120,7 @@ const TOOL_HELP = {
   "Mail Server User Enumeration (smtp-user-enum)": { example: "check mail server users on example.com", description: "Check which usernames the mail server at example.com confirms", risk: "active" },
   "Mobile App Static Scan (mobsfscan)": { example: "check the mobile app at ./app-source", description: "Scan an uploaded Android or iOS source-code folder. This adapter does not scan compiled APK or IPA packages.", risk: "passive" },
   "Multi-Cloud Config Audit (ScoutSuite)": { example: "audit my aws config", description: "Audit AWS, Azure, or GCP credentials configured on the local machine. Not available in hosted mode.", risk: "passive" },
-  "Multi-Cloud Storage Discovery (CloudBrute)": { example: "check example.com's cloud storage", description: "Check for exposed cloud storage matching example.com", risk: "passive" },
+  "Multi-Cloud Storage Discovery (CloudBrute)": { example: "check example.com's cloud storage", description: "Check for exposed cloud storage matching example.com", risk: "active" },
   "Network Share Enumeration (CrackMapExec)": { example: "check example.com for shared network shares", description: "Enumerate network shares and domain info for example.com", risk: "active" },
   "Node.js Code Security Scan (njsscan)": { example: "check node.js code at ./project", description: "Scan Node.js source code in an uploaded project folder. Attach the project folder first.", risk: "passive" },
   "Out-of-Band Interaction Testing (interactsh)": { example: "listen for a callback", description: "Generate a one-time callback URL and listen for interactions", risk: "passive" },
@@ -271,7 +271,11 @@ const TOOL_COMMANDS = {
     "a deep crawl of <target>",
     "a deep crawl on <target>",
     "deep crawl of <target>",
-    "deep crawl on <target>"
+    "deep crawl on <target>",
+    "do a deep crawl of <target> to depth 4",
+    "do a deep crawl of <target> using archived urls",
+    "do a deep crawl of <target> and only extract urls",
+    "do a deep crawl of <target> with 4 threads"
   ],
   "Deep Subdomain Discovery (amass)": [
     "do a deep subdomain scan for example.com",
@@ -283,7 +287,9 @@ const TOOL_COMMANDS = {
     "a deep subdomain scan on <target>",
     "deep subdomain scan for <target>",
     "deep subdomain scan on <target>",
-    "find all subdomains for <target>"
+    "find all subdomains for <target>",
+    "do a deep subdomain scan for <target> and include data sources",
+    "do a deep subdomain scan for <target> for 5 minutes"
   ],
   "Default Credential Scanning (Changeme)": [
     "test example.com for default credentials",
@@ -315,7 +321,14 @@ const TOOL_COMMANDS = {
     "check <target> for hidden folders",
     "scan <target> for hidden pages",
     "scan <target> for hidden files",
-    "scan <target> for hidden folders"
+    "scan <target> for hidden folders",
+    "scan <target> for hidden files using the api wordlist",
+    "scan <target> for hidden files using the admin wordlist",
+    "scan <target> for hidden files using the backup wordlist",
+    "scan <target> for hidden files with the web extension profile",
+    "scan <target> for hidden files with the scripts extension profile",
+    "scan <target> for hidden files with the backup extension profile",
+    "scan <target> for hidden files at 5 requests per second"
   ],
   "DNS Reconnaissance (dnsrecon)": [
     "check dns records for example.com",
@@ -326,14 +339,26 @@ const TOOL_COMMANDS = {
     "find dns records for <target>",
     "find dns records on <target>",
     "scan <target> dns",
-    "check <target> dns"
+    "check <target> dns",
+    "check srv records for <target>",
+    "find subdomains for <target> using certificate transparency",
+    "check dns records for <target> using dns server 8.8.8.8",
+    "check dns records for <target> over tcp",
+    "check dns records for <target> with 2 threads",
+    "check dns records for <target> with 3 second timeout"
   ],
   "Document Metadata Harvesting (metagoofil)": [
     "find document metadata for example.com",
     "find document metadata for <target>",
     "find document metadata on <target>",
     "check document metadata for <target>",
-    "check document metadata on <target>"
+    "check document metadata on <target>",
+    "find document metadata for <target> using pdf files",
+    "find document metadata for <target> using word files",
+    "find document metadata for <target> using spreadsheet files",
+    "find document metadata for <target> using presentation files",
+    "find document metadata for <target> with a limit of 10 documents",
+    "find document metadata for <target> with a limit of 50 documents"
   ],
   "Drupal Security Scan (droopescan)": [
     "check example.com drupal",
@@ -344,7 +369,12 @@ const TOOL_COMMANDS = {
     "check <target> for drupal vulnerabilities",
     "scan <target> for drupal issues",
     "scan <target> for drupal vulnerability",
-    "scan <target> for drupal vulnerabilities"
+    "scan <target> for drupal vulnerabilities",
+    "check <target> for drupal plugins only",
+    "check <target> for drupal themes only",
+    "check <target> for drupal versions only",
+    "check <target> for interesting drupal urls only",
+    "check <target> for drupal plugins with 2 threads"
   ],
   "Email Account Discovery (holehe)": [
     "check which sites analyst@example.com is registered on",
@@ -398,7 +428,12 @@ const TOOL_COMMANDS = {
     "quick port scan on <target>",
     "quick port scan for <target>",
     "fast port scan on <target>",
-    "fast port scan for <target>"
+    "fast port scan for <target>",
+    "do a fast port scan on <target> for all ports",
+    "do a fast port scan on <target> for top 1000 ports",
+    "do a fast port scan on <target> ports 22,80,443",
+    "do a fast port scan on <target> with service discovery",
+    "do a fast port scan on <target> at 250 probes per second"
   ],
   "Hidden Parameter Discovery (arjun)": [
     "find hidden parameters on example.com",
@@ -407,7 +442,15 @@ const TOOL_COMMANDS = {
     "check hidden parameters on <target>",
     "check hidden parameters for <target>",
     "scan <target> for hidden parameters",
-    "check <target> for hidden parameters"
+    "check <target> for hidden parameters",
+    "find hidden parameters on <target> using post",
+    "find hidden parameters on <target> using json",
+    "find hidden parameters on <target> using xml",
+    "find hidden parameters on <target> at 2 requests per second",
+    "find hidden parameters on <target> with a stable request mode",
+    "find hidden parameters on <target> with passive sources",
+    "find hidden parameters on <target> with a chunk size 250",
+    "find hidden parameters on <target> with a 2 second delay"
   ],
   "Historical URL Discovery (waybackurls)": [
     "find old urls for example.com",
@@ -433,7 +476,9 @@ const TOOL_COMMANDS = {
     "scan <target> for joomla vulnerability",
     "scan <target> for joomla vulnerabilities",
     "check <target> joomla",
-    "scan <target> joomla"
+    "scan <target> joomla",
+    "check <target> for joomla components",
+    "check <target> for joomla with 15 second timeout"
   ],
   "JWT Security Testing (jwt_tool)": [
     "check this jwt <paste-your-jwt>",
@@ -470,7 +515,11 @@ const TOOL_COMMANDS = {
     "is <target> is up",
     "is <target> is live?",
     "is <target> is live",
-    "probe <target>"
+    "probe <target>",
+    "probe <target> and include content length",
+    "probe <target> and include content type",
+    "probe <target> and include response time",
+    "probe <target> and include redirect location"
   ],
   "NoSQL Injection Testing (NoSQLMap)": [
     "check example.com for nosql injection",
@@ -542,7 +591,14 @@ const TOOL_COMMANDS = {
     "what's running on <target>?",
     "what's running on <target>",
     "what is running on <target>?",
-    "what is running on <target>"
+    "what is running on <target>",
+    "scan <target> for all ports",
+    "scan <target> for top 100 ports",
+    "scan <target> ports 22,80,443",
+    "scan <target> for udp ports",
+    "scan <target> for open ports and service version detection",
+    "scan <target> for open ports and operating system detection",
+    "scan <target> for open ports with a slow scan"
   ],
   "Public Info Gathering (theHarvester)": [
     "find emails for example.com",
@@ -553,7 +609,11 @@ const TOOL_COMMANDS = {
     "scan <target> for public information",
     "scan <target> for public info",
     "check <target> for public information",
-    "check <target> for public info"
+    "check <target> for public info",
+    "find emails for <target> using crtsh only",
+    "find emails for <target> using certspotter only",
+    "find emails for <target> with a limit of 100 results",
+    "find emails for <target> with a limit of 250 results"
   ],
   "Quick TLS Check (sslscan)": [
     "do a quick tls check for example.com",
@@ -572,7 +632,14 @@ const TOOL_COMMANDS = {
     "quick tls check for <target>",
     "quick tls check on <target>",
     "quick tls scan for <target>",
-    "quick tls scan on <target>"
+    "quick tls scan on <target>",
+    "check <target> and show the full certificate chain",
+    "check <target> and include rejected ciphers",
+    "check <target> and show iana cipher names",
+    "check <target> using ipv6",
+    "check <target> and show accepted client certificate authorities",
+    "check <target> and show key exchange details",
+    "check <target> as an rdp service"
   ],
   "robots.txt Analysis (Parsero)": [
     "check robots.txt for example.com",
@@ -657,7 +724,10 @@ const TOOL_COMMANDS = {
     "show endpoints on <target>",
     "show endpoints for <target>",
     "show urls on <target>",
-    "show urls for <target>"
+    "show urls for <target>",
+    "crawl <target> to depth 4",
+    "crawl <target> and include javascript endpoints",
+    "crawl <target> and include robots.txt"
   ],
   "SMB Network Enumeration (enum4linux-ng)": [
     "check example.com for smb shares",
@@ -729,7 +799,9 @@ const TOOL_COMMANDS = {
     "check <target> for subdomains",
     "check <target> for subdomain",
     "scan <target> for subdomains",
-    "scan <target> for subdomain"
+    "scan <target> for subdomain",
+    "find subdomains for <target> recursively",
+    "find subdomains for <target> using all passive sources"
   ],
   "Subdomain Takeover Check (subzy)": [
     "check example.com for subdomain takeover",
@@ -759,7 +831,8 @@ const TOOL_COMMANDS = {
     "what is <target> built with?",
     "what is <target> built with",
     "scan <target> for technology",
-    "check <target> for technology"
+    "check <target> for technology",
+    "identify technology on <target> using a low-impact request"
   ],
   "Templated Vulnerability Scan (Nuclei)": [
     "check example.com for common web vulnerability",
@@ -796,7 +869,12 @@ const TOOL_COMMANDS = {
     "do a vulnerability scan on <target>",
     "do a vulnerability scan against <target>",
     "do a vulnerability check on <target>",
-    "do a vulnerability check against <target>"
+    "do a vulnerability check against <target>",
+    "check <target> for high severity vulnerabilities",
+    "check <target> for critical severity vulnerabilities",
+    "check <target> for cve vulnerabilities",
+    "check <target> for misconfiguration templates",
+    "check <target> for exposure templates"
   ],
   "TLS/SSL Configuration Check (testssl.sh)": [
     "check tls for example.com",
@@ -833,7 +911,13 @@ const TOOL_COMMANDS = {
     "how secure is <target>'s https?",
     "how secure is <target>'s https",
     "how secure is <target> https?",
-    "how secure is <target> https"
+    "how secure is <target> https",
+    "check tls for <target> and protocols",
+    "check tls for <target> and cipher suites",
+    "check tls for <target> and forward secrecy",
+    "check tls for <target> and server preference",
+    "check tls for <target> and server defaults",
+    "check tls for <target> and security headers"
   ],
   "Typosquatting Domain Detection (dnstwist)": [
     "find lookalike domains for example.com",
@@ -860,7 +944,8 @@ const TOOL_COMMANDS = {
     "check typosquatting domains for <target>",
     "check typosquatting domains of <target>",
     "check typosquat domains for <target>",
-    "check typosquat domains of <target>"
+    "check typosquat domains of <target>",
+    "find lookalike domains for <target> with whois details"
   ],
   "Verified Secret Scanning (TruffleHog)": [
     "deep scan https://github.com/owner/repo for secrets",
@@ -887,7 +972,9 @@ const TOOL_COMMANDS = {
     "scan <target> for vulnerable js library",
     "scan <target> for vulnerable js libraries",
     "scan <target> for vulnerable javascript library",
-    "scan <target> for vulnerable javascript libraries"
+    "scan <target> for vulnerable javascript libraries",
+    "check <target> for vulnerable JavaScript libraries",
+    "check <target> for vulnerable JavaScript libraries and generate an SBOM"
   ],
   "WAF Detection (wafw00f)": [
     "check example.com behind a waf",
@@ -908,7 +995,8 @@ const TOOL_COMMANDS = {
     "detect waf for <target>",
     "detect waf on <target>",
     "find waf for <target>",
-    "find waf on <target>"
+    "find waf on <target>",
+    "detect all WAFs for <target>"
   ],
   "Web Server Vulnerability Scan (nikto)": [
     "run a full web scan on example.com",
@@ -917,14 +1005,21 @@ const TOOL_COMMANDS = {
     "do a full web scan on <target>",
     "do a full web scan against <target>",
     "check <target> web server",
-    "scan <target> web server"
+    "scan <target> web server",
+    "run a nikto scan on <target> using safe baseline checks",
+    "check <target> for nikto misconfiguration only",
+    "check <target> for nikto interesting files only",
+    "check <target> for nikto information disclosure only",
+    "check <target> for nikto software identification only"
   ],
   "Website Screenshotting (gowitness)": [
     "take a screenshot of example.com",
     "take a screenshot of <target>",
     "take a screenshot <target>",
     "screenshot of <target>",
-    "screenshot <target>"
+    "screenshot <target>",
+    "take a full-page screenshot of <target>",
+    "take a PNG screenshot of <target>"
   ],
   "WordPress Security Scan (wpscan)": [
     "check example.com for wordpress vulnerability",
@@ -935,7 +1030,15 @@ const TOOL_COMMANDS = {
     "scan <target> for wordpress vulnerability",
     "scan <target> for wordpress vulnerabilities",
     "check <target> wordpress",
-    "scan <target> wordpress"
+    "scan <target> wordpress",
+    "check <target> for vulnerable wordpress plugins",
+    "check <target> for all wordpress plugins using passive detection",
+    "check <target> for all wordpress plugins using mixed detection",
+    "check <target> for vulnerable wordpress themes",
+    "check <target> for all wordpress themes",
+    "find <target> for wordpress config backups",
+    "find <target> for wordpress database exports",
+    "find <target> for wordpress backup folders"
   ],
   "XXE Testing (XXExploiter)": [
     "check example.com for xxe",
@@ -1002,7 +1105,11 @@ const TOOL_COMMANDS = {
     "scan <target> image for vulnerabilities (container)",
     "scan <target> for vulnerabilities (container)",
     "scan the container image <target>",
-    "scan container image <target>"
+    "scan container image <target>",
+    "scan the container image <target> for misconfigurations",
+    "scan the container image <target> for secrets",
+    "scan the container image <target> for licenses",
+    "scan the container image <target> for misconfigurations and secrets"
   ],
   "Credential Audit (Impacket secretsdump)": [
     "dump the secrets on auditor:<password>@192.0.2.10",
@@ -1032,7 +1139,8 @@ const TOOL_COMMANDS = {
     "scan my dependencies at <target>",
     "scan my dependencies in <target>",
     "scan dependencies at <target>",
-    "scan dependencies in <target>"
+    "scan dependencies in <target>",
+    "scan dependencies using lockfile at <target>"
   ],
   "DNSSEC Check (dig)": [
     "check dnssec for example.com",
@@ -1129,7 +1237,11 @@ const TOOL_COMMANDS = {
     "scan my go code at <target>",
     "scan my go code in <target>",
     "scan go code at <target>",
-    "scan go code in <target>"
+    "scan go code in <target>",
+    "check my go code at <target> and show high severity findings",
+    "check my go code at <target> and show high confidence findings",
+    "check my go code at <target> and include tests",
+    "check my go code at <target> and exclude generated code"
   ],
   "GraphQL Security Check (graphql-cop)": [
     "check example.com graphql",
@@ -1163,7 +1275,13 @@ const TOOL_COMMANDS = {
     "scan iac at <target>",
     "scan iac in <target>",
     "scan terraform at <target>",
-    "scan terraform in <target>"
+    "scan terraform in <target>",
+    "check my kubernetes at <target>",
+    "check my dockerfile at <target>",
+    "check my cloudformation at <target>",
+    "check my helm at <target>",
+    "check my serverless at <target>",
+    "check my openapi at <target>"
   ],
   "JavaScript Endpoint Discovery (LinkFinder)": [
     "find hidden endpoints in example.com's javascript",
@@ -1325,7 +1443,13 @@ const TOOL_COMMANDS = {
     "check <target>'s cloud storage",
     "check <target>' cloud storage",
     "check <target>s cloud storage",
-    "check <target> cloud storage"
+    "check <target> cloud storage",
+    "find cloud storage for <target>",
+    "find cloud apps for <target>",
+    "find AWS cloud storage for <target>",
+    "find GCP cloud storage for <target>",
+    "find Azure cloud storage for <target>",
+    "find DigitalOcean cloud storage for <target>"
   ],
   "Network Share Enumeration (CrackMapExec)": [
     "check example.com for shared network shares",
@@ -1456,7 +1580,9 @@ const TOOL_COMMANDS = {
     "scan my python code at <target>",
     "scan my python code in <target>",
     "scan python code at <target>",
-    "scan python code in <target>"
+    "scan python code in <target>",
+    "scan python code at <target> and show high severity findings",
+    "scan python code at <target> and show high confidence findings"
   ],
   "Rails Code Security Scan (Brakeman)": [
     "check my ruby code at ./project",
@@ -1475,7 +1601,9 @@ const TOOL_COMMANDS = {
     "scan ruby code at <target>",
     "scan ruby code in <target>",
     "scan rails code at <target>",
-    "scan rails code in <target>"
+    "scan rails code in <target>",
+    "check my ruby code at <target> and show high confidence findings",
+    "check my ruby code at <target> and show medium confidence findings"
   ],
   "RDP Configuration Check (rdp-sec-check)": [
     "check rdp on example.com",
@@ -1504,14 +1632,21 @@ const TOOL_COMMANDS = {
     "do a smart directory scan on <target>",
     "do a smart directory search on <target>",
     "run a smart directory scan on <target>",
-    "run a smart directory search on <target>"
+    "run a smart directory search on <target>",
+    "do a smart directory search on <target> to depth 4",
+    "do a smart directory search on <target> with page limit 100",
+    "do a smart directory search on <target> with 2 second delay",
+    "do a smart directory search on <target> without following subdomains"
   ],
   "SSH Configuration Check (ssh-audit)": [
     "check ssh on example.com",
     "check ssh on <target>",
     "check ssh for <target>",
     "audit ssh on <target>",
-    "audit ssh for <target>"
+    "audit ssh for <target>",
+    "audit ssh on <target> with warnings only",
+    "audit ssh on <target> with failures only",
+    "audit ssh on port 2222 for <target>"
   ],
   "SSL Labs Grade (ssllabs-scan)": [
     "get the ssl grade for example.com",
@@ -1532,21 +1667,30 @@ const TOOL_COMMANDS = {
     "scan my code at <target>",
     "scan my code in <target>",
     "scan code at <target>",
-    "scan code in <target>"
+    "scan code in <target>",
+    "scan my code at <target> with security audit rules",
+    "scan my code at <target> with owasp top ten rules",
+    "scan my code at <target> with secrets rules",
+    "scan my code at <target> with default rules"
   ],
   "Subdomain Permutation Discovery (altdns)": [
     "find subdomain permutations for example.com",
     "find subdomain permutations for <target>",
     "find subdomain permutation for <target>",
     "check subdomain permutations for <target>",
-    "check subdomain permutation for <target>"
+    "check subdomain permutation for <target>",
+    "generate subdomain permutations for <target> without resolving them"
   ],
   "Ultra-Fast Port Scan (RustScan)": [
     "run an ultra-fast port scan on example.com",
     "do an ultra-fast port scan on <target>",
     "run an ultra-fast port scan on <target>",
     "do an ultra fast port scan on <target>",
-    "run an ultra fast port scan on <target>"
+    "run an ultra fast port scan on <target>",
+    "run an ultra-fast port scan on <target> for ports 22,80,443",
+    "run an ultra-fast port scan on <target> for port range 8000-9000",
+    "run an ultra-fast port scan on <target> using 250 port batches",
+    "run an ultra-fast port scan on <target> and only list open ports"
   ],
   "Username OSINT (Sherlock)": [
     "check the username sampleuser",
@@ -1606,7 +1750,14 @@ const TOOL_COMMANDS = {
     "collect archive urls on <target> from all sources",
     "collect archive urls on <target> from multiple sources",
     "collect archive urls on <target> across all sources",
-    "collect archive urls on <target> across multiple sources"
+    "collect archive urls on <target> across multiple sources",
+    "collect archived urls for <target> from wayback only",
+    "collect archived urls for <target> from commoncrawl only",
+    "collect archived urls for <target> from wayback and commoncrawl",
+    "collect archived urls for <target> and collapse query parameters",
+    "collect archived urls for <target> without subdomains",
+    "collect archived urls for <target> and skip static files",
+    "collect archived urls for <target> using 3 workers"
   ],
   "Independent Spider Crawl (GoSpider)": [
     "run a spider on example.com",
@@ -1625,7 +1776,10 @@ const TOOL_COMMANDS = {
     "second spider on <target>",
     "second spider against <target>",
     "spider on <target>",
-    "spider against <target>"
+    "spider against <target>",
+    "run a spider on <target> to depth 4",
+    "run a spider on <target> and include sitemap",
+    "run a spider on <target> with mobile user agent"
   ],
   "DNS Toolkit Lookup (dnsx)": [
     "look up all dns records for example.com",
@@ -1634,7 +1788,10 @@ const TOOL_COMMANDS = {
     "look up dns records for <target>",
     "look up dns records on <target>",
     "check all dns records for <target>",
-    "check all dns records on <target>"
+    "check all dns records on <target>",
+    "look up A and MX DNS records for <target>",
+    "look up SRV and SOA records for <target>",
+    "look up all dns records for <target> at 25 queries per second"
   ],
   "WAF Bypass Assessment (WhatWaf)": [
     "test example.com for waf bypass",
@@ -1711,6 +1868,291 @@ const TOOL_COMMANDS = {
     "kerberoast for <target>",
     "kerberoast against <target>"
   ]
+};
+
+
+const TOOL_OPERATIONS = {
+  "Port & Service Scan (Nmap)": [
+    {
+      label: "Quick TCP scan",
+      explanation: "Checks the 20 most common TCP ports. This is the default, fastest profile.",
+      command: "scan example.com for open ports",
+    },
+    {
+      label: "All TCP ports",
+      explanation: "Checks the full TCP port range. It can take longer than the quick scan.",
+      command: "scan example.com for all ports",
+    },
+    {
+      label: "Top 100 TCP ports",
+      explanation: "Checks the 100 most common TCP ports for a broader first pass.",
+      command: "scan example.com for top 100 ports",
+    },
+    {
+      label: "Selected ports",
+      explanation: "Checks only the ports you name. You can use comma-separated ports and ascending ranges.",
+      command: "scan example.com ports 22,80,443",
+    },
+    {
+      label: "UDP ports",
+      explanation: "Checks UDP services. UDP scans are slower and may need a longer timeout.",
+      command: "scan example.com for udp ports",
+    },
+    {
+      label: "Service and version detection",
+      explanation: "Attempts to identify the services and their versions on discovered TCP ports.",
+      command: "scan example.com for open ports and service version detection",
+    },
+    {
+      label: "Operating system detection",
+      explanation: "Attempts to fingerprint the target operating system. Results depend on network access and privileges.",
+      command: "scan example.com for open ports and operating system detection",
+    },
+    {
+      label: "Slower scan timing",
+      explanation: "Uses a slower timing profile to reduce scan speed on networks where a gentler pace is preferred.",
+      command: "scan example.com for open ports with a slow scan",
+    },
+  ],
+
+  "Templated Vulnerability Scan (Nuclei)": [
+    { label: "Default template scan", explanation: "Runs the current default Nuclei template set against the authorized target.", command: "check example.com for common web vulnerabilities" },
+    { label: "High-severity findings", explanation: "Filters Nuclei templates to high-severity results.", command: "check example.com for high severity vulnerabilities" },
+    { label: "Critical findings", explanation: "Filters Nuclei templates to critical-severity results.", command: "check example.com for critical severity vulnerabilities" },
+    { label: "CVE templates", explanation: "Runs templates tagged for known CVEs.", command: "check example.com for cve vulnerabilities" },
+    { label: "Misconfiguration templates", explanation: "Runs templates focused on common security misconfigurations.", command: "check example.com for misconfiguration templates" },
+    { label: "Exposure templates", explanation: "Runs templates tagged for exposed services or resources.", command: "check example.com for exposure templates" },
+  ],
+  "Live Host Probing (httpx)": [
+    { label: "Default live-host details", explanation: "Reports status code, page title, and detected technology.", command: "check example.com alive" },
+    { label: "Content length", explanation: "Adds the HTTP response body length to the default probe output.", command: "probe example.com and include content length" },
+    { label: "Content type", explanation: "Adds the HTTP response content type to the default probe output.", command: "probe example.com and include content type" },
+    { label: "Response time", explanation: "Adds the HTTP response time to the default probe output.", command: "probe example.com and include response time" },
+    { label: "Redirect location", explanation: "Adds the redirect Location header to the default probe output.", command: "probe example.com and include redirect location" },
+  ],
+  "Site Crawling (katana)": [
+    { label: "Quick crawl", explanation: "Crawls to the default depth of two levels.", command: "crawl example.com" },
+    { label: "Deeper crawl", explanation: "Crawls up to four levels deep. Larger sites may take longer.", command: "crawl example.com to depth 4" },
+    { label: "JavaScript endpoint parsing", explanation: "Enables JavaScript crawling and endpoint extraction.", command: "crawl example.com and include javascript endpoints" },
+    { label: "Known discovery files", explanation: "Includes robots.txt and sitemap.xml in the crawl.", command: "crawl example.com and include robots.txt" },
+  ],
+  "Technology Fingerprinting (whatweb)": [
+    { label: "Standard fingerprint", explanation: "Uses OPOSITE's current standard WhatWeb profile.", command: "find the technology on example.com" },
+    { label: "Low-impact fingerprint", explanation: "Uses WhatWeb's one-request aggression level to reduce additional requests.", command: "identify technology on example.com using a low-impact request" },
+  ],
+  "Python Code Security Scan (Bandit)": [
+    { label: "All findings", explanation: "Runs Bandit across the project and reports findings at all severity and confidence levels.", command: "check my python code at ./project" },
+    { label: "High severity only", explanation: "Filters the report to high-severity findings.", command: "scan python code at ./project and show high severity findings" },
+    { label: "High confidence only", explanation: "Filters the report to high-confidence findings.", command: "scan python code at ./project and show high confidence findings" },
+  ],
+  "Container Image Scanning (Trivy)": [
+    { label: "Default image scan", explanation: "Runs Trivy's default image scanners for vulnerability and secret findings.", command: "scan the container image nginx:latest" },
+    { label: "Misconfiguration scan", explanation: "Adds image misconfiguration checks.", command: "scan the container image nginx:latest for misconfigurations" },
+    { label: "Secret scan", explanation: "Scans the image for embedded secrets. OPOSITE shows rule summaries, not secret values.", command: "scan the container image nginx:latest for secrets" },
+    { label: "License scan", explanation: "Scans detected packages for license information.", command: "scan the container image nginx:latest for licenses" },
+    { label: "Combined scan", explanation: "Runs misconfiguration and secret scanners together.", command: "scan the container image nginx:latest for misconfigurations and secrets" },
+  ],
+
+
+  "Subdomain Discovery (Amass / subfinder)": [
+    { label: "Standard passive enumeration", explanation: "Finds subdomains using the currently configured passive sources.", command: "find subdomains for example.com" },
+    { label: "Recursive passive enumeration", explanation: "Uses only passive sources that support recursive subdomain discovery.", command: "find subdomains for example.com recursively" },
+    { label: "All configured passive sources", explanation: "Uses all configured passive sources. It may take longer and depends on source availability and any configured API keys.", command: "find subdomains for example.com using all passive sources" },
+  ],
+  "Fast Port Scan (naabu)": [
+    { label: "Top 100 TCP ports", explanation: "Runs the existing quick default profile against the top 100 TCP ports.", command: "do a quick port scan on example.com" },
+    { label: "Top 1,000 TCP ports", explanation: "Expands the scan to the top 1,000 TCP ports.", command: "do a fast port scan on example.com for top 1000 ports" },
+    { label: "All TCP ports", explanation: "Checks ports 1 through 65,535. This can take substantially longer than the default scan.", command: "do a fast port scan on example.com for all ports" },
+    { label: "Selected TCP ports", explanation: "Checks only the comma-separated ports or ascending port ranges you specify.", command: "do a fast port scan on example.com ports 22,80,443" },
+    { label: "Service labels", explanation: "Maps discovered ports to likely service names by port number. This does not perform full version probing.", command: "do a fast port scan on example.com with service discovery" },
+    { label: "Rate-limited scan", explanation: "Sets a bounded probe rate between 25 and 1,000 probes per second.", command: "do a fast port scan on example.com at 250 probes per second" },
+  ],
+  "Infrastructure-as-Code Scan (Checkov)": [
+    { label: "Auto-detect frameworks", explanation: "Scans local infrastructure code using Checkov's detected frameworks.", command: "check my infrastructure code at ./infra" },
+    { label: "Terraform", explanation: "Limits the scan to Terraform configuration files.", command: "check my terraform at ./infra" },
+    { label: "Kubernetes", explanation: "Limits the scan to Kubernetes manifests.", command: "check my kubernetes at ./infra" },
+    { label: "Dockerfile", explanation: "Limits the scan to Dockerfile configuration.", command: "check my dockerfile at ./infra" },
+    { label: "CloudFormation", explanation: "Limits the scan to AWS CloudFormation templates.", command: "check my cloudformation at ./infra" },
+    { label: "Helm", explanation: "Limits the scan to Helm charts.", command: "check my helm at ./infra" },
+    { label: "Serverless", explanation: "Limits the scan to Serverless framework configuration.", command: "check my serverless at ./infra" },
+    { label: "OpenAPI", explanation: "Limits the scan to OpenAPI specifications.", command: "check my openapi at ./infra" },
+  ],
+  "Independent Spider Crawl (GoSpider)": [
+    { label: "Default crawl", explanation: "Runs the current two-level GoSpider crawl.", command: "run a spider on example.com" },
+    { label: "Depth four", explanation: "Allows the crawl to follow links up to four levels deep.", command: "run a spider on example.com to depth 4" },
+    { label: "Sitemap discovery", explanation: "Adds GoSpider's sitemap.xml discovery option.", command: "run a spider on example.com and include sitemap" },
+    { label: "Mobile user agent", explanation: "Uses GoSpider's built-in mobile user-agent profile.", command: "run a spider on example.com with mobile user agent" },
+  ],
+
+
+  "DNS Toolkit Lookup (dnsx)": [
+    { label: "Common DNS records", explanation: "Queries A, AAAA, CNAME, MX, TXT, and NS records, matching OPOSITE's existing default.", command: "look up all dns records for example.com" },
+    { label: "Selected record types", explanation: "Queries only the record types you name. Supported types are A, AAAA, CNAME, MX, TXT, NS, SRV, PTR, SOA, and CAA.", command: "look up A and MX DNS records for example.com" },
+    { label: "Service and authority records", explanation: "Checks SRV and SOA records without running DNS brute-force or zone-transfer checks.", command: "look up SRV and SOA records for example.com" },
+    { label: "Rate-limited query", explanation: "Sets a maximum DNS query rate between 1 and 100 queries per second.", command: "look up all dns records for example.com at 25 queries per second" },
+  ],
+  "Static Code Security Scan (Semgrep)": [
+    { label: "Auto rules", explanation: "Uses Semgrep's auto configuration to select an appropriate default ruleset.", command: "scan my code at ./project" },
+    { label: "Security audit rules", explanation: "Runs Semgrep's security-audit ruleset against the local code folder.", command: "scan my code at ./project with security audit rules" },
+    { label: "OWASP Top 10 rules", explanation: "Runs the Semgrep OWASP Top 10 ruleset.", command: "scan my code at ./project with owasp top ten rules" },
+    { label: "Secrets rules", explanation: "Runs Semgrep's secrets ruleset against the local code folder.", command: "scan my code at ./project with secrets rules" },
+    { label: "Default ruleset", explanation: "Runs Semgrep's default ruleset explicitly.", command: "scan my code at ./project with default rules" },
+  ],
+
+
+  "TLS/SSL Configuration Check (testssl.sh)": [
+    { label: "Quick TLS audit", explanation: "Runs OPOSITE's existing fast TLS profile.", command: "check tls for example.com" },
+    { label: "Protocol support", explanation: "Checks supported SSL/TLS protocol versions, including outdated protocol support.", command: "check tls for example.com and protocols" },
+    { label: "Cipher suites", explanation: "Enumerates the server's supported cipher suites. This is more thorough and can take longer.", command: "check tls for example.com and cipher suites" },
+    { label: "Forward secrecy", explanation: "Checks forward-secrecy key exchange and supported elliptic curves or DH groups.", command: "check tls for example.com and forward secrecy" },
+    { label: "Server cipher preference", explanation: "Reports the cipher order and negotiated preference exposed by the server.", command: "check tls for example.com and server preference" },
+    { label: "Server defaults and certificate details", explanation: "Collects TLS extensions, session details and certificate-chain information.", command: "check tls for example.com and server defaults" },
+    { label: "HTTP security headers", explanation: "Runs the HTTP header checks available in testssl.sh.", command: "check tls for example.com and security headers" },
+  ],
+
+
+  "Go Code Security Scan (gosec)": [
+    { label: "Full Go security scan", explanation: "Runs gosec against the local Go module with the default full rule set.", command: "check my go code at ./project" },
+    { label: "High-severity findings", explanation: "Filters the report to high-severity findings.", command: "check my go code at ./project and show high severity findings" },
+    { label: "High-confidence findings", explanation: "Filters the report to high-confidence findings.", command: "check my go code at ./project and show high confidence findings" },
+    { label: "Include test files", explanation: "Includes Go test files in the analysis.", command: "check my go code at ./project and include tests" },
+    { label: "Exclude generated files", explanation: "Skips generated Go source files from the analysis.", command: "check my go code at ./project and exclude generated code" },
+  ],
+
+
+  "Directory & File Discovery (ffuf)": [
+    { label: "Common paths", explanation: "Checks a small bundled list of common directories and files. This remains the default quick profile.", command: "check example.com for hidden files" },
+    { label: "API route wordlist", explanation: "Uses a focused list of API routes, documentation endpoints, and common API resources.", command: "scan example.com for hidden files using the api wordlist" },
+    { label: "Admin path wordlist", explanation: "Uses a focused list of administrative, management, and sign-in paths.", command: "scan example.com for hidden files using the admin wordlist" },
+    { label: "Backup path wordlist", explanation: "Checks a small list of backup, archive, export, and old-file names.", command: "scan example.com for hidden files using the backup wordlist" },
+    { label: "Web file extensions", explanation: "Adds common web page extensions such as HTML, PHP, ASP, and ASPX to the discovered paths.", command: "scan example.com for hidden files with the web extension profile" },
+    { label: "Script and data extensions", explanation: "Adds JavaScript, JSON, and XML extensions to the discovered paths.", command: "scan example.com for hidden files with the scripts extension profile" },
+    { label: "Backup extensions", explanation: "Adds common backup archive extensions such as BAK, OLD, ZIP, TAR, and GZ.", command: "scan example.com for hidden files with the backup extension profile" },
+    { label: "Gentle request rate", explanation: "Caps the scan at a maximum of 5 requests per second. OPOSITE limits this profile to 1–20 requests per second.", command: "scan example.com for hidden files at 5 requests per second" },
+  ],
+
+
+  "Deep Subdomain Discovery (amass)": [
+    { label: "Passive subdomain enumeration", explanation: "Runs Amass in passive mode using its configured data sources. It does not switch to active DNS brute force or validation.", command: "do a deep subdomain scan for example.com" },
+    { label: "Show data-source attribution", explanation: "Includes the source names associated with discovered subdomains, where Amass provides them.", command: "do a deep subdomain scan for example.com and include data sources" },
+    { label: "Five-minute passive window", explanation: "Allows passive enumeration to run for up to five minutes. The worker still enforces its hard execution timeout.", command: "do a deep subdomain scan for example.com for 5 minutes" },
+  ],
+
+
+  "Deep OSINT Crawl (Photon)": [
+    { label: "Standard deep crawl", explanation: "Crawls the site at the current default depth and extracts public emails, JavaScript files, and forms.", command: "do a deep crawl of example.com" },
+    { label: "Depth four", explanation: "Follows links up to four crawl levels. More depth can make the crawl take longer.", command: "do a deep crawl of example.com to depth 4" },
+    { label: "Archived URL seeds", explanation: "Uses URLs from the Wayback Machine as additional crawl seeds.", command: "do a deep crawl of example.com using archived urls" },
+    { label: "URL-only collection", explanation: "Collects URLs while skipping Photon’s additional content-intelligence extraction.", command: "do a deep crawl of example.com and only extract urls" },
+    { label: "Four-thread crawl", explanation: "Uses a bounded maximum of four request threads for the crawl.", command: "do a deep crawl of example.com with 4 threads" },
+  ],
+
+
+  "Smart Directory Discovery (Dirhunt)": [
+    { label: "Default smart discovery", explanation: "Follows real links and infers likely directories instead of relying only on a fixed wordlist.", command: "do a smart directory search on example.com" },
+    { label: "Maximum depth four", explanation: "Sets Dirhunt's maximum directory depth to four.", command: "do a smart directory search on example.com to depth 4" },
+    { label: "Page limit 100", explanation: "Stops after processing at most 100 pages for directory inference.", command: "do a smart directory search on example.com with page limit 100" },
+    { label: "Two-second request delay", explanation: "Adds a two-second delay between requests to reduce request pressure on the target.", command: "do a smart directory search on example.com with 2 second delay" },
+    { label: "Do not follow subdomains", explanation: "Keeps the crawl on the supplied hostname rather than following subdomains.", command: "do a smart directory search on example.com without following subdomains" },
+  ],
+
+
+  "Hidden Parameter Discovery (arjun)": [
+    { label: "GET parameter discovery", explanation: "Uses Arjun's default GET method against the supplied endpoint.", command: "find hidden parameters on https://example.com/api" },
+    { label: "POST parameter discovery", explanation: "Tests parameters using the HTTP POST method. Use only on endpoints included in your authorized test scope.", command: "find hidden parameters on https://example.com/api using post" },
+    { label: "JSON parameter discovery", explanation: "Uses JSON request-body parameter discovery against the endpoint.", command: "find hidden parameters on https://example.com/api using json" },
+    { label: "XML parameter discovery", explanation: "Uses XML request-body parameter discovery against the endpoint.", command: "find hidden parameters on https://example.com/api using xml" },
+    { label: "Rate-limited discovery", explanation: "Caps request rate at a selected value between 1 and 5 requests per second.", command: "find hidden parameters on https://example.com/api at 2 requests per second" },
+    { label: "Stable low-rate mode", explanation: "Uses Arjun's stable mode, which serializes requests and adds a randomized pause to handle rate limits.", command: "find hidden parameters on https://example.com/api with a stable request mode" },
+    { label: "Passive public-source hints", explanation: "Uses Common Crawl, OTX and Wayback public data as sources of likely parameter names, then checks them against the endpoint.", command: "find hidden parameters on https://example.com/api with passive sources" },
+    { label: "Smaller request chunks", explanation: "Sends 250 parameter names per request chunk to reduce request size. Supported range is 25 to 500.", command: "find hidden parameters on https://example.com/api with a chunk size 250" },
+    { label: "Two-second request delay", explanation: "Adds a two-second delay and uses one worker, reducing request pressure.", command: "find hidden parameters on https://example.com/api with a 2 second delay" },
+  ],
+
+
+  "Archived URL Collection (gau)": [
+    { label: "All archive sources", explanation: "Collects known URLs from Wayback, Common Crawl, OTX and URLScan, including subdomains by default.", command: "collect archived urls for example.com from multiple sources" },
+    { label: "Wayback only", explanation: "Queries only the Wayback Machine provider.", command: "collect archived urls for example.com from wayback only" },
+    { label: "Common Crawl only", explanation: "Queries only the Common Crawl provider.", command: "collect archived urls for example.com from commoncrawl only" },
+    { label: "Wayback and Common Crawl", explanation: "Uses only the two selected archive providers.", command: "collect archived urls for example.com from wayback and commoncrawl" },
+    { label: "Collapse query variants", explanation: "Uses gau's parameter-filtering option to remove duplicate endpoints that differ only by query parameters.", command: "collect archived urls for example.com and collapse query parameters" },
+    { label: "Exclude subdomains", explanation: "Limits collection to the supplied domain rather than including its subdomains.", command: "collect archived urls for example.com without subdomains" },
+    { label: "Skip static files", explanation: "Filters common image, stylesheet, font, and SVG extensions from the URL list.", command: "collect archived urls for example.com and skip static files" },
+    { label: "Three workers", explanation: "Uses a bounded maximum of three gau workers. The default is left unchanged when no concurrency is requested.", command: "collect archived urls for example.com using 3 workers" },
+  ],
+
+
+  "Ultra-Fast Port Scan (RustScan)": [
+    { label: "Default full-range scan", explanation: "Scans the default full TCP port range in batches of 500, then asks Nmap to identify services and versions.", command: "run an ultra-fast port scan on example.com" },
+    { label: "Selected ports", explanation: "Checks only the comma-separated ports you name, instead of the full port range.", command: "run an ultra-fast port scan on example.com for ports 22,80,443" },
+    { label: "Selected port range", explanation: "Checks an ascending range no wider than 5,000 ports. This helps avoid a full-range scan when you know where to look.", command: "run an ultra-fast port scan on example.com for port range 8000-9000" },
+    { label: "Smaller batches", explanation: "Uses a smaller RustScan batch size of 250 to reduce simultaneous connection pressure. Supported sizes are 100, 250 and 500.", command: "run an ultra-fast port scan on example.com using 250 port batches" },
+    { label: "Ports only", explanation: "Lists discovered open ports without launching the secondary Nmap service/version scan.", command: "run an ultra-fast port scan on example.com and only list open ports" },
+  ],
+
+
+  "DNS Reconnaissance (dnsrecon)": [
+    { label: "Standard DNS records", explanation: "Queries the standard SOA, NS, A, AAAA, MX and SRV records.", command: "check dns records for example.com" },
+    { label: "SRV service records", explanation: "Focuses on service records commonly used to locate network services such as mail, directory and VoIP endpoints.", command: "check srv records for example.com" },
+    { label: "Certificate-transparency subdomains", explanation: "Uses DNSRecon's crt.sh search mode to discover publicly logged certificate names.", command: "find subdomains for example.com using certificate transparency" },
+    { label: "Custom DNS resolver", explanation: "Sends queries through the DNS server you specify. Enter only an IPv4 address for this option.", command: "check dns records for example.com using dns server 8.8.8.8" },
+    { label: "DNS over TCP", explanation: "Uses TCP for DNS queries rather than the default transport.", command: "check dns records for example.com over tcp" },
+    { label: "Two worker threads", explanation: "Sets the DNSRecon worker count to two. OPOSITE limits this profile to one through three threads.", command: "check dns records for example.com with 2 threads" },
+    { label: "Three-second query timeout", explanation: "Sets the DNS query lifetime to three seconds. Supported values are one through five seconds.", command: "check dns records for example.com with 3 second timeout" },
+  ],
+
+
+  "WordPress Security Scan (wpscan)": [
+    { label: "Default WordPress scan", explanation: "Checks WordPress core, theme and common exposed findings using WPScan's default profile.", command: "check example.com for wordpress issues" },
+    { label: "Vulnerable plugins", explanation: "Enumerates plugins and checks the discovered plugins against WPScan's vulnerability data.", command: "check example.com for vulnerable wordpress plugins" },
+    { label: "All plugins, passive detection", explanation: "Enumerates all plugins using passive detection to reduce additional requests.", command: "check example.com for all wordpress plugins using passive detection" },
+    { label: "All plugins, mixed detection", explanation: "Uses WPScan's mixed plugin detection mode for broader discovery. This can make more requests than passive detection.", command: "check example.com for all wordpress plugins using mixed detection" },
+    { label: "Vulnerable themes", explanation: "Enumerates themes and checks them against known vulnerability data.", command: "check example.com for vulnerable wordpress themes" },
+    { label: "All themes", explanation: "Enumerates themes visible through the configured WPScan detection methods.", command: "check example.com for all wordpress themes" },
+    { label: "Configuration backups", explanation: "Looks for exposed WordPress configuration backup files. Do not access or copy any discovered secrets.", command: "find example.com for wordpress config backups" },
+    { label: "Database exports", explanation: "Checks for publicly exposed WordPress database exports. The tool reports findings without downloading the database.", command: "find example.com for wordpress database exports" },
+    { label: "Backup folders", explanation: "Checks for exposed WordPress backup directories.", command: "find example.com for wordpress backup folders" },
+  ],
+
+
+  "Web Server Vulnerability Scan (nikto)": [
+    { label: "Full Nikto scan", explanation: "Runs the existing full Nikto test profile. It includes a broader set of test categories and should be used only on explicitly authorized targets.", command: "run a full web scan on example.com" },
+    { label: "Restricted safe baseline", explanation: "Limits Nikto to interesting files, common misconfigurations, information disclosure and software identification. It excludes upload, DoS, command-execution, authentication-bypass and remote-file-retrieval tests.", command: "run a nikto scan on example.com using safe baseline checks" },
+    { label: "Misconfiguration only", explanation: "Runs Nikto's misconfiguration/default-file test category.", command: "check example.com for nikto misconfiguration only" },
+    { label: "Interesting files only", explanation: "Checks for interesting files and items that may appear in logs.", command: "check example.com for nikto interesting files only" },
+    { label: "Information disclosure only", explanation: "Restricts checks to information-disclosure tests.", command: "check example.com for nikto information disclosure only" },
+    { label: "Software identification only", explanation: "Restricts checks to software and version identification tests.", command: "check example.com for nikto software identification only" },
+  ],
+
+
+  "Drupal Security Scan (droopescan)": [
+    { label: "Full Drupal scan", explanation: "Runs Droopescan's default Drupal checks for plugins, themes, version fingerprints and interesting URLs.", command: "check example.com drupal" },
+    { label: "Plugins only", explanation: "Runs the plugin checks. This can generate many requests, so use it only on an authorized Drupal site.", command: "check example.com for drupal plugins only" },
+    { label: "Themes only", explanation: "Runs the theme enumeration checks without plugin enumeration.", command: "check example.com for drupal themes only" },
+    { label: "Version only", explanation: "Uses checksum comparisons to identify possible Drupal versions.", command: "check example.com for drupal versions only" },
+    { label: "Interesting URLs only", explanation: "Checks known interesting Drupal paths such as changelog and administrative URLs.", command: "check example.com for interesting drupal urls only" },
+    { label: "Plugin scan with two threads", explanation: "Runs plugin enumeration using two concurrent workers. The supported range is one to four threads.", command: "check example.com for drupal plugins with 2 threads" },
+  ],
+
+
+  "Joomla Security Scan (JoomScan)": [
+    { label: "Default Joomla scan", explanation: "Runs JoomScan's standard Joomla checks for version information and known security issues.", command: "check example.com for joomla" },
+    { label: "Component enumeration", explanation: "Attempts to identify installed Joomla components. This makes additional requests to the target.", command: "check example.com for joomla components" },
+    { label: "Fifteen-second request timeout", explanation: "Sets the timeout per request to fifteen seconds. Supported values are 5, 10, 15, 20 and 30 seconds.", command: "check example.com for joomla with 15 second timeout" },
+  ],
+
+
+  "Quick TLS Check (sslscan)": [
+    { label: "Quick TLS scan", explanation: "Checks supported SSL/TLS protocols, cipher suites, certificates and common weaknesses. This remains the default profile.", command: "do a quick tls check on example.com" },
+    { label: "Full certificate chain", explanation: "Displays the complete certificate chain instead of only abbreviated certificate details.", command: "check example.com and show the full certificate chain" },
+    { label: "Include rejected ciphers", explanation: "Also displays cipher suites the server rejected, which can help compare protocol and cipher behavior.", command: "check example.com and include rejected ciphers" },
+    { label: "IANA cipher names", explanation: "Displays cipher names using IANA/RFC naming rather than OpenSSL naming.", command: "check example.com and show iana cipher names" },
+    { label: "Force IPv6", explanation: "Connects using IPv6. The target must resolve to a reachable IPv6 address.", command: "check example.com using ipv6" },
+    { label: "Accepted client certificate authorities", explanation: "Requests the list of certificate authorities accepted for client certificates, where the service exposes it.", command: "check example.com and show accepted client certificate authorities" },
+    { label: "Key exchange details", explanation: "Includes additional cipher key-exchange and key-strength details.", command: "check example.com and show key exchange details" },
+    { label: "RDP TLS mode", explanation: "Checks the TLS layer of a Remote Desktop service. Use a target with the correct RDP service endpoint.", command: "check example.com:3389 as an rdp service" },
+  ],
+
 };
 
 
@@ -1802,7 +2244,7 @@ function buildToolHelpExamples(toolName, info, commands) {
 
 function getToolHelpDescription(toolName, info) {
   if (toolName === "Port & Service Scan (Nmap)") {
-    return "Runs a quick scan of the 20 most common TCP ports on the target and reports which ones are open. It is not a full scan of every port, and it does not perform detailed service-version detection.";
+    return "Nmap supports a quick top-20 TCP scan, full TCP port scans, selected port lists and ranges, top-port counts, UDP scans, service/version detection, operating-system detection, and slower timing. The quick scan remains the default when no mode is specified.";
   }
   return info.description;
 }
@@ -2455,8 +2897,9 @@ export default function AppPage() {
           const paused = PAUSED_TOOL_NAMES.has(toolHelp);
           const localOnly = LOCAL_ONLY_TOOL_NAMES.has(toolHelp);
           const unavailable = paused || localOnly;
+          const operations = TOOL_OPERATIONS[toolHelp] || null;
           const commands = unavailable ? [] : (TOOL_COMMANDS[toolHelp] || [info.example]);
-          const examples = unavailable ? [] : buildToolHelpExamples(toolHelp, info, commands);
+          const examples = unavailable ? [] : (operations || buildToolHelpExamples(toolHelp, info, commands));
           const visibleExamples = examples.filter((example) =>
             (example.label + " " + example.explanation + " " + example.command)
               .toLowerCase().includes(toolCommandQuery.trim().toLowerCase())
@@ -2468,7 +2911,7 @@ export default function AppPage() {
                 <div className="tool-help-head">
                   <div className="tool-help-status">
                     <span className={"risk-pill " + (unavailable ? "" : "risk-" + info.risk)}>{paused ? "PAUSED" : localOnly ? "LOCAL ONLY" : info.risk}</span>
-                    <span className="tool-help-count">{paused ? "Not executable" : localOnly ? "Requires local execution" : "One supported check"}</span>
+                    <span className="tool-help-count">{paused ? "Not executable" : localOnly ? "Requires local execution" : operations ? `${operations.length} supported operations` : "One supported check"}</span>
                   </div>
                   <button type="button" className="help-close" onClick={() => { setToolHelp(null); setToolCommandQuery(""); }} aria-label="Close">×</button>
                 </div>
@@ -2477,7 +2920,7 @@ export default function AppPage() {
                   <p className="tool-help-label">What this tool does</p>
                   <p className="tool-help-desc">{helpDescription}</p>
                   <p className="tool-help-scope">
-                    OPOSITE currently connects this tool to one check. The examples below show practical situations for using that same check, not separate commands or scan modes.
+                    The examples below are operations currently connected through OPOSITE. Different wording may map to the same operation; unsupported modes are not silently applied.
                   </p>
                 </div>
                 {paused ? (
@@ -2489,7 +2932,7 @@ export default function AppPage() {
                     {UPLOAD_REQUIRED_TOOL_NAMES.has(toolHelp) ? (
                       <p className="tool-help-note">Attach the matching project folder or file before running this command. The target path must match a path inside the uploaded workspace.</p>
                     ) : null}
-                    <p className="tool-help-label">Examples of when to use it</p>
+                    <p className="tool-help-label">{operations ? "Supported operations" : "Examples of when to use it"}</p>
                     <input
                       className="tool-help-command-search"
                       type="search"

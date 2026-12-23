@@ -8,21 +8,41 @@ import subprocess
 from .base import ToolResult, check_binary, run
 
 
-def scan(target: str) -> ToolResult:
+def scan(target: str, options: dict | None = None) -> ToolResult:
     if not check_binary("droopescan"):
         return ToolResult(
             tool="droopescan", target=target, ok=False, raw_output="",
             error="droopescan is not installed. Install with: pip install droopescan",
         )
 
+    options = {} if options is None else options
+    if not isinstance(options, dict) or set(options) - {"enumerate", "threads"}:
+        return ToolResult(tool="droopescan", target=target, ok=False, raw_output="", error="Unsupported droopescan options were supplied.")
+    allowed_checks = {"plugins": "p", "themes": "t", "versions": "v", "interesting_urls": "i"}
+    enumerate_items = options.get("enumerate", [])
+    threads = options.get("threads")
+    if (
+        not isinstance(enumerate_items, list)
+        or any(not isinstance(item, str) or item not in allowed_checks for item in enumerate_items)
+        or len(enumerate_items) != len(set(enumerate_items))
+    ):
+        return ToolResult(tool="droopescan", target=target, ok=False, raw_output="", error="Choose Drupal checks from plugins, themes, versions, or interesting URLs.")
+    if threads is not None and (isinstance(threads, bool) or not isinstance(threads, int) or not 1 <= threads <= 4):
+        return ToolResult(tool="droopescan", target=target, ok=False, raw_output="", error="Droopescan concurrency must be between 1 and 4 threads.")
+
     base_url = target if target.startswith(("http://", "https://")) else f"https://{target}"
+    command = ["droopescan", "scan", "drupal", "-u", base_url]
+    if enumerate_items:
+        command.extend(["-e", ",".join(allowed_checks[item] for item in enumerate_items)])
+    if threads is not None:
+        command.extend(["-t", str(threads)])
 
     try:
-        proc = run(["droopescan", "scan", "drupal", "-u", base_url], timeout=90)
+        proc = run(command, timeout=90 if not enumerate_items else 150)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="droopescan", target=target, ok=False, raw_output="",
-            error="The Drupal scan took longer than 90 seconds and was stopped.",
+            error="The Drupal scan exceeded its configured time limit and was stopped.",
         )
     except Exception as e:
         return ToolResult(tool="droopescan", target=target, ok=False, raw_output="", error=str(e))

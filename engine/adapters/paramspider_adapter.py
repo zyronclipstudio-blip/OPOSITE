@@ -7,23 +7,22 @@ pages that no longer exist live but are still worth checking for how
 the app used to handle them.
 """
 
-import glob
-import os
+import json
 import subprocess
 
 from .base import ToolResult, check_binary, run
 
 
 def scan(target: str) -> ToolResult:
-    if not check_binary("paramspider"):
+    if not check_binary("paramspider-isolated"):
         return ToolResult(
             tool="paramspider", target=target, ok=False, raw_output="",
-            error="ParamSpider is not installed. Install from: "
+            error="The isolated ParamSpider worker is unavailable (paramspider-isolated). Install from: "
                   "https://github.com/devanshbatham/ParamSpider",
         )
 
     try:
-        proc = run(["paramspider", "-d", target], timeout=60)
+        proc = run(["paramspider-isolated", "-d", target], timeout=60)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="paramspider", target=target, ok=False, raw_output="",
@@ -32,22 +31,23 @@ def scan(target: str) -> ToolResult:
     except Exception as e:
         return ToolResult(tool="paramspider", target=target, ok=False, raw_output="", error=str(e))
 
-    findings = []
-    result_files = glob.glob(os.path.join("results", f"{target}*.txt"))
-    for rf in result_files:
-        try:
-            with open(rf, "r", errors="replace") as f:
-                findings.extend(line.strip() for line in f if line.strip())
-        except OSError:
-            pass
+    try:
+        report = json.loads(proc.stdout)
+        findings = report.get("findings", [])
+        tool_stdout = report.get("stdout", "")
+        tool_stderr = report.get("stderr", "")
+        timed_out = report.get("timed_out") is True
+        returncode = report.get("returncode", proc.returncode)
+    except (json.JSONDecodeError, AttributeError, TypeError):
+        return ToolResult(tool="paramspider", target=target, ok=False, raw_output=proc.stdout, error="ParamSpider worker returned an invalid isolated result.")
 
+    if timed_out:
+        return ToolResult(tool="paramspider", target=target, ok=False, raw_output=tool_stdout, error="The passive parameter search took longer than 50 seconds and was stopped.")
     if not findings:
-        findings = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
-    if not findings:
-        findings.append(f"No archived URLs with parameters found for {target}.")
+        findings = [f"No archived URLs with parameters found for {target}."]
 
     return ToolResult(
-        tool="paramspider", target=target, ok=proc.returncode == 0,
-        raw_output=proc.stdout, findings=findings[:200],
-        error=(proc.stderr.strip() or proc.stdout.strip()[-500:] or f"Exited with code {proc.returncode} and produced no output.") if proc.returncode != 0 else "",
+        tool="paramspider", target=target, ok=returncode == 0,
+        raw_output=tool_stdout, findings=findings[:200],
+        error=(tool_stderr.strip() or f"ParamSpider exited with code {returncode}.") if returncode != 0 else "",
     )

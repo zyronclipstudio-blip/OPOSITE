@@ -16,8 +16,34 @@ _DEFAULT_WORDLIST = [
     "phpinfo.php", "readme.md",
 ]
 
+# Small, bundled profiles. These deliberately avoid huge community wordlists,
+# credential payloads, exploit strings, and unbounded fuzzing.
+_WORDLIST_PROFILES = {
+    "api": [
+        "api", "v1", "v2", "v3", "graphql", "rest", "docs", "swagger",
+        "openapi.json", "redoc", "health", "status", "metrics", "version",
+        "users", "accounts", "auth", "login", "logout", "search",
+    ],
+    "admin": [
+        "admin", "administrator", "dashboard", "manage", "management",
+        "console", "control", "backend", "login", "logout", "portal",
+        "staff", "user", "users", "settings", "config", "status",
+    ],
+    "backup": [
+        "backup", "backups", "archive", "archives", "old", "legacy",
+        "dump", "db", "database", "export", "restore", "snapshot",
+        "config", "settings", "logs", "tmp", "temp",
+    ],
+}
 
-def scan(target: str) -> ToolResult:
+_EXTENSION_PROFILES = {
+    "web": ["html", "htm", "php", "asp", "aspx"],
+    "scripts": ["js", "json", "xml"],
+    "backup": ["bak", "old", "zip", "tar", "gz"],
+}
+
+
+def scan(target: str, options: dict | None = None) -> ToolResult:
     if not check_binary("ffuf"):
         return ToolResult(
             tool="ffuf", target=target, ok=False, raw_output="",
@@ -27,6 +53,23 @@ def scan(target: str) -> ToolResult:
             ),
         )
 
+    options = {} if options is None else options
+    if not isinstance(options, dict) or set(options) - {"wordlist_profile", "extension_profile", "rate_per_second"}:
+        return ToolResult(tool="ffuf", target=target, ok=False, raw_output="", error="Unsupported ffuf options were supplied.")
+
+    wordlist_profile = options.get("wordlist_profile", "default")
+    extension_profile = options.get("extension_profile")
+    rate = options.get("rate_per_second")
+    if not isinstance(wordlist_profile, str) or wordlist_profile not in {"default", *_WORDLIST_PROFILES}:
+        return ToolResult(tool="ffuf", target=target, ok=False, raw_output="", error="Choose the default, API, admin, or backup ffuf wordlist profile.")
+    if extension_profile is not None and (
+        not isinstance(extension_profile, str) or extension_profile not in _EXTENSION_PROFILES
+    ):
+        return ToolResult(tool="ffuf", target=target, ok=False, raw_output="", error="Choose the web, scripts, or backup extension profile.")
+    if rate is not None and (isinstance(rate, bool) or not isinstance(rate, int) or not 1 <= rate <= 20):
+        return ToolResult(tool="ffuf", target=target, ok=False, raw_output="", error="ffuf rate must be between 1 and 20 requests per second.")
+
+    wordlist = _DEFAULT_WORDLIST if wordlist_profile == "default" else _WORDLIST_PROFILES[wordlist_profile]
     base_url = target if target.startswith(("http://", "https://")) else f"https://{target}"
 
     wordlist_path = None
@@ -34,7 +77,7 @@ def scan(target: str) -> ToolResult:
         with tempfile.NamedTemporaryFile(
             mode="w", suffix=".txt", delete=False
         ) as wl:
-            wl.write("\n".join(_DEFAULT_WORDLIST))
+            wl.write("\n".join(wordlist))
             wordlist_path = wl.name
 
         output_path = wordlist_path + ".json"
@@ -45,15 +88,17 @@ def scan(target: str) -> ToolResult:
                     "ffuf", "-u", f"{base_url}/FUZZ",
                     "-w", wordlist_path,
                     "-mc", "200,301,302,403",
+                    *(["-e", ",".join("." + ext for ext in _EXTENSION_PROFILES[extension_profile])] if extension_profile else []),
+                    *(["-rate", str(rate), "-t", "10"] if rate is not None else []),
                     "-o", output_path, "-of", "json",
                     "-s",  # silent mode, we read the JSON output instead
                 ],
-                timeout=90,
+                timeout=120 if extension_profile or (wordlist_profile != "default") else 90,
             )
         except subprocess.TimeoutExpired:
             return ToolResult(
                 tool="ffuf", target=target, ok=False, raw_output="",
-                error="The directory scan took longer than 90 seconds and was stopped.",
+                error="The directory scan exceeded its configured time limit and was stopped.",
             )
         except Exception as e:
             return ToolResult(tool="ffuf", target=target, ok=False, raw_output="", error=str(e))

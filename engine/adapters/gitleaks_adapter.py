@@ -26,7 +26,7 @@ def scan(target: str) -> ToolResult:
     try:
         command = [
             "gitleaks", "detect", "--source", target,
-            "--report-format", "json", "--report-path", report_path,
+            "--report-format", "json", "--report-path", report_path, "--redact=100",
         ]
         if not os.path.isdir(os.path.join(target, ".git")):
             command.append("--no-git")
@@ -63,7 +63,7 @@ def scan(target: str) -> ToolResult:
         tool="gitleaks",
         target=target,
         ok=ok,
-        raw_output=proc.stdout,
+        raw_output=f"Scan completed. {len(findings)} finding(s); secret values are withheld.",
         findings=findings,
         error=proc.stderr if not ok else "",
     )
