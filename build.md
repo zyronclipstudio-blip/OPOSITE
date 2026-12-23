@@ -1,14 +1,15 @@
 # Building OPOSITE for Windows
 
-OPOSITE's supported application target is Windows desktop. Android, iOS, macOS, and Linux application builds are not provided.
+OPOSITE's supported application target is Windows 10/11 desktop. Android, iOS, macOS, Linux, and mobile-browser terminal builds are not provided.
 
 ## Requirements
 
 - Windows 10 or Windows 11
 - Python 3.11 or newer
 - PowerShell
+- Inno Setup 6 (only if you are building the installer manually)
 
-## Build the desktop executable
+## Build the desktop bundle
 
 From the repository root, run:
 
@@ -16,13 +17,16 @@ From the repository root, run:
 powershell -ExecutionPolicy Bypass -File build_exe.ps1
 ```
 
-The script installs PyInstaller when needed and packages the desktop GUI from
-`gui/oposite_gui.py`. The standalone executable is written to
-`dist\OPOSITE.exe`.
+The script creates `dist\\OPOSITE\\OPOSITE.exe` and the bundled runtime files. Keep the complete folder together.
 
-## Official downloadable build
+## Build the installer
 
-The GitHub Actions workflow in `.github/workflows/build-exe.yml` builds on
-`windows-latest` and publishes an `OPOSITE.zip` artifact containing the
-Windows application folder. Use that artifact for the official downloadable
-build.
+After building the bundle, compile `installer\\oposite.iss` with Inno Setup 6. The output is `dist\\OPOSITE-Setup.exe`. The installer is per-user and does not require administrator privileges.
+
+## Automated Windows build
+
+The `.github/workflows/build-exe.yml` workflow builds the app on GitHub's Windows runner, launches it for a startup smoke test, creates the installer, and uploads both the portable ZIP and installer as workflow artifacts. Main-branch and version-tag builds also attach both files to the public GitHub Release.
+
+## Offline behaviour
+
+The app shell, parser, Guardian, local settings, authorized scope, and local history run on the Windows PC. Tools that contact remote targets, use public online data, download dependencies, or check for updates require an internet connection. The offline notice is informational; it does not make remote scanners work without a network.
