@@ -95,7 +95,7 @@ export default function Home() {
     <div>
       <Head>
         <title>OPOSITE — plain-English security testing</title>
-        <meta name="description" content="Download the OPOSITE Windows desktop app for local, plain-English security testing." />
+        <meta name="description" content="Download OPOSITE for Windows and Android. Run local tools offline and network checks directly from your device." />
         <link rel="manifest" href="/manifest.json" />
         <link rel="icon" type="image/png" href="/favicon.png" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -124,14 +124,14 @@ export default function Home() {
               <h1>OPOSITE</h1>
               <p className="tagline">A plain-English interface for security testing and bug bounty work.</p>
               <p className="subtagline">
-                Download the Windows desktop app. OPOSITE runs its security tools locally on your computer, not on this website.
+                Choose your device. OPOSITE keeps local work on your device; Android network checks connect directly from your phone, not through a hosted scanner.
               </p>
 
               <section className="download-section" aria-labelledby="download-heading">
                 <div className="download-heading">
                   <span className="eyebrow">GET OPOSITE</span>
                   <h2 id="download-heading">Choose your platform</h2>
-                  <p>This website provides downloads and setup information. Security tools run in the Windows desktop app.</p>
+                  <p>Download the native app for your device. The website distributes the apps; it does not run scans.</p>
                 </div>
                 <div className="platform-grid">
                   <article className="platform-card">
@@ -149,17 +149,17 @@ export default function Home() {
                     <div className="platform-icon android-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.1 8.1 5.5 5.4m11.4 2.7 1.6-2.7M4.3 10.1c0-3.3 3.4-5.9 7.7-5.9s7.7 2.6 7.7 5.9H4.3Zm0 1.4h15.4v6.2c0 1-.8 1.8-1.8 1.8H6.1c-1 0-1.8-.8-1.8-1.8v-6.2Zm3.1 9v-2.1m9.2 2.1v-2.1" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="9" cy="8" r=".7" fill="currentColor"/><circle cx="15" cy="8" r=".7" fill="currentColor"/></svg></div>
                     <div className="platform-copy">
                       <h3>Android</h3>
-                      <p>A native Android app is not available yet. This website is only a download and information page.</p>
-                      <a className="platform-link" href="#android-install">
-                        <span>Android availability</span><span aria-hidden="true">↗</span>
+                      <p>Native Android preview with an OPOSITE terminal layout, offline utilities, and direct-from-phone network checks.</p>
+                      <a className="platform-link" href="https://github.com/zyronclipstudio-blip/OPOSITE/actions/workflows/android-build.yml" target="_blank" rel="noopener noreferrer">
+                        <span>Download Android preview APK</span><span aria-hidden="true">↓</span>
                       </a>
-                      <span className="platform-meta">Native Android app · Not available yet</span>
+                      <span className="platform-meta">Android 8.0+ · Preview APK · GitHub Actions download</span>
                     </div>
                   </article>
                 </div>
                 <div className="android-install" id="android-install">
-                  <h3>Android availability</h3>
-                  <p>A native Android app and local Android tool runtime are not available yet. Adding this website to your home screen would only save the download page; it would not run security tools.</p>
+                  <h3>Download and install the Android preview</h3>
+                  <p>Open the latest successful Android build, download the OPOSITE-Android-preview artifact, unzip it, then install the APK on your phone. This preview is debug-signed and is not the permanent public release. Android offline utilities run on the phone without internet. Network checks need a connection and connect directly to the exact target you have added to Scope. The full desktop scanner catalogue is not falsely advertised as Android-ready.</p>
                 </div>
               </section>
 

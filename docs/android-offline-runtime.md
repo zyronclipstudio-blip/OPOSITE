@@ -1,25 +1,65 @@
-# OPOSITE Android offline runtime
+# OPOSITE Android runtime
 
-## First Android build
+## Product boundary
 
-The native Android project lives in `app/` and is separate from the Windows desktop runtime. It uses a local Android Activity and the Android platform APIs; it does not reuse desktop scanner adapters or call the hosted backend.
+Android is a native, phone-sized version of the OPOSITE desktop workspace. It uses the existing black-and-gold OPOSITE logo and presents the terminal, tool explorer, authorized scope, history, dashboard and settings in a mobile layout.
 
-The first Android build contains five offline utilities:
+The Android runtime is native Kotlin. It does not embed the Windows GUI, execute desktop Python adapters, or send commands to a hosted scanner. The desktop registry remains authoritative for desktop tools; Android exposes only the operations implemented and tested for its own runtime.
 
-- JSON formatting and validation
-- Base64 text encoding and decoding
-- SHA-256 text hashing
-- URL component inspection without opening the URL
-- IPv4 CIDR subnet calculations
+## Android tool catalogue
 
-These are local utilities, not replacements for the desktop scanner catalogue. The first release deliberately excludes root-dependent scanners, packet capture, credential attacks, and tools that require desktop Linux binaries.
+The Android preview contains 15 implemented tools:
 
-## Offline and permission boundary
+### Offline tools (10)
 
-The Android manifest does not request the Android `INTERNET` permission. The utility logic performs local string, byte, URI, and address calculations. No target is contacted, and no data is uploaded.
+- JSON formatter and validator
+- Base64 encoder and decoder
+- SHA-256 text hash
+- URL component inspector (parses only; does not open the URL)
+- IPv4 CIDR subnet calculator
+- JWT header and payload decoder (does not verify signatures)
+- URL component encoder and decoder
+- Hex encoder and decoder
+- Text statistics (characters, UTF-8 bytes, words and lines)
+- Local pasted-text secret-pattern check (small pattern set; not a substitute for Gitleaks)
 
-## Build and tests
+These operations process input on the phone and do not require an account, server or internet connection.
 
-The Android workflow installs JDK 17, Gradle 8.9, and Android SDK 35, runs the JVM unit tests, builds the debug APK, checks that the manifest contains no internet permission, and uploads the APK as a short-lived GitHub Actions artifact.
+### Network tools (5)
 
-The APK is not a public release. Do not add a public Android download link until a release build, device installation, launch, and offline behavior have been verified.
+- DNS lookup through the phone's configured resolver
+- Basic HTTPS security-header inspection
+- TLS certificate inspection using Android's normal certificate validation
+- HTTPS robots.txt reader
+- Limited TCP connect-check against ten fixed common ports
+
+These operations require a network connection and are sent directly from the phone to the exact target saved in local Scope. The port check is active and has a separate confirmation. The port check is not Nmap; the other checks are also deliberately narrower than the desktop scanner tools with similar purposes.
+
+## Safety and privacy
+
+- No cloud execution path is present in the Android app.
+- Scope and history are saved locally in Android app storage.
+- Network commands require an exact target match in Scope.
+- Adding a target requires an explicit user attestation that the user owns it or has written permission.
+- The port check requires a separate confirmation for the active connections it makes.
+- The app does not request storage, contacts, SMS, microphone, accessibility or device-administrator permissions.
+- Network requests use Android's ordinary network stack. A network tool cannot return fresh remote data when the phone is offline.
+- The text secret checker reports matching pattern names and line numbers, not the matched secret values. It is intentionally a small local helper and not a full source scanner.
+
+## Platform compatibility
+
+The desktop catalogue contains 106 registered tools. That does not make all 106 Android-compatible. Many require Linux/Windows executables, package managers, privileged network access, Docker, cloud credentials, or operating-system facilities that an ordinary Android app cannot assume. They are not shown as working Android tools. Android compatibility should be expanded only when a native implementation or Android package is actually built and verified.
+
+The current Android count is 10 offline operations and 5 network operations. It is a tested native subset, not a claim that the entire desktop suite has been ported.
+
+## Download status
+
+The Android workflow builds a debug-signed preview APK and retains its GitHub Actions artifact for 90 days. On the download website, select the Android preview link, open the latest successful run, download OPOSITE-Android-preview, extract the ZIP, and install the APK.
+
+The debug APK is for preview/testing, not the permanent public Android release. A stable release requires a protected signing key and a release-signing process. Do not publish the debug signing key or use it as the long-term production signing identity.
+
+## Build and test
+
+The Android workflow runs JVM unit tests and builds the debug APK with JDK 17, Gradle 8.9 and Android SDK 35. It verifies that the APK exists, that the original OPOSITE launcher logo is present, and that only the expected network permissions are requested.
+
+CI tests the offline tools, command routing, exact-scope checks and hostname validation. A successful CI build does not replace installation and interaction testing on physical Android devices. Network checks also need to be tested only against a target the tester owns or is authorized to assess.
