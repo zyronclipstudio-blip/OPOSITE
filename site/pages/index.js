@@ -119,7 +119,7 @@ export default function Home() {
           <div className="main-panel">
             <section className="hero">
               <div className="logo-row">
-                <img src="/favicon.png" alt="OPOSITE logo" />
+                <img src="/icon-512.png" alt="OPOSITE logo" />
               </div>
               <h1>OPOSITE</h1>
               <p className="tagline">A plain-English interface for security testing and bug bounty work.</p>
@@ -150,16 +150,21 @@ export default function Home() {
                     <div className="platform-copy">
                       <h3>Android</h3>
                       <p>Native Android preview with an OPOSITE terminal layout, offline utilities, and direct-from-phone network checks.</p>
-                      <a className="platform-link" href="https://github.com/zyronclipstudio-blip/OPOSITE/actions/workflows/android-build.yml" target="_blank" rel="noopener noreferrer">
+                      <a className="platform-link" href="https://github.com/zyronclipstudio-blip/OPOSITE/actions/runs/51391289868/artifacts/17686068870" target="_blank" rel="noopener noreferrer">
                         <span>Download Android preview APK</span><span aria-hidden="true">↓</span>
                       </a>
-                      <span className="platform-meta">Android 8.0+ · Preview APK · GitHub Actions download</span>
+                      <span className="platform-meta">Android 8.0+ · Preview APK · Download ZIP, extract, then install the APK</span>
                     </div>
                   </article>
                 </div>
                 <div className="android-install" id="android-install">
-                  <h3>Download and install the Android preview</h3>
-                  <p>Open the latest successful Android build, download the OPOSITE-Android-preview artifact, unzip it, then install the APK on your phone. This preview is debug-signed and is not the permanent public release. Android offline utilities run on the phone without internet. Network checks need a connection and connect directly to the exact target you have added to Scope. The full desktop scanner catalogue is not falsely advertised as Android-ready.</p>
+                  <h3>Install the Android preview</h3>
+                  <ol>
+                    <li>Tap <strong>Download Android preview APK</strong> above.</li>
+                    <li>Download the <strong>OPOSITE-Android-preview</strong> ZIP and extract it.</li>
+                    <li>Open the APK inside the extracted folder and approve Android's install prompt if asked.</li>
+                  </ol>
+                  <p>This preview is debug-signed and is not yet the permanent public release. Offline tools run on your phone without internet. Network checks require a connection and use the exact target you saved in Scope. Only tools implemented and tested for Android are listed in the app.</p>
                 </div>
               </section>
 

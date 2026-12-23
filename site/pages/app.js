@@ -5,11 +5,11 @@ export default function BrowserWorkspaceUnavailable() {
   return (
     <>
       <Head>
-        <title>OPOSITE runs locally</title>
+        <title>OPOSITE downloads</title>
         <meta name="robots" content="noindex" />
         <meta
           name="description"
-          content="The browser terminal is unavailable. Download the OPOSITE desktop app."
+          content="The browser terminal has been retired. Choose the native OPOSITE app for your device."
         />
       </Head>
       <main style={{
@@ -34,7 +34,7 @@ export default function BrowserWorkspaceUnavailable() {
             hosted worker.
           </p>
           <p style={{ color: "#b9b6ad", lineHeight: 1.7 }}>
-            A native Android app is not available yet.
+            Android and Windows downloads are available from the OPOSITE downloads page.
           </p>
           <p style={{ marginTop: 28 }}>
             <Link href="/" style={{

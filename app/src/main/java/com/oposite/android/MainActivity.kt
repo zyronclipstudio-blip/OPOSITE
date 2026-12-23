@@ -94,7 +94,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(3), 0, dp(10))
         }
         val logo = ImageView(this).apply {
-            setImageResource(R.mipmap.oposite_logo)
+            setImageResource(R.mipmap.oposite_logo_foreground)
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
         header.addView(logo, LinearLayout.LayoutParams(dp(46), dp(46)))
