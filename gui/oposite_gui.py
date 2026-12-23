@@ -35,6 +35,7 @@ import queue
 import difflib
 import shutil
 import zipfile
+from pathlib import Path
 import platform
 import subprocess
 import threading
