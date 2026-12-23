@@ -2,7 +2,7 @@ name: Android app build and offline-first checks
 
 on:
   push:
-    branches: [feat/oposite-download-portal]
+    branches: [main, feat/oposite-download-portal]
     paths:
       - "app/**"
       - "settings.gradle"
