@@ -13,7 +13,9 @@ class McpServerTests(unittest.TestCase):
     def setUp(self):
         self.tempdir = tempfile.TemporaryDirectory()
         self.store_patch = patch.object(pairing, "STORE_FILE", Path(self.tempdir.name) / "clients.json")
+        self.audit_patch = patch.object(pairing, "AUDIT_FILE", Path(self.tempdir.name) / "mcp_audit.log")
         self.store_patch.start()
+        self.audit_patch.start()
         code = pairing.issue_code("test client")
         self.token, self.client = pairing.redeem_code(code)
         self.token_patch = patch.object(server, "_CLIENT_TOKEN", self.token)
@@ -21,6 +23,7 @@ class McpServerTests(unittest.TestCase):
 
     def tearDown(self):
         self.token_patch.stop()
+        self.audit_patch.stop()
         self.store_patch.stop()
         self.tempdir.cleanup()
 
@@ -69,6 +72,10 @@ class McpServerTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(result["client_id"], self.client["client_id"])
         run.assert_called_once_with("port_scan", "owned.example")
+        audit_text = pairing.AUDIT_FILE.read_text(encoding="utf-8")
+        self.assertIn(self.client["client_id"], audit_text)
+        self.assertIn("tool_dispatched", audit_text)
+        self.assertNotIn("owned.example", audit_text)
 
     def test_unpaired_client_cannot_execute_tool(self):
         with patch.object(server.registry, "run") as run:
