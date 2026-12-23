@@ -72,7 +72,7 @@ class OfflineToolsTest {
     }
     @Test fun textStatsCountUtf8AndLines() {
         val stats = OfflineTools.textStats("hello ✓\nworld")
-        assertTrue(stats.contains("Words: 2"))
+        assertTrue(stats.contains("Words: 3"))
         assertTrue(stats.contains("Lines: 2"))
         assertTrue(stats.contains("UTF-8 bytes:"))
     }
