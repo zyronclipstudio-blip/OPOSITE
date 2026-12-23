@@ -333,6 +333,19 @@ _TIERS.update({
 })
 
 
+PAUSED_TOOLS = {"phone_scan", "default_creds_scan"}
+
+
+def list_registered() -> list[str]:
+    """Return registered intent keys from the authoritative registry."""
+    return sorted(_REGISTRY)
+
+
+def is_paused(tool: str) -> bool:
+    """Whether a registered tool is currently blocked from execution."""
+    return tool in PAUSED_TOOLS
+
+
 def tier_for(tool: str) -> str:
     """Which pricing tier a tool belongs to. Defaults to 'standard' for
     anything not explicitly marked otherwise."""

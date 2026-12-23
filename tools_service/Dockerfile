@@ -7,7 +7,7 @@
 # pushed fine every time, but Railway could never start the container -
 # confirmed by a minimal test image deploying fine on the same service).
 # ---------------------------------------------------------------------------
-FROM python:3.14-slim AS builder
+FROM python:3.11-slim AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     perl \
@@ -145,7 +145,7 @@ RUN $TOOLSENV_PIP install --no-cache-dir sqlmap \
 # package is an unrelated 0.0.1 stub and does not contain the security tool.
 RUN mkdir -p /opt/tools \
     && git clone --depth 1 https://github.com/laramies/theHarvester.git /opt/tools/theHarvester \
-    && UV_PROJECT_ENVIRONMENT=/opt/theharvester-venv uv sync --project /opt/tools/theHarvester --locked --no-dev --no-editable \
+    && UV_PYTHON_INSTALL_DIR=/opt/uv-python UV_PROJECT_ENVIRONMENT=/opt/theharvester-venv uv sync --project /opt/tools/theHarvester --locked --no-dev --no-editable \
     && test -x /opt/theharvester-venv/bin/theHarvester \
     && ln -sf /opt/theharvester-venv/bin/theHarvester /usr/local/bin/theHarvester \
     && /usr/local/bin/theHarvester -h >/dev/null
@@ -215,8 +215,13 @@ RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
     && ln -sf /opt/toolsenv/bin/snallygaster /usr/local/bin/snallygaster
 RUN $TOOLSENV_PIP install --no-cache-dir py-altdns \
     && ln -sf /opt/toolsenv/bin/altdns /usr/local/bin/altdns
-RUN $TOOLSENV_PIP install --no-cache-dir dirhunt \
-    && ln -sf /opt/toolsenv/bin/dirhunt /usr/local/bin/dirhunt
+# Dirhunt needs the pre-8.2 Click API. Keep it in a dedicated venv so
+# later installs for unrelated tools cannot silently upgrade its Click version.
+RUN python3 -m venv /opt/dirhunt-venv \
+    && /opt/dirhunt-venv/bin/pip install --no-cache-dir dirhunt "click<8.2" \
+    && /opt/dirhunt-venv/bin/pip check \
+    && ln -sf /opt/dirhunt-venv/bin/dirhunt /usr/local/bin/dirhunt \
+    && /opt/dirhunt-venv/bin/dirhunt --help >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir ssh-audit \
     && ln -sf /opt/toolsenv/bin/ssh-audit /usr/local/bin/ssh-audit
 RUN $TOOLSENV_PIP install --no-cache-dir wapiti3 \
@@ -383,7 +388,7 @@ RUN find /opt/tools -maxdepth 2 -type d -name ".git" -exec rm -rf {} + \
 # plus the compiled binaries, the isolated Python venv, and the cloned
 # script repos copied over from the builder stage above.
 # ---------------------------------------------------------------------------
-FROM python:3.14-slim
+FROM python:3.11-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     perl \
@@ -411,7 +416,9 @@ RUN pip install --no-cache-dir fastapi "uvicorn[standard]"
 COPY --from=builder /usr/local/bin /usr/local/bin
 COPY --from=builder /opt/node24 /opt/node24
 COPY --from=builder /opt/toolsenv /opt/toolsenv
+COPY --from=builder /opt/dirhunt-venv /opt/dirhunt-venv
 COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
+COPY --from=builder /opt/uv-python /opt/uv-python
 COPY --from=builder /opt/netexec-venv /opt/netexec-venv
 COPY --from=builder /opt/tools /opt/tools
 COPY --from=builder /var/lib/gems /var/lib/gems
@@ -421,11 +428,20 @@ COPY tools_service/app.py .
 
 ENV PATH="/opt/node24/bin:${PATH}"
 
+# Recreate theHarvester launcher in the final stage. Do not rely on a builder-stage
+# symlink surviving the multi-stage copy; point directly at the copied venv entrypoint.
+RUN test -x /opt/theharvester-venv/bin/theHarvester \
+    && ln -sf /opt/theharvester-venv/bin/theHarvester /usr/local/bin/theHarvester \
+    && /opt/theharvester-venv/bin/theHarvester -h >/dev/null \
+    && /usr/local/bin/theHarvester -h >/dev/null
+
 # Smoke-test key tools in the FINAL runtime image, not just the builder stage.
 RUN /usr/local/bin/nxc smb -h >/dev/null \
     && /usr/local/bin/theHarvester -h >/dev/null \
     && /usr/local/bin/observatory --help >/dev/null \
-    && /usr/local/bin/rustscan --version >/dev/null
+    && /usr/local/bin/rustscan --version >/dev/null \
+    && /usr/local/bin/droopescan --help >/dev/null \
+    && /usr/local/bin/dirhunt --help >/dev/null
 
 ENV PORT=8080
 EXPOSE 8080

@@ -1935,8 +1935,15 @@ export default function AppPage() {
           setAuthorizationReference(redactWorkspaceText(saved.authorizationReference));
         }
         if (saved.activeRun && typeof saved.activeRun.text === "string") {
-          setActiveRun({ ...saved.activeRun, text: redactWorkspaceText(saved.activeRun.text), status: "interrupted" });
-          if (saved.activeRun.status !== "interrupted") {
+          const hasDurableJob = typeof saved.activeRun.jobId === "string";
+          setActiveRun({
+            ...saved.activeRun,
+            text: redactWorkspaceText(saved.activeRun.text),
+            status: hasDurableJob ? (saved.activeRun.status || "running") : "interrupted",
+          });
+          if (hasDurableJob) {
+            setBusy(true);
+          } else if (saved.activeRun.status !== "interrupted") {
             setLines((current) => [
               ...current,
               {
@@ -1984,6 +1991,102 @@ export default function AppPage() {
 
   function pushLine(kind, text) {
     setLines((prev) => [...prev, { kind, text }]);
+  }
+
+  // Durable jobs keep running on the server if the browser is refreshed.
+  // Reconnect using the saved job ID and this browser's session.
+  useEffect(() => {
+    if (!activeRun?.jobId || !sessionId) return;
+    let cancelled = false;
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 2000));
+
+    async function pollJob() {
+      while (!cancelled) {
+        try {
+          const response = await fetch(
+            `${API_BASE}/api/jobs/${encodeURIComponent(activeRun.jobId)}?session_id=${encodeURIComponent(sessionId)}`,
+            { cache: "no-store" }
+          );
+          const data = await response.json();
+          if (response.status === 401 || response.status === 404) {
+            if (!cancelled) {
+              pushLine("error", data.message || "This job is no longer available to this session.");
+              setBusy(false);
+              setActiveRun(null);
+            }
+            return;
+          }
+          if (!response.ok || !data.ok || !data.job) {
+            await pause();
+            continue;
+          }
+
+          const job = data.job;
+          if (!cancelled) {
+            setActiveRun((current) => current?.jobId === activeRun.jobId
+              ? { ...current, status: job.status }
+              : current);
+          }
+
+          if (job.status === "succeeded") {
+            if (!cancelled) pushLine("result", job.result?.formatted || "The job finished. No formatted report was returned.");
+            if (!cancelled) {
+              setBusy(false);
+              setActiveRun(null);
+            }
+            return;
+          }
+          if (job.status === "failed" || job.status === "interrupted") {
+            if (!cancelled) pushLine("error", job.error_message || "The worker could not complete this job.");
+            if (!cancelled) {
+              setBusy(false);
+              setActiveRun(null);
+            }
+            return;
+          }
+          if (job.status === "cancelled") {
+            if (!cancelled) pushLine("system", "The job is marked cancelled. A tool that was already running may have finished before the worker could stop it.");
+            if (!cancelled) {
+              setBusy(false);
+              setActiveRun(null);
+            }
+            return;
+          }
+        } catch {
+          // Temporary network failures do not mean the server job stopped.
+        }
+        await pause();
+      }
+    }
+
+    pollJob();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeRun?.jobId, sessionId]);
+
+  async function cancelActiveJob() {
+    if (!activeRun?.jobId || !sessionId) return;
+    try {
+      const response = await fetch(`${API_BASE}/api/jobs/${encodeURIComponent(activeRun.jobId)}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        pushLine("error", data.message || "Could not record the cancellation request.");
+        return;
+      }
+      setActiveRun((current) => current?.jobId === activeRun.jobId
+        ? { ...current, status: data.status }
+        : current);
+      pushLine("system", data.status === "cancelled"
+        ? "The queued job was cancelled."
+        : "Cancellation requested. If the tool is already running, it may finish before stopping.");
+    } catch {
+      pushLine("error", "Could not reach OPOSITE to request cancellation. The job may still be running.");
+    }
   }
 
   function handleAttachmentChange(event) {
@@ -2049,15 +2152,49 @@ export default function AppPage() {
 
   async function runIntent(text, includeAttachments = false, permissionConfirmed = false) {
     setBusy(true);
+    const requestBody = {
+      text,
+      session_id: sessionId || "",
+      permission_confirmed: Boolean(permissionConfirmed),
+    };
+
+    // Uploaded folders still use the existing synchronous route. Durable
+    // workspace transfer will be added only after its own storage tests pass.
+    if (!includeAttachments || !uploadedFiles.length) {
+      try {
+        const healthResponse = await fetch(`${API_BASE}/api/health`, { cache: "no-store" });
+        const health = await healthResponse.json();
+        if (health.durable_jobs_enabled === true && sessionId) {
+          const queuedResponse = await fetch(`${API_BASE}/api/jobs`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(requestBody),
+          });
+          const queued = await queuedResponse.json();
+          if (!queuedResponse.ok || !queued.ok || !queued.job_id) {
+            pushLine("error", queued.message || "OPOSITE could not queue this job. No tool was started.");
+            setBusy(false);
+            return;
+          }
+          setActiveRun({
+            text,
+            startedAt: Date.now(),
+            status: queued.status || "queued",
+            jobId: queued.job_id,
+          });
+          pushLine("system", "Job queued. OPOSITE's worker will pick it up and report the result here.");
+          return;
+        }
+      } catch {
+        // If the health check is unavailable, retain the existing run path.
+      }
+    }
+
     setActiveRun({ text, startedAt: Date.now(), status: "running" });
     pushLine("system", "Running — some checks can take a while. OPOSITE will report the result here.");
-    // Safety net: some tools can legitimately take a while, but nothing
-    // should ever hang forever with no feedback. Give up well after the
-    // backend's own longest tool timeout (150s) and say so plainly.
     const controller = new AbortController();
-    const giveUp = setTimeout(() => controller.abort(), 240000);
+    const giveUp = setTimeout(() => controller.abort(), 420000);
     try {
-      const requestBody = { text, session_id: sessionId || "", permission_confirmed: Boolean(permissionConfirmed) };
       if (includeAttachments && uploadedFiles.length) {
         requestBody.files = await Promise.all(
           uploadedFiles.map(async (item) => ({
@@ -2083,7 +2220,7 @@ export default function AppPage() {
       }
     } catch (e) {
       if (e.name === "AbortError") {
-        pushLine("error", "That took too long and OPOSITE gave up waiting. Try again — it may just need a second attempt.");
+        pushLine("error", "That took too long and OPOSITE gave up waiting. Check the run log before retrying.");
       } else {
         pushLine("error", "Couldn't reach the server — it may be waking up. Try again in a moment.");
       }
@@ -2254,6 +2391,7 @@ export default function AppPage() {
           <span className="dot dot-green" />
         </div>
         <span className="titlebar-name">OPOSITE — terminal.ops</span>
+        <Link href="/integrations/" className="titlebar-exit">AI connections</Link>
         <Link href="/" className="titlebar-exit">
           ← Back
         </Link>
@@ -2435,13 +2573,17 @@ export default function AppPage() {
         {activeRun ? (
           <div className="authorization-card active-run-card" role="status" aria-live="polite">
             <div>
-              <strong>{activeRun.status === "interrupted" ? "Previous task status unknown" : "Task running"}</strong>
+              <strong>{activeRun.status === "interrupted" ? "Previous task status unknown" : activeRun.status === "queued" ? "Task queued" : activeRun.status === "cancelling" ? "Cancellation requested" : "Task running"}</strong>
               <span>{activeRun.text}</span>
               <span>{activeRun.status === "interrupted"
                 ? "The browser cannot reconnect to this run yet. Check its server log before retrying."
-                : "Keep this page open. OPOSITE will preserve this terminal while the request runs."}</span>
+                : activeRun.jobId
+                  ? "OPOSITE is tracking this job on the server. You can leave and return while it runs."
+                  : "Keep this page open. OPOSITE will report the result here."}</span>
             </div>
-            {activeRun.status === "interrupted" ? (
+            {activeRun.jobId ? (
+              <button type="button" className="btn-ghost" onClick={cancelActiveJob} disabled={activeRun.status === "cancelling" || activeRun.status === "cancelled"}>Cancel job</button>
+            ) : activeRun.status === "interrupted" ? (
               <button type="button" className="btn-ghost" onClick={() => setActiveRun(null)}>Dismiss</button>
             ) : null}
           </div>

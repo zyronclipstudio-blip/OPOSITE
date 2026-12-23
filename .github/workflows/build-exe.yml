@@ -3,20 +3,11 @@ name: Build OPOSITE.exe
 # This builds the real, standalone Windows app - the one people
 # download and double-click, with no Python install needed to run it.
 #
-# It runs automatically on every push to main, and every single run
-# publishes a real GitHub Release with OPOSITE.exe attached - nobody
-# has to manually click "Publish release" anymore. Each push gets its
-# own version number (v1.<run number>), and the site's /download link
-# always points at "latest", so the newest push is live within a few
-# minutes with zero manual steps.
-#
-# A version tag (like "v1.0") pushed by hand still works too and takes
-# that exact name as its version, for an occasional deliberately-named
-# milestone release.
+# Build and publish only for an explicit version tag or a manual release.
+# Ordinary code pushes must not create a Windows build and GitHub Release.
 
 on:
   push:
-    branches: [main]
     tags: ["v*"]
   workflow_dispatch: {}
 

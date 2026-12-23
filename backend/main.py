@@ -41,6 +41,7 @@ import secrets
 import ipaddress
 import tempfile
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from urllib.parse import urlsplit, urlunsplit
 
@@ -57,6 +58,8 @@ from guardian.protected_assets import (
     is_non_public_ip_target, non_public_target_message,
 )
 from engine import registry, installer
+from backend.mcp_server import mcp_server, mcp_http_app
+from backend.mcp_oauth_server import router as mcp_oauth_router
 from engine.adapters.base import LOCAL_ONLY_BINARIES
 from reporting.formatter import format_result
 from .workspace_uploads import (
@@ -68,7 +71,7 @@ from .workspace_uploads import (
     write_uploaded_workspace,
 )
 
-PAUSED_TOOLS = {"phone_scan", "default_creds_scan"}
+PAUSED_TOOLS = registry.PAUSED_TOOLS
 
 def _is_hosted_runtime() -> bool:
     return any(os.environ.get(name) for name in (
@@ -78,7 +81,17 @@ def _is_hosted_runtime() -> bool:
     ))
 
 
-app = FastAPI(title="OPOSITE backend")
+@asynccontextmanager
+async def _app_lifespan(app):
+    if mcp_http_app is not None:
+        async with mcp_server.session_manager.run():
+            yield
+    else:
+        yield
+
+
+app = FastAPI(title="OPOSITE backend", lifespan=_app_lifespan)
+app.include_router(mcp_oauth_router)
 _MAX_RUN_REQUEST_BYTES = 30 * 1024 * 1024
 
 
@@ -431,6 +444,10 @@ class VerifyIn(BaseModel):
     target: str = Field(min_length=1, max_length=2048)
 
 
+class JobCancelIn(BaseModel):
+    session_id: str = Field(min_length=1, max_length=64)
+
+
 def _auto_confirm_install(prompt_text: str) -> bool:
     """Never install packages automatically in response to a public request."""
     return False
@@ -438,7 +455,11 @@ def _auto_confirm_install(prompt_text: str) -> bool:
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "supabase_configured": _supabase_configured}
+    return {
+        "ok": True,
+        "supabase_configured": _supabase_configured,
+        "durable_jobs_enabled": os.environ.get("OPOSITE_DURABLE_JOBS_ENABLED", "").lower() == "true",
+    }
 
 
 @app.post("/api/session")
@@ -683,6 +704,170 @@ def api_parse(body: RequestIn, request: Request):
     }
 
 
+@app.post("/api/jobs")
+def api_create_job(body: RunIn, request: Request):
+    """Validate and enqueue a durable job; workers execute it separately."""
+    if os.environ.get("OPOSITE_DURABLE_JOBS_ENABLED", "").lower() != "true":
+        return JSONResponse(status_code=503, content={"ok": False, "message": "Durable jobs are not enabled until the database migration and worker service are verified."})
+    limited = _rate_limit_response(request, "jobs-ip", limit=30, window_seconds=60)
+    if limited:
+        return limited
+    if not _session_exists(body.session_id):
+        return JSONResponse(status_code=401, content={"ok": False, "message": "This session is invalid or expired. Create a new session first."})
+    limited = _rate_limit_response(request, "jobs", limit=6, window_seconds=60, session_id=body.session_id)
+    if limited:
+        return limited
+
+    intent = parse(body.text)
+    if intent is None or not registry.is_registered(intent.tool):
+        return {"ok": False, "message": "Nothing to queue. Re-check the request with /api/parse first."}
+    if intent.tool in PAUSED_TOOLS:
+        return {"ok": False, "message": "This tool is paused and cannot currently be run."}
+    if intent.target and is_non_public_ip_target(intent.target):
+        return {"ok": False, "blocked": True, "message": non_public_target_message()}
+    if intent.target and is_protected_target(intent.target):
+        record_blocked_attempt(intent.target, "web_job_enqueue")
+        return {"ok": False, "blocked": True, "message": protected_target_message()}
+    if intent.target and _has_embedded_credentials(intent.target):
+        return {"ok": False, "message": "Targets containing embedded usernames or passwords are not accepted. Remove credentials from the URL."}
+    if intent.risk in ("active", "intrusive"):
+        if not body.permission_confirmed:
+            return {"ok": False, "needs_permission_confirmation": True, "message": "Confirm that you own this target or have explicit permission before queueing this active check."}
+        if not _is_authorized(body.session_id, intent.target):
+            return {"ok": False, "needs_authorization": True, "message": "This target needs a recorded authorization basis for this session before the job can be queued."}
+
+    if body.files or intent.tool in FILE_WORKSPACE_TOOLS or (
+        intent.tool in REPO_FILE_TOOLS and not (
+            intent.tool in REMOTE_REPO_TOOLS and is_remote_repository_target(intent.target or "")
+        )
+    ):
+        return {"ok": False, "workspace_not_supported": True, "message": "Durable jobs do not support uploaded workspaces yet. Use the existing Run flow for this file-based task until workspace persistence is added."}
+
+    if registry.binary_for(intent.tool) in LOCAL_ONLY_BINARIES and _is_hosted_runtime():
+        return {"ok": False, "local_only": True, "message": "This tool requires local credentials or local machine resources and cannot run on OPOSITE hosted workers."}
+
+    try:
+        rows = _table("oposite_jobs").insert({
+            "session_id": body.session_id,
+            "request_text": _redact_sensitive(body.text),
+            "permission_confirmed": body.permission_confirmed,
+            "tool": intent.tool,
+            "target": _target_scope(intent.target or ""),
+            "status": "queued",
+        })
+        if not isinstance(rows, list) or len(rows) != 1 or not rows[0].get("job_id"):
+            raise RuntimeError("Invalid job insert response")
+    except Exception:
+        return JSONResponse(status_code=503, content={"ok": False, "message": "Job storage is unavailable. No tool was started."})
+
+    job = rows[0]
+    return {
+        "ok": True,
+        "job_id": job["job_id"],
+        "status": job.get("status", "queued"),
+        "tool": intent.tool,
+        "target": intent.target,
+        "description": intent.description,
+        "created_at": job.get("created_at"),
+    }
+
+
+@app.get("/api/jobs/{job_id}")
+def api_get_job(job_id: str, session_id: str, request: Request):
+    """Return only a job owned by the supplied, valid browser session."""
+    limited = _rate_limit_response(request, "job-status-ip", limit=180, window_seconds=60)
+    if limited:
+        return limited
+    limited = _rate_limit_response(request, "job-status", limit=120, window_seconds=60, session_id=session_id)
+    if limited:
+        return limited
+    if not _is_valid_session(session_id) or not _session_exists(session_id):
+        return JSONResponse(status_code=401, content={"ok": False, "message": "This session is invalid or expired."})
+    try:
+        uuid.UUID(job_id)
+    except (ValueError, TypeError, AttributeError):
+        return JSONResponse(status_code=404, content={"ok": False, "message": "Job not found."})
+    try:
+        rows = httpx.get(
+            f"{_SUPABASE_URL}/rest/v1/oposite_jobs",
+            headers={"apikey": _SUPABASE_KEY, "Authorization": f"Bearer {_SUPABASE_KEY}"},
+            params={"select": "job_id,tool,target,status,result,error_message,created_at,started_at,finished_at,updated_at,cancel_requested", "job_id": f"eq.{job_id}", "session_id": f"eq.{session_id}", "limit": "1"},
+            timeout=15,
+        )
+        rows.raise_for_status()
+        data = rows.json()
+        if not data:
+            return JSONResponse(status_code=404, content={"ok": False, "message": "Job not found."})
+        return {"ok": True, "job": data[0]}
+    except Exception:
+        return JSONResponse(status_code=503, content={"ok": False, "message": "Job status is temporarily unavailable."})
+
+
+@app.post("/api/jobs/{job_id}/cancel")
+def api_cancel_job(job_id: str, body: JobCancelIn, request: Request):
+    """Cancel a queued job or signal its active worker to stop."""
+    limited = _rate_limit_response(request, "job-cancel-ip", limit=30, window_seconds=60)
+    if limited:
+        return limited
+    limited = _rate_limit_response(request, "job-cancel", limit=10, window_seconds=60, session_id=body.session_id)
+    if limited:
+        return limited
+    if not _is_valid_session(body.session_id) or not _session_exists(body.session_id):
+        return JSONResponse(status_code=401, content={"ok": False, "message": "This session is invalid or expired."})
+    try:
+        uuid.UUID(job_id)
+    except (ValueError, TypeError, AttributeError):
+        return JSONResponse(status_code=404, content={"ok": False, "message": "Job not found."})
+
+    headers = {
+        "apikey": _SUPABASE_KEY,
+        "Authorization": f"Bearer {_SUPABASE_KEY}",
+        "Content-Type": "application/json",
+        "Prefer": "return=representation",
+    }
+    base = f"{_SUPABASE_URL}/rest/v1/oposite_jobs"
+    try:
+        # First atomically prevent a queued job from being claimed.
+        response = httpx.patch(
+            base,
+            headers=headers,
+            params={"job_id": f"eq.{job_id}", "session_id": f"eq.{body.session_id}", "status": "eq.queued"},
+            json={"status": "cancelled", "cancel_requested": True, "finished_at": datetime.now(timezone.utc).isoformat(), "updated_at": datetime.now(timezone.utc).isoformat()},
+            timeout=15,
+        )
+        response.raise_for_status()
+        changed = response.json()
+        if changed:
+            return {"ok": True, "status": "cancelled"}
+
+        # If already claimed, ask the owning worker to terminate its process.
+        response = httpx.patch(
+            base,
+            headers=headers,
+            params={"job_id": f"eq.{job_id}", "session_id": f"eq.{body.session_id}", "status": "eq.running"},
+            json={"status": "cancelling", "cancel_requested": True, "updated_at": datetime.now(timezone.utc).isoformat()},
+            timeout=15,
+        )
+        response.raise_for_status()
+        changed = response.json()
+        if changed:
+            return {"ok": True, "status": "cancelling"}
+        # Distinguish a terminal job from a job owned by another session.
+        rows = httpx.get(
+            base,
+            headers=headers,
+            params={"select": "status", "job_id": f"eq.{job_id}", "session_id": f"eq.{body.session_id}", "limit": "1"},
+            timeout=15,
+        )
+        rows.raise_for_status()
+        data = rows.json()
+        if not data:
+            return JSONResponse(status_code=404, content={"ok": False, "message": "Job not found."})
+        return {"ok": True, "status": data[0]["status"], "message": "The job is already terminal or cannot be cancelled."}
+    except Exception:
+        return JSONResponse(status_code=503, content={"ok": False, "message": "Cancellation could not be recorded. Check job status before retrying."})
+
+
 @app.post("/api/run")
 def api_run(body: RunIn, request: Request):
     """Execute a registered tool only for a real session and within its rate limit."""
@@ -797,6 +982,12 @@ def api_run(body: RunIn, request: Request):
         "message": result.error if not result.ok else None,
         "formatted": format_result(result),
     }
+
+# Mount MCP before the static site catch-all. The endpoint remains disabled unless
+# OPOSITE_MCP_ENABLED=true and an explicit OPOSITE_MCP_ALLOWED_HOSTS allowlist exists.
+if mcp_http_app is not None:
+    app.mount("/mcp", mcp_http_app)
+
 
 # Serve the statically-exported Next.js website from this same Railway service.
 # API routes above take precedence; all remaining paths/assets are served here.
