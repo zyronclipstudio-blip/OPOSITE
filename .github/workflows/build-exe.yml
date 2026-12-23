@@ -74,8 +74,28 @@ jobs:
             --paths . `
             gui\oposite_gui.py
 
-      - name: Zip the app folder for distribution
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build the Windows installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe" "/DMyAppVersion=${{ steps.version.outputs.tag }}" installer\\oposite.iss
+
+      - name: Zip the app folder for portable distribution and self-updates
         run: Compress-Archive -Path dist/OPOSITE -DestinationPath dist/OPOSITE.zip
+
+      - name: Save portable bundle as a build artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: OPOSITE-portable.zip
+          path: dist/OPOSITE.zip
+
+      - name: Save Windows installer as a build artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: OPOSITE-Setup.exe
+          path: dist/OPOSITE-Setup.exe
 
       - name: Save OPOSITE.zip as a build artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -89,4 +109,6 @@ jobs:
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           name: ${{ steps.version.outputs.tag }}
-          files: dist/OPOSITE.zip
+          files: |
+            dist/OPOSITE.zip
+            dist/OPOSITE-Setup.exe
