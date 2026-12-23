@@ -1,10 +1,12 @@
 # Connect an AI assistant to OPOSITE
 
-OPOSITE runs its MCP server locally on your computer. Scans execute through your local OPOSITE installation; findings returned by MCP are sent to your AI client/provider as part of the conversation. The MCP server does not upload local files or use a hosted scanner.
+OPOSITE's MCP server runs locally on your computer. Each AI client gets its own one-time pairing code, unique bearer token, tool permissions, and revocation control. The local server calls OPOSITE's existing registry and Guardian. It does not require Railway, Render, or a hosted scanner.
+
+Findings returned by MCP become part of the AI conversation and are handled by that AI provider under its own data policies. OPOSITE does not upload local files itself.
 
 ## 1. Install the MCP dependency
 
-Open PowerShell in the OPOSITE folder:
+Open PowerShell in the OPOSITE source folder:
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -12,85 +14,77 @@ python -m pip install -r requirements.txt
 
 The normal OPOSITE desktop dependencies and security tools must also be installed. MCP does not install scanner binaries.
 
-## 2. Add OPOSITE to your AI client
+## 2. Create a one-time pairing code
 
-Use the full path to your Python executable and the full path to this repository's `oposite_mcp` folder's parent. Replace the example paths below with the actual paths on your computer.
+Run:
+
+```powershell
+python -m oposite_mcp.pairing issue --client "Claude Desktop"
+```
+
+OPOSITE prints a one-time code. It expires after five minutes by default. Keep it private and use it only for the AI client you named.
+
+## 3. Authorize that client
+
+Redeem the code locally:
+
+```powershell
+python -m oposite_mcp.pairing authorize OP-PASTE-CODE-HERE
+```
+
+The command prints a client-specific MCP configuration containing a unique token. The token is shown once and stored only as a hash in `%USERPROFILE%\.oposite\mcp_clients.json` (or the equivalent home directory on another OS).
+
+Copy the generated server entry into the AI client's local MCP configuration. Merge it with existing entries; do not replace the whole configuration file. Keep `OPOSITE_MCP_TOKEN` private. If the configuration or token is exposed, revoke that client and pair it again.
+
+**Important:** MCP does not define a universal authorization prompt where the same code can be pasted into every AI assistant. The pairing code is redeemed by the local OPOSITE command. The resulting client-specific token is then placed in that client's local MCP configuration. A prompt pasted into an ordinary chat is not authentication.
+
+## 4. Client configuration locations
+
+The `authorize` command outputs a generic `mcpServers` entry. Use the format required by your client:
 
 ### Claude Desktop
 
-Open Claude Desktop settings, find **Developer → Edit Config**, and add this entry inside `mcpServers`:
-
-```json
-{
-  "mcpServers": {
-    "oposite": {
-      "command": "python",
-      "args": ["-m", "oposite_mcp.server"],
-      "env": { "PYTHONPATH": "C:\\Users\\YOUR_NAME\\Documents\\OPOSITE" }
-    }
-  }
-}
-```
-
-If Claude cannot find Python, replace `"python"` with the full path to `python.exe`. Restart Claude Desktop.
+Open Claude Desktop settings → Developer → Edit Config. Merge the generated `oposite` entry into `mcpServers`, then restart Claude Desktop.
 
 ### Cursor
 
-Create or edit `.cursor/mcp.json` in your workspace:
-
-```json
-{
-  "mcpServers": {
-    "oposite": {
-      "command": "python",
-      "args": ["-m", "oposite_mcp.server"],
-      "env": { "PYTHONPATH": "C:\\Users\\YOUR_NAME\\Documents\\OPOSITE" }
-    }
-  }
-}
-```
-
-Restart or reload Cursor's MCP connections.
+Add the generated server fields to `.cursor/mcp.json` in your workspace, under `mcpServers`. Restart or reload MCP connections.
 
 ### VS Code
 
-Create or edit `.vscode/mcp.json`:
-
-```json
-{
-  "servers": {
-    "oposite": {
-      "type": "stdio",
-      "command": "python",
-      "args": ["-m", "oposite_mcp.server"],
-      "env": { "PYTHONPATH": "C:\\Users\\YOUR_NAME\\Documents\\OPOSITE" }
-    }
-  }
-}
-```
-
-Then start the OPOSITE server from VS Code's MCP controls.
+VS Code uses a `servers` object and a `type: "stdio"` field in `.vscode/mcp.json`. Copy the generated command, arguments, and environment token into that client-specific structure.
 
 ### Claude Code
 
-Run this from the OPOSITE folder:
+Claude Code supports local stdio MCP servers. Add the server with the configuration format supported by your installed Claude Code version, including the `OPOSITE_MCP_TOKEN` environment variable. Do not put the token in a chat prompt.
+
+Other clients must support launching local stdio MCP processes. A client that only accepts remote HTTPS MCP servers cannot launch this local server directly.
+
+## 5. Restrict each AI client
+
+By default, a newly paired client is allowed to call all registered OPOSITE tools, but Guardian scope still applies. To limit one client to selected tools, use the exact registry names:
 
 ```powershell
-claude mcp add --transport stdio oposite -- python -m oposite_mcp.server
+python -m oposite_mcp.pairing set-tools CLIENT_ID --tools whois_scan,dns_scan
 ```
 
-### Other MCP clients
+Use `*` to allow all registered tools again. Tool permission changes take effect on the next MCP call.
 
-Choose **Add MCP server → Local / stdio** and enter:
+View connected clients:
 
-- Name: `OPOSITE`
-- Command: `python`
-- Arguments: `-m`, `oposite_mcp.server`
-- Working directory: your OPOSITE folder
+```powershell
+python -m oposite_mcp.pairing list
+```
 
-Client configuration screens differ. Use the client's local stdio option, not a remote URL.
+Revoke one client:
 
-## 3. Prepare OPOSITE scope
+```powershell
+python -m oposite_mcp.pairing revoke CLIENT_ID
+```
+
+Revocation is checked on every MCP request and takes effect without restarting the AI client. Pair each AI assistant separately. Do not share one token between assistants.
+
+## 6. Guardian and execution safety
 
 In OPOSITE's desktop CLI, add only a target you own or have explicit permission to test:
 
@@ -99,36 +93,44 @@ scope add example.com
 scope
 ```
 
-The MCP server can read existing scope but cannot add or change it. This prevents an AI assistant from silently expanding its own testing permissions. Active and intrusive MCP execution is disabled by default. To enable it, add `OPOSITE_MCP_ALLOW_ACTIVE: "true"` to the MCP server environment only if your AI client requires user approval for each tool call. Keep those approval prompts enabled. The per-call `permission_confirmed` argument is an additional gate, not proof that the client displayed a human approval prompt.
+The MCP server can read the existing Guardian scope but cannot add or change it. Every tool call must pass Guardian scope and the permanent protected-target block. Each client also has its own tool allowlist.
 
-## 4. Try it
+Active and intrusive MCP execution is disabled by default. To enable it, add `OPOSITE_MCP_ALLOW_ACTIVE=true` to that client's MCP server environment. Each active or intrusive call also requires `permission_confirmed=true`. Keep the AI client's own per-call approval prompts enabled. The argument is an additional gate; it does not prove that the client displayed a human approval prompt.
 
-Ask your AI assistant:
+## 7. Try it
+
+Ask your paired AI assistant:
 
 - "Use OPOSITE to list its tool health."
 - "Show my OPOSITE authorized scope."
 - "Use OPOSITE to check DNS records for example.com."
 
-For active or intrusive operations, the server blocks execution by default. Enabling it requires `OPOSITE_MCP_ALLOW_ACTIVE=true` in the server environment, and each call also requires `permission_confirmed=true`. Only enable this when the MCP client is configured to request your approval for each tool call. The argument alone cannot prove a human approved it. Do not approve tests against systems outside your authorized scope.
+Tool health reports local executable presence, not successful end-to-end scans. No scanner is run by the health check.
 
 ## What is exposed
 
-- One MCP tool for each registered desktop tool.
-- `oposite_tool_health` checks whether required local executables are present. It does not claim that a complete scan has passed.
+- One MCP tool for each registered desktop registry tool.
+- `oposite_tool_health` checks local dependency availability.
 - `oposite_scope_list` reads the local Guardian scope.
-- Tool execution uses OPOSITE's existing registry and local adapters.
+- Every request requires the client's individual token.
+- Per-client tool permissions and revocation are checked dynamically.
 - Missing dependencies are reported; MCP never installs them automatically.
-- Android's 16 native tools are not exposed by this desktop MCP server.
-- Local file-based scanners require the target path to be in Guardian scope. This initial MCP interface accepts a target string; it does not transfer file attachments.
+- Android's native tool subset is not exposed by this desktop MCP server.
+- Local file-based scanners require the path to be in Guardian scope. This initial interface accepts a target string and does not transfer file attachments.
 
-## ChatGPT and remote-only clients
+## Local and remote operation
 
-This first integration is a **local stdio server**. It works with MCP clients that can launch local stdio processes. ChatGPT's remote MCP connection flow requires a reachable HTTPS MCP endpoint; a local stdio command cannot be pasted into that remote connection screen. A secure remote endpoint needs separate hosting, authentication, and deployment. No public endpoint is created by this setup.
+This integration is local stdio. The MCP server and local tools do not require a hosted OPOSITE endpoint. Cloud-based AI assistants may still require internet access to operate, and network-dependent scanners still need access to their targets.
+
+ChatGPT's remote MCP connection flow requires a reachable authenticated HTTPS endpoint. A local stdio command cannot be pasted into that remote connection screen. No remote endpoint is created or deployed by this setup.
 
 ## Troubleshooting
 
-- **Server does not start:** run `python -m pip install -r requirements.txt`, then `python -m oposite_mcp.server` from the OPOSITE folder.
-- **Python not found:** use the absolute path to `python.exe` in your AI client's MCP configuration.
-- **Tool reports missing dependency:** install that scanner through OPOSITE's normal dependency workflow; the MCP server will not install it.
+- **Server does not start:** run `python -m pip install -r requirements.txt`, then check the AI client's MCP logs.
+- **Client is not paired:** issue a new code and redeem it locally with `python -m oposite_mcp.pairing authorize CODE`.
+- **Token invalid or revoked:** list clients, revoke the affected client if needed, then pair it again.
+- **Tool not authorized:** use `set-tools` to update that client's allowlist.
+- **Python not found:** use the absolute path to `python.exe` in the AI client's MCP configuration.
+- **Tool reports missing dependency:** install that scanner through OPOSITE's normal dependency workflow; MCP will not install it.
 - **Target not in scope:** add the exact authorized target in OPOSITE first.
 - **No tool appears:** restart the AI client and inspect its MCP/server logs.
