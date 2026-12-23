@@ -117,4 +117,4 @@ public release.
 
 ## Connect an AI assistant (MCP)
 
-OPOSITE includes a local Model Context Protocol (MCP) server for compatible AI clients. It exposes the registered desktop tools through OPOSITE's existing registry, checks local dependency availability, and enforces the local Guardian scope. Active and intrusive MCP execution is disabled by default. Start with [the MCP connection guide](docs/mcp-setup.md). This local stdio integration is for clients that can launch local MCP processes; remote-only clients require a separately hosted HTTPS endpoint.
+OPOSITE includes a local Model Context Protocol (MCP) server for compatible AI clients. Each AI client is paired separately with a short-lived one-time code and a unique revocable token. Per-client tool permissions and the local Guardian scope are enforced on every request. Active and intrusive MCP execution is disabled by default. Start with [the MCP connection guide](docs/mcp-setup.md). This local stdio integration is for clients that can launch local MCP processes; remote-only clients require a separately hosted HTTPS endpoint.
