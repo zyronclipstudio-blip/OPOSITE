@@ -1,42 +1,28 @@
-# Building a standalone OPOSITE executable
+# Building OPOSITE for Windows
 
-PyInstaller bundles Python itself into the output, so end users don't
-need Python installed at all — they just run the one file.
+OPOSITE's supported application target is Windows desktop. Android, iOS, macOS, and Linux application builds are not provided.
 
-**Important:** PyInstaller does NOT cross-compile. You must run this
-build ON the target OS — a Windows build has to happen on Windows, a
-Mac build on Mac, a Linux build on Linux. There's no way around this
-without a separate CI pipeline (GitHub Actions can do this later,
-running one build job per OS automatically).
+## Requirements
 
-## One-time setup (per machine you build on)
+- Windows 10 or Windows 11
+- Python 3.11 or newer
+- PowerShell
 
-```bash
-pip install pyinstaller
+## Build the desktop executable
+
+From the repository root, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build_exe.ps1
 ```
 
-## Build command (same on every OS)
+The script installs PyInstaller when needed and packages the desktop GUI from
+`gui/oposite_gui.py`. The standalone executable is written to
+`dist\OPOSITE.exe`.
 
-```bash
-python -m PyInstaller --onefile --name oposite cli.py
-```
+## Official downloadable build
 
-Output lands in `dist/`:
-- `dist/oposite` on Mac/Linux
-- `dist/oposite.exe` on Windows
-
-## What you get
-
-A single file, no Python installation required on the machine that
-runs it. Just double-click (Windows) or run it directly
-(`./oposite` on Mac/Linux).
-
-## Rebuilding after code changes
-
-Delete `build/` and `dist/` first, then re-run the build command —
-PyInstaller caches aggressively and can serve stale code otherwise:
-
-```bash
-rm -rf build dist
-python -m PyInstaller --onefile --name oposite cli.py
-```
+The GitHub Actions workflow in `.github/workflows/build-exe.yml` builds on
+`windows-latest` and publishes an `OPOSITE.zip` artifact containing the
+Windows application folder. Use that artifact for the official downloadable
+build.
