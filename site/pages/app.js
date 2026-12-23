@@ -2704,7 +2704,7 @@ export default function AppPage() {
   const [pendingConfirm, setPendingConfirm] = useState(null); // { text, target }
 
   const [authorizationForm, setAuthorizationForm] = useState(null);
-  const [authorizationType, setAuthorizationType] = useState("bug_bounty");
+  const [authorizationType, setAuthorizationType] = useState("asset");
   const [authorizationReference, setAuthorizationReference] = useState("");
   const [activeRun, setActiveRun] = useState(null);
   const [workspaceRestored, setWorkspaceRestored] = useState(false);
@@ -2724,7 +2724,11 @@ export default function AppPage() {
         }
         if (typeof saved.input === "string") setInput(redactWorkspaceText(saved.input));
         if (saved.pendingConfirm && typeof saved.pendingConfirm.text === "string") {
-          setPendingConfirm({ ...saved.pendingConfirm, text: redactWorkspaceText(saved.pendingConfirm.text), target: redactWorkspaceText(saved.pendingConfirm.target || "") });
+          setAuthorizationForm({
+            text: redactWorkspaceText(saved.pendingConfirm.text),
+            target: redactWorkspaceText(saved.pendingConfirm.target || ""),
+            requiresUpload: Boolean(saved.pendingConfirm.requiresUpload),
+          });
         }
         if (saved.authorizationForm && typeof saved.authorizationForm.text === "string") {
           setAuthorizationForm({ ...saved.authorizationForm, text: redactWorkspaceText(saved.authorizationForm.text), target: redactWorkspaceText(saved.authorizationForm.target || "") });
@@ -2929,7 +2933,7 @@ export default function AppPage() {
         setBusy(false);
         return;
       }
-      pushLine("system", "Authorization basis recorded for " + request.target + ". OPOSITE has not independently verified the programme scope. Check the programme rules and target scope before proceeding.");
+      pushLine("system", "Authorization recorded for " + request.target + ". Starting the check.");
       setAuthorizationForm(null);
       setBusy(false);
       await runIntent(request.text, Boolean(request.requiresUpload), true);
@@ -2946,28 +2950,23 @@ export default function AppPage() {
     if (!text || busy) return;
     setInput("");
 
-    if (pendingConfirm) {
-      const confirmed = /^y(es)?$/i.test(text);
-      const target = pendingConfirm.target;
-      const originalText = pendingConfirm.text;
-      const requiresUpload = Boolean(pendingConfirm.requiresUpload);
-      setPendingConfirm(null);
-      if (overrideText === undefined) {
-        pushLine("user", text);
-      } else if (confirmed) {
-        pushLine("system", "Permission confirmed.");
-      }
-      if (!confirmed) {
-        pushLine("system", "Okay, not running that.");
-        return;
-      }
-      setAuthorizationForm({ text: originalText, target, requiresUpload });
-      setAuthorizationType("bug_bounty");
-      setAuthorizationReference("");
+    pushLine("user", text);
+
+    // Help is a local UI action, not a security scan. Handle it before
+    // requiring a backend session so users can discover commands even if
+    // session storage is temporarily unavailable.
+    const normalizedCommand = text.toLowerCase().replace(/\s+/g, " ").trim();
+    if (/^(help|npm help|commands|command help|\?)$/.test(normalizedCommand)) {
+      setHelpQuery("");
+      setHelpOpen(true);
+      pushLine(
+        "system",
+        normalizedCommand === "npm help"
+          ? "This is OPOSITE's command terminal, not a general npm shell. Opened the OPOSITE command library below."
+          : "Opened the OPOSITE command library below."
+      );
       return;
     }
-
-    pushLine("user", text);
 
     if (!sessionId) {
       pushLine("error", "Still setting up your session — try again in a second.");
@@ -3010,11 +3009,9 @@ export default function AppPage() {
       }
 
       if (data.needs_authorization) {
-        pushLine(
-          "system",
-          `"${data.description}" — this actively checks ${data.target}. Before continuing, confirm that this exact target is authorized. You can use your own asset, a bug-bounty programme, an authorized client, or a local lab.`
-        );
-        setPendingConfirm({ text, target: data.target, requiresUpload: data.requires_upload });
+        setAuthorizationType("asset");
+        setAuthorizationReference("");
+        setAuthorizationForm({ text, target: data.target, requiresUpload: data.requires_upload });
         return;
       }
 
@@ -3208,19 +3205,21 @@ export default function AppPage() {
                   <option value="client">Authorized client</option>
                   <option value="lab">Local lab</option>
                 </select>
-                <label className="tool-help-label" htmlFor="authorization-reference">
-                  {authorizationType === "bug_bounty" ? "Programme URL or scope reference" : "Reference (optional)"}
-                </label>
-                <input
-                  id="authorization-reference"
-                  className="tool-help-command-search"
-                  type="text"
-                  value={authorizationReference}
-                  onChange={(event) => setAuthorizationReference(event.target.value)}
-                  placeholder={authorizationType === "bug_bounty" ? "https://program.example/scope" : "Contract, ticket, or lab reference"}
-                  required={authorizationType === "bug_bounty"}
-                  disabled={busy}
-                />
+                {authorizationType === "bug_bounty" ? (
+                  <>
+                    <label className="tool-help-label" htmlFor="authorization-reference">Programme URL or scope reference</label>
+                    <input
+                      id="authorization-reference"
+                      className="tool-help-command-search"
+                      type="url"
+                      value={authorizationReference}
+                      onChange={(event) => setAuthorizationReference(event.target.value)}
+                      placeholder="https://program.example/scope"
+                      required
+                      disabled={busy}
+                    />
+                  </>
+                ) : null}
                 <div className="authorization-actions">
                   <button type="submit" className="send-btn" disabled={busy}>
                     {busy ? "Saving…" : "Record permission · Continue"}
