@@ -62,13 +62,15 @@ if TOOLS_DIR not in os.environ.get("PATH", "").split(os.pathsep):
 def configure_tools_dir(directory: str) -> str:
     """Use the selected workspace for all OPOSITE-managed tool downloads."""
     global TOOLS_DIR
+    previous = TOOLS_DIR
     TOOLS_DIR = os.path.abspath(os.path.expanduser(directory))
     os.makedirs(TOOLS_DIR, exist_ok=True)
-    current = os.environ.get("PATH", "").split(os.pathsep)
-    if TOOLS_DIR not in current:
-        os.environ["PATH"] = TOOLS_DIR + os.pathsep + os.environ.get("PATH", "")
+    path_entries = [entry for entry in os.environ.get("PATH", "").split(os.pathsep)
+                    if entry and os.path.abspath(entry) != os.path.abspath(previous)]
+    if TOOLS_DIR not in path_entries:
+        path_entries.insert(0, TOOLS_DIR)
+    os.environ["PATH"] = os.pathsep.join(path_entries)
     return TOOLS_DIR
-
 
 
 # tool name -> { platform_key: install_command }
