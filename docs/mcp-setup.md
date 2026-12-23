@@ -26,7 +26,7 @@ Open Claude Desktop settings, find **Developer → Edit Config**, and add this e
     "oposite": {
       "command": "python",
       "args": ["-m", "oposite_mcp.server"],
-      "cwd": "C:\\Users\\YOUR_NAME\\Documents\\OPOSITE"
+      "env": { "PYTHONPATH": "C:\\Users\\YOUR_NAME\\Documents\\OPOSITE" }
     }
   }
 }
@@ -44,7 +44,7 @@ Create or edit `.cursor/mcp.json` in your workspace:
     "oposite": {
       "command": "python",
       "args": ["-m", "oposite_mcp.server"],
-      "cwd": "C:\\Users\\YOUR_NAME\\Documents\\OPOSITE"
+      "env": { "PYTHONPATH": "C:\\Users\\YOUR_NAME\\Documents\\OPOSITE" }
     }
   }
 }
@@ -63,7 +63,7 @@ Create or edit `.vscode/mcp.json`:
       "type": "stdio",
       "command": "python",
       "args": ["-m", "oposite_mcp.server"],
-      "cwd": "C:\\Users\\YOUR_NAME\\Documents\\OPOSITE"
+      "env": { "PYTHONPATH": "C:\\Users\\YOUR_NAME\\Documents\\OPOSITE" }
     }
   }
 }
