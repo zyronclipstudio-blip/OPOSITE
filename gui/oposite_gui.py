@@ -59,7 +59,7 @@ except Exception:
     APP_VERSION = "dev"
 
 _LATEST_RELEASE_API = "https://api.github.com/repos/zyronclipstudio-blip/OPOSITE/releases/latest"
-_DOWNLOAD_PAGE = "https://oposite-site.vercel.app/download"
+_DOWNLOAD_PAGE = "https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest"
 
 # When packaged with PyInstaller (--onefile), bundled data like the
 # icon gets unpacked to a temp folder at sys._MEIPASS, not next to this
