@@ -16,7 +16,6 @@ import io
 import shutil
 import threading
 import tkinter as tk
-import webbrowser
 from contextlib import redirect_stdout, redirect_stderr
 from tkinter import messagebox, scrolledtext
 
@@ -386,7 +385,13 @@ class ToolsPanel(tk.Toplevel):
             row["run_btn"].configure(state=tk.NORMAL)
 
     def _open_upgrade_page(self, tier: str):
-        webbrowser.open("https://oposite-site.vercel.app/upgrade")
+        label = "Pro Max" if tier == "pro_max" else "Pro"
+        messagebox.showinfo(
+            "Premium access not available yet",
+            f"{label} activation and checkout are not enabled yet. "
+            "Standard tools remain available, and no payment has been taken.",
+            parent=self,
+        )
 
     def _install(self, tool_key: str, binary: str):
         row = self._rows[tool_key]
