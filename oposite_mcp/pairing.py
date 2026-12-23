@@ -56,6 +56,10 @@ def _load() -> dict[str, Any]:
 def _save(data: dict[str, Any]) -> None:
     try:
         STORE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            os.chmod(STORE_FILE.parent, 0o700)
+        except OSError:
+            pass
         fd, temporary = tempfile.mkstemp(prefix=".mcp-clients-", suffix=".tmp", dir=str(STORE_FILE.parent))
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as output:
@@ -118,6 +122,7 @@ def redeem_code(code: str, tools: str | None = None) -> tuple[str, dict[str, Any
     code = str(code or "").strip()
     if not code:
         raise PairingError("A pairing code is required.")
+    allowed_tools = _parse_tools(tools)
     data = _load()
     record = data["pending_codes"].pop(_digest(code), None)
     if not isinstance(record, dict):
@@ -129,7 +134,6 @@ def redeem_code(code: str, tools: str | None = None) -> tuple[str, dict[str, Any
     if expires <= _now():
         _save(data)
         raise PairingError("Pairing code has expired. Generate a new code in OPOSITE.")
-    allowed_tools = _parse_tools(tools)
     client_id = uuid.uuid4().hex
     token = "opm_" + secrets.token_urlsafe(32)
     data["clients"][client_id] = {
