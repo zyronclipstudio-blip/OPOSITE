@@ -139,10 +139,10 @@ export default function Home() {
                     <div className="platform-copy">
                       <h3>Windows</h3>
                       <p>Install the OPOSITE desktop app on your Windows PC.</p>
-                      <a className="platform-link" href="https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE-Setup.exe">
+                      <a className="platform-link" href="https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE.zip">
                         <span>Download for Windows</span><span aria-hidden="true">↓</span>
                       </a>
-                      <span className="platform-meta">Windows 10 and 11 · Installer</span>
+                      <span className="platform-meta">Windows 10 and 11 · ZIP download · Extract, then open OPOSITE.exe</span>
                     </div>
                   </article>
                   <article className="platform-card">
