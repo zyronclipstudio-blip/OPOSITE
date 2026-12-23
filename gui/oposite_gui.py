@@ -41,7 +41,7 @@ import threading
 import urllib.request
 import webbrowser
 import tkinter as tk
-from tkinter import colorchooser, filedialog, messagebox, scrolledtext
+from tkinter import colorchooser, filedialog, messagebox, scrolledtext, simpledialog, ttk
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -49,6 +49,8 @@ from cli import handle_input  # noqa: E402
 from gui.tools_panel import ToolsPanel, _add_paste_menu  # noqa: E402
 from gui import theme  # noqa: E402
 from reporting.audit import run_audit  # noqa: E402
+from gui import workspace as workspace_mod  # noqa: E402
+from engine import installer as installer_mod  # noqa: E402
 from reporting import history as history_mod  # noqa: E402
 from reporting.health_score import compute_for_target  # noqa: E402
 from guardian import guardian  # noqa: E402
@@ -98,6 +100,13 @@ class OpositeApp:
         self.root.geometry("1060x640")
         self.root.minsize(760, 400)
         self._set_window_icon()
+
+        self.workspace_dir = workspace_mod.choose_workspace(root)
+        if self.workspace_dir is None:
+            self.root.destroy()
+            return
+        installer_mod.configure_tools_dir(str(self.workspace_dir / "Tools"))
+        history_mod.configure_storage_dir(self.workspace_dir)
 
         self._build_layout()
 
@@ -400,106 +409,155 @@ class OpositeApp:
         header.pack(fill=tk.X, side=tk.TOP)
         header.pack_propagate(False)
         self._header = header
-        tk.Label(
-            header, text="</> OPOSITE", bg=_PANEL, fg=_GOLD,
-            font=("Segoe UI", 14, "bold"), padx=14,
-        ).pack(side=tk.LEFT)
-        tk.Label(
-            header, text="plain-English security testing", bg=_PANEL, fg="#7a8699",
-            font=("Segoe UI", 10),
-        ).pack(side=tk.LEFT)
-        tk.Button(
-            header, text="Tools", font=("Segoe UI", 10, "bold"),
-            bg=_GOLD, fg="#161200", activebackground="#ebcd78",
-            relief=tk.FLAT, padx=12, command=self._open_tools_panel,
-        ).pack(side=tk.RIGHT, padx=14)
-        tk.Button(
-            header, text="Not sure where to start?", font=("Segoe UI", 10, "bold"),
-            bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
-            relief=tk.GROOVE, padx=10, command=self._open_audit_wizard,
-        ).pack(side=tk.RIGHT, padx=(0, 6))
-        tk.Button(
-            header, text="Scope", font=("Segoe UI", 10, "bold"),
-            bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
-            relief=tk.GROOVE, padx=10, command=self._open_scope_manager,
-        ).pack(side=tk.RIGHT, padx=(0, 6))
-        tk.Button(
-            header, text="History", font=("Segoe UI", 10, "bold"),
-            bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
-            relief=tk.GROOVE, padx=10, command=self._open_history_search,
-        ).pack(side=tk.RIGHT, padx=(0, 6))
-        tk.Button(
-            header, text="Dashboard", font=("Segoe UI", 10, "bold"),
-            bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
-            relief=tk.GROOVE, padx=10, command=self._open_dashboard,
-        ).pack(side=tk.RIGHT, padx=(0, 6))
-        tk.Button(
-            header, text="⚙", font=("Segoe UI", 11, "bold"),
-            bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
-            relief=tk.GROOVE, padx=8, command=self._open_settings,
-        ).pack(side=tk.RIGHT, padx=(0, 6))
+        tk.Label(header, text="</> OPOSITE", bg=_PANEL, fg=_GOLD,
+                 font=("Segoe UI", 14, "bold"), padx=14).pack(side=tk.LEFT)
+        tk.Label(header, text="plain-English security testing", bg=_PANEL, fg="#7a8699",
+                 font=("Segoe UI", 10)).pack(side=tk.LEFT)
+        for label, command in (
+            ("Tools", self._open_tools_panel),
+            ("Not sure where to start?", self._open_audit_wizard),
+            ("Scope", self._open_scope_manager),
+            ("History", self._open_history_search),
+            ("Dashboard", self._open_dashboard),
+            ("⚙", self._open_settings),
+        ):
+            tk.Button(
+                header, text=label, font=("Segoe UI", 10, "bold"),
+                bg=_GOLD if label == "Tools" else _PANEL,
+                fg="#161200" if label == "Tools" else _GOLD,
+                activebackground="#241f14", activeforeground=_GOLD,
+                relief=tk.FLAT if label == "Tools" else tk.GROOVE,
+                padx=9, command=command,
+            ).pack(side=tk.RIGHT, padx=(0, 6))
 
-        # The "what can I type" hint used to be the first line written
-        # into the scrolling output below - which meant it scrolled out
-        # of view (including the "OPOSITE" title itself) the moment
-        # there was enough output to push it away. Pinning it here
-        # instead of writing it into the scrolling buffer keeps it
-        # permanently visible right at the top, under the header,
-        # exactly where it always was - it just can't be scrolled away
-        # anymore.
-        banner_frame = tk.Frame(self.root, bg=_BG)
-        banner_frame.pack(fill=tk.X, side=tk.TOP)
+        banner = tk.Frame(self.root, bg=_BG)
+        banner.pack(fill=tk.X, side=tk.TOP)
         tk.Label(
-            banner_frame, text="OPOSITE - plain-English security testing",
+            banner, text="OPOSITE - plain-English security testing",
             bg=_BG, fg=_ACCENT, font=_FONT_BOLD, anchor="w", padx=12,
-        ).pack(fill=tk.X, side=tk.TOP, pady=(6, 0))
+        ).pack(fill=tk.X, pady=(6, 0))
         tk.Label(
-            banner_frame,
-            text="Type 'help' for what you can ask, or 'authorize <target>' to get started.",
+            banner, text="Type 'help' for commands, or 'authorize <target>' to get started.",
             bg=_BG, fg="#7a8699", font=_FONT, anchor="w", padx=12,
-        ).pack(fill=tk.X, side=tk.TOP, pady=(0, 4))
+        ).pack(fill=tk.X, pady=(0, 4))
 
-        # The typing bar used to sit at the very bottom edge of the
-        # window, like a normal terminal/chat input. Moved up here,
-        # right under the banner, so it's immediately visible without
-        # needing to look all the way down - the output area below it
-        # still takes up all the remaining space.
-        input_frame = tk.Frame(self.root, bg=_PANEL)
+        content = tk.Frame(self.root, bg=_BG)
+        content.pack(fill=tk.BOTH, expand=True)
+        explorer = tk.Frame(content, bg=_PANEL, width=230)
+        explorer.pack(side=tk.LEFT, fill=tk.Y)
+        explorer.pack_propagate(False)
+        tk.Label(
+            explorer, text="EXPLORER", bg=_PANEL, fg=_GOLD,
+            font=("Segoe UI", 9, "bold"), anchor="w", padx=12, pady=10,
+        ).pack(fill=tk.X)
+        self.workspace_label = tk.Label(
+            explorer, text=str(self.workspace_dir), bg=_PANEL, fg="#9a9484",
+            font=("Segoe UI", 8), anchor="w", justify=tk.LEFT, wraplength=205, padx=12,
+        )
+        self.workspace_label.pack(fill=tk.X, pady=(0, 8))
+        tree_frame = tk.Frame(explorer, bg=_PANEL)
+        tree_frame.pack(fill=tk.BOTH, expand=True, padx=6)
+        self.workspace_tree = ttk.Treeview(tree_frame, show="tree", selectmode="browse")
+        tree_scroll = ttk.Scrollbar(tree_frame, orient=tk.VERTICAL, command=self.workspace_tree.yview)
+        self.workspace_tree.configure(yscrollcommand=tree_scroll.set)
+        self.workspace_tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        tree_scroll.pack(side=tk.RIGHT, fill=tk.Y)
+        self.workspace_tree.bind("<Double-1>", self._open_workspace_item)
+        tk.Button(
+            explorer, text="Open workspace folder", bg=_PANEL, fg=_FG,
+            relief=tk.GROOVE, command=self._open_workspace_folder,
+        ).pack(fill=tk.X, padx=8, pady=(8, 4))
+        tk.Button(
+            explorer, text="Change workspace...", bg=_PANEL, fg=_GOLD,
+            relief=tk.GROOVE, command=self._change_workspace,
+        ).pack(fill=tk.X, padx=8, pady=(0, 10))
+        self._refresh_workspace_tree()
+
+        editor = tk.Frame(content, bg=_BG)
+        editor.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        input_frame = tk.Frame(editor, bg=_PANEL)
         input_frame.pack(fill=tk.X, side=tk.TOP)
-
         tk.Label(
             input_frame, text="oposite>", bg=_PANEL, fg=_ACCENT,
             font=_MONO_FONT_BOLD, padx=10,
-        ).pack(side=tk.LEFT)
-
-        self.entry = tk.Entry(
-            input_frame, bg=_PANEL, fg=_FG, insertbackground=_FG,
-            font=_MONO_FONT, borderwidth=0, highlightthickness=0,
+        ).pack(side=tk.LEFT, anchor="n", pady=9)
+        self.entry = tk.Text(
+            input_frame, height=3, bg=_PANEL, fg=_FG, insertbackground=_FG,
+            font=_MONO_FONT, wrap=tk.WORD, borderwidth=0, highlightthickness=0,
+            undo=True,
         )
-        self.entry.pack(fill=tk.X, expand=True, side=tk.LEFT, ipady=8, padx=(0, 10))
+        self.entry.pack(fill=tk.X, expand=True, side=tk.LEFT, ipady=7, padx=(0, 10), pady=4)
         self.entry.bind("<Return>", self._on_submit)
-        _add_paste_menu(self.entry)
         self.entry.focus_set()
+        tk.Button(
+            input_frame, text="Run", bg=_GOLD, fg="#161200",
+            activebackground="#ebcd78", relief=tk.FLAT, padx=14,
+            command=self._on_submit,
+        ).pack(side=tk.RIGHT, padx=8, pady=7)
 
         self.status_var = tk.StringVar(value="")
         self.status_label = tk.Label(
-            self.root, textvariable=self.status_var, bg=_PANEL, fg=_ACCENT_WARN,
+            editor, textvariable=self.status_var, bg=_PANEL, fg=_ACCENT_WARN,
             font=("Segoe UI", 9), anchor="w", padx=10,
         )
-        # Not packed yet - only shown while something is actually running,
-        # so it never adds clutter when idle.
-
         self.output = scrolledtext.ScrolledText(
-            self.root, bg=_BG, fg=_FG, insertbackground=_FG,
+            editor, bg=_BG, fg=_FG, insertbackground=_FG,
             font=_MONO_FONT, wrap=tk.WORD, state=tk.DISABLED, borderwidth=0,
             padx=12, pady=10,
         )
         self.output.pack(fill=tk.BOTH, expand=True, padx=2, pady=(2, 0))
-
         self.output.tag_config("banner", foreground=_ACCENT, font=_MONO_FONT_BOLD)
         self.output.tag_config("error", foreground=_ACCENT_ERR)
         self.output.tag_config("warn", foreground=_ACCENT_WARN)
         self.output.tag_config("prompt_echo", foreground="#7a8699")
+
+    def _refresh_workspace_tree(self):
+        if not hasattr(self, "workspace_tree") or not self.workspace_tree.winfo_exists():
+            return
+        self.workspace_tree.delete(*self.workspace_tree.get_children())
+        for child in sorted(self.workspace_dir.iterdir(), key=lambda p: (p.is_file(), p.name.lower())):
+            if child.name.startswith("."):
+                continue
+            prefix = "▸ " if child.is_dir() else "  "
+            self.workspace_tree.insert("", tk.END, iid=str(child), text=prefix + child.name)
+
+    def _open_workspace_item(self, _event=None):
+        selection = self.workspace_tree.selection()
+        if not selection:
+            return
+        path = selection[0]
+        try:
+            if os.name == "nt":
+                os.startfile(path)
+            else:
+                webbrowser.open(Path(path).as_uri())
+        except Exception as exc:
+            messagebox.showerror("Couldn't open item", str(exc), parent=self.root)
+
+    def _open_workspace_folder(self):
+        try:
+            if os.name == "nt":
+                os.startfile(str(self.workspace_dir))
+            else:
+                webbrowser.open(self.workspace_dir.as_uri())
+        except Exception as exc:
+            messagebox.showerror("Couldn't open workspace", str(exc), parent=self.root)
+
+    def _change_workspace(self):
+        selected = filedialog.askdirectory(
+            parent=self.root, title="Choose an existing OPOSITE workspace",
+            initialdir=str(self.workspace_dir), mustexist=True,
+        )
+        if not selected:
+            return
+        try:
+            self.workspace_dir = workspace_mod.set_workspace(selected)
+            installer_mod.configure_tools_dir(str(self.workspace_dir / "Tools"))
+            history_mod.configure_storage_dir(self.workspace_dir)
+            self.workspace_label.configure(text=str(self.workspace_dir))
+            self._refresh_workspace_tree()
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("Couldn't change workspace", str(exc), parent=self.root)
 
     def _write(self, text: str, tag: str = None):
         self.output.configure(state=tk.NORMAL)
@@ -1046,9 +1104,21 @@ class OpositeApp:
         self._settings_win = win
         win.title("OPOSITE - settings")
         win.configure(bg=_PANEL)
-        win.geometry("420x380")
+        win.geometry("520x520")
         win.transient(self.root)
         self._add_exit_controls(win)
+
+        tk.Label(
+            win, text="Workspace folder", bg=_PANEL, fg=_FG, font=_FONT_BOLD, anchor="w",
+        ).pack(fill=tk.X, padx=16, pady=(18, 5))
+        tk.Label(
+            win, text=str(self.workspace_dir), bg=_PANEL, fg="#9a9484",
+            font=("Segoe UI", 9), wraplength=470, justify=tk.LEFT, anchor="w",
+        ).pack(fill=tk.X, padx=16)
+        tk.Button(
+            win, text="Change workspace...", font=_FONT, bg=_BG, fg=_GOLD,
+            relief=tk.GROOVE, command=self._change_workspace,
+        ).pack(padx=16, pady=(8, 18), anchor="w")
 
         tk.Label(
             win, text="Accent color", bg=_PANEL, fg=_FG, font=_FONT_BOLD, anchor="w",
@@ -1106,6 +1176,7 @@ class OpositeApp:
             title="Save report as",
             defaultextension=".md",
             filetypes=[("Markdown report", "*.md"), ("All files", "*.*")],
+            initialdir=str(self.workspace_dir / "Downloads"),
             initialfile="oposite-report.md",
         )
         if not path:
@@ -1145,21 +1216,20 @@ class OpositeApp:
         return self._confirm_dialog(message)
 
     def _on_submit(self, _event=None):
-        text = self.entry.get().strip()
+        text = self.entry.get("1.0", "end-1c").strip()
         if not text:
-            return
-        self.entry.delete(0, tk.END)
+            return "break"
+        self.entry.delete("1.0", tk.END)
         self._write(f"oposite> {text}", tag="prompt_echo")
 
         if text.lower() in ("exit", "quit"):
             self.root.quit()
-            return
+            return "break"
 
-        # Run the real engine on a worker thread so a slow tool (nmap,
-        # amass, anything hitting the network) never freezes the window.
         self._set_busy(True, "Running")
         thread = threading.Thread(target=self._run_command, args=(text,), daemon=True)
         thread.start()
+        return "break"
 
     def _run_command(self, text: str):
         # Capture everything cli.handle_input() prints, since it's
