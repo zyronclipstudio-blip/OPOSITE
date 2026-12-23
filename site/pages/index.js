@@ -95,7 +95,7 @@ export default function Home() {
     <div>
       <Head>
         <title>OPOSITE — plain-English security testing</title>
-        <meta name="description" content="A plain-English interface for security testing and bug bounty work." />
+        <meta name="description" content="Plain-English security testing for Windows, Android and the browser." />
         <link rel="manifest" href="/manifest.json" />
         <link rel="icon" type="image/png" href="/favicon.png" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -124,7 +124,7 @@ export default function Home() {
               <h1>OPOSITE</h1>
               <p className="tagline">A plain-English interface for security testing and bug bounty work.</p>
               <p className="subtagline">
-                Built to run in your browser — on a phone as easily as a laptop. No install, no setup.
+                Use the browser terminal, install the Windows desktop app, or add the Android web app to your home screen.
               </p>
 
               <div className="launch-row">
@@ -132,6 +132,47 @@ export default function Home() {
                   Launch OPOSITE
                 </Link>
               </div>
+
+              <section className="download-section" aria-labelledby="download-heading">
+                <div className="download-heading">
+                  <span className="eyebrow">GET OPOSITE</span>
+                  <h2 id="download-heading">Choose your platform</h2>
+                  <p>Use OPOSITE in your browser or install the version made for your device.</p>
+                </div>
+                <div className="platform-grid">
+                  <article className="platform-card">
+                    <div className="platform-icon" aria-hidden="true">▣</div>
+                    <div className="platform-copy">
+                      <h3>Windows</h3>
+                      <p>Install the OPOSITE desktop app on your Windows PC.</p>
+                      <a className="platform-link" href="https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE-Setup.exe">
+                        <span>Download for Windows</span><span aria-hidden="true">↓</span>
+                      </a>
+                      <span className="platform-meta">Windows 10 and 11 · Installer</span>
+                    </div>
+                  </article>
+                  <article className="platform-card">
+                    <div className="platform-icon android-icon" aria-hidden="true">◉</div>
+                    <div className="platform-copy">
+                      <h3>Android</h3>
+                      <p>Install OPOSITE from your browser. No APK is published yet.</p>
+                      <a className="platform-link" href="#android-install">
+                        <span>Install on Android</span><span aria-hidden="true">↗</span>
+                      </a>
+                      <span className="platform-meta">Android · Installable web app</span>
+                    </div>
+                  </article>
+                </div>
+                <div className="android-install" id="android-install">
+                  <h3>Install OPOSITE on Android</h3>
+                  <ol>
+                    <li>Open this OPOSITE website in Chrome on your Android device.</li>
+                    <li>Open Chrome&apos;s menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+                    <li>Confirm. OPOSITE will appear on your home screen like an app.</li>
+                  </ol>
+                  <p>This is the browser-based Android version. A separate native Android APK is not available yet.</p>
+                </div>
+              </section>
 
               <p className="note hero-note">
                 Only point it at systems you own or have permission to test —{" "}
@@ -396,6 +437,115 @@ export default function Home() {
 
         .launch-row {
           margin-top: 6px;
+        }
+        .download-section {
+          width: 100%;
+          margin-top: 38px;
+          text-align: left;
+        }
+        .download-heading {
+          text-align: center;
+          margin-bottom: 18px;
+        }
+        .eyebrow {
+          color: var(--gold);
+          font-size: 0.7rem;
+          font-weight: 600;
+          letter-spacing: 0.16em;
+        }
+        .download-heading h2 {
+          margin: 7px 0;
+          font-size: 1.55rem;
+        }
+        .download-heading p,
+        .platform-card p,
+        .android-install p {
+          color: var(--muted);
+          font-size: 0.86rem;
+          line-height: 1.55;
+          margin: 0;
+        }
+        .platform-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
+        }
+        .platform-card {
+          display: flex;
+          gap: 13px;
+          min-width: 0;
+          padding: 17px;
+          background: var(--panel);
+          border: 1px solid var(--panel-border);
+          border-radius: 12px;
+        }
+        .platform-icon {
+          display: grid;
+          place-items: center;
+          flex: 0 0 38px;
+          width: 38px;
+          height: 38px;
+          border-radius: 9px;
+          color: var(--gold-bright);
+          background: rgba(199, 160, 51, 0.12);
+          font-size: 1.45rem;
+        }
+        .platform-copy {
+          min-width: 0;
+        }
+        .platform-copy h3,
+        .android-install h3 {
+          margin: 0 0 6px;
+          font-size: 1rem;
+          color: var(--text);
+        }
+        .platform-link {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          margin-top: 13px;
+          padding: 10px 11px;
+          border-radius: 7px;
+          background: var(--gold);
+          color: #1a1304;
+          text-decoration: none;
+          font-size: 0.82rem;
+          font-weight: 600;
+        }
+        .platform-link:hover {
+          background: var(--gold-bright);
+        }
+        .platform-meta {
+          display: block;
+          margin-top: 8px;
+          color: var(--muted);
+          font-size: 0.7rem;
+        }
+        .android-install {
+          margin-top: 12px;
+          padding: 18px 20px;
+          border: 1px solid var(--panel-border);
+          border-radius: 10px;
+          background: rgba(21, 18, 12, 0.72);
+        }
+        .android-install ol {
+          color: var(--text);
+          font-size: 0.84rem;
+          line-height: 1.7;
+          padding-left: 20px;
+          margin: 10px 0;
+        }
+        .android-install p {
+          font-size: 0.78rem;
+        }
+        @media (max-width: 560px) {
+          .platform-grid {
+            grid-template-columns: 1fr;
+          }
+          .platform-card {
+            padding: 15px;
+          }
         }
 
         .cta-row {
