@@ -54,7 +54,6 @@ jobs:
           HTTPS_PROXY: http://127.0.0.1:9
           ALL_PROXY: http://127.0.0.1:9
           NO_PROXY: ""
-          no_proxy: ""
         run: |
           $process = Start-Process -FilePath "dist\OPOSITE\OPOSITE.exe" -PassThru
           Start-Sleep -Seconds 10
