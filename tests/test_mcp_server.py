@@ -27,16 +27,26 @@ class McpServerTests(unittest.TestCase):
         self.assertTrue(result["needs_scope"])
 
     def test_active_tool_requires_explicit_confirmation(self):
-        with patch.object(server.guardian, "check_scope", return_value=True):
+        with (
+            patch.object(server.guardian, "check_scope", return_value=True),
+            patch.object(server, "_ACTIVE_ALLOWED", True),
+        ):
             result = server._run_tool("port_scan", "owned.example")
         self.assertFalse(result["ok"])
         self.assertTrue(result["needs_confirmation"])
+
+    def test_active_execution_is_disabled_without_local_opt_in(self):
+        with patch.object(server.guardian, "check_scope", return_value=True), patch.object(server, "_ACTIVE_ALLOWED", False):
+            result = server._run_tool("port_scan", "owned.example", True)
+        self.assertFalse(result["ok"])
+        self.assertTrue(result["needs_opt_in"])
 
     def test_confirmed_active_tool_runs_registry(self):
         fake_result = type("Result", (), {"ok": True, "findings": ["open"], "error": None})()
         with (
             patch.object(server.guardian, "check_scope", return_value=True),
             patch.object(server.guardian, "record_decision"),
+            patch.object(server, "_ACTIVE_ALLOWED", True),
             patch.object(server.registry, "run", return_value=fake_result) as run,
         ):
             result = server._run_tool("port_scan", "owned.example", True)
