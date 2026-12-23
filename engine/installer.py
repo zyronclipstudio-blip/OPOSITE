@@ -59,6 +59,18 @@ if TOOLS_DIR not in os.environ.get("PATH", "").split(os.pathsep):
     os.environ["PATH"] = TOOLS_DIR + os.pathsep + os.environ.get("PATH", "")
 
 
+def configure_tools_dir(directory: str) -> str:
+    """Use the selected workspace for all OPOSITE-managed tool downloads."""
+    global TOOLS_DIR
+    TOOLS_DIR = os.path.abspath(os.path.expanduser(directory))
+    os.makedirs(TOOLS_DIR, exist_ok=True)
+    current = os.environ.get("PATH", "").split(os.pathsep)
+    if TOOLS_DIR not in current:
+        os.environ["PATH"] = TOOLS_DIR + os.pathsep + os.environ.get("PATH", "")
+    return TOOLS_DIR
+
+
+
 # tool name -> { platform_key: install_command }
 # platform_key is one of: "apt" (Debian/Kali/Ubuntu), "brew" (macOS),
 # "winget" (Windows 10/11, built in, no extra install needed),
