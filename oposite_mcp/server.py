@@ -1,7 +1,8 @@
-"""Local OPOSITE MCP server.
+"""Local OPOSITE MCP server with per-client authentication and Guardian gates.
 
-Runs beside the desktop app and calls the existing registry directly.
-It never invokes a shell, installs dependencies, or uses a hosted scanner.
+Each AI client receives a unique token from the local pairing CLI. Tokens
+are checked on every call, so revocation and tool-level permission changes
+take effect immediately without restarting the MCP client.
 """
 from __future__ import annotations
 
@@ -16,12 +17,14 @@ from engine import registry
 from engine.adapters.base import LOCAL_ONLY_BINARIES
 from guardian import guardian
 from guardian.protected_assets import is_protected_target
+from oposite_mcp import pairing
 from parser import dictionary
 
 mcp = FastMCP(
     "OPOSITE",
     instructions=(
-        "OPOSITE provides local security tools. Only use targets explicitly "
+        "OPOSITE provides local security tools. This connection must be "
+        "paired and individually authorized. Only use targets explicitly "
         "saved in the user's OPOSITE Guardian scope. Never add scope on the "
         "user's behalf. For active or intrusive tools, obtain the user's "
         "explicit approval for the exact action and target before calling."
@@ -30,6 +33,7 @@ mcp = FastMCP(
 
 _PAUSED_TOOLS = {"phone_scan", "default_creds_scan"}
 _ACTIVE_ALLOWED = os.environ.get("OPOSITE_MCP_ALLOW_ACTIVE", "").strip().lower() in {"1", "true", "yes"}
+_CLIENT_TOKEN = os.environ.get("OPOSITE_MCP_TOKEN", "")
 _RISK_RANK = {"passive": 0, "active": 1, "intrusive": 2}
 
 
@@ -46,6 +50,13 @@ def _risk_by_tool() -> dict[str, str]:
 _TOOL_RISKS = _risk_by_tool()
 
 
+def _client_for_call(tool: str | None = None) -> dict[str, Any]:
+    client = pairing.authenticate(_CLIENT_TOKEN)
+    if tool is not None and not pairing.can_use_tool(client, tool):
+        raise pairing.PairingError(f"This AI client is not authorized to use OPOSITE tool '{tool}'.")
+    return client
+
+
 def _tool_description(tool: str) -> str:
     risk = _TOOL_RISKS.get(tool, "active")
     binary = registry.binary_for(tool)
@@ -58,38 +69,53 @@ def _tool_description(tool: str) -> str:
     )
     return (
         f"Run OPOSITE {tool.replace('_', ' ')} against one exact target. "
+        "This AI client must be individually paired and authorized for this tool. "
         "The target must already be present in the local OPOSITE Guardian scope."
         f"{requirement}{gate} No packages are installed automatically."
     )
 
 
-def _run_tool(tool: str, target: str, permission_confirmed: bool = False) -> dict[str, Any]:
+def _run_tool(
+    tool: str,
+    target: str,
+    permission_confirmed: bool = False,
+    client_token: str | None = None,
+) -> dict[str, Any]:
+    try:
+        client = pairing.authenticate(client_token)
+        if not pairing.can_use_tool(client, tool):
+            return {"ok": False, "tool": tool, "error": "This AI client is not authorized to use this OPOSITE tool."}
+    except pairing.PairingError as exc:
+        return {"ok": False, "tool": tool, "error": str(exc)}
+
     target = str(target or "").strip()
     if not target:
-        return {"ok": False, "tool": tool, "error": "A target is required."}
+        return {"ok": False, "tool": tool, "client_id": client["client_id"], "error": "A target is required."}
     if tool in _PAUSED_TOOLS:
-        return {"ok": False, "tool": tool, "error": "This tool is paused and unavailable."}
+        return {"ok": False, "tool": tool, "client_id": client["client_id"], "error": "This tool is paused and unavailable."}
     if not registry.is_registered(tool):
-        return {"ok": False, "tool": tool, "error": "This tool is not registered."}
+        return {"ok": False, "tool": tool, "client_id": client["client_id"], "error": "This tool is not registered."}
     if is_protected_target(target):
-        return {"ok": False, "tool": tool, "error": "Guardian blocked this protected target."}
+        return {"ok": False, "tool": tool, "client_id": client["client_id"], "error": "Guardian blocked this protected target."}
 
     try:
         if not guardian.check_scope(target):
             return {
                 "ok": False,
                 "tool": tool,
+                "client_id": client["client_id"],
                 "error": "Target is not in OPOSITE Guardian scope. Add it in OPOSITE first; MCP cannot add scope.",
                 "needs_scope": True,
             }
     except guardian.ScopeError as exc:
-        return {"ok": False, "tool": tool, "error": str(exc)}
+        return {"ok": False, "tool": tool, "client_id": client["client_id"], "error": str(exc)}
 
     risk = _TOOL_RISKS.get(tool, "active")
     if risk in ("active", "intrusive") and not _ACTIVE_ALLOWED:
         return {
             "ok": False,
             "tool": tool,
+            "client_id": client["client_id"],
             "error": "Active MCP execution is disabled by default. Set OPOSITE_MCP_ALLOW_ACTIVE=true only when your MCP client requires user approval for each tool call.",
             "needs_opt_in": True,
         }
@@ -97,6 +123,7 @@ def _run_tool(tool: str, target: str, permission_confirmed: bool = False) -> dic
         return {
             "ok": False,
             "tool": tool,
+            "client_id": client["client_id"],
             "error": (
                 f"This {risk} operation needs the user's explicit approval for "
                 "this exact action and target. Ask the user first, then retry."
@@ -116,23 +143,25 @@ def _run_tool(tool: str, target: str, permission_confirmed: bool = False) -> dic
             "ok": bool(result.ok),
             "tool": tool,
             "target": target,
+            "client_id": client["client_id"],
             "risk": risk,
             "findings": result.findings,
             "error": result.error,
         }
     except guardian.ScopeError as exc:
-        return {"ok": False, "tool": tool, "error": str(exc)}
+        return {"ok": False, "tool": tool, "client_id": client["client_id"], "error": str(exc)}
     except Exception:
         return {
             "ok": False,
             "tool": tool,
+            "client_id": client["client_id"],
             "error": "The tool failed unexpectedly. Check local OPOSITE diagnostics.",
         }
 
 
 def _register_tool(tool_name: str) -> None:
     def run(target: str, permission_confirmed: bool = False) -> dict[str, Any]:
-        return _run_tool(tool_name, target, permission_confirmed)
+        return _run_tool(tool_name, target, permission_confirmed, _CLIENT_TOKEN)
 
     run.__name__ = f"run_{tool_name}"
     mcp.tool(name=f"oposite_{tool_name}", description=_tool_description(tool_name))(run)
@@ -145,12 +174,16 @@ for _name in sorted(registry._REGISTRY):
 @mcp.tool(
     name="oposite_tool_health",
     description=(
-        "List all registered OPOSITE desktop tools and check whether their "
-        "required local executable is present. This checks availability, not "
-        "whether a full scan succeeds. Does not install anything."
+        "List registered OPOSITE desktop tools and check whether required "
+        "local executables are present. Requires an individually paired AI "
+        "client. This checks availability, not whether a full scan succeeds."
     ),
 )
 def oposite_tool_health() -> dict[str, Any]:
+    try:
+        client = _client_for_call()
+    except pairing.PairingError as exc:
+        return {"error": str(exc), "authorized": False}
     tools = []
     for name in sorted(registry._REGISTRY):
         binary = registry.binary_for(name)
@@ -167,11 +200,13 @@ def oposite_tool_health() -> dict[str, Any]:
             "status": status,
             "binary": binary,
             "risk": _TOOL_RISKS.get(name, "active"),
+            "authorized_for_client": pairing.can_use_tool(client, name),
         })
     counts: dict[str, int] = {}
     for item in tools:
         counts[item["status"]] = counts.get(item["status"], 0) + 1
     return {
+        "client_id": client["client_id"],
         "registered_tools": len(tools),
         "checked_tools": len(tools),
         "counts": counts,
@@ -184,18 +219,21 @@ def oposite_tool_health() -> dict[str, Any]:
     name="oposite_scope_list",
     description=(
         "Show targets already authorized in this local OPOSITE installation. "
-        "This is read-only. Use the OPOSITE desktop app or CLI to add or remove scope."
+        "Requires an individually paired AI client. This is read-only."
     ),
 )
 def oposite_scope_list() -> dict[str, Any]:
     try:
-        return {"authorized_targets": guardian.load_scope()}
+        client = _client_for_call()
+        return {"client_id": client["client_id"], "authorized_targets": guardian.load_scope()}
     except guardian.ScopeError as exc:
         return {"error": str(exc), "authorized_targets": []}
+    except pairing.PairingError as exc:
+        return {"error": str(exc), "authorized_targets": [], "authorized": False}
 
 
 def main() -> None:
-    """Start the MCP server over stdio for local AI clients."""
+    """Start the authenticated MCP server over stdio for local AI clients."""
     mcp.run(transport="stdio")
 
 
