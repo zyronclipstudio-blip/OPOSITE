@@ -1,11 +1,13 @@
 ; OPOSITE Windows installer (Inno Setup 6)
 #define MyAppName "OPOSITE"
-#define MyAppVersion "1.0.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "1.0.0"
+#endif
 #define MyAppPublisher "OPOSITE"
 #define MyAppExeName "OPOSITE.exe"
 
 [Setup]
-AppId={{C91D02B4-28C9-4D4C-9B0D-OPOSITE2026}
+AppId={{C91D02B4-28C9-4D4C-9B0D-202612230001}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
