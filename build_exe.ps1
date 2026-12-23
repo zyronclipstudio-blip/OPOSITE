@@ -1,4 +1,4 @@
-# Packages OPOSITE's GUI into a single standalone .exe - no Python
+# Packages OPOSITE's GUI into a standalone Windows app bundle - no Python
 # install needed to RUN it afterward (Python is still needed to BUILD
 # it, once, on this machine).
 #
@@ -31,9 +31,10 @@ python -m pip install --quiet pyinstaller
 Write-Host "Building OPOSITE.exe - this can take a minute or two..."
 python -m PyInstaller `
     --name OPOSITE `
-    --onefile `
+    --onedir `
     --windowed `
     --icon assets\icon.ico `
+    --version-file assets\\version_info.txt `
     --add-data "assets;assets" `
     --paths . `
     gui\oposite_gui.py
