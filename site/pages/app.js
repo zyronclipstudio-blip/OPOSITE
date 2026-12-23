@@ -2687,9 +2687,44 @@ export default function AppPage() {
   const historyRef = useRef(null);
 
   useEffect(() => {
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
-    }
+    const retireLegacyPwa = () => {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((registrations) =>
+            Promise.all(
+              registrations
+                .filter((registration) =>
+                  [registration.active, registration.waiting, registration.installing].some((worker) => {
+                    if (!worker) return false;
+                    try {
+                      return new URL(worker.scriptURL).pathname === "/sw.js";
+                    } catch {
+                      return false;
+                    }
+                  })
+                )
+                .map((registration) => registration.unregister())
+            )
+          )
+          .catch(() => {});
+      }
+
+      if ("caches" in window) {
+        window.caches
+          .keys()
+          .then((names) =>
+            Promise.all(
+              names
+                .filter((name) => name.startsWith("oposite-shell-"))
+                .map((name) => window.caches.delete(name))
+            )
+          )
+          .catch(() => {});
+      }
+    };
+
+    retireLegacyPwa();
   }, []);
 
   const [lines, setLines] = useState([
@@ -3029,13 +3064,8 @@ export default function AppPage() {
     <div className="ide">
       <Head>
         <title>OPOSITE — dashboard</title>
-        <link rel="manifest" href="/manifest.json" />
         <link rel="icon" type="image/png" href="/favicon.png" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="theme-color" content="#1e1e1e" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="OPOSITE" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
         <link
