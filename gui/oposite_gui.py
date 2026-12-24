@@ -156,7 +156,8 @@ class OpositeApp:
         except Exception:
             return  # no network, or GitHub unreachable - just skip quietly, next recheck will try again
 
-        if latest_tag and latest_tag != APP_VERSION:
+        from gui.update_manager import is_newer_release
+        if is_newer_release(latest_tag, APP_VERSION):
             self.root.after(0, lambda: self._show_update_available(latest_tag, download_url, download_digest))
 
     def _check_connectivity(self):
