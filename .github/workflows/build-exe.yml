@@ -249,6 +249,14 @@ jobs:
           if (-not (Test-Path -LiteralPath $marker)) {
             throw "The updater did not replace the installation with the staged build."
           }
+          Wait-Process -Id $handoff.Id -Timeout 20 -ErrorAction Stop
+          $handoff.Refresh()
+          if (-not $handoff.HasExited) {
+            throw "The updater handoff did not finish its cleanup phase."
+          }
+          if ($handoff.ExitCode -ne 0) {
+            throw "The updater handoff failed with exit code $($handoff.ExitCode)."
+          }
           if (Test-Path -LiteralPath $backupDir) {
             throw "The updater left its rollback backup after successful startup."
           }
