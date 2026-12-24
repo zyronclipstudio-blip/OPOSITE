@@ -214,6 +214,7 @@ def build_update_script(
     old_process_id: int,
     *,
     startup_timeout_seconds: int = 8,
+    staging_parent: str | None = None,
 ) -> str:
     """Build a PowerShell handoff that verifies the replacement before deleting backup."""
     if old_process_id <= 0:
@@ -224,11 +225,16 @@ def build_update_script(
     old_dir = _powershell_literal(os.path.abspath(install_dir))
     new_dir = _powershell_literal(os.path.abspath(staged_dir))
     saved_dir = _powershell_literal(os.path.abspath(backup_dir))
+    staging_literal = (
+        _powershell_literal(os.path.abspath(staging_parent))
+        if staging_parent is not None else "$null"
+    )
     return f"""$ErrorActionPreference = 'Stop'
 $oldProcessId = {old_process_id}
 $oldDir = {old_dir}
 $newDir = {new_dir}
 $backupDir = {saved_dir}
+$stagingParent = {staging_literal}
 $backupMoved = $false
 
 try {{
@@ -265,6 +271,11 @@ try {{
         Remove-Item -LiteralPath $backupDir -Recurse -Force -ErrorAction Stop
     }} catch {{}}
     try {{
+        if ($null -ne $stagingParent) {{
+            Remove-Item -LiteralPath $stagingParent -Recurse -Force -ErrorAction SilentlyContinue
+        }}
+    }} catch {{}}
+    try {{
         Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
     }} catch {{}}
     exit 0
@@ -279,6 +290,11 @@ try {{
             }}
         }} catch {{}}
     }}
+    try {{
+        if ($null -ne $stagingParent) {{
+            Remove-Item -LiteralPath $stagingParent -Recurse -Force -ErrorAction SilentlyContinue
+        }}
+    }} catch {{}}
     try {{
         Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
     }} catch {{}}
