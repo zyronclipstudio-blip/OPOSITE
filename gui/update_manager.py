@@ -3,7 +3,6 @@
 import hashlib
 import ntpath
 import os
-import shutil
 import stat
 import urllib.parse
 import urllib.request
