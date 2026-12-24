@@ -1536,7 +1536,7 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
             "still work often only show up in one archive, not all of "
             "them - this catches what a single-source search would miss."
         ),
-        example_phrase="find archived urls for example.com",
+        example_phrase="collect archived urls for example.com from multiple sources",
         good_to_know="Fully passive - it only reads public archives, never touches the live site.",
     ),
 
