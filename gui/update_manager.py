@@ -114,7 +114,7 @@ def _safe_zip_member_parts(name: str) -> tuple[list[str], bool]:
             or any(ord(char) < 32 or char in '<>:"|?*' for char in part)
         ):
             raise ValueError(f"Windows-incompatible update archive member: {name}")
-        device_name = part.split(".", 1)[0].upper()
+        device_name = part.split(".", 1)[0].rstrip(" .").upper()
         if device_name in _WINDOWS_RESERVED_NAMES:
             raise ValueError(f"Windows-reserved update archive member: {name}")
     return parts, is_directory
