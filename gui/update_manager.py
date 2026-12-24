@@ -298,11 +298,35 @@ try {{
         throw 'The updated OPOSITE window did not become ready.'
     }}
 
-    # The new process stayed alive. Backup cleanup is best-effort and must
-    # not turn a successful replacement into a destructive rollback.
-    try {{
-        Remove-Item -LiteralPath $backupDir -Recurse -Force -ErrorAction Stop
-    }} catch {{}}
+    # The new process stayed alive. Retry backup cleanup because Windows
+    # scanners may briefly hold freshly moved files open. Never roll back a
+    # healthy new install just because stale backup cleanup is delayed.
+    $backupDeleted = $false
+    $backupCleanupError = $null
+    for ($cleanupAttempt = 0; $cleanupAttempt -lt 12; $cleanupAttempt++) {{
+        try {{
+            if (Test-Path -LiteralPath $backupDir) {{
+                Remove-Item -LiteralPath $backupDir -Recurse -Force -ErrorAction Stop
+            }}
+        }} catch {{
+            $backupCleanupError = $_.Exception.Message
+        }}
+        if (-not (Test-Path -LiteralPath $backupDir)) {{
+            $backupDeleted = $true
+            break
+        }}
+        Start-Sleep -Milliseconds 500
+    }}
+    if (-not $backupDeleted) {{
+        $cleanupReport = $backupDir + '.cleanup.txt'
+        try {{
+            Set-Content -LiteralPath $cleanupReport -Value (
+                "OPOSITE updated successfully, but backup cleanup is pending." +
+                [Environment]::NewLine + "Backup: $backupDir" +
+                [Environment]::NewLine + "Error: $backupCleanupError"
+            ) -Encoding UTF8
+        }} catch {{}}
+    }}
     try {{
         if ($null -ne $stagingParent) {{
             Remove-Item -LiteralPath $stagingParent -Recurse -Force -ErrorAction SilentlyContinue
