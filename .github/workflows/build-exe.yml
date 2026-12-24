@@ -187,7 +187,75 @@ jobs:
           if ($app.MainWindowTitle -ne "OPOSITE") {
             throw "The installed OPOSITE application did not open its expected window."
           }
+
+          # Exercise the real update folder swap using the just-built app.
+          $stageRoot = Join-Path $env:RUNNER_TEMP "OPOSITE Update Stage"
+          $stagedDir = Join-Path $stageRoot "new"
+          $backupDir = Join-Path $env:RUNNER_TEMP "OPOSITE Update Backup"
+          $updateScript = Join-Path $env:RUNNER_TEMP "oposite-update-smoke.ps1"
+          New-Item -ItemType Directory -Path $stagedDir -Force | Out-Null
+          Copy-Item -Path "dist\OPOSITE\*" -Destination $stagedDir -Recurse -Force
+          Set-Content -LiteralPath (Join-Path $stagedDir "update-smoke-marker.txt") -Value "staged-update"
+
+          $env:OPOSITE_INSTALL_DIR = $installDir
+          $env:OPOSITE_STAGE_DIR = $stagedDir
+          $env:OPOSITE_BACKUP_DIR = $backupDir
+          $env:OPOSITE_STAGE_ROOT = $stageRoot
+          $env:OPOSITE_SCRIPT_PATH = $updateScript
+          $env:OPOSITE_OLD_PID = [string]$app.Id
+          @'
+          import os
+          from pathlib import Path
+          from gui.update_manager import build_update_script
+
+          script = build_update_script(
+              os.environ["OPOSITE_INSTALL_DIR"],
+              os.environ["OPOSITE_STAGE_DIR"],
+              os.environ["OPOSITE_BACKUP_DIR"],
+              int(os.environ["OPOSITE_OLD_PID"]),
+              staging_parent=os.environ["OPOSITE_STAGE_ROOT"],
+          )
+          Path(os.environ["OPOSITE_SCRIPT_PATH"]).write_text(script, encoding="utf-8-sig")
+          '@ | Set-Content -Encoding utf8 update_handoff_smoke.py
+          python update_handoff_smoke.py
+          if ($LASTEXITCODE -ne 0) { throw "Could not generate the updater handoff script." }
+
+          $handoff = Start-Process -FilePath "powershell.exe" -ArgumentList @(
+            "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+            "-WindowStyle", "Hidden", "-File", $updateScript
+          ) -PassThru -WindowStyle Hidden
           Stop-Process -Id $app.Id -Force
+
+          $marker = Join-Path $installDir "update-smoke-marker.txt"
+          $deadline = [DateTime]::UtcNow.AddSeconds(45)
+          $updatedApp = $null
+          while ([DateTime]::UtcNow -lt $deadline) {
+            if (Test-Path -LiteralPath $marker) {
+              $updatedApp = Get-Process -Name "OPOSITE" -ErrorAction SilentlyContinue |
+                Where-Object { $_.MainWindowTitle -eq "OPOSITE" } |
+                Select-Object -First 1
+              if ($null -ne $updatedApp) { break }
+            }
+            $handoff.Refresh()
+            if ($handoff.HasExited -and $handoff.ExitCode -ne 0) {
+              throw "The updater handoff returned exit code $($handoff.ExitCode)."
+            }
+            Start-Sleep -Milliseconds 500
+          }
+          $handoff.Refresh()
+          if ($null -eq $updatedApp) {
+            throw "The updater did not install and launch the staged OPOSITE build."
+          }
+          if (-not (Test-Path -LiteralPath $marker)) {
+            throw "The updater did not replace the installation with the staged build."
+          }
+          if (Test-Path -LiteralPath $backupDir) {
+            throw "The updater left its rollback backup after successful startup."
+          }
+          if (Test-Path -LiteralPath $stageRoot) {
+            throw "The updater left its temporary staging directory after success."
+          }
+          Stop-Process -Id $updatedApp.Id -Force
 
           $uninstaller = Join-Path $installDir "unins000.exe"
           if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) {
