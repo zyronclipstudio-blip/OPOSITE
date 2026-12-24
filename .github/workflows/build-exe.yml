@@ -160,6 +160,36 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup installer build failed." }
           if (-not (Test-Path "dist\OPOSITE-Setup.exe")) { throw "OPOSITE-Setup.exe was not produced." }
 
+      - name: Install, launch, and uninstall the Windows installer
+        shell: pwsh
+        run: |
+          $installDir = Join-Path $env:RUNNER_TEMP "OPOSITE Installer Smoke"
+          & "dist\OPOSITE-Setup.exe" "/VERYSILENT" "/SUPPRESSMSGBOXES" "/NORESTART" "/SP-" "/DIR=$installDir"
+          if ($LASTEXITCODE -ne 0) { throw "The Windows installer returned exit code $LASTEXITCODE." }
+
+          $installedExe = Join-Path $installDir "OPOSITE.exe"
+          if (-not (Test-Path -LiteralPath $installedExe -PathType Leaf)) {
+            throw "The installer did not create OPOSITE.exe in the selected folder."
+          }
+          $app = Start-Process -FilePath $installedExe -PassThru
+          Start-Sleep -Seconds 10
+          $app.Refresh()
+          if ($app.HasExited) { throw "The installed OPOSITE application exited during startup." }
+          if ($app.MainWindowTitle -ne "OPOSITE") {
+            throw "The installed OPOSITE application did not open its expected window."
+          }
+          Stop-Process -Id $app.Id -Force
+
+          $uninstaller = Join-Path $installDir "unins000.exe"
+          if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) {
+            throw "The installer did not create its uninstaller."
+          }
+          & $uninstaller "/VERYSILENT" "/SUPPRESSMSGBOXES" "/NORESTART"
+          if ($LASTEXITCODE -ne 0) { throw "The OPOSITE uninstaller returned exit code $LASTEXITCODE." }
+          if (Test-Path -LiteralPath $installedExe) {
+            throw "OPOSITE.exe remained after uninstall."
+          }
+
       - name: Create the portable app ZIP
         shell: pwsh
         run: Compress-Archive -Path dist/OPOSITE -DestinationPath dist/OPOSITE.zip -Force
