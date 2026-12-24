@@ -136,7 +136,9 @@ class WindowsUpdateHandoffTests(unittest.TestCase):
         )
 
         self.assertIn("Set-Location -LiteralPath (Split-Path -Parent $oldDir)", script)
+        self.assertIn("$backupCopyStarted = $true", script)
         self.assertIn("Copy-Item -LiteralPath $oldDir -Destination $backupDir -Recurse -Force", script)
+        self.assertIn("$backupCopyStarted -and -not $backupCreated", script)
         self.assertIn("Start-Process -FilePath $installerPath", script)
         self.assertIn("/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-", script)
         self.assertIn("/CLOSEAPPLICATIONS /NORESTARTAPPLICATIONS /DIR=", script)
