@@ -759,7 +759,7 @@ class OpositeApp:
             font=_FONT_BOLD, anchor="w",
         ).pack(fill=tk.X, padx=14, pady=(14, 2))
         tk.Label(
-            win, text="Only domains/URLs listed here can be scanned - this is Guardian's hard gate.",
+            win, text="Only add a website you own or have written permission to test. Guardian blocks every target not listed here.",
             bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9), anchor="w", justify=tk.LEFT,
             wraplength=390,
         ).pack(fill=tk.X, padx=14, pady=(0, 10))
@@ -792,13 +792,27 @@ class OpositeApp:
 
         def add_target():
             target = add_entry.get().strip()
-            if target:
+            if not target:
+                return
+            approved = messagebox.askyesno(
+                "Authorize target",
+                f"Add {target} to OPOSITE's authorized scope?\n\n"
+                "Continue only if you own this website or have explicit written "
+                "permission to test it. OPOSITE does not verify ownership automatically.",
+                parent=win,
+            )
+            if not approved:
+                return
+            try:
                 guardian.add_to_scope(target)
-                add_entry.delete(0, tk.END)
-                refresh()
+            except guardian.ScopeError as exc:
+                messagebox.showerror("Could not authorize target", str(exc), parent=win)
+                return
+            add_entry.delete(0, tk.END)
+            refresh()
 
         tk.Button(
-            add_row, text="Add", font=_FONT_BOLD, bg=_GOLD, fg="#161200",
+            add_row, text="Authorize", font=_FONT_BOLD, bg=_GOLD, fg="#161200",
             activebackground="#ebcd78", relief=tk.FLAT, padx=12,
             command=add_target,
         ).pack(side=tk.LEFT, padx=(8, 0))
