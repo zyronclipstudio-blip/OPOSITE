@@ -135,6 +135,7 @@ $installerPath = {setup_path}
 $backupDir = {saved_dir}
 $stagingParent = {staging_literal}
 $newProcess = $null
+$backupCopyStarted = $false
 $backupCreated = $false
 
 try {{
@@ -157,11 +158,12 @@ try {{
 
     # Preserve the complete current installation, including Inno Setup's
     # uninstaller and uninstall metadata, before running the replacement installer.
+    $backupCopyStarted = $true
     Copy-Item -LiteralPath $oldDir -Destination $backupDir -Recurse -Force
-    $backupCreated = $true
     if (-not (Test-Path -LiteralPath (Join-Path $backupDir 'OPOSITE.exe') -PathType Leaf)) {{
         throw 'The update rollback copy is incomplete.'
     }}
+    $backupCreated = $true
 
     $setupArguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- ' +
         '/CLOSEAPPLICATIONS /NORESTARTAPPLICATIONS /DIR="' + $oldDir + '"'
@@ -243,6 +245,11 @@ try {{
         }} catch {{}}
     }}
 
+    if ($backupCopyStarted -and -not $backupCreated -and (Test-Path -LiteralPath $backupDir)) {{
+        try {{
+            Remove-Item -LiteralPath $backupDir -Recurse -Force
+        }} catch {{}}
+    }}
     if ($backupCreated -and (Test-Path -LiteralPath $backupDir -PathType Container)) {{
         try {{
             if (Test-Path -LiteralPath $oldDir) {{
