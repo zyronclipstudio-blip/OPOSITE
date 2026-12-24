@@ -13,6 +13,7 @@ console input() call.
 
 import sys
 import os
+import uuid
 
 # The built .exe is compiled with --windowed (no console window), and on
 # Windows that means sys.stdout/sys.stderr are literally None - there's
@@ -257,92 +258,80 @@ class OpositeApp:
         ).start()
 
     def _self_update_worker(self, download_url: str, latest_tag: str, download_digest: str):
+        update_workspace = None
+        script_path = None
+        handoff_started = False
         try:
             current_exe = sys.executable
-            exe_dir = os.path.dirname(current_exe)          # .../OPOSITE
-            parent_dir = os.path.dirname(exe_dir)            # folder that contains OPOSITE\
-            zip_path = os.path.join(parent_dir, "OPOSITE_update_download.zip")
-            new_dir = os.path.join(parent_dir, "OPOSITE_update_new")
-            bat_path = os.path.join(parent_dir, "oposite_apply_update.bat")
+            exe_dir = os.path.dirname(current_exe)
+            parent_dir = os.path.dirname(exe_dir)
+            token = uuid.uuid4().hex
+            update_workspace = os.path.join(parent_dir, f".oposite-update-{token}")
+            new_dir = os.path.join(update_workspace, "new")
+            zip_path = os.path.join(update_workspace, "update.zip")
+            script_path = os.path.join(parent_dir, f"oposite_apply_update_{token}.ps1")
+            backup_dir = exe_dir + f".oposite-backup-{token}"
+            os.makedirs(update_workspace, exist_ok=False)
 
-            req = urllib.request.Request(download_url, headers={"User-Agent": "OPOSITE-desktop"})
-            with urllib.request.urlopen(req, timeout=120) as resp:
-                data = resp.read()
-            if len(data) < 1_000_000:  # a real build is many MB; anything tiny means something went wrong
-                raise ValueError("downloaded file looks too small to be real")
-            with open(zip_path, "wb") as f:
-                f.write(data)
+            from gui.update_manager import (
+                build_update_script,
+                download_release_asset,
+                safe_extract_update_zip,
+                verify_sha256_digest,
+            )
 
-            # Extract into a brand-new folder right now, while OPOSITE is
-            # still running - nothing here is locked yet, since it's not
-            # the folder in use. Only the final swap below (after this
-            # process actually exits) touches the live, locked folder.
-            if os.path.isdir(new_dir):
-                shutil.rmtree(new_dir, ignore_errors=True)
-            from gui.update_manager import safe_extract_update_zip, verify_sha256_digest
+            data = download_release_asset(download_url)
+            if len(data) < 1_000_000:
+                raise ValueError("Downloaded update package is too small to be valid.")
             verify_sha256_digest(data, download_digest)
 
-            with zipfile.ZipFile(zip_path, "r") as zf:
-                safe_extract_update_zip(zf, new_dir)
+            with open(zip_path, "xb") as package_file:
+                package_file.write(data)
+            with zipfile.ZipFile(zip_path, "r") as archive:
+                safe_extract_update_zip(archive, new_dir)
             os.remove(zip_path)
 
-            # The zip is "dist/OPOSITE" compressed, so it unpacks to one
-            # top-level "OPOSITE" folder inside new_dir - step into that
-            # so new_dir's contents line up directly with exe_dir's.
             entries = os.listdir(new_dir)
             if len(entries) == 1 and os.path.isdir(os.path.join(new_dir, entries[0])):
-                new_dir = os.path.join(new_dir, entries[0])
+                candidate_dir = os.path.join(new_dir, entries[0])
+                if os.path.isfile(os.path.join(candidate_dir, "OPOSITE.exe")):
+                    new_dir = candidate_dir
 
-            new_exe = os.path.join(exe_dir, "OPOSITE.exe")
+            staged_exe = os.path.join(new_dir, "OPOSITE.exe")
+            if not os.path.isfile(staged_exe):
+                raise ValueError("The update archive does not contain OPOSITE.exe.")
 
-            # rmdir /s /q on the WHOLE folder (not just the .exe) confirms
-            # every file in it - including the _internal\ DLLs - is truly
-            # unlocked before we touch anything, the same "retry until it
-            # actually works" approach as before, just at folder level
-            # since a onedir build is more than one file.
-            backup_dir = exe_dir + ".oposite-backup"
-            if os.path.exists(backup_dir):
-                raise RuntimeError(
-                    "A previous update backup is still present. "
-                    "The current installation has been left untouched."
-                )
-            bat_contents = (
-                "@echo off\r\n"
-                "setlocal\r\n"
-                ":wait_for_app\r\n"
-                f'tasklist /fi "PID eq {os.getpid()}" | find "{os.getpid()}" >nul\r\n'
-                "if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto wait_for_app)\r\n"
-                f'move "{exe_dir}" "{backup_dir}" >nul\r\n'
-                f'if errorlevel 1 goto rollback\r\n'
-                f'move "{new_dir}" "{exe_dir}" >nul\r\n'
-                f'if errorlevel 1 goto rollback\r\n'
-                f'if not exist "{new_exe}" goto rollback\r\n'
-                "timeout /t 2 /nobreak >nul\r\n"
-                f'start "" "{new_exe}"\r\n'
-                "if errorlevel 1 goto rollback\r\n"
-                f'rmdir /s /q "{backup_dir}"\r\n'
-                'del "%~f0"\r\n'
-                "exit /b 0\r\n"
-                ":rollback\r\n"
-                f'if exist "{backup_dir}" (if exist "{exe_dir}" rmdir /s /q "{exe_dir}" & move "{backup_dir}" "{exe_dir}" >nul)\r\n'
-                'del "%~f0"\r\n'
+            script_contents = build_update_script(
+                exe_dir,
+                new_dir,
+                backup_dir,
+                os.getpid(),
+                staging_parent=update_workspace,
             )
-            with open(bat_path, "w") as f:
-                f.write(bat_contents)
+            with open(script_path, "w", encoding="utf-8-sig", newline="\r\n") as script_file:
+                script_file.write(script_contents)
 
-            # CREATE_NO_WINDOW alone can still let a console flash briefly
-            # on some Windows versions - a little black/white window with
-            # its own title bar (and close button) blinking into view for
-            # a moment during the swap. Also passing a STARTUPINFO that
-            # explicitly hides the window closes that gap for good.
+            # PowerShell performs the directory swap after this process exits.
+            # It keeps the previous installation until the replacement process
+            # has remained alive through its startup check.
             startupinfo = None
             if hasattr(subprocess, "STARTUPINFO"):
                 startupinfo = subprocess.STARTUPINFO()
                 startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-                startupinfo.wShowWindow = 0  # SW_HIDE
+                startupinfo.wShowWindow = 0
 
             subprocess.Popen(
-                ["cmd", "/c", bat_path],
+                [
+                    "powershell.exe",
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-WindowStyle",
+                    "Hidden",
+                    "-File",
+                    script_path,
+                ],
                 creationflags=(
                     getattr(subprocess, "CREATE_NO_WINDOW", 0)
                     | getattr(subprocess, "DETACHED_PROCESS", 0)
@@ -350,8 +339,17 @@ class OpositeApp:
                 startupinfo=startupinfo,
                 close_fds=True,
             )
+            handoff_started = True
             self.root.after(0, self.root.destroy)
         except Exception as e:
+            if not handoff_started:
+                if update_workspace and os.path.isdir(update_workspace):
+                    shutil.rmtree(update_workspace, ignore_errors=True)
+                if script_path and os.path.isfile(script_path):
+                    try:
+                        os.remove(script_path)
+                    except OSError:
+                        pass
             self.root.after(0, lambda error=e: self._self_update_failed(error))
 
     def _self_update_failed(self, error: Exception):
