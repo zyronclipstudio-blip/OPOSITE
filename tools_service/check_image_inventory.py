@@ -76,6 +76,18 @@ def classify_inventory(expected: dict[str, str], inventory: dict) -> dict:
     }
 
 
+def registered_tool_count() -> int:
+    registry_path = Path(__file__).resolve().parents[1] / "engine" / "registry.py"
+    tree = ast.parse(registry_path.read_text(encoding="utf-8"), filename=str(registry_path))
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == "_REGISTRY"
+            for target in node.targets
+        ):
+            return len(ast.literal_eval(node.value))
+    raise RuntimeError("_REGISTRY mapping was not found in engine/registry.py")
+
+
 def registered_binaries() -> dict[str, str]:
     registry_path = Path(__file__).resolve().parents[1] / "engine" / "registry.py"
     tree = ast.parse(registry_path.read_text(encoding="utf-8"), filename=str(registry_path))
@@ -129,6 +141,7 @@ print(json.dumps({"available": available, "missing": missing}, sort_keys=True))
     paused = classified["paused"]
     unexpected = classified["unexpected"]
 
+    print(f"Registered OPOSITE tools: {registered_tool_count()}")
     print(
         f"Hosted worker inventory: {len(hosted_available)}/{len(hosted_expected)} "
         f"cloud-routable binary-backed tools available."
@@ -153,6 +166,64 @@ print(json.dumps({"available": available, "missing": missing}, sort_keys=True))
             f"FAIL: {len(unexpected)} hosted tools are missing from the worker image.",
             file=sys.stderr,
         )
+        return 1
+
+    # Launch every cloud-routable scanner's help command inside a networkless
+    # container. This checks imports/runtime startup without sending scans to
+    # external systems or touching customer targets.
+    smoke_probe = r"""
+import concurrent.futures, json, subprocess, sys
+expected = json.load(sys.stdin)
+def smoke(item):
+    tool, binary = item
+    failures = []
+    for flag in ("--help", "-h"):
+        try:
+            result = subprocess.run(
+                [binary, flag], capture_output=True, text=True, errors="replace",
+                timeout=12, check=False,
+            )
+        except subprocess.TimeoutExpired:
+            failures.append(f"{flag}: timed out")
+            continue
+        except OSError as exc:
+            failures.append(f"{flag}: {exc}")
+            continue
+        output = (result.stdout + "\\n" + result.stderr).strip()
+        lowered = output.lower()
+        help_text = any(token in lowered for token in (
+            "usage:", "usage ", "options:", "available commands", "commands:",
+            "show this help", "display help",
+        ))
+        if output and (result.returncode == 0 or help_text):
+            return {"tool": tool, "binary": binary, "ok": True, "flag": flag}
+        failures.append(f"{flag}: exit={result.returncode}, output={output[:180]!r}")
+    return {"tool": tool, "binary": binary, "ok": False, "detail": "; ".join(failures)}
+with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+    results = list(pool.map(smoke, expected.items()))
+print(json.dumps(results, sort_keys=True))
+"""
+    smoke = subprocess.run(
+        [
+            "docker", "run", "--rm", "-i", "--network", "none",
+            "--entrypoint", "python3", image, "-c", smoke_probe,
+        ],
+        input=json.dumps(hosted_expected),
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
+    if smoke.returncode:
+        print(smoke.stderr or smoke.stdout, file=sys.stderr)
+        return smoke.returncode
+    smoke_results = json.loads(smoke.stdout.strip().splitlines()[-1])
+    passed = [item for item in smoke_results if item["ok"]]
+    failed = [item for item in smoke_results if not item["ok"]]
+    print(f"Hosted CLI startup smoke tests: {len(passed)}/{len(smoke_results)} passed.")
+    for item in failed:
+        print(f"CLI SMOKE FAILED {item['tool']} ({item['binary']}): {item['detail']}")
+    if failed:
         return 1
     return 0
 
