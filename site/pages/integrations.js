@@ -2,7 +2,7 @@ import Head from "next/head";
 import { useCallback, useEffect, useState } from "react";
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
-const MCP_ENDPOINT = "https://oposite-production.up.railway.app/mcp/";
+const MCP_ENDPOINT = API_BASE + "/mcp/";
 
 function readCookie(name) {
   if (typeof document === "undefined") return "";
@@ -212,7 +212,7 @@ export default function IntegrationsPage() {
       <main className="wrap">
         <header className="top">
           <a className="brand" href="/">OPOSITE<span>.</span></a>
-          <a className="back" href="/app/">Back to workspace</a>
+          <a className="back" href="/download/">Back to download page</a>
         </header>
         <section className="hero">
           <p className="eyebrow">INTEGRATIONS / MCP</p>
