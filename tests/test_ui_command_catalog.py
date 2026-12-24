@@ -69,6 +69,16 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
         self.assertIn('messagebox.askyesno(\n                "Revoke authorization"', DESKTOP_SOURCE)
         self.assertIn('text="Revoke selected"', DESKTOP_SOURCE)
 
+    def test_revoke_confirmation_uses_real_line_breaks(self):
+        self.assertIn(
+            r'f"Remove {target} from your authorized targets?\n\n"',
+            DESKTOP_SOURCE,
+        )
+        self.assertNotIn(
+            r'f"Remove {target} from your authorized targets?\\n\\n"',
+            DESKTOP_SOURCE,
+        )
+
     def test_browser_workspace_no_longer_exposes_online_terminal(self):
         self.assertIn("The browser terminal has been retired.", APP_SOURCE)
         self.assertIn("Windows 10 or Windows 11", APP_SOURCE)
