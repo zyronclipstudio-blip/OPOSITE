@@ -333,3 +333,29 @@ jobs:
           name: ${{ steps.version.outputs.tag }}
           files: |
             dist/OPOSITE-Setup.exe
+
+      - name: Remove historical portable ZIP release assets
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const releases = await github.paginate(github.rest.repos.listReleases, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              per_page: 100,
+            });
+            const stale = releases
+              .filter((release) => !release.draft)
+              .flatMap((release) => (release.assets || [])
+                .filter((asset) => asset.name === "OPOSITE.zip")
+                .map((asset) => ({ tag: release.tag_name, asset })));
+            core.info(`Found ${stale.length} historical OPOSITE.zip assets.`);
+            for (const item of stale) {
+              await github.rest.repos.deleteReleaseAsset({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                asset_id: item.asset.id,
+              });
+              core.info(`Deleted ${item.asset.name} from ${item.tag} (asset ${item.asset.id}).`);
+            }
+            core.info(`Removed ${stale.length} historical portable ZIP assets.`);
