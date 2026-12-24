@@ -176,6 +176,21 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup installer build failed." }
           if (-not (Test-Path "dist\OPOSITE-Setup.exe")) { throw "OPOSITE-Setup.exe was not produced." }
 
+      - name: Verify installer-only payload and bundled MCP utilities
+        shell: pwsh
+        run: |
+          foreach ($required in @("OPOSITE.exe", "OPOSITE-MCP.exe", "OPOSITE-MCP-Pair.exe")) {
+            if (-not (Test-Path -LiteralPath (Join-Path "dist\\OPOSITE" $required) -PathType Leaf)) {
+              throw "Required packaged executable is missing: $required"
+            }
+          }
+          if (Test-Path -LiteralPath "dist\\OPOSITE.zip") {
+            throw "Portable ZIP output is forbidden; customer releases are installer-only."
+          }
+          if (-not (Test-Path -LiteralPath "dist\\OPOSITE-Setup.exe" -PathType Leaf)) {
+            throw "Windows installer is missing."
+          }
+
       - name: Install, launch, and uninstall the Windows installer
         shell: pwsh
         run: |
