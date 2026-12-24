@@ -153,8 +153,8 @@ RUN $TOOLSENV_PIP install --no-cache-dir sqlmap \
 # package is an unrelated 0.0.1 stub and does not contain the security tool.
 RUN mkdir -p /opt/tools \
     && git clone --depth 1 https://github.com/laramies/theHarvester.git /opt/tools/theHarvester \
-    && UV_PROJECT_ENVIRONMENT=/opt/theharvester-venv uv sync --project /opt/tools/theHarvester --locked --no-dev --no-editable --python /usr/local/bin/python3.12 --python-preference only-system \
-    && test "$(/opt/theharvester-venv/bin/python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')" = "3.12" \
+    && UV_PROJECT_ENVIRONMENT=/opt/theharvester-venv uv sync --project /opt/tools/theHarvester --locked --no-dev --no-editable \
+    && test "$(/opt/theharvester-venv/bin/python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')" = "3.14" \
     && test -x /opt/theharvester-venv/bin/theHarvester \
     && ln -sf /opt/theharvester-venv/bin/theHarvester /usr/local/bin/theHarvester \
     && /usr/local/bin/theHarvester -h >/dev/null
@@ -450,6 +450,8 @@ COPY --from=builder /opt/schemathesis-venv /opt/schemathesis-venv
 COPY --from=builder /opt/dirhunt-venv /opt/dirhunt-venv
 COPY --from=builder /opt/mobsfscan-venv /opt/mobsfscan-venv
 COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
+# TheHarvester currently requires Python >=3.14; uv installs that runtime in its cache.
+COPY --from=builder /root/.cache/uv/python /root/.cache/uv/python
 COPY --from=builder /opt/netexec-venv /opt/netexec-venv
 RUN ln -sf /opt/theharvester-venv/bin/theHarvester /usr/local/bin/theHarvester \
     && test -x /usr/local/bin/theHarvester
@@ -472,6 +474,7 @@ RUN set -eux; \
       test -x "/usr/local/bin/$binary"; \
     done; \
     echo "Smoke: nxc"; /usr/local/bin/nxc smb -h >/dev/null; \
+    echo "Smoke: theHarvester Python runtime"; /opt/theharvester-venv/bin/python --version; \
     echo "Smoke: theHarvester"; /usr/local/bin/theHarvester -h >/dev/null; \
     echo "Smoke: observatory"; /usr/local/bin/observatory --help >/dev/null; \
     echo "Smoke: rustscan"; /usr/local/bin/rustscan --version >/dev/null; \
