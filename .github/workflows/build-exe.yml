@@ -2,7 +2,7 @@ name: Build OPOSITE Windows desktop app
 
 on:
   push:
-    branches: [main, product/windows-desktop-only-2026-12-23, feature/mcp-local-remote-unification-2026-12-24]
+    branches: [main, product/windows-desktop-only-2026-12-23, feature/mcp-local-remote-unification-2026-12-24, fix/windows-download-auto-update-2026-12-24]
     tags: ["v*"]
   workflow_dispatch: {}
 
