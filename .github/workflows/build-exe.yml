@@ -188,6 +188,11 @@ jobs:
           if (-not (Test-Path -LiteralPath $installedExe -PathType Leaf)) {
             throw "The installer did not create OPOSITE.exe in the selected folder."
           }
+          foreach ($mcpUtility in @("OPOSITE-MCP.exe", "OPOSITE-MCP-Pair.exe")) {
+            if (-not (Test-Path -LiteralPath (Join-Path $installDir $mcpUtility) -PathType Leaf)) {
+              throw "The installer did not include $mcpUtility."
+            }
+          }
           $app = Start-Process -FilePath $installedExe -PassThru
           Start-Sleep -Seconds 10
           $app.Refresh()
@@ -259,6 +264,11 @@ jobs:
           }
           if (-not (Test-Path -LiteralPath (Join-Path $installDir "unins000.dat") -PathType Leaf)) {
             throw "The updater removed or failed to preserve Inno Setup uninstall metadata."
+          }
+          foreach ($mcpUtility in @("OPOSITE-MCP.exe", "OPOSITE-MCP-Pair.exe")) {
+            if (-not (Test-Path -LiteralPath (Join-Path $installDir $mcpUtility) -PathType Leaf)) {
+              throw "The updater removed or failed to preserve $mcpUtility."
+            }
           }
           if (Test-Path -LiteralPath $backupDir) {
             throw "The updater left its rollback backup after successful startup."
