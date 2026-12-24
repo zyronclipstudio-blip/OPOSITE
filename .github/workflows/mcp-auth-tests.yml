@@ -91,6 +91,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612210002_oposite_identity_mcp_oauth.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612210003_mcp_action_approvals.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612220001_mcp_approved_action_execution.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261224083202_index_uncovered_oposite_foreign_keys.sql
 
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           DO $check$
@@ -185,4 +186,27 @@ jobs:
             END IF;
           END
           $check$;
+          SQL
+
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $indexes$
+          BEGIN
+            IF (
+              SELECT count(*)
+              FROM pg_indexes
+              WHERE schemaname = 'public'
+                AND indexname IN (
+                  'oposite_email_verifications_user_id_idx',
+                  'oposite_mcp_action_approvals_client_id_idx',
+                  'oposite_mcp_action_approvals_decision_user_id_idx',
+                  'oposite_oauth_authorization_codes_client_id_idx',
+                  'oposite_oauth_authorization_codes_user_id_idx',
+                  'oposite_oauth_grants_client_id_idx',
+                  'oposite_run_log_session_id_idx'
+                )
+            ) <> 7 THEN
+              RAISE EXCEPTION 'Expected all seven OPOSITE foreign-key indexes to exist.';
+            END IF;
+          END
+          $indexes$;
           SQL
