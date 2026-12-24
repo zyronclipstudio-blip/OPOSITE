@@ -36,6 +36,9 @@ def local_only_binaries() -> set[str]:
 def classify_inventory(expected: dict[str, str], inventory: dict) -> dict:
     local_only = local_only_binaries()
     dedicated_binaries = {"zap-baseline.py", "zap-full-scan.py"}
+    # Pause by registry tool name as well as executable name: a stray or
+    # transitive executable must never reactivate a deferred hosted scanner.
+    paused_tool_names = {"default_creds_scan", "metadata_scan"}
     paused_binaries = {"changeme", "metagoofil"}
     special_binaries = dedicated_binaries | paused_binaries
     available = inventory.get("available", {})
@@ -43,7 +46,7 @@ def classify_inventory(expected: dict[str, str], inventory: dict) -> dict:
 
     hosted_tools = {
         tool: binary for tool, binary in expected.items()
-        if binary not in local_only and binary not in special_binaries
+        if tool not in paused_tool_names and binary not in local_only and binary not in special_binaries
     }
     hosted_available = {
         tool: available[tool] for tool in hosted_tools if tool in available
@@ -61,7 +64,7 @@ def classify_inventory(expected: dict[str, str], inventory: dict) -> dict:
     paused_tools = [
         {"tool": tool, "binary": binary, "installed": tool in available}
         for tool, binary in expected.items()
-        if binary in paused_binaries
+        if tool in paused_tool_names or binary in paused_binaries
     ]
     unexpected = [
         item for item in missing
@@ -194,7 +197,7 @@ def smoke(item):
         )
         output = (result.stdout + "\\n" + result.stderr).strip()
         return {"tool": tool, "binary": binary, "ok": result.returncode == 0,
-                "mode": "package-import", "detail": output[:500]}
+                "mode": "package-import", "detail": output[-1800:]}
     failures = []
     for flag in ("--help", "-h"):
         try:
@@ -217,7 +220,7 @@ def smoke(item):
         if output and (result.returncode == 0 or help_text):
             return {"tool": tool, "binary": binary, "ok": True, "flag": flag}
         failures.append(f"{flag}: exit={result.returncode}, output={output[-1800:]!r}")
-    return {"tool": tool, "binary": binary, "ok": False, "detail": "; ".join(failures)}
+    return {"tool": tool, "binary": binary, "ok": False, "detail": "; ".join(failures)[-3000:]}
 with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
     results = list(pool.map(smoke, expected.items()))
 print(json.dumps(results, sort_keys=True))
