@@ -15,6 +15,7 @@ on:
       - feature/real-command-operations-2026-12-22
       - product/windows-desktop-only-2026-12-23
       - feature/mcp-local-remote-unification-2026-12-24
+      - feature/windows-download-updater-hardening-2026-12-24
   pull_request:
     branches:
       - main
