@@ -38,7 +38,7 @@ jobs:
           output.write_text(
               build_update_script(
                   r"C:\OPOSITE-old",
-                  r"C:\OPOSITE-stage",
+                  r"C:\OPOSITE-Setup.exe",
                   r"C:\OPOSITE-backup",
                   1234,
                   staging_parent=r"C:\OPOSITE-staging",
