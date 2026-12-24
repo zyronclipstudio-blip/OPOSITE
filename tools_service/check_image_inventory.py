@@ -84,7 +84,9 @@ def registered_tool_count() -> int:
             isinstance(target, ast.Name) and target.id == "_REGISTRY"
             for target in node.targets
         ):
-            return len(ast.literal_eval(node.value))
+            if isinstance(node.value, ast.Dict):
+                return len(node.value.keys)
+            raise RuntimeError("_REGISTRY is not a dictionary literal")
     raise RuntimeError("_REGISTRY mapping was not found in engine/registry.py")
 
 
