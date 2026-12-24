@@ -393,10 +393,6 @@ RUN find /opt/tools -maxdepth 2 -type d -name ".git" -exec rm -rf {} + \
     && rm -rf /root/.cache/go-build /root/go/pkg/mod /usr/local/go/pkg/mod/cache \
     && rm -rf /var/cache/apt /root/.cache/pip /opt/toolsenv/.cache
 
-# Keep Checkov's declared tabulate constraint intact after tools that may
-# request a newer release have been installed in the shared environment.
-RUN $TOOLSENV_PIP install --no-cache-dir "tabulate>=0.9,<0.10"
-
 # Fail the image build if the shared tool environment has unresolved package conflicts.
 RUN $TOOLSENV_PIP check
 
