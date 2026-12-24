@@ -440,7 +440,7 @@ def operation_copy_commands(
     target = LOCAL_OPERATION_TARGETS.get(tool)
     if target is None:
         target = str(authorized_target or "example.com").strip()
-    if not target or any(char in target for char in "\\r\\n"):
+    if not target or any(char in target for char in "\r\n"):
         raise ValueError("Choose one valid target before copying a command.")
 
     commands = []
@@ -486,7 +486,7 @@ def help_example_for_target(
             f"{subdomain}.example.com" in example_phrase
             for subdomain in ("mail", "vpn", "dc", "corp")
         )
-        or any(char in target for char in "\\r\\n")
+        or any(char in target for char in "\r\n")
     ):
         return example_phrase
     return example_phrase.replace("example.com", target)
