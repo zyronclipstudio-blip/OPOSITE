@@ -25,7 +25,7 @@ After building the bundle, compile `installer\\oposite.iss` with Inno Setup 6. T
 
 ## Automated Windows build
 
-The `.github/workflows/build-exe.yml` workflow builds the desktop app and the two local MCP utilities on GitHub's Windows runner, runs offline desktop and MCP stdio smoke tests, installs and launches the generated installer, then exercises the in-app update using the same installer silently. The public release contains only `OPOSITE-Setup.exe`.
+The `.github/workflows/build-exe.yml` workflow builds the desktop app and the two local MCP utilities on GitHub's Windows runner, runs offline desktop and MCP stdio smoke tests, installs and launches the generated installer, verifies both MCP utilities are installed and survive the in-app update, then exercises the in-app update using the same installer silently. The public release contains only `OPOSITE-Setup.exe`.
 
 ## Offline behaviour
 
