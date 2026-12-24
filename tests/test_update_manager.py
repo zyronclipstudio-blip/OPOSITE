@@ -142,6 +142,8 @@ class SafeUpdateExtractionTests(unittest.TestCase):
             r"OPOSITE\..\outside",
             "OPOSITE/file:stream",
             "OPOSITE/NUL.txt",
+            "OPOSITE/CON .txt",
+            "OPOSITE/LPT1 .log",
             "OPOSITE/trailing-dot.",
             "OPOSITE/trailing-space ",
             "OPOSITE/bad?.dll",
