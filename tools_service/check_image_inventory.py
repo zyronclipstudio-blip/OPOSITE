@@ -149,6 +149,11 @@ print(json.dumps({"available": available, "missing": missing}, sort_keys=True))
         f"cloud-routable binary-backed tools available."
     )
     print(f"Local-only (never routed to hosted workers): {len(local_only)}")
+    exposed_local_only = [item for item in local_only if item["installed"]]
+    if exposed_local_only:
+        for item in exposed_local_only:
+            print(f"FAIL: local-only executable is present in cloud image: {item['tool']} ({item['binary']})")
+        return 1
     for item in local_only:
         state = "binary present but blocked" if item["installed"] else "not installed; local execution only"
         print(f"LOCAL ONLY {item['tool']}: {item['binary']} - {state}")
