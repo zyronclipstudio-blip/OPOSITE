@@ -11,7 +11,7 @@ The Windows installer bundles two console utilities beside `OPOSITE.exe`:
 - `OPOSITE-MCP-Pair.exe`: pair, list, restrict, and revoke AI clients.
 - `OPOSITE-MCP.exe`: the local stdio MCP server launched by the AI client.
 
-Open PowerShell in the installed OPOSITE folder (normally `%LOCALAPPDATA%\\Programs\\OPOSITE`). The portable ZIP works the same way from its extracted folder. No separate Python installation is required.
+Open PowerShell in the installed OPOSITE folder (normally `%LOCALAPPDATA%\\Programs\\OPOSITE`). No separate Python installation is required.
 
 ## 2. Create a one-time pairing code
 
