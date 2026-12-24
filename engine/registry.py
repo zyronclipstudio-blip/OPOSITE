@@ -409,3 +409,16 @@ def run(tool: str, target: str, options: dict | None = None) -> ToolResult:
 
 def is_registered(tool: str) -> bool:
     return tool in _REGISTRY
+
+
+_PAUSED_TOOLS = {"phone_scan", "default_creds_scan"}
+
+
+def list_registered() -> list[str]:
+    """Return registered tool identifiers without implying runtime availability."""
+    return sorted(_REGISTRY)
+
+
+def is_paused(tool: str) -> bool:
+    """Whether a registered tool is administratively paused."""
+    return tool in _PAUSED_TOOLS

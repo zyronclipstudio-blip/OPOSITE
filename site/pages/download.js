@@ -61,6 +61,7 @@ export default function DownloadPage() {
           {" · "}
           <Link href="/" style={{color: "#e9c96c"}}>Back to OPOSITE</Link>
         </p>
+      <p style={{marginTop: 20}}><Link href="/integrations/" style={{color: "#e9c96c"}}>MCP connections</Link></p>
       </section>
     </main>
   );

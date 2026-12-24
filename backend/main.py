@@ -34,6 +34,8 @@ This is a hardened milestone, not a finished abuse-proof service.
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+
 import hashlib
 import os
 import re
@@ -57,6 +59,8 @@ from guardian.protected_assets import (
     is_non_public_ip_target, non_public_target_message,
 )
 from engine import registry, installer
+from backend.mcp_server import mcp_server, mcp_http_app, configure_execution_handler
+from backend.mcp_oauth_server import router as mcp_oauth_router
 from engine.adapters.base import LOCAL_ONLY_BINARIES
 from reporting.formatter import format_result
 from .workspace_uploads import (
@@ -78,7 +82,17 @@ def _is_hosted_runtime() -> bool:
     ))
 
 
-app = FastAPI(title="OPOSITE backend")
+@asynccontextmanager
+async def _app_lifespan(app):
+    if mcp_http_app is not None:
+        async with mcp_server.session_manager.run():
+            yield
+    else:
+        yield
+
+
+app = FastAPI(title="OPOSITE backend", lifespan=_app_lifespan)
+app.include_router(mcp_oauth_router)
 _MAX_RUN_REQUEST_BYTES = 30 * 1024 * 1024
 
 
@@ -856,6 +870,62 @@ def api_run(body: RunIn, request: Request):
         "message": result.error if not result.ok else None,
         "formatted": format_result(result),
     }
+
+
+
+def _run_mcp_approved_action(approval: dict) -> dict:
+    """Execute an owner-approved MCP action through OPOSITE's guarded API pipeline."""
+    try:
+        session_id = str(uuid.UUID(approval.get("execution_session_id", "")))
+    except (ValueError, TypeError, AttributeError):
+        return {"ok": False, "message": "The approved action has no valid OPOSITE workspace session."}
+    request_text = approval.get("request_text")
+    user_id = approval.get("user_id")
+    if not isinstance(request_text, str) or not request_text.strip():
+        return {"ok": False, "message": "The approved action has no valid request text."}
+    if not isinstance(user_id, str) or not user_id:
+        return {"ok": False, "message": "The approved action has no valid account identity."}
+    approved_intent = parse(request_text.strip())
+    if (
+        approved_intent is None
+        or approved_intent.tool != approval.get("tool")
+        or approved_intent.target != approval.get("target")
+        or approved_intent.risk != approval.get("risk")
+    ):
+        return {"ok": False, "message": "The approved request no longer matches its stored tool, target, and risk. No tool was run."}
+    digest = hashlib.sha256(user_id.encode("utf-8")).digest()
+    bucket = int.from_bytes(digest[:3], "big") & 0x1FFFF
+    internal_ip = f"198.{18 + ((bucket >> 16) & 1)}.{(bucket >> 8) & 255}.{bucket & 255}"
+    internal_request = Request({
+        "type": "http", "http_version": "1.1", "method": "POST",
+        "scheme": "https", "path": "/api/run", "raw_path": b"/api/run",
+        "query_string": b"", "headers": [], "client": (internal_ip, 0),
+        "server": ("oposite-internal", 8080),
+    })
+    result = api_run(
+        RunIn(text=request_text, session_id=session_id, permission_confirmed=True),
+        internal_request,
+    )
+    if isinstance(result, JSONResponse):
+        try:
+            import json
+            payload = json.loads(result.body.decode("utf-8"))
+        except Exception:
+            payload = {}
+        return {"ok": False, "message": str(payload.get("message") or "The guarded run request was rejected.")}
+    if not isinstance(result, dict):
+        return {"ok": False, "message": "The guarded execution pipeline returned an invalid response."}
+    return {
+        "ok": bool(result.get("ok")), "tool": result.get("tool"),
+        "target": result.get("target"), "findings": result.get("findings"),
+        "error": result.get("error"), "message": result.get("message"),
+    }
+
+
+configure_execution_handler(_run_mcp_approved_action)
+
+if mcp_http_app is not None:
+    app.mount("/mcp", mcp_http_app, name="mcp")
 
 # Serve the statically-exported Next.js website from this same Railway service.
 # API routes above take precedence; all remaining paths/assets are served here.
