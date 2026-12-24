@@ -72,10 +72,25 @@ class DeliberatelyPausedRegistryTests(unittest.TestCase):
         self.assertIn("deferred", result.error.lower())
         run.assert_not_called()
 
+    def test_metadata_harvesting_is_paused_even_if_a_binary_is_present(self):
+        from engine.adapters import metagoofil_adapter
+
+        with patch.object(metagoofil_adapter, "scan") as scan:
+            result = registry.run("metadata_scan", "owned-lab.example")
+
+        self.assertFalse(result.ok)
+        self.assertIn("paused", result.error.lower())
+        self.assertIn("archived", result.error.lower())
+        scan.assert_not_called()
+
     def test_registry_paused_tools_are_explicit(self):
-        self.assertEqual(registry._PAUSED_TOOLS, {"phone_scan", "default_creds_scan"})
+        self.assertEqual(
+            registry._PAUSED_TOOLS,
+            {"phone_scan", "default_creds_scan", "metadata_scan"},
+        )
         self.assertTrue(registry.is_paused("phone_scan"))
         self.assertTrue(registry.is_paused("default_creds_scan"))
+        self.assertTrue(registry.is_paused("metadata_scan"))
 
 
 if __name__ == "__main__":
