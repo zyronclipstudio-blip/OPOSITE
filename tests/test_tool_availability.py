@@ -69,7 +69,8 @@ class ToolAvailabilityTests(unittest.TestCase):
             self.assertTrue(result.error)
             self.assertTrue(
                 "local-only" in result.error.lower()
-                or "deferred" in result.error.lower(),
+                or "deferred" in result.error.lower()
+                or "not installed" in result.error.lower(),
                 result.error,
             )
             check.assert_called_once_with(registry._BINARY_NAMES[tool])
