@@ -4,22 +4,21 @@ OPOSITE's MCP server runs locally on your computer. Each AI client gets its own 
 
 Findings returned by MCP become part of the AI conversation and are handled by that AI provider under its own data policies. OPOSITE does not upload local files itself.
 
-## 1. Install the MCP dependency
+## 1. Open the installed OPOSITE folder
 
-Open PowerShell in the OPOSITE source folder:
+The Windows installer bundles two console utilities beside `OPOSITE.exe`:
 
-```powershell
-python -m pip install -r requirements.txt
-```
+- `OPOSITE-MCP-Pair.exe`: pair, list, restrict, and revoke AI clients.
+- `OPOSITE-MCP.exe`: the local stdio MCP server launched by the AI client.
 
-The normal OPOSITE desktop dependencies and security tools must also be installed. MCP does not install scanner binaries.
+Open PowerShell in the installed OPOSITE folder (normally `%LOCALAPPDATA%\\Programs\\OPOSITE`). The portable ZIP works the same way from its extracted folder. No separate Python installation is required.
 
 ## 2. Create a one-time pairing code
 
 Run:
 
 ```powershell
-python -m oposite_mcp.pairing issue --client "Claude Desktop"
+ .\\OPOSITE-MCP-Pair.exe issue --client "Claude Desktop"
 ```
 
 OPOSITE prints a one-time code. It expires after five minutes by default. Keep it private and use it only for the AI client you named.
@@ -29,7 +28,7 @@ OPOSITE prints a one-time code. It expires after five minutes by default. Keep i
 Redeem the code locally:
 
 ```powershell
-python -m oposite_mcp.pairing authorize OP-PASTE-CODE-HERE --client-format claude-desktop
+.\\OPOSITE-MCP-Pair.exe authorize OP-PASTE-CODE-HERE --client-format claude-desktop
 ```
 
 The command prints a client-specific MCP configuration containing a unique token. Choose `claude-desktop`, `cursor`, `vscode`, `claude-code`, or `generic` with `--client-format`. Claude Desktop and Cursor use the `mcpServers` shape; VS Code uses its `servers` shape; Claude Code gets a CLI command. The token is shown once and stored only as a hash in `%USERPROFILE%\.oposite\mcp_clients.json` (or the equivalent home directory on another OS).
@@ -65,7 +64,7 @@ Other clients must support launching local stdio MCP processes. A client that on
 By default, a newly paired client is allowed to call all registered OPOSITE tools, but Guardian scope still applies. To limit one client to selected tools, use the exact registry names:
 
 ```powershell
-python -m oposite_mcp.pairing set-tools CLIENT_ID --tools whois_scan,dns_scan
+.\\OPOSITE-MCP-Pair.exe set-tools CLIENT_ID --tools whois_scan,dns_scan
 ```
 
 Use `*` to allow all registered tools again. Tool permission changes take effect on the next MCP call.
@@ -73,13 +72,13 @@ Use `*` to allow all registered tools again. Tool permission changes take effect
 View connected clients:
 
 ```powershell
-python -m oposite_mcp.pairing list
+.\\OPOSITE-MCP-Pair.exe list
 ```
 
 Revoke one client:
 
 ```powershell
-python -m oposite_mcp.pairing revoke CLIENT_ID
+.\\OPOSITE-MCP-Pair.exe revoke CLIENT_ID
 ```
 
 Revocation is checked on every MCP request and takes effect without restarting the AI client. Pair each AI assistant separately. Do not share one token between assistants.
@@ -126,11 +125,11 @@ ChatGPT's remote MCP connection flow requires a reachable authenticated HTTPS en
 
 ## Troubleshooting
 
-- **Server does not start:** run `python -m pip install -r requirements.txt`, then check the AI client's MCP logs.
-- **Client is not paired:** issue a new code and redeem it locally with `python -m oposite_mcp.pairing authorize CODE`.
+- **Server does not start:** check that `OPOSITE-MCP.exe` exists beside `OPOSITE-MCP-Pair.exe`, then inspect the AI client's MCP logs.
+- **Client is not paired:** issue a new code and redeem it locally with `.\\OPOSITE-MCP-Pair.exe authorize CODE`.
 - **Token invalid or revoked:** list clients, revoke the affected client if needed, then pair it again.
 - **Tool not authorized:** use `set-tools` to update that client's allowlist.
-- **Python not found:** use the absolute path to `python.exe` in the AI client's MCP configuration.
+- **Executable not found:** use the absolute path to `OPOSITE-MCP.exe` in the AI client's MCP configuration.
 - **Tool reports missing dependency:** install that scanner through OPOSITE's normal dependency workflow; MCP will not install it.
 - **Target not in scope:** add the exact authorized target in OPOSITE first.
 - **No tool appears:** restart the AI client and inspect its MCP/server logs.
