@@ -1,24 +1,25 @@
-"""Regression tests for OPOSITE's self-update download and install helpers."""
+"""Regression tests for OPOSITE's verified Windows installer updater."""
 
 import hashlib
 import io
-import tempfile
 import unittest
-import zipfile
-from pathlib import Path
 from unittest.mock import patch
 
 from gui.update_manager import (
     build_update_script,
     download_release_asset,
     is_newer_release,
-    safe_extract_update_zip,
     verify_sha256_digest,
 )
 
 
 class FakeResponse:
-    def __init__(self, data=b"", url="https://release-assets.githubusercontent.com/file", headers=None):
+    def __init__(
+        self,
+        data=b"",
+        url="https://release-assets.githubusercontent.com/file",
+        headers=None,
+    ):
         self._stream = io.BytesIO(data)
         self._url = url
         self.headers = headers or {}
@@ -39,11 +40,11 @@ class FakeResponse:
 class UpdateDownloadTests(unittest.TestCase):
     URL = (
         "https://github.com/zyronclipstudio-blip/OPOSITE/releases/download/"
-        "v1.194/OPOSITE.zip"
+        "v1.194/OPOSITE-Setup.exe"
     )
 
-    def test_downloads_https_oposite_release_asset_with_content_length(self):
-        payload = b"verified payload"
+    def test_downloads_https_oposite_installer_with_content_length(self):
+        payload = b"verified installer payload"
         response = FakeResponse(
             payload,
             headers={"Content-Length": str(len(payload))},
@@ -51,13 +52,13 @@ class UpdateDownloadTests(unittest.TestCase):
         with patch("gui.update_manager.urllib.request.urlopen", return_value=response):
             self.assertEqual(download_release_asset(self.URL), payload)
 
-    def test_rejects_non_oposite_or_non_https_urls_before_request(self):
+    def test_rejects_non_oposite_non_https_and_zip_urls_before_request(self):
         bad_urls = (
-            "http://github.com/zyronclipstudio-blip/OPOSITE/releases/download/v1/a.zip",
-            "https://evil.example/zyronclipstudio-blip/OPOSITE/releases/download/v1/a.zip",
-            "https://github.com/someone/else/releases/download/v1/a.zip",
-            "https://github.com/zyronclipstudio-blip/OPOSITE/releases/download/v1/OPOSITE-Setup.exe",
-            "https://user@github.com/zyronclipstudio-blip/OPOSITE/releases/download/v1/a.zip",
+            "http://github.com/zyronclipstudio-blip/OPOSITE/releases/download/v1/OPOSITE-Setup.exe",
+            "https://evil.example/zyronclipstudio-blip/OPOSITE/releases/download/v1/OPOSITE-Setup.exe",
+            "https://github.com/someone/else/releases/download/v1/OPOSITE-Setup.exe",
+            "https://github.com/zyronclipstudio-blip/OPOSITE/releases/download/v1/OPOSITE.zip",
+            "https://user@github.com/zyronclipstudio-blip/OPOSITE/releases/download/v1/OPOSITE-Setup.exe",
         )
         for url in bad_urls:
             with self.subTest(url=url):
@@ -88,28 +89,14 @@ class UpdateDownloadTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "incomplete"):
                 download_release_asset(self.URL)
 
-
-class FakeArchiveMember:
-    filename = "OPOSITE/inflated.bin"
-    file_size = 1
-    compress_size = 1
-    external_attr = 0
-
-    def is_dir(self):
-        return False
+    def test_rejects_invalid_size_limit(self):
+        with self.assertRaises(ValueError):
+            download_release_asset(self.URL, max_bytes=0)
 
 
-class FakeArchive:
-    def infolist(self):
-        return [FakeArchiveMember()]
-
-    def open(self, _member):
-        return io.BytesIO(b"decompressed bytes much larger than metadata")
-
-
-class SafeUpdateExtractionTests(unittest.TestCase):
+class ReleaseIntegrityTests(unittest.TestCase):
     def test_accepts_matching_release_sha256(self):
-        payload = b"trusted release bytes"
+        payload = b"trusted release installer bytes"
         digest = "sha256:" + hashlib.sha256(payload).hexdigest()
         verify_sha256_digest(payload, digest)
 
@@ -118,102 +105,9 @@ class SafeUpdateExtractionTests(unittest.TestCase):
             with self.subTest(digest=digest), self.assertRaises(ValueError):
                 verify_sha256_digest(b"release", digest)
 
-    def test_extracts_valid_archive(self):
-        with tempfile.TemporaryDirectory() as root:
-            archive_path = Path(root) / "update.zip"
-            destination = Path(root) / "new"
-            with zipfile.ZipFile(archive_path, "w") as archive:
-                archive.writestr("OPOSITE/OPOSITE.exe", "binary")
-                archive.writestr("OPOSITE/_internal/runtime.dll", "runtime")
-            with zipfile.ZipFile(archive_path) as archive:
-                safe_extract_update_zip(archive, str(destination))
-            self.assertEqual((destination / "OPOSITE" / "OPOSITE.exe").read_text(), "binary")
-            self.assertEqual(
-                (destination / "OPOSITE" / "_internal" / "runtime.dll").read_text(),
-                "runtime",
-            )
-
-    def test_rejects_traversal_and_windows_special_paths(self):
-        bad_names = (
-            "../outside",
-            "/outside",
-            "C:/outside",
-            r"..\outside",
-            r"OPOSITE\..\outside",
-            "OPOSITE/file:stream",
-            "OPOSITE/NUL.txt",
-            "OPOSITE/CON .txt",
-            "OPOSITE/LPT1 .log",
-            "OPOSITE/trailing-dot.",
-            "OPOSITE/trailing-space ",
-            "OPOSITE/bad?.dll",
-        )
-        for name in bad_names:
-            with self.subTest(name=name), tempfile.TemporaryDirectory() as root:
-                archive_path = Path(root) / "update.zip"
-                with zipfile.ZipFile(archive_path, "w") as archive:
-                    archive.writestr(name, "bad")
-                with zipfile.ZipFile(archive_path) as archive:
-                    with self.assertRaises(ValueError):
-                        safe_extract_update_zip(archive, str(Path(root) / "new"))
-
-    def test_rejects_duplicate_and_case_colliding_members(self):
-        for names in (("OPOSITE/a.dll", "OPOSITE/a.dll"), ("OPOSITE/A.dll", "oposite/a.dll")):
-            with self.subTest(names=names), tempfile.TemporaryDirectory() as root:
-                archive_path = Path(root) / "update.zip"
-                with zipfile.ZipFile(archive_path, "w") as archive:
-                    for name in names:
-                        archive.writestr(name, "data")
-                with zipfile.ZipFile(archive_path) as archive:
-                    with self.assertRaises(ValueError):
-                        safe_extract_update_zip(archive, str(Path(root) / "new"))
-
-    def test_rejects_file_directory_collisions(self):
-        cases = (
-            ("OPOSITE", "OPOSITE/OPOSITE.exe"),
-            ("OPOSITE/OPOSITE.exe", "OPOSITE/OPOSITE.exe/child"),
-        )
-        for names in cases:
-            with self.subTest(names=names), tempfile.TemporaryDirectory() as root:
-                archive_path = Path(root) / "update.zip"
-                with zipfile.ZipFile(archive_path, "w") as archive:
-                    for name in names:
-                        archive.writestr(name, "data")
-                with zipfile.ZipFile(archive_path) as archive:
-                    with self.assertRaises(ValueError):
-                        safe_extract_update_zip(archive, str(Path(root) / "new"))
-
-    def test_rejects_symlink(self):
-        with tempfile.TemporaryDirectory() as root:
-            archive_path = Path(root) / "update.zip"
-            info = zipfile.ZipInfo("OPOSITE/link")
-            info.create_system = 3
-            info.external_attr = 0o120777 << 16
-            with zipfile.ZipFile(archive_path, "w") as archive:
-                archive.writestr(info, "../outside")
-            with zipfile.ZipFile(archive_path) as archive:
-                with self.assertRaises(ValueError):
-                    safe_extract_update_zip(archive, str(Path(root) / "new"))
-
-    def test_rejects_actual_decompressed_data_larger_than_zip_metadata(self):
-        with tempfile.TemporaryDirectory() as root:
-            with self.assertRaisesRegex(ValueError, "declared size"):
-                safe_extract_update_zip(FakeArchive(), str(Path(root) / "new"))
-
-    def test_rejects_oversized_archive_and_member_count(self):
-        with tempfile.TemporaryDirectory() as root:
-            archive_path = Path(root) / "update.zip"
-            with zipfile.ZipFile(archive_path, "w") as archive:
-                archive.writestr("OPOSITE/file", "12345")
-            with zipfile.ZipFile(archive_path) as archive:
-                with self.assertRaises(ValueError):
-                    safe_extract_update_zip(
-                        archive, str(Path(root) / "new"), max_uncompressed_bytes=4
-                    )
-                with self.assertRaises(ValueError):
-                    safe_extract_update_zip(
-                        archive, str(Path(root) / "new-members"), max_members=0
-                    )
+    def test_rejects_non_byte_payload(self):
+        with self.assertRaises(TypeError):
+            verify_sha256_digest("not bytes", "sha256:" + "0" * 64)
 
 
 class ReleaseVersionTests(unittest.TestCase):
@@ -230,36 +124,35 @@ class ReleaseVersionTests(unittest.TestCase):
 
 
 class WindowsUpdateHandoffTests(unittest.TestCase):
-    def test_update_script_keeps_backup_until_new_process_survives_startup(self):
+    def test_update_script_uses_inno_installer_and_preserves_uninstaller(self):
         script = build_update_script(
             r"C:\Users\O'Brien\Programs\OPOSITE",
-            r"C:\Users\O'Brien\Programs\.oposite-update\OPOSITE",
+            r"C:\Users\O'Brien\AppData\Local\Temp\OPOSITE-Setup.exe",
             r"C:\Users\O'Brien\Programs\OPOSITE.backup",
             1234,
-            staging_parent=r"C:\Users\O'Brien\Programs\.oposite-update",
+            staging_parent=r"C:\Users\O'Brien\AppData\Local\Temp\oposite-update",
         )
+
         self.assertIn("Set-Location -LiteralPath (Split-Path -Parent $oldDir)", script)
-        self.assertIn("Start-Process -FilePath $newExe -WorkingDirectory $oldDir -PassThru", script)
-        self.assertIn("$newProcess.Refresh()", script)
-        self.assertIn("$newProcess.HasExited", script)
+        self.assertIn("Copy-Item -LiteralPath $oldDir -Destination $backupDir -Recurse -Force", script)
+        self.assertIn("Start-Process -FilePath $installerPath", script)
+        self.assertIn("/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-", script)
+        self.assertIn("/CLOSEAPPLICATIONS /NORESTARTAPPLICATIONS /DIR=", script)
+        self.assertIn("unins000.exe", script)
+        self.assertIn("unins000.dat", script)
         self.assertIn("$newProcess.MainWindowTitle -eq 'OPOSITE'", script)
-        self.assertIn("$appReady", script)
         self.assertIn("$cleanupAttempt -lt 12", script)
-        self.assertIn("$backupCleanupError = $_.Exception.Message", script)
         self.assertIn("Stop-Process -Id $newProcess.Id -Force", script)
-        self.assertIn("Wait-Process -Id $newProcess.Id -Timeout 5", script)
-        self.assertIn("$fallbackExe = Join-Path $oldDir 'OPOSITE.exe'", script)
-        self.assertIn("Start-Process -FilePath $fallbackExe -WorkingDirectory $oldDir", script)
         self.assertIn("Move-Item -LiteralPath $backupDir -Destination $oldDir", script)
-        self.assertIn("Remove-Item -LiteralPath $backupDir -Recurse -Force", script)
+        self.assertIn("Start-Process -FilePath $fallbackExe -WorkingDirectory $oldDir", script)
         self.assertIn("O''Brien", script)
         self.assertIn("$stagingParent", script)
 
     def test_update_script_rejects_invalid_process_ids_and_timeouts(self):
         with self.assertRaises(ValueError):
-            build_update_script("old", "new", "backup", 0)
+            build_update_script("old", "installer.exe", "backup", 0)
         with self.assertRaises(ValueError):
-            build_update_script("old", "new", "backup", 1, startup_timeout_seconds=2)
+            build_update_script("old", "installer.exe", "backup", 1, startup_timeout_seconds=2)
 
 
 if __name__ == "__main__":
