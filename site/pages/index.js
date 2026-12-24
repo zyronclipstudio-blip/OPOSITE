@@ -136,7 +136,7 @@ export default function Home() {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500;1,600&family=Work+Sans:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500;1,600&family=JetBrains+Mono:wght@400;500;600&family=Work+Sans:wght@400;500;600&display=swap"
           rel="stylesheet"
         />
       </Head>
@@ -170,6 +170,80 @@ export default function Home() {
                 </Link>
                 .
               </p>
+            </section>
+
+            <section className="workspace-preview" aria-label="OPOSITE Windows desktop workspace preview">
+              <div className="workspace-chrome">
+                <div className="workspace-brand">
+                  <span className="workspace-mark"><RingMark size={14} /></span>
+                  <span className="workspace-brand-name">OPOSITE</span>
+                  <span className="workspace-brand-caption">SECURITY WORKSPACE</span>
+                </div>
+                <div className="workspace-file-tabs">
+                  <span className="workspace-file-tab active">terminal.ops</span>
+                  <span className="workspace-file-tab">tool catalog</span>
+                </div>
+                <span className="workspace-build-label">WINDOWS DESKTOP</span>
+              </div>
+
+              <div className="workspace-frame">
+                <aside className="workspace-sidebar" aria-label="Illustrative workspace navigation">
+                  <span className="workspace-eyebrow">EXPLORER</span>
+                  <div className="workspace-nav-item active">Overview</div>
+                  <div className="workspace-nav-item">Authorized targets</div>
+                  <div className="workspace-nav-item">Tool catalog</div>
+                  <div className="workspace-nav-item">History</div>
+                  <div className="workspace-target-card">
+                    <span>EXAMPLE SCOPE</span>
+                    <strong>example.com</strong>
+                    <small>Illustrative target</small>
+                  </div>
+                </aside>
+
+                <div className="workspace-editor">
+                  <div className="workspace-editor-header">
+                    <span>terminal.ops</span>
+                    <span className="workspace-editor-path">OPOSITE / LOCAL TERMINAL</span>
+                  </div>
+                  <div className="workspace-terminal">
+                    <div className="workspace-line">
+                      <span className="workspace-line-number">01</span>
+                      <span className="workspace-muted-code">Plain-English security workspace</span>
+                    </div>
+                    <div className="workspace-line">
+                      <span className="workspace-line-number">02</span>
+                      <span className="workspace-muted-code">Review the target and the operation before execution.</span>
+                    </div>
+                    <div className="workspace-line workspace-command-line">
+                      <span className="workspace-line-number">03</span>
+                      <span className="workspace-prompt">oposite&gt;</span>
+                      <span>check example.com for security headers</span>
+                    </div>
+                    <div className="workspace-output">
+                      <div className="workspace-output-title">GUARDIAN REVIEW</div>
+                      <p>Target: <strong>example.com</strong></p>
+                      <p>Approval: <span>Required before execution</span></p>
+                      <p className="workspace-output-note">Illustrative preview. No scan is running.</p>
+                    </div>
+                  </div>
+                  <div className="workspace-statusbar">
+                    <span>LOCAL WINDOWS TERMINAL</span>
+                    <span>GUARDIAN ENABLED</span>
+                    <span>READY</span>
+                  </div>
+                </div>
+
+                <aside className="workspace-inspector" aria-label="Illustrative tool details">
+                  <span className="workspace-eyebrow">TOOL DETAILS</span>
+                  <h3>Security Headers</h3>
+                  <p>Review response security headers and explain missing protections.</p>
+                  <div className="workspace-inspector-divider" />
+                  <span className="workspace-eyebrow">EXECUTION</span>
+                  <div className="workspace-inspector-state">Awaiting approval</div>
+                  <small>Every active operation requires review and confirmation.</small>
+                </aside>
+              </div>
+              <p className="workspace-caption">Illustrative preview of the OPOSITE Windows desktop interface.</p>
             </section>
 
             <section className="steps" aria-label="How OPOSITE works">
@@ -378,6 +452,278 @@ export default function Home() {
           }
           .sidebar-card {
             margin-bottom: 0;
+          }
+        }
+
+        .workspace-preview {
+          margin: 0 0 44px;
+          border: 1px solid #302a1f;
+          border-radius: 14px;
+          overflow: hidden;
+          background: #0e0d0a;
+          box-shadow: 0 18px 56px rgba(0, 0, 0, 0.28);
+        }
+        .workspace-chrome {
+          min-height: 48px;
+          display: flex;
+          align-items: center;
+          gap: 18px;
+          padding: 0 14px;
+          background: #17150f;
+          border-bottom: 1px solid #302a1f;
+        }
+        .workspace-brand {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex: 0 0 auto;
+        }
+        .workspace-mark {
+          width: 23px;
+          height: 23px;
+          display: grid;
+          place-items: center;
+          border: 1px solid #655126;
+          border-radius: 6px;
+          color: var(--gold-bright);
+        }
+        .workspace-brand-name {
+          color: var(--text);
+          font-size: 0.78rem;
+          font-weight: 600;
+          letter-spacing: 0.08em;
+        }
+        .workspace-brand-caption,
+        .workspace-build-label,
+        .workspace-eyebrow {
+          color: #887e68;
+          font-family: "JetBrains Mono", monospace;
+          font-size: 0.58rem;
+          letter-spacing: 0.09em;
+        }
+        .workspace-file-tabs {
+          align-self: stretch;
+          display: flex;
+          align-items: end;
+          gap: 4px;
+          flex: 1;
+          min-width: 0;
+        }
+        .workspace-file-tab {
+          padding: 9px 12px 8px;
+          color: #928a79;
+          font-family: "JetBrains Mono", monospace;
+          font-size: 0.65rem;
+          border-bottom: 2px solid transparent;
+        }
+        .workspace-file-tab.active {
+          color: var(--text);
+          background: #0e0d0a;
+          border-bottom-color: var(--gold);
+        }
+        .workspace-build-label {
+          white-space: nowrap;
+        }
+        .workspace-frame {
+          display: grid;
+          grid-template-columns: 168px minmax(0, 1fr) 205px;
+          min-height: 286px;
+        }
+        .workspace-sidebar,
+        .workspace-inspector {
+          min-width: 0;
+          padding: 17px 13px;
+          background: #12110d;
+        }
+        .workspace-sidebar {
+          border-right: 1px solid #29251d;
+        }
+        .workspace-inspector {
+          border-left: 1px solid #29251d;
+        }
+        .workspace-nav-item {
+          color: #b9b09d;
+          font-size: 0.72rem;
+          padding: 8px 9px;
+          margin-top: 3px;
+          border-radius: 5px;
+        }
+        .workspace-nav-item.active {
+          color: var(--gold-bright);
+          background: rgba(199, 160, 51, 0.09);
+        }
+        .workspace-target-card {
+          margin-top: 26px;
+          padding: 11px 10px;
+          border: 1px solid #393122;
+          border-radius: 7px;
+          display: grid;
+          gap: 6px;
+        }
+        .workspace-target-card span,
+        .workspace-output-title {
+          color: var(--gold-bright);
+          font-family: "JetBrains Mono", monospace;
+          font-size: 0.58rem;
+          letter-spacing: 0.08em;
+        }
+        .workspace-target-card strong {
+          color: var(--text);
+          font-family: "JetBrains Mono", monospace;
+          font-size: 0.72rem;
+          font-weight: 500;
+          overflow-wrap: anywhere;
+        }
+        .workspace-target-card small,
+        .workspace-inspector small {
+          color: #8c846f;
+          font-size: 0.63rem;
+          line-height: 1.5;
+        }
+        .workspace-editor {
+          display: flex;
+          flex-direction: column;
+          min-width: 0;
+          background: #0e0d0a;
+        }
+        .workspace-editor-header {
+          min-height: 35px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          padding: 0 15px;
+          border-bottom: 1px solid #29251d;
+          color: #d9d0bd;
+          font-family: "JetBrains Mono", monospace;
+          font-size: 0.63rem;
+        }
+        .workspace-editor-path {
+          color: #77705f;
+          font-size: 0.55rem;
+          letter-spacing: 0.06em;
+        }
+        .workspace-terminal {
+          padding: 21px 16px 16px;
+          flex: 1;
+          color: #ddd5c5;
+          font-family: "JetBrains Mono", monospace;
+          font-size: 0.65rem;
+          line-height: 1.9;
+          overflow: hidden;
+        }
+        .workspace-line {
+          display: flex;
+          gap: 11px;
+          min-width: 0;
+        }
+        .workspace-line-number {
+          flex: 0 0 18px;
+          color: #655f52;
+          text-align: right;
+        }
+        .workspace-muted-code {
+          color: #9b927f;
+          overflow-wrap: anywhere;
+        }
+        .workspace-command-line {
+          margin-top: 10px;
+          color: #f1e8d7;
+          overflow-wrap: anywhere;
+        }
+        .workspace-prompt {
+          color: var(--gold-bright);
+          white-space: nowrap;
+        }
+        .workspace-output {
+          margin: 15px 0 0 29px;
+          padding: 11px 13px;
+          border: 1px solid #393122;
+          border-radius: 7px;
+          background: #15130e;
+          color: #c7beac;
+          font-size: 0.61rem;
+          line-height: 1.7;
+        }
+        .workspace-output p {
+          margin: 5px 0 0;
+        }
+        .workspace-output strong {
+          color: var(--text);
+          font-weight: 500;
+        }
+        .workspace-output p span {
+          color: var(--gold-bright);
+        }
+        .workspace-output .workspace-output-note {
+          color: #827965;
+          font-size: 0.56rem;
+          margin-top: 8px;
+        }
+        .workspace-statusbar {
+          min-height: 25px;
+          padding: 5px 12px;
+          display: flex;
+          justify-content: space-between;
+          gap: 10px;
+          background: #211c10;
+          color: #c7ae6a;
+          font-family: "JetBrains Mono", monospace;
+          font-size: 0.55rem;
+          letter-spacing: 0.05em;
+        }
+        .workspace-inspector h3 {
+          margin: 14px 0 6px;
+          color: var(--text);
+          font-size: 0.82rem;
+          font-weight: 600;
+        }
+        .workspace-inspector p {
+          margin: 0;
+          color: #a49a85;
+          font-size: 0.66rem;
+          line-height: 1.55;
+        }
+        .workspace-inspector-divider {
+          height: 1px;
+          background: #302a1f;
+          margin: 20px 0 14px;
+        }
+        .workspace-inspector-state {
+          margin: 9px 0;
+          padding: 7px 8px;
+          border: 1px solid #5c4a22;
+          border-radius: 5px;
+          color: var(--gold-bright);
+          background: rgba(199, 160, 51, 0.07);
+          font-family: "JetBrains Mono", monospace;
+          font-size: 0.62rem;
+        }
+        .workspace-caption {
+          margin: 0;
+          padding: 8px 14px;
+          border-top: 1px solid #29251d;
+          color: #827965;
+          font-size: 0.62rem;
+          text-align: right;
+        }
+        @media (max-width: 720px) {
+          .workspace-frame {
+            grid-template-columns: 1fr;
+          }
+          .workspace-sidebar,
+          .workspace-inspector {
+            display: none;
+          }
+          .workspace-brand-caption,
+          .workspace-file-tabs {
+            display: none;
+          }
+          .workspace-build-label {
+            margin-left: auto;
+          }
+          .workspace-terminal {
+            min-height: 220px;
           }
         }
 
