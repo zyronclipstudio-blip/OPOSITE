@@ -11,7 +11,7 @@ import shutil
 from types import SimpleNamespace
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer as FastMCP
 
 from engine import registry
 from engine.adapters.base import LOCAL_ONLY_BINARIES
