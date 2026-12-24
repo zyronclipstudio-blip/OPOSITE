@@ -47,6 +47,24 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
         self.assertIn("Download OPOSITE for Windows", HOME_SOURCE)
         self.assertNotIn('<Link href="/app"', HOME_SOURCE)
 
+
+    def test_homepage_has_a_distinct_professional_desktop_workspace_preview(self):
+        self.assertIn('className="workspace-preview"', HOME_SOURCE)
+        self.assertIn("terminal.ops", HOME_SOURCE)
+        self.assertIn("Authorized targets", HOME_SOURCE)
+        self.assertIn("GUARDIAN REVIEW", HOME_SOURCE)
+        self.assertIn("Illustrative preview. No scan is running.", HOME_SOURCE)
+        self.assertIn("JetBrains+Mono", HOME_SOURCE)
+        self.assertIn("--gold: #c7a033", HOME_SOURCE)
+
+    def test_scope_manager_supports_multiple_targets_and_confirmed_revoke(self):
+        self.assertIn("def _open_scope_manager(self):", DESKTOP_SOURCE)
+        self.assertIn("for t in guardian.load_scope():", DESKTOP_SOURCE)
+        self.assertIn("guardian.add_to_scope(target)", DESKTOP_SOURCE)
+        self.assertIn("guardian.remove_from_scope(target)", DESKTOP_SOURCE)
+        self.assertIn('messagebox.askyesno(\n                "Revoke authorization"', DESKTOP_SOURCE)
+        self.assertIn('text="Revoke selected"', DESKTOP_SOURCE)
+
     def test_browser_workspace_no_longer_exposes_online_terminal(self):
         self.assertIn("The browser terminal has been retired.", APP_SOURCE)
         self.assertIn("Windows 10 or Windows 11", APP_SOURCE)
