@@ -188,7 +188,7 @@ class MCPApprovedExecutionTests(unittest.TestCase):
             set(registry.list_registered())
             - set(FILE_WORKSPACE_TOOLS)
             - (set(REPO_FILE_TOOLS) - set(REMOTE_REPO_TOOLS))
-            - {"phone_scan", "default_creds_scan"}
+            - {"phone_scan", "default_creds_scan", "metadata_scan"}
         )
         self.assertEqual(set(specs), expected)
         self.assertGreater(len(specs), 80)

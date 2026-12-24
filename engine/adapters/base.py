@@ -41,6 +41,8 @@ LOCAL_ONLY_BINARIES = frozenset({
     "secretsdump.py",
     "bloodhound-python",
     "GetUserSPNs.py",
+    # Requires a user-managed Chromium browser; do not route browser control to a shared worker.
+    "ppmap",
 })
 _ZAP_BINARIES = frozenset({"zap-baseline.py", "zap-full-scan.py"})
 # The Python package dependency also installs an executable named "httpx"

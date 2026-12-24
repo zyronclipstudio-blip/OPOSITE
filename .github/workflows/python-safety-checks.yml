@@ -14,6 +14,7 @@ on:
       - feature/english-command-expansion-67-2026-12-22
       - feature/real-command-operations-2026-12-22
       - product/windows-desktop-only-2026-12-23
+      - fix/tools-image-python-dependency-isolation-2026-12-24
   pull_request:
     branches:
       - main
@@ -80,6 +81,28 @@ jobs:
           cache-to: type=gha,mode=max,scope=oposite-tools
       - name: Audit every registered tool executable in the cloud image
         run: python tools_service/check_image_inventory.py oposite-tools-service:ci
+
+      - name: Smoke-test cloud tools worker startup and isolated scanner dependencies
+        shell: bash
+        run: |
+          docker run -d --name oposite-tools-service-ci -e TOOLS_SERVICE_TOKEN=ci-only -p 18081:8080 oposite-tools-service:ci
+          trap 'docker rm -f oposite-tools-service-ci >/dev/null 2>&1 || true' EXIT
+          healthy=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18081/health | python -c 'import json,sys; assert json.load(sys.stdin)["ok"] is True'; then
+              healthy=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$healthy" != "1" ]; then
+            docker logs oposite-tools-service-ci
+            exit 1
+          fi
+          for tool in checkov schemathesis mobsfscan dirhunt semgrep; do
+            curl -fsS -H 'x-internal-token: ci-only' "http://127.0.0.1:18081/has-tool?name=$tool" |
+              python -c 'import json,sys; result=json.load(sys.stdin); assert result["available"] is True, result'
+          done
 
   backend-image-build:
     runs-on: ubuntu-latest

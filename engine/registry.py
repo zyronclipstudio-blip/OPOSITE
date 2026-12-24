@@ -369,6 +369,15 @@ def run(tool: str, target: str, options: dict | None = None) -> ToolResult:
             error=f"No adapter registered for '{tool}' yet.",
         )
 
+    if is_paused(tool):
+        return ToolResult(
+            tool=tool,
+            target=target,
+            ok=False,
+            raw_output="",
+            error=_PAUSED_TOOL_REASONS.get(tool, "This tool is paused."),
+        )
+
     if is_protected_target(target):
         record_blocked_attempt(target, "registry")
         return ToolResult(
@@ -415,7 +424,12 @@ def is_registered(tool: str) -> bool:
 # requested through integrations until their additional consent requirements
 # are implemented. Keep this separate from binary availability: some tools
 # are pure Python and do not need a local executable.
-_PAUSED_TOOLS = {"phone_scan", "default_creds_scan"}
+_PAUSED_TOOLS = {"phone_scan", "default_creds_scan", "metadata_scan"}
+_PAUSED_TOOL_REASONS = {
+    "phone_scan": "Phone-number lookups are paused pending number-specific consent.",
+    "default_creds_scan": "Default-credential checks are deferred pending a maintained, isolated runtime review.",
+    "metadata_scan": "Metadata harvesting is paused because its upstream search backend is archived and unreliable.",
+}
 
 
 def list_registered() -> list[str]:

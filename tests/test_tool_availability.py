@@ -1,6 +1,10 @@
 """Safety checks for local-only and repository-backed tools."""
 
+import importlib
 import unittest
+from unittest.mock import patch
+
+from engine import registry
 
 from engine.adapters.base import LOCAL_ONLY_BINARIES, _service_url_for_binary
 from backend.workspace_uploads import REPO_FILE_TOOLS, REMOTE_REPO_TOOLS
@@ -31,6 +35,74 @@ class ToolAvailabilityTests(unittest.TestCase):
         with unittest.mock.patch.object(adapter_base.shutil, "which", return_value="/usr/bin/prowler"), \
              unittest.mock.patch.object(adapter_base, "_resolved_commands", return_value={}):
             self.assertTrue(adapter_base.check_binary("prowler"))
+
+
+    def test_every_local_only_registered_adapter_fails_closed(self):
+        targets = {
+            "default_creds_scan": "owned.invalid",
+            "cloud_scan": "aws",
+            "cloud_config_scan": "aws",
+            "ldap_dump_scan": "owned.invalid",
+            "secrets_dump_scan": "owned.invalid",
+            "ad_map_scan": "owned.invalid",
+            "k8s_compliance_scan": "owned-cluster",
+            "iam_risk_scan": "aws",
+            "docker_host_scan": "docker",
+            "kerberoast_scan": "owned.invalid",
+            "proto_pollution_scan": "owned.invalid",
+        }
+        actual = {
+            tool for tool, binary in registry._BINARY_NAMES.items()
+            if binary in LOCAL_ONLY_BINARIES
+        }
+        self.assertEqual(set(targets), actual)
+
+        for tool, target in targets.items():
+            handler = registry._REGISTRY[tool]
+            module = importlib.import_module(handler.__module__)
+            with self.subTest(tool=tool), patch.object(
+                module, "check_binary", return_value=False
+            ) as check, patch.object(module, "run") as run:
+                result = handler(target)
+
+            self.assertFalse(result.ok)
+            self.assertTrue(result.error)
+            self.assertTrue(
+                "local-only" in result.error.lower()
+                or "deferred" in result.error.lower()
+                or "not installed" in result.error.lower(),
+                result.error,
+            )
+            check.assert_called_once_with(registry._BINARY_NAMES[tool])
+            run.assert_not_called()
+
+    def test_real_registry_inventory_accounts_for_every_binary(self):
+        expected = {
+            tool: binary for tool, binary in registry._BINARY_NAMES.items()
+            if isinstance(binary, str) and binary.strip()
+        }
+        dedicated = {"zap-baseline.py", "zap-full-scan.py"}
+        available = {
+            tool: f"/usr/local/bin/{binary}"
+            for tool, binary in expected.items()
+            if binary not in LOCAL_ONLY_BINARIES and binary not in dedicated
+        }
+        missing = [
+            {"tool": tool, "binary": binary}
+            for tool, binary in expected.items()
+            if tool not in available
+        ]
+
+        summary = classify_inventory(expected, {"available": available, "missing": missing})
+
+        self.assertEqual(len(registry._REGISTRY), 106)
+        self.assertEqual(len(expected), 103)
+        self.assertEqual(len(summary["hosted_expected"]), 89)
+        self.assertEqual(len(summary["hosted_available"]), 89)
+        self.assertEqual(len(summary["local_only"]), 10)
+        self.assertEqual(len(summary["dedicated_worker"]), 2)
+        self.assertEqual(len(summary["paused"]), 2)
+        self.assertEqual(summary["unexpected"], [])
 
     def test_only_trufflehog_accepts_a_remote_repository_url(self):
         self.assertEqual(REPO_FILE_TOOLS, {"secret_scan", "verified_secret_scan"})
