@@ -305,13 +305,17 @@ class OpositeApp:
             # actually works" approach as before, just at folder level
             # since a onedir build is more than one file.
             backup_dir = exe_dir + ".oposite-backup"
+            if os.path.exists(backup_dir):
+                raise RuntimeError(
+                    "A previous update backup is still present. "
+                    "The current installation has been left untouched."
+                )
             bat_contents = (
                 "@echo off\r\n"
                 "setlocal\r\n"
                 ":wait_for_app\r\n"
                 f'tasklist /fi "PID eq {os.getpid()}" | find "{os.getpid()}" >nul\r\n'
                 "if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto wait_for_app)\r\n"
-                f'if exist "{backup_dir}" rmdir /s /q "{backup_dir}"\r\n'
                 f'move "{exe_dir}" "{backup_dir}" >nul\r\n'
                 f'if errorlevel 1 goto rollback\r\n'
                 f'move "{new_dir}" "{exe_dir}" >nul\r\n'
@@ -319,12 +323,12 @@ class OpositeApp:
                 f'if not exist "{new_exe}" goto rollback\r\n'
                 "timeout /t 2 /nobreak >nul\r\n"
                 f'start "" "{new_exe}"\r\n'
+                "if errorlevel 1 goto rollback\r\n"
                 f'rmdir /s /q "{backup_dir}"\r\n'
                 'del "%~f0"\r\n'
                 "exit /b 0\r\n"
                 ":rollback\r\n"
-                f'if exist "{exe_dir}" rmdir /s /q "{exe_dir}"\r\n'
-                f'if exist "{backup_dir}" move "{backup_dir}" "{exe_dir}" >nul\r\n'
+                f'if exist "{backup_dir}" (if exist "{exe_dir}" rmdir /s /q "{exe_dir}" & move "{backup_dir}" "{exe_dir}" >nul)\r\n'
                 'del "%~f0"\r\n'
             )
             with open(bat_path, "w") as f:
