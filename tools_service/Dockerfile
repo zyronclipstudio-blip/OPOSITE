@@ -81,7 +81,6 @@ RUN set -eux; \
     install_archive_tool dalfox "https://github.com/hahwul/dalfox/releases/download/v3.3.0/dalfox-v3.3.0-linux-x86_64.tar.gz" tar; \
     install_archive_tool gitleaks "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz" tar; \
     install_archive_tool cloudbrute "https://github.com/0xsha/CloudBrute/releases/download/v1.0.7/cloudbrute_1.0.7_Linux_x86_64.tar.gz" tar; \
-    install_archive_tool kube-bench "https://github.com/aquasecurity/kube-bench/releases/download/v0.17.0/kube-bench_0.17.0_linux_amd64.tar.gz" tar; \
     install_archive_tool ssllabs-scan "https://github.com/ssllabs/ssllabs-scan/releases/download/v1.4.0/ssllabs-scan_1.4.0-linux64.tgz" tar; \
     install_archive_tool gobuster "https://github.com/OJ/gobuster/releases/download/v3.8.2/gobuster_Linux_x86_64.tar.gz" tar; \
     install_archive_tool amass "https://github.com/owasp-amass/amass/releases/download/v4.2.0/amass_Linux_amd64.zip" zip; \
@@ -212,20 +211,13 @@ RUN python3 -m venv /opt/mobsfscan-venv \
     && /opt/mobsfscan-venv/bin/pip install --no-cache-dir mobsfscan \
     && /opt/mobsfscan-venv/bin/pip check \
     && ln -sf /opt/mobsfscan-venv/bin/mobsfscan /usr/local/bin/mobsfscan
-RUN $TOOLSENV_PIP install --no-cache-dir ldapdomaindump \
-    && ln -sf /opt/toolsenv/bin/ldapdomaindump /usr/local/bin/ldapdomaindump
-RUN $TOOLSENV_PIP install --no-cache-dir impacket ldap3 PyYAML \
-    && for s in secretsdump.py GetUserSPNs.py GetNPUsers.py psexec.py smbexec.py wmiexec.py ntlmrelayx.py; do \
-         [ -e "/opt/toolsenv/bin/$s" ] && ln -sf "/opt/toolsenv/bin/$s" "/usr/local/bin/$s" || true; \
-       done
-RUN $TOOLSENV_PIP install --no-cache-dir bloodhound \
-    && ln -sf /opt/toolsenv/bin/bloodhound-python /usr/local/bin/bloodhound-python
+# Impacket remains a library dependency for the hosted enum4linux-ng scanner.
+RUN $TOOLSENV_PIP install --no-cache-dir impacket ldap3 PyYAML
+
 RUN $TOOLSENV_PIP install --no-cache-dir sherlock-project \
     && ln -sf /opt/toolsenv/bin/sherlock /usr/local/bin/sherlock
 RUN $TOOLSENV_PIP install --no-cache-dir bandit \
     && ln -sf /opt/toolsenv/bin/bandit /usr/local/bin/bandit
-RUN $TOOLSENV_PIP install --no-cache-dir cloudsplaining \
-    && ln -sf /opt/toolsenv/bin/cloudsplaining /usr/local/bin/cloudsplaining
 RUN $TOOLSENV_PIP install --no-cache-dir njsscan \
     && ln -sf /opt/toolsenv/bin/njsscan /usr/local/bin/njsscan
 RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
@@ -387,10 +379,6 @@ RUN git clone --depth 1 https://github.com/CiscoCXSecurity/rdp-sec-check /opt/to
     && printf '#!/bin/sh\nexec perl /opt/tools/rdp-sec-check/rdp-sec-check.pl "$@"\n' > /usr/local/bin/rdp-sec-check \
     && chmod +x /usr/local/bin/rdp-sec-check
 
-# ppmap - prototype pollution scanner (python)
-RUN git clone --depth 1 https://github.com/kleiton0x00/ppmap /opt/tools/ppmap \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/ppmap/ppmap.py "$@"\n' > /usr/local/bin/ppmap \
-    && chmod +x /usr/local/bin/ppmap
 
 RUN set -eux; \
     curl -fsSL https://github.com/bee-san/RustScan/releases/download/2.4.1/x86_64-linux-rustscan.tar.gz.zip -o /tmp/rustscan.zip; \
