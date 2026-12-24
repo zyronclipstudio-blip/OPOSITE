@@ -7,10 +7,11 @@
 # pushed fine every time, but Railway could never start the container -
 # confirmed by a minimal test image deploying fine on the same service).
 # ---------------------------------------------------------------------------
-FROM python:3.14-slim AS builder
+FROM python:3.12-slim AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     perl \
+    cpanminus \
     git \
     curl \
     wget \
@@ -25,6 +26,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libssl-dev \
     libffi-dev \
     && rm -rf /var/lib/apt/lists/*
+
+RUN cpanm --notest --local-lib-contained /opt/perl5 Encoding::BER
 
 # Keep Go only for the two tools without published Linux release binaries.
 # All other Go-based tools are installed from upstream, versioned release assets.
@@ -144,7 +147,7 @@ RUN python3 -m venv /opt/toolsenv
 ENV TOOLSENV_PIP=/opt/toolsenv/bin/pip
 ENV TOOLSENV_BIN=/opt/toolsenv/bin
 
-RUN $TOOLSENV_PIP install --no-cache-dir --upgrade pip
+RUN $TOOLSENV_PIP install --no-cache-dir --upgrade pip wheel "setuptools<81"
 RUN $TOOLSENV_PIP install --no-cache-dir sqlmap \
     && ln -sf /opt/toolsenv/bin/sqlmap /usr/local/bin/sqlmap
 # Install the real upstream theHarvester project. The similarly named PyPI
@@ -211,7 +214,7 @@ RUN python3 -m venv /opt/mobsfscan-venv \
     && ln -sf /opt/mobsfscan-venv/bin/mobsfscan /usr/local/bin/mobsfscan
 RUN $TOOLSENV_PIP install --no-cache-dir ldapdomaindump \
     && ln -sf /opt/toolsenv/bin/ldapdomaindump /usr/local/bin/ldapdomaindump
-RUN $TOOLSENV_PIP install --no-cache-dir impacket \
+RUN $TOOLSENV_PIP install --no-cache-dir impacket ldap3 PyYAML \
     && for s in secretsdump.py GetUserSPNs.py GetNPUsers.py psexec.py smbexec.py wmiexec.py ntlmrelayx.py; do \
          [ -e "/opt/toolsenv/bin/$s" ] && ln -sf "/opt/toolsenv/bin/$s" "/usr/local/bin/$s" || true; \
        done
@@ -248,13 +251,13 @@ RUN $TOOLSENV_PIP install --no-cache-dir git-dumper \
 # neither was ever installed on its own, so those tools were crashing
 # with ModuleNotFoundError. Install both once, system-wide in toolsenv,
 # so every script that imports them can find them.
-RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier
+RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier ratelimit urllib3 pymongo termcolor
 # whatwaf's own setup.py interactively prompts (raw_input) and can't run
 # non-interactively, so skip it and just clone the repo + run the script
 # directly instead of installing it as a package. Deps go into toolsenv too.
 RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
     && $TOOLSENV_PIP install --no-cache-dir -r /opt/tools/whatwaf/requirements.txt \
-    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf.py "$@"\n' > /usr/local/bin/whatwaf \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf "$@"\n' > /usr/local/bin/whatwaf \
     && chmod +x /usr/local/bin/whatwaf
 
 # ---------------------------------------------------------------------------
@@ -286,7 +289,7 @@ RUN git clone --depth 1 https://github.com/drwetter/testssl.sh /opt/tools/testss
     && chmod +x /opt/tools/testssl/testssl.sh
 
 RUN git clone --depth 1 https://github.com/m0rtem/CloudFail /opt/tools/cloudfail \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/cloudfail/cloudfail.py "$@"\n' > /usr/local/bin/cloudfail \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/cloudfail/cloudfail.py "$@"\n' > /usr/local/bin/cloudfail \
     && chmod +x /usr/local/bin/cloudfail
 
 RUN git clone --depth 1 https://github.com/Tuhinshubhra/CMSeeK /opt/tools/cmseek \
@@ -294,19 +297,20 @@ RUN git clone --depth 1 https://github.com/Tuhinshubhra/CMSeeK /opt/tools/cmseek
     && chmod +x /usr/local/bin/cmseek
 
 RUN git clone --depth 1 https://github.com/hisxo/gitGraber /opt/tools/gitgraber \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/gitgraber/gitGraber.py "$@"\n' > /usr/local/bin/gitgraber \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/gitgraber/gitGraber.py "$@"\n' > /usr/local/bin/gitgraber \
     && chmod +x /usr/local/bin/gitgraber
 
 RUN git clone --depth 1 https://github.com/GerbenJavado/LinkFinder /opt/tools/linkfinder \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/linkfinder/linkfinder.py "$@"\n' > /usr/local/bin/linkfinder \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/linkfinder/linkfinder.py "$@"\n' > /usr/local/bin/linkfinder \
     && chmod +x /usr/local/bin/linkfinder
 
 RUN git clone --depth 1 https://github.com/m4ll0k/SecretFinder /opt/tools/secretfinder \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/secretfinder/SecretFinder.py "$@"\n' > /usr/local/bin/secretfinder \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/secretfinder/SecretFinder.py "$@"\n' > /usr/local/bin/secretfinder \
     && chmod +x /usr/local/bin/secretfinder
 
 RUN git clone --depth 1 https://github.com/codingo/NoSQLMap /opt/tools/nosqlmap \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/nosqlmap/nosqlmap.py "$@"\n' > /usr/local/bin/nosqlmap \
+    && find /opt/tools/nosqlmap -type f -name '*.py' -print0 | xargs -0 python3 -m lib2to3 -w -n \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/nosqlmap/nosqlmap.py "$@"\n' > /usr/local/bin/nosqlmap \
     && chmod +x /usr/local/bin/nosqlmap
 
 RUN git clone --depth 1 https://github.com/arxenix/firebase-scanner /opt/tools/firebase-scanner \
@@ -314,27 +318,38 @@ RUN git clone --depth 1 https://github.com/arxenix/firebase-scanner /opt/tools/f
     && chmod +x /usr/local/bin/firebase-scanner
 
 RUN git clone --depth 1 https://github.com/luisfontes19/xxexploiter /opt/tools/xxexploiter \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/xxexploiter/xxexploiter.py "$@"\n' > /usr/local/bin/xxexploiter \
+    && cd /opt/tools/xxexploiter \
+    && npm ci --no-audit --no-fund \
+    && npm run build \
+    && npm prune --omit=dev --no-audit --no-fund \
+    && printf '#!/bin/sh\nexec /opt/node24/bin/node /opt/tools/xxexploiter/dist/cli.js "$@"\n' > /usr/local/bin/xxexploiter \
     && chmod +x /usr/local/bin/xxexploiter
 
 RUN git clone --depth 1 https://github.com/laramies/metagoofil /opt/tools/metagoofil \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/metagoofil/metagoofil.py "$@"\n' > /usr/local/bin/metagoofil \
+    && find /opt/tools/metagoofil -type f -name '*.py' -print0 | xargs -0 python3 -m lib2to3 -w -n \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/metagoofil/metagoofil.py "$@"\n' > /usr/local/bin/metagoofil \
     && chmod +x /usr/local/bin/metagoofil
 
 RUN git clone --depth 1 https://github.com/dolevf/graphql-cop /opt/tools/graphql-cop \
-    && printf '#!/bin/sh\nexec python3 "/opt/tools/graphql-cop/graphql-cop.py" "$@"\n' > /usr/local/bin/graphql-cop \
+    && python3 -m venv /opt/graphql-cop-venv \
+    && /opt/graphql-cop-venv/bin/pip install --no-cache-dir -r /opt/tools/graphql-cop/requirements.txt \
+    && /opt/graphql-cop-venv/bin/pip check \
+    && printf '#!/bin/sh\nexec /opt/graphql-cop-venv/bin/python /opt/tools/graphql-cop/graphql-cop.py "$@"\n' > /usr/local/bin/graphql-cop \
     && chmod +x /usr/local/bin/graphql-cop
 
 RUN git clone --depth 1 https://github.com/swisskyrepo/SSRFmap /opt/tools/ssrfmap \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/ssrfmap/ssrfmap.py "$@"\n' > /usr/local/bin/ssrfmap \
+    && python3 -m venv /opt/ssrfmap-venv \
+    && /opt/ssrfmap-venv/bin/pip install --no-cache-dir dnslib==0.9.24 dnspython==2.6.1 flask==3.0.3 requests==2.31.0 tldextract==5.1.2 \
+    && /opt/ssrfmap-venv/bin/pip check \
+    && printf '#!/bin/sh\nexec /opt/ssrfmap-venv/bin/python /opt/tools/ssrfmap/ssrfmap.py "$@"\n' > /usr/local/bin/ssrfmap \
     && chmod +x /usr/local/bin/ssrfmap
 
 RUN git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/tools/jwt_tool \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/jwt_tool/jwt_tool.py "$@"\n' > /usr/local/bin/jwt_tool \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/jwt_tool/jwt_tool.py "$@"\n' > /usr/local/bin/jwt_tool \
     && chmod +x /usr/local/bin/jwt_tool
 
 RUN git clone --depth 1 https://github.com/cddmp/enum4linux-ng /opt/tools/enum4linux-ng \
-    && printf '#!/bin/sh\nexec python3 "/opt/tools/enum4linux-ng/enum4linux-ng.py" "$@"\n' > /usr/local/bin/enum4linux-ng \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/enum4linux-ng/enum4linux-ng.py "$@"\n' > /usr/local/bin/enum4linux-ng \
     && chmod +x /usr/local/bin/enum4linux-ng
 
 RUN git clone --depth 1 https://github.com/epinna/tplmap /opt/tools/tplmap \
@@ -403,11 +418,13 @@ RUN $TOOLSENV_PIP check
 # plus the compiled binaries, the isolated Python venvs, and the cloned
 # script repos copied over from the builder stage above.
 # ---------------------------------------------------------------------------
-FROM python:3.14-slim
+FROM python:3.12-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     perl \
     ruby \
+    libcurl4-openssl-dev \
+    libxml-writer-perl \
     ca-certificates \
     smbclient \
     nmap \
@@ -432,6 +449,9 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 COPY --from=builder /opt/cloudbrute /opt/cloudbrute
 COPY --from=builder /opt/node24 /opt/node24
 COPY --from=builder /opt/toolsenv /opt/toolsenv
+COPY --from=builder /opt/perl5 /opt/perl5
+COPY --from=builder /opt/graphql-cop-venv /opt/graphql-cop-venv
+COPY --from=builder /opt/ssrfmap-venv /opt/ssrfmap-venv
 COPY --from=builder /opt/checkov-venv /opt/checkov-venv
 COPY --from=builder /opt/semgrep-venv /opt/semgrep-venv
 COPY --from=builder /opt/schemathesis-venv /opt/schemathesis-venv
@@ -448,6 +468,7 @@ COPY tools_service/paramspider_wrapper.py /usr/local/bin/paramspider-isolated
 RUN chmod +x /usr/local/bin/paramspider-isolated
 
 ENV PATH="/opt/node24/bin:${PATH}"
+ENV PERL5LIB="/opt/perl5/lib/perl5:${PERL5LIB}"
 
 # Smoke-test key tools in the FINAL runtime image, not just the builder stage.
 RUN /usr/local/bin/nxc smb -h >/dev/null \
@@ -461,7 +482,10 @@ RUN /usr/local/bin/nxc smb -h >/dev/null \
     && /usr/local/bin/schemathesis --help >/dev/null \
     && /usr/local/bin/mobsfscan --help >/dev/null \
     && /usr/local/bin/dirhunt --help >/dev/null \
-    && /usr/local/bin/semgrep --version >/dev/null
+    && /usr/local/bin/semgrep --version >/dev/null \
+    && /usr/local/bin/xxexploiter --help >/dev/null \
+    && /usr/local/bin/graphql-cop --help >/dev/null \
+    && /usr/local/bin/ssrfmap --help >/dev/null
 
 ENV PORT=8080
 EXPOSE 8080
