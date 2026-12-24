@@ -246,7 +246,7 @@ RUN $TOOLSENV_PIP install --no-cache-dir git-dumper \
 RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier ratelimit urllib3 pymongo termcolor \
     beautifulsoup4 colorama dnspython PySocks win-inet-pton \
     requests-file lxml argcomplete python-crontab httplib2 pypcapkit \
-    CouchDB pbkdf2 pdfminer.six
+    CouchDB pbkdf2 pdfminer.six cprint pycryptodomex
 # whatwaf's own setup.py interactively prompts (raw_input) and can't run
 # non-interactively, so skip it and just clone the repo + run the script
 # directly instead of installing it as a package. Deps go into toolsenv too.
