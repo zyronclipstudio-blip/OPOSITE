@@ -235,7 +235,8 @@ export default function IntegrationsPage() {
         ) : !mcpEnabled ? (
           <section className="panel">
             <h2>Remote MCP is not enabled yet.</h2>
-            <p className="muted">OPOSITE keeps remote MCP disabled until its account-verification email and OAuth provider credentials are configured. No client can connect or request actions yet.</p>
+            <p className="muted">OPOSITE keeps remote MCP disabled until its account-verification email, OAuth provider credentials, database migrations, and security checks are ready. No client can connect or request actions yet.</p>
+            <p className="muted">ChatGPT custom remote MCP connections require an eligible Business or Enterprise/Edu workspace and ChatGPT on the web. They are not available on Free accounts or ChatGPT mobile. Local stdio MCP is not a direct ChatGPT connection.</p>
           </section>
         ) : user ? (
           <section className="panel">
@@ -254,7 +255,8 @@ export default function IntegrationsPage() {
                 <li>In your AI app, open its integrations or MCP settings and add a remote Streamable HTTP server.</li>
                 <li>Paste the endpoint. When the client opens OPOSITE, sign in and review the exact permissions it requests before approving.</li>
               </ol>
-              <p className="muted">Read permission enables discovery. Action-request permission lets the client queue a request for your review. Action-execution permission lets it execute only a one-time request you approved in OPOSITE. Grant only the permissions you intend to use. Remote MCP and OAuth support vary by client and account plan.</p>
+              <p className="muted">Read permission enables discovery. Action-request permission lets the client queue a request for your review. Action-execution permission lets it execute only a one-time request you approved in OPOSITE. Grant only the permissions you intend to use.</p>
+              <p className="muted">ChatGPT custom MCP requires an eligible Business or Enterprise/Edu workspace and ChatGPT on the web. Workspace permissions apply; mobile and Free ChatGPT accounts cannot add custom remote MCP servers.</p>
             </div>
             <div className="clientList">
               <div className="listHead"><h3>Pending action approvals</h3><span>{approvals.filter((item) => item.status === "pending").length} pending</span></div>
