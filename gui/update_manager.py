@@ -1,5 +1,6 @@
 """Safe extraction helpers for OPOSITE's self-updater."""
 
+import hashlib
 import os
 import shutil
 import stat
@@ -45,3 +46,14 @@ def safe_extract_update_zip(
         os.makedirs(os.path.dirname(target), exist_ok=True)
         with archive.open(member) as source, open(target, "wb") as output:
             shutil.copyfileobj(source, output)
+
+
+def verify_sha256_digest(data: bytes, digest: str) -> None:
+    """Reject release payloads without a matching GitHub SHA-256 digest."""
+    if not isinstance(digest, str) or not digest.startswith("sha256:"):
+        raise ValueError("Release does not provide a SHA-256 digest")
+    expected = digest.partition(":")[2].lower()
+    if len(expected) != 64 or any(char not in "0123456789abcdef" for char in expected):
+        raise ValueError("Release SHA-256 digest is malformed")
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError("Update package failed SHA-256 verification")
