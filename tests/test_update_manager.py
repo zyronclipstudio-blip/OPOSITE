@@ -241,6 +241,8 @@ class WindowsUpdateHandoffTests(unittest.TestCase):
         self.assertIn("$newProcess.HasExited", script)
         self.assertIn("$newProcess.MainWindowTitle -eq 'OPOSITE'", script)
         self.assertIn("$appReady", script)
+        self.assertIn("Stop-Process -Id $newProcess.Id -Force", script)
+        self.assertIn("Wait-Process -Id $newProcess.Id -Timeout 5", script)
         self.assertIn("$fallbackExe = Join-Path $oldDir 'OPOSITE.exe'", script)
         self.assertIn("Start-Process -FilePath $fallbackExe -WorkingDirectory $oldDir", script)
         self.assertIn("Move-Item -LiteralPath $backupDir -Destination $oldDir", script)
