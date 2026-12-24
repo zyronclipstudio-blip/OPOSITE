@@ -198,9 +198,11 @@ class WindowsUpdateHandoffTests(unittest.TestCase):
             1234,
             staging_parent=r"C:\Users\O'Brien\Programs\.oposite-update",
         )
-        self.assertIn("Start-Process -FilePath $newExe -PassThru", script)
+        self.assertIn("Start-Process -FilePath $newExe -WorkingDirectory $oldDir -PassThru", script)
         self.assertIn("$newProcess.Refresh()", script)
         self.assertIn("$newProcess.HasExited", script)
+        self.assertIn("$fallbackExe = Join-Path $oldDir 'OPOSITE.exe'", script)
+        self.assertIn("Start-Process -FilePath $fallbackExe -WorkingDirectory $oldDir", script)
         self.assertIn("Move-Item -LiteralPath $backupDir -Destination $oldDir", script)
         self.assertIn("Remove-Item -LiteralPath $backupDir -Recurse -Force", script)
         self.assertIn("O''Brien", script)
