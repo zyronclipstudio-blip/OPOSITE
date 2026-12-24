@@ -11,6 +11,7 @@ from unittest.mock import patch
 from gui.update_manager import (
     build_update_script,
     download_release_asset,
+    is_newer_release,
     safe_extract_update_zip,
     verify_sha256_digest,
 )
@@ -211,6 +212,19 @@ class SafeUpdateExtractionTests(unittest.TestCase):
                     safe_extract_update_zip(
                         archive, str(Path(root) / "new-members"), max_members=0
                     )
+
+
+class ReleaseVersionTests(unittest.TestCase):
+    def test_offers_only_newer_numeric_releases(self):
+        self.assertTrue(is_newer_release("v1.195", "v1.194"))
+        self.assertTrue(is_newer_release("v1.10", "v1.9"))
+        self.assertFalse(is_newer_release("v1.194", "v1.205"))
+        self.assertFalse(is_newer_release("v1.194", "v1.194"))
+        self.assertFalse(is_newer_release("v1.194", "v1.194.0"))
+
+    def test_unrecognized_release_tags_fail_closed(self):
+        self.assertFalse(is_newer_release("latest", "v1.194"))
+        self.assertTrue(is_newer_release("v1.194", "dev"))
 
 
 class WindowsUpdateHandoffTests(unittest.TestCase):
