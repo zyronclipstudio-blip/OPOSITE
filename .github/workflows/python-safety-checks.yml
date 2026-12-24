@@ -14,6 +14,7 @@ on:
       - feature/english-command-expansion-67-2026-12-22
       - feature/real-command-operations-2026-12-22
       - product/windows-desktop-only-2026-12-23
+      - fix/tools-image-python-dependency-isolation-2026-12-24
   pull_request:
     branches:
       - main
