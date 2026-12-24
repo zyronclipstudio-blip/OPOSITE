@@ -5,10 +5,21 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from gui.update_manager import safe_extract_update_zip
+from gui.update_manager import safe_extract_update_zip, verify_sha256_digest
 
 
 class SafeUpdateExtractionTests(unittest.TestCase):
+    def test_accepts_matching_release_sha256(self):
+        import hashlib
+        payload = b"trusted release bytes"
+        digest = "sha256:" + hashlib.sha256(payload).hexdigest()
+        verify_sha256_digest(payload, digest)
+
+    def test_rejects_missing_malformed_and_mismatched_release_digest(self):
+        for digest in ("", "md5:" + "0" * 32, "sha256:bad", "sha256:" + "0" * 64):
+            with self.subTest(digest=digest), self.assertRaises(ValueError):
+                verify_sha256_digest(b"release", digest)
+
     def test_extracts_valid_archive(self):
         with tempfile.TemporaryDirectory() as root:
             archive_path = Path(root) / "update.zip"
