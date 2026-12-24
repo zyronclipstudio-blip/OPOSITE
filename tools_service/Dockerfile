@@ -177,10 +177,13 @@ RUN $TOOLSENV_PIP install --no-cache-dir shcheck \
 # Python 3.12 startup path imports the removed `imp` module. Keep it isolated
 # on Python 3.11 rather than overriding its declared dependencies.
 RUN UV_PYTHON_INSTALL_DIR=/opt/uv-python uv python install 3.11 \
-    && UV_PYTHON_INSTALL_DIR=/opt/uv-python uv venv --python 3.11 /opt/droopescan-venv \
+    && UV_PYTHON_INSTALL_DIR=/opt/uv-python uv venv --python 3.11 --python-preference only-managed /opt/droopescan-venv \
     && UV_PYTHON_INSTALL_DIR=/opt/uv-python uv pip install --python /opt/droopescan-venv/bin/python droopescan \
     && UV_PYTHON_INSTALL_DIR=/opt/uv-python uv pip check --python /opt/droopescan-venv/bin/python \
-    && ln -sf /opt/droopescan-venv/bin/droopescan /usr/local/bin/droopescan
+    && test "$(/opt/droopescan-venv/bin/python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')" = "3.11" \
+    && printf '#!/bin/sh\\nexec /opt/droopescan-venv/bin/python /opt/droopescan-venv/bin/droopescan "$@"\\n' > /usr/local/bin/droopescan \
+    && chmod +x /usr/local/bin/droopescan \
+    && /usr/local/bin/droopescan --help >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir parsero \
     && ln -sf /opt/toolsenv/bin/parsero /usr/local/bin/parsero
 RUN $TOOLSENV_PIP install --no-cache-dir dnstwist \
@@ -233,7 +236,10 @@ RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
 RUN python3 -m venv /opt/altdns-venv \
     && /opt/altdns-venv/bin/pip install --no-cache-dir "py-altdns==1.0.2" "tldextract==2.2.0" \
     && /opt/altdns-venv/bin/pip check \
-    && ln -sf /opt/altdns-venv/bin/altdns /usr/local/bin/altdns
+    && /opt/altdns-venv/bin/python -c 'from tldextract.tldextract import LOG; import altdns' \
+    && printf '#!/bin/sh\\nexec /opt/altdns-venv/bin/python /opt/altdns-venv/bin/altdns "$@"\\n' > /usr/local/bin/altdns \
+    && chmod +x /usr/local/bin/altdns \
+    && /usr/local/bin/altdns --help >/dev/null
 RUN python3 -m venv /opt/dirhunt-venv \
     && /opt/dirhunt-venv/bin/pip install --no-cache-dir dirhunt legacy-cgi \
     && /opt/dirhunt-venv/bin/pip check \
@@ -261,8 +267,11 @@ RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier ratelimit urllib3
 # non-interactively, so skip it and just clone the repo + run the script
 # directly instead of installing it as a package. Deps go into toolsenv too.
 RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
+    && test -s /opt/tools/whatwaf/content/files/default_payloads.lst \
+    && mkdir -p /root/.whatwaf/files \
+    && cp /opt/tools/whatwaf/content/files/default_payloads.lst /root/.whatwaf/files/default_payloads.lst \
     && $TOOLSENV_PIP install --no-cache-dir -r /opt/tools/whatwaf/requirements.txt \
-    && printf '#!/bin/sh\ncd /opt/tools/whatwaf\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf "$@"\n' > /usr/local/bin/whatwaf \
+    && printf '#!/bin/sh\\ncd /opt/tools/whatwaf\\nexport HOME=/root\\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf "$@"\\n' > /usr/local/bin/whatwaf \
     && chmod +x /usr/local/bin/whatwaf
 
 # ---------------------------------------------------------------------------
@@ -439,6 +448,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libconvert-asn1-perl \
     && rm -rf /var/lib/apt/lists/*
 
+# enum4linux-ng requires the Samba client utilities in addition to smbclient.
+RUN command -v nmblookup && command -v net && command -v rpcclient && command -v smbclient
+
 WORKDIR /app
 
 # This service only needs FastAPI/uvicorn for its own tiny executor app -
@@ -473,7 +485,7 @@ COPY tools_service/app.py .
 COPY tools_service/paramspider_wrapper.py /usr/local/bin/paramspider-isolated
 RUN chmod +x /usr/local/bin/paramspider-isolated
 
-ENV PATH="/opt/node24/bin:${PATH}"
+ENV PATH="/usr/bin:/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/sbin:/opt/node24/bin:${PATH}"
 ENV UV_PYTHON_INSTALL_DIR=/opt/uv-python
 ENV PERL5LIB="/opt/perl5/lib/perl5:${PERL5LIB}"
 
