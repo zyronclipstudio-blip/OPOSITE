@@ -1,13 +1,10 @@
-"""Safe download, integrity, and extraction helpers for OPOSITE's self-updater."""
+"""Secure download and rollback-safe install helpers for OPOSITE updates."""
 
 import hashlib
-import ntpath
 import os
 import re
-import stat
 import urllib.parse
 import urllib.request
-import zipfile
 
 
 _RELEASE_PATH_PREFIX = "/zyronclipstudio-blip/OPOSITE/releases/download/"
@@ -17,12 +14,6 @@ _RELEASE_REDIRECT_HOSTS = {
     "objects.githubusercontent.com",
     "github-releases.githubusercontent.com",
 }
-_WINDOWS_RESERVED_NAMES = {
-    "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$",
-    *(f"COM{i}" for i in range(1, 10)),
-    *(f"LPT{i}" for i in range(1, 10)),
-    *(f"{prefix}{digit}" for prefix in ("COM", "LPT") for digit in ("¹", "²", "³")),
-}
 
 
 def download_release_asset(
@@ -31,7 +22,7 @@ def download_release_asset(
     max_bytes: int = 500_000_000,
     timeout: int = 120,
 ) -> bytes:
-    """Download only an OPOSITE GitHub release asset with a strict byte cap."""
+    """Download only OPOSITE's HTTPS Windows installer with a strict byte cap."""
     parsed = urllib.parse.urlsplit(url)
     try:
         port = parsed.port
@@ -44,10 +35,10 @@ def download_release_asset(
         or parsed.username is not None
         or parsed.password is not None
         or not parsed.path.startswith(_RELEASE_PATH_PREFIX)
-        or not parsed.path.endswith("/OPOSITE.zip")
+        or not parsed.path.endswith("/OPOSITE-Setup.exe")
         or parsed.fragment
     ):
-        raise ValueError("Update download URL is not an OPOSITE GitHub release asset")
+        raise ValueError("Update download URL is not the OPOSITE Windows installer")
     if max_bytes <= 0:
         raise ValueError("Update download size limit must be positive")
 
@@ -91,125 +82,8 @@ def download_release_asset(
         return b"".join(chunks)
 
 
-def _safe_zip_member_parts(name: str) -> tuple[list[str], bool]:
-    """Validate a ZIP member as a relative Windows-compatible path."""
-    if not isinstance(name, str) or not name or "\x00" in name:
-        raise ValueError("Update archive contains an invalid filename")
-    normalized = name.replace("\\", "/")
-    if normalized.startswith("/") or normalized.startswith("//"):
-        raise ValueError(f"Unsafe update archive member: {name}")
-    drive, _ = ntpath.splitdrive(normalized)
-    if drive:
-        raise ValueError(f"Unsafe update archive member: {name}")
-
-    is_directory = normalized.endswith("/")
-    trimmed = normalized[:-1] if is_directory else normalized
-    parts = trimmed.split("/")
-    if not trimmed or any(part in ("", ".", "..") for part in parts):
-        raise ValueError(f"Unsafe update archive member: {name}")
-
-    for part in parts:
-        if (
-            part.endswith((" ", "."))
-            or any(ord(char) < 32 or char in '<>:"|?*' for char in part)
-        ):
-            raise ValueError(f"Windows-incompatible update archive member: {name}")
-        device_name = part.split(".", 1)[0].rstrip(" .").upper()
-        if device_name in _WINDOWS_RESERVED_NAMES:
-            raise ValueError(f"Windows-reserved update archive member: {name}")
-    return parts, is_directory
-
-
-def safe_extract_update_zip(
-    archive: zipfile.ZipFile,
-    destination: str,
-    *,
-    max_members: int = 50_000,
-    max_uncompressed_bytes: int = 2_000_000_000,
-) -> None:
-    """Extract a release archive while rejecting traversal, links, and collisions."""
-    if max_members <= 0 or max_uncompressed_bytes <= 0:
-        raise ValueError("Update archive limits must be positive")
-
-    root = os.path.realpath(destination)
-    os.makedirs(root, exist_ok=True)
-    members = archive.infolist()
-    if len(members) > max_members:
-        raise ValueError("Update archive contains too many entries")
-
-    declared_total_size = 0
-    actual_total_size = 0
-    seen_paths: dict[str, str] = {}
-    file_paths: set[str] = set()
-
-    for member in members:
-        parts, is_directory = _safe_zip_member_parts(member.filename)
-        key = "/".join(parts).casefold()
-        if key in seen_paths:
-            raise ValueError(f"Duplicate update archive member: {member.filename}")
-
-        for index in range(1, len(parts)):
-            parent_key = "/".join(parts[:index]).casefold()
-            if parent_key in file_paths:
-                raise ValueError(f"Update archive file is used as a directory: {member.filename}")
-
-        if not is_directory and any(existing.startswith(key + "/") for existing in seen_paths):
-            raise ValueError(f"Update archive directory is used as a file: {member.filename}")
-
-        mode = member.external_attr >> 16
-        member_type = stat.S_IFMT(mode)
-        if member_type == stat.S_IFLNK:
-            raise ValueError(f"Unsafe update archive link: {member.filename}")
-        if member_type not in (0, stat.S_IFREG, stat.S_IFDIR):
-            raise ValueError(f"Unsupported update archive entry type: {member.filename}")
-        if is_directory and member_type not in (0, stat.S_IFDIR):
-            raise ValueError(f"Invalid update archive directory: {member.filename}")
-        if not is_directory and member_type == stat.S_IFDIR:
-            raise ValueError(f"Invalid update archive file: {member.filename}")
-
-        if member.file_size < 0 or member.compress_size < 0:
-            raise ValueError(f"Invalid update archive size: {member.filename}")
-        declared_total_size += member.file_size
-        if declared_total_size > max_uncompressed_bytes:
-            raise ValueError("Update archive exceeds the extraction size limit")
-
-        target = os.path.realpath(os.path.join(root, *parts))
-        try:
-            contained = os.path.commonpath((root, target)) == root
-        except ValueError:
-            contained = False
-        if not contained:
-            raise ValueError(f"Update archive member escapes destination: {member.filename}")
-
-        if is_directory:
-            if member.file_size != 0:
-                raise ValueError(f"Update archive directory contains data: {member.filename}")
-            os.makedirs(target, exist_ok=True)
-            seen_paths[key] = "directory"
-            continue
-
-        os.makedirs(os.path.dirname(target), exist_ok=True)
-        extracted_member_size = 0
-        with archive.open(member) as source, open(target, "xb") as output:
-            while True:
-                chunk = source.read(1024 * 1024)
-                if not chunk:
-                    break
-                extracted_member_size += len(chunk)
-                actual_total_size += len(chunk)
-                if extracted_member_size > member.file_size:
-                    raise ValueError(f"Update archive member exceeds its declared size: {member.filename}")
-                if actual_total_size > max_uncompressed_bytes:
-                    raise ValueError("Update archive exceeds the extraction size limit")
-                output.write(chunk)
-        if extracted_member_size != member.file_size:
-            raise ValueError(f"Update archive member size does not match its metadata: {member.filename}")
-        seen_paths[key] = "file"
-        file_paths.add(key)
-
-
 def verify_sha256_digest(data: bytes, digest: str) -> None:
-    """Reject release payloads without a matching GitHub SHA-256 digest."""
+    """Reject installer payloads without a matching GitHub SHA-256 digest."""
     if not isinstance(data, bytes):
         raise TypeError("Update package must be bytes")
     if not isinstance(digest, str) or not digest.startswith("sha256:"):
@@ -227,21 +101,21 @@ def _powershell_literal(value: str) -> str:
 
 def build_update_script(
     install_dir: str,
-    staged_dir: str,
+    installer_path: str,
     backup_dir: str,
     old_process_id: int,
     *,
-    startup_timeout_seconds: int = 15,
+    startup_timeout_seconds: int = 20,
     staging_parent: str | None = None,
 ) -> str:
-    """Build a PowerShell handoff that verifies the replacement before deleting backup."""
+    """Run the OPOSITE installer in place and restore a backup on failure."""
     if old_process_id <= 0:
         raise ValueError("Old application process ID must be positive")
     if not 3 <= startup_timeout_seconds <= 60:
         raise ValueError("Update startup timeout must be between 3 and 60 seconds")
 
     old_dir = _powershell_literal(os.path.abspath(install_dir))
-    new_dir = _powershell_literal(os.path.abspath(staged_dir))
+    setup_path = _powershell_literal(os.path.abspath(installer_path))
     saved_dir = _powershell_literal(os.path.abspath(backup_dir))
     staging_literal = (
         _powershell_literal(os.path.abspath(staging_parent))
@@ -250,14 +124,14 @@ def build_update_script(
     return f"""$ErrorActionPreference = 'Stop'
 $oldProcessId = {old_process_id}
 $oldDir = {old_dir}
-$newDir = {new_dir}
+$installerPath = {setup_path}
 $backupDir = {saved_dir}
 $stagingParent = {staging_literal}
-$backupMoved = $false
+$newProcess = $null
+$backupCreated = $false
 
 try {{
-    # The inherited working directory may be the folder being replaced.
-    # Move out of it before renaming or deleting the old installation.
+    # Keep PowerShell outside the application directory while Setup replaces files.
     Set-Location -LiteralPath (Split-Path -Parent $oldDir)
 
     while (Get-Process -Id $oldProcessId -ErrorAction SilentlyContinue) {{
@@ -267,17 +141,39 @@ try {{
     if (-not (Test-Path -LiteralPath $oldDir -PathType Container)) {{
         throw 'The existing OPOSITE installation was not found.'
     }}
-    if (-not (Test-Path -LiteralPath (Join-Path $newDir 'OPOSITE.exe') -PathType Leaf)) {{
-        throw 'The staged update does not contain OPOSITE.exe.'
+    if (-not (Test-Path -LiteralPath $installerPath -PathType Leaf)) {{
+        throw 'The downloaded OPOSITE installer was not found.'
+    }}
+    if (Test-Path -LiteralPath $backupDir) {{
+        throw 'An update rollback copy already exists. The current installation was left untouched.'
     }}
 
-    Move-Item -LiteralPath $oldDir -Destination $backupDir
-    $backupMoved = $true
-    Move-Item -LiteralPath $newDir -Destination $oldDir
+    # Preserve the complete current installation, including Inno Setup's
+    # uninstaller and uninstall metadata, before running the replacement installer.
+    Copy-Item -LiteralPath $oldDir -Destination $backupDir -Recurse -Force
+    $backupCreated = $true
+    if (-not (Test-Path -LiteralPath (Join-Path $backupDir 'OPOSITE.exe') -PathType Leaf)) {{
+        throw 'The update rollback copy is incomplete.'
+    }}
+
+    $setupArguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- ' +
+        '/CLOSEAPPLICATIONS /NORESTARTAPPLICATIONS /DIR="' + $oldDir + '"'
+    $setupProcess = Start-Process -FilePath $installerPath -ArgumentList $setupArguments -WorkingDirectory (Split-Path -Parent $installerPath) -PassThru -Wait
+    if ($setupProcess.ExitCode -ne 0) {{
+        throw "OPOSITE Setup returned exit code $($setupProcess.ExitCode)."
+    }}
 
     $newExe = Join-Path $oldDir 'OPOSITE.exe'
+    $uninstallerExe = Join-Path $oldDir 'unins000.exe'
+    $uninstallerData = Join-Path $oldDir 'unins000.dat'
     if (-not (Test-Path -LiteralPath $newExe -PathType Leaf)) {{
-        throw 'The replacement OPOSITE.exe is missing.'
+        throw 'The updated OPOSITE executable is missing.'
+    }}
+    if (-not (Test-Path -LiteralPath $uninstallerExe -PathType Leaf)) {{
+        throw 'The OPOSITE uninstaller executable is missing after update.'
+    }}
+    if (-not (Test-Path -LiteralPath $uninstallerData -PathType Leaf)) {{
+        throw 'The OPOSITE uninstaller metadata is missing after update.'
     }}
 
     $newProcess = Start-Process -FilePath $newExe -WorkingDirectory $oldDir -PassThru
@@ -298,19 +194,16 @@ try {{
         throw 'The updated OPOSITE window did not become ready.'
     }}
 
-    # The new process stayed alive. Retry backup cleanup because Windows
-    # scanners may briefly hold freshly moved files open. Never roll back a
-    # healthy new install just because stale backup cleanup is delayed.
+    # The new app is running and the installer registration is intact.
+    # Retry temporary file locks; never roll back a healthy installation only
+    # because the old copy cannot be deleted immediately.
     $backupDeleted = $false
-    $backupCleanupError = $null
     for ($cleanupAttempt = 0; $cleanupAttempt -lt 12; $cleanupAttempt++) {{
         try {{
             if (Test-Path -LiteralPath $backupDir) {{
                 Remove-Item -LiteralPath $backupDir -Recurse -Force -ErrorAction Stop
             }}
-        }} catch {{
-            $backupCleanupError = $_.Exception.Message
-        }}
+        }} catch {{}}
         if (-not (Test-Path -LiteralPath $backupDir)) {{
             $backupDeleted = $true
             break
@@ -318,15 +211,14 @@ try {{
         Start-Sleep -Milliseconds 500
     }}
     if (-not $backupDeleted) {{
-        $cleanupReport = $backupDir + '.cleanup.txt'
         try {{
-            Set-Content -LiteralPath $cleanupReport -Value (
-                "OPOSITE updated successfully, but backup cleanup is pending." +
-                [Environment]::NewLine + "Backup: $backupDir" +
-                [Environment]::NewLine + "Error: $backupCleanupError"
+            Set-Content -LiteralPath ($backupDir + '.cleanup.txt') -Value (
+                'OPOSITE updated successfully; remove this old backup after closing OPOSITE.' +
+                [Environment]::NewLine + $backupDir
             ) -Encoding UTF8
         }} catch {{}}
     }}
+
     try {{
         if ($null -ne $stagingParent) {{
             Remove-Item -LiteralPath $stagingParent -Recurse -Force -ErrorAction SilentlyContinue
@@ -343,16 +235,16 @@ try {{
             Wait-Process -Id $newProcess.Id -Timeout 5 -ErrorAction SilentlyContinue
         }} catch {{}}
     }}
-    if ($backupMoved) {{
+
+    if ($backupCreated -and (Test-Path -LiteralPath $backupDir -PathType Container)) {{
         try {{
             if (Test-Path -LiteralPath $oldDir) {{
                 Remove-Item -LiteralPath $oldDir -Recurse -Force
             }}
-            if (Test-Path -LiteralPath $backupDir) {{
-                Move-Item -LiteralPath $backupDir -Destination $oldDir
-            }}
+            Move-Item -LiteralPath $backupDir -Destination $oldDir
         }} catch {{}}
     }}
+
     try {{
         $fallbackExe = Join-Path $oldDir 'OPOSITE.exe'
         if (Test-Path -LiteralPath $fallbackExe -PathType Leaf) {{
