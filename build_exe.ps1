@@ -22,7 +22,7 @@ if (-not (Test-Path "dist\OPOSITE\OPOSITE.exe")) {
 }
 
 Write-Host "Building the local MCP stdio server..."
-python -m PyInstaller --clean --noconfirm --name OPOSITE-MCP --onefile --console --paths . --collect-all mcp --distpath dist\OPOSITE --workpath build\pyinstaller-mcp --specpath build\spec-mcp oposite_mcp\server.py
+python -m PyInstaller --clean --noconfirm --name OPOSITE-MCP --onefile --console --paths . --distpath dist\OPOSITE --workpath build\pyinstaller-mcp --specpath build\spec-mcp oposite_mcp\server.py
 if ($LASTEXITCODE -ne 0) { throw "OPOSITE MCP server build failed." }
 if (-not (Test-Path "dist\OPOSITE\OPOSITE-MCP.exe")) { throw "OPOSITE-MCP.exe was not produced." }
 
