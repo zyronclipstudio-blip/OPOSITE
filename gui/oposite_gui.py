@@ -32,6 +32,7 @@ if sys.stderr is None:
 
 import json
 import queue
+import hashlib
 import difflib
 import shutil
 import zipfile
@@ -146,15 +147,17 @@ class OpositeApp:
                 data = json.loads(resp.read().decode("utf-8"))
             latest_tag = data.get("tag_name", "")
             download_url = ""
+            download_digest = ""
             for asset in data.get("assets", []):
                 if asset.get("name") == "OPOSITE.zip":
                     download_url = asset.get("browser_download_url", "")
+                    download_digest = asset.get("digest", "")
                     break
         except Exception:
             return  # no network, or GitHub unreachable - just skip quietly, next recheck will try again
 
         if latest_tag and latest_tag != APP_VERSION:
-            self.root.after(0, lambda: self._show_update_available(latest_tag, download_url))
+            self.root.after(0, lambda: self._show_update_available(latest_tag, download_url, download_digest))
 
     def _check_connectivity(self):
         thread = threading.Thread(target=self._check_connectivity_worker, daemon=True)
@@ -208,17 +211,20 @@ class OpositeApp:
         if hasattr(self, "_offline_label") and self._offline_label.winfo_exists():
             self._offline_label.destroy()
 
-    def _show_update_available(self, latest_tag: str, download_url: str = ""):
+    def _show_update_available(self, latest_tag: str, download_url: str = "", download_digest: str = ""):
         if hasattr(self, "_update_btn") and self._update_btn.winfo_exists():
             return  # already showing
-        can_self_update = bool(download_url) and getattr(sys, "frozen", False)
+        can_self_update = (
+            bool(download_url) and download_digest.startswith("sha256:")
+            and len(download_digest) == 71 and getattr(sys, "frozen", False)
+        )
         label = (
             f"⬆  Update available ({latest_tag}) - tap to install it automatically"
             if can_self_update
             else f"⬆  Update available ({latest_tag}) - tap to get it"
         )
         action = (
-            (lambda: self._start_self_update(download_url, latest_tag))
+            (lambda: self._start_self_update(download_url, latest_tag, download_digest))
             if can_self_update
             else (lambda: webbrowser.open(_DOWNLOAD_PAGE))
         )
@@ -231,7 +237,7 @@ class OpositeApp:
         )
         self._update_btn.pack(side=tk.TOP, fill=tk.X, after=self._header)
 
-    def _start_self_update(self, download_url: str, latest_tag: str):
+    def _start_self_update(self, download_url: str, latest_tag: str, download_digest: str):
         """
         Real one-tap update: download the new .exe, then hand off to a
         tiny batch script that waits for this process to fully exit
@@ -248,10 +254,10 @@ class OpositeApp:
             return
         self._update_btn.configure(state=tk.DISABLED, text="Downloading update...")
         threading.Thread(
-            target=self._self_update_worker, args=(download_url, latest_tag), daemon=True,
+            target=self._self_update_worker, args=(download_url, latest_tag, download_digest), daemon=True,
         ).start()
 
-    def _self_update_worker(self, download_url: str, latest_tag: str):
+    def _self_update_worker(self, download_url: str, latest_tag: str, download_digest: str):
         try:
             current_exe = sys.executable
             exe_dir = os.path.dirname(current_exe)          # .../OPOSITE
@@ -274,8 +280,14 @@ class OpositeApp:
             # process actually exits) touches the live, locked folder.
             if os.path.isdir(new_dir):
                 shutil.rmtree(new_dir, ignore_errors=True)
+            actual_digest = hashlib.sha256(data).hexdigest()
+            expected_digest = download_digest.partition(":")[2].lower()
+            if not expected_digest or actual_digest != expected_digest:
+                raise ValueError("update package failed SHA-256 verification")
+
+            from gui.update_manager import safe_extract_update_zip
             with zipfile.ZipFile(zip_path, "r") as zf:
-                zf.extractall(new_dir)
+                safe_extract_update_zip(zf, new_dir)
             os.remove(zip_path)
 
             # The zip is "dist/OPOSITE" compressed, so it unpacks to one
@@ -292,25 +304,27 @@ class OpositeApp:
             # unlocked before we touch anything, the same "retry until it
             # actually works" approach as before, just at folder level
             # since a onedir build is more than one file.
+            backup_dir = exe_dir + ".oposite-backup"
             bat_contents = (
                 "@echo off\r\n"
-                ":retry\r\n"
-                f'rmdir /s /q "{exe_dir}" >nul 2>&1\r\n'
-                f'if exist "{exe_dir}" (\r\n'
-                "  timeout /t 1 /nobreak >nul\r\n"
-                "  goto retry\r\n"
-                ")\r\n"
-                f'move /y "{new_dir}" "{exe_dir}" >nul\r\n'
-                # A brand-new, unsigned .exe that was just written to disk
-                # and is about to be run immediately is exactly what
-                # antivirus real-time scanning flags hardest - launching
-                # it the instant the move finishes can race that scan and
-                # throw a scary (but harmless) "Failed to load Python
-                # DLL" error on this one launch, even though the file is
-                # fine. A couple seconds' pause here lets that scan clear
-                # first, so the actual relaunch doesn't get caught by it.
+                "setlocal\r\n"
+                ":wait_for_app\r\n"
+                f'tasklist /fi "PID eq {os.getpid()}" | find "{os.getpid()}" >nul\r\n'
+                "if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto wait_for_app)\r\n"
+                f'if exist "{backup_dir}" rmdir /s /q "{backup_dir}"\r\n'
+                f'move "{exe_dir}" "{backup_dir}" >nul\r\n'
+                f'if errorlevel 1 goto rollback\r\n'
+                f'move "{new_dir}" "{exe_dir}" >nul\r\n'
+                f'if errorlevel 1 goto rollback\r\n'
+                f'if not exist "{new_exe}" goto rollback\r\n'
                 "timeout /t 2 /nobreak >nul\r\n"
                 f'start "" "{new_exe}"\r\n'
+                f'rmdir /s /q "{backup_dir}"\r\n'
+                'del "%~f0"\r\n'
+                "exit /b 0\r\n"
+                ":rollback\r\n"
+                f'if exist "{exe_dir}" rmdir /s /q "{exe_dir}"\r\n'
+                f'if exist "{backup_dir}" move "{backup_dir}" "{exe_dir}" >nul\r\n'
                 'del "%~f0"\r\n'
             )
             with open(bat_path, "w") as f:
