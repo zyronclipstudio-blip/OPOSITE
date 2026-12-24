@@ -258,7 +258,7 @@ try {{
         throw 'The replacement OPOSITE.exe is missing.'
     }}
 
-    $newProcess = Start-Process -FilePath $newExe -PassThru
+    $newProcess = Start-Process -FilePath $newExe -WorkingDirectory $oldDir -PassThru
     Start-Sleep -Seconds {startup_timeout_seconds}
     $newProcess.Refresh()
     if ($newProcess.HasExited) {{
@@ -290,6 +290,12 @@ try {{
             }}
         }} catch {{}}
     }}
+    try {{
+        $fallbackExe = Join-Path $oldDir 'OPOSITE.exe'
+        if (Test-Path -LiteralPath $fallbackExe -PathType Leaf) {{
+            Start-Process -FilePath $fallbackExe -WorkingDirectory $oldDir
+        }}
+    }} catch {{}}
     try {{
         if ($null -ne $stagingParent) {{
             Remove-Item -LiteralPath $stagingParent -Recurse -Force -ErrorAction SilentlyContinue
