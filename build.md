@@ -25,7 +25,7 @@ After building the bundle, compile `installer\\oposite.iss` with Inno Setup 6. T
 
 ## Automated Windows build
 
-The `.github/workflows/build-exe.yml` workflow builds the app on GitHub's Windows runner, launches it for startup smoke tests, creates the installer, and uploads the installer as a workflow artifact. It also generates an internal ZIP updater payload that OPOSITE downloads and applies automatically; users should download only `OPOSITE-Setup.exe` from the website.
+The `.github/workflows/build-exe.yml` workflow builds the app on GitHub's Windows runner, runs desktop/MCP smoke tests, installs and launches the generated installer, then exercises the in-app update using the same installer silently. The in-app updater verifies the release SHA-256 digest, preserves a rollback copy, and checks that the application and Inno Setup uninstaller still exist after the update. The workflow publishes only `OPOSITE-Setup.exe`.
 
 ## Offline behaviour
 
