@@ -15,6 +15,7 @@ INTENTIONALLY_DEFERRED = {
     "zap-baseline.py": "Runs in the dedicated Java/ZAP worker built from tools_service/Dockerfile.zap.",
     "zap-full-scan.py": "Runs in the dedicated Java/ZAP worker built from tools_service/Dockerfile.zap.",
     "changeme": "Legacy default-credential scanner remains deferred pending a maintained, isolated runtime review.",
+    "metagoofil": "Paused until its archived Google-search backend is replaced with a reliable search provider.",
 }
 
 
@@ -35,7 +36,7 @@ def local_only_binaries() -> set[str]:
 def classify_inventory(expected: dict[str, str], inventory: dict) -> dict:
     local_only = local_only_binaries()
     dedicated_binaries = {"zap-baseline.py", "zap-full-scan.py"}
-    paused_binaries = {"changeme"}
+    paused_binaries = {"changeme", "metagoofil"}
     special_binaries = dedicated_binaries | paused_binaries
     available = inventory.get("available", {})
     missing = inventory.get("missing", [])
@@ -215,7 +216,7 @@ def smoke(item):
         ))
         if output and (result.returncode == 0 or help_text):
             return {"tool": tool, "binary": binary, "ok": True, "flag": flag}
-        failures.append(f"{flag}: exit={result.returncode}, output={output[:600]!r}")
+        failures.append(f"{flag}: exit={result.returncode}, output={output[-1800:]!r}")
     return {"tool": tool, "binary": binary, "ok": False, "detail": "; ".join(failures)}
 with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
     results = list(pool.map(smoke, expected.items()))
