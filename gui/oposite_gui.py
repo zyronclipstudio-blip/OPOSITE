@@ -35,7 +35,6 @@ import json
 import queue
 import difflib
 import shutil
-import zipfile
 import platform
 import subprocess
 import threading
@@ -149,7 +148,7 @@ class OpositeApp:
             download_url = ""
             download_digest = ""
             for asset in data.get("assets", []):
-                if asset.get("name") == "OPOSITE.zip":
+                if asset.get("name") == "OPOSITE-Setup.exe":
                     asset_url = asset.get("browser_download_url")
                     asset_digest = asset.get("digest")
                     download_url = asset_url if isinstance(asset_url, str) else ""
@@ -273,8 +272,7 @@ class OpositeApp:
             parent_dir = os.path.dirname(exe_dir)
             token = uuid.uuid4().hex
             update_workspace = os.path.join(parent_dir, f".oposite-update-{token}")
-            new_dir = os.path.join(update_workspace, "new")
-            zip_path = os.path.join(update_workspace, "update.zip")
+            installer_path = os.path.join(update_workspace, "OPOSITE-Setup.exe")
             script_path = os.path.join(parent_dir, f"oposite_apply_update_{token}.ps1")
             backup_dir = exe_dir + f".oposite-backup-{token}"
             os.makedirs(update_workspace, exist_ok=False)
@@ -282,44 +280,30 @@ class OpositeApp:
             from gui.update_manager import (
                 build_update_script,
                 download_release_asset,
-                safe_extract_update_zip,
                 verify_sha256_digest,
             )
 
             data = download_release_asset(download_url)
             if len(data) < 1_000_000:
-                raise ValueError("Downloaded update package is too small to be valid.")
+                raise ValueError("Downloaded OPOSITE installer is too small to be valid.")
             verify_sha256_digest(data, download_digest)
 
-            with open(zip_path, "xb") as package_file:
-                package_file.write(data)
-            with zipfile.ZipFile(zip_path, "r") as archive:
-                safe_extract_update_zip(archive, new_dir)
-            os.remove(zip_path)
-
-            entries = os.listdir(new_dir)
-            if len(entries) == 1 and os.path.isdir(os.path.join(new_dir, entries[0])):
-                candidate_dir = os.path.join(new_dir, entries[0])
-                if os.path.isfile(os.path.join(candidate_dir, "OPOSITE.exe")):
-                    new_dir = candidate_dir
-
-            staged_exe = os.path.join(new_dir, "OPOSITE.exe")
-            if not os.path.isfile(staged_exe):
-                raise ValueError("The update archive does not contain OPOSITE.exe.")
+            with open(installer_path, "xb") as installer_file:
+                installer_file.write(data)
 
             script_contents = build_update_script(
                 exe_dir,
-                new_dir,
+                installer_path,
                 backup_dir,
                 os.getpid(),
                 staging_parent=update_workspace,
             )
-            with open(script_path, "w", encoding="utf-8-sig", newline="\r\n") as script_file:
+            with open(script_path, "w", encoding="utf-8-sig", newline="\\r\\n") as script_file:
                 script_file.write(script_contents)
 
-            # PowerShell performs the directory swap after this process exits.
-            # It keeps the previous installation until the replacement process
-            # has remained alive through its startup check.
+            # The handoff waits for OPOSITE to close, runs the same Windows
+            # installer silently in the existing install path, checks that
+            # the app and Inno uninstaller still launch, then removes its backup.
             startupinfo = None
             if hasattr(subprocess, "STARTUPINFO"):
                 startupinfo = subprocess.STARTUPINFO()
