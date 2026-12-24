@@ -238,6 +238,7 @@ class WindowsUpdateHandoffTests(unittest.TestCase):
             1234,
             staging_parent=r"C:\Users\O'Brien\Programs\.oposite-update",
         )
+        self.assertIn("Set-Location -LiteralPath (Split-Path -Parent $oldDir)", script)
         self.assertIn("Start-Process -FilePath $newExe -WorkingDirectory $oldDir -PassThru", script)
         self.assertIn("$newProcess.Refresh()", script)
         self.assertIn("$newProcess.HasExited", script)
