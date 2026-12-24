@@ -314,7 +314,7 @@ RUN git clone --depth 1 https://github.com/codingo/NoSQLMap /opt/tools/nosqlmap 
     && chmod +x /usr/local/bin/nosqlmap
 
 RUN git clone --depth 1 https://github.com/arxenix/firebase-scanner /opt/tools/firebase-scanner \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/firebase-scanner/scanner.py "$@"\n' > /usr/local/bin/firebase-scanner \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/firebase-scanner/scanner.py "$@"\n' > /usr/local/bin/firebase-scanner \
     && chmod +x /usr/local/bin/firebase-scanner
 
 RUN git clone --depth 1 https://github.com/luisfontes19/xxexploiter /opt/tools/xxexploiter \
