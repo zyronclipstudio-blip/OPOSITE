@@ -55,6 +55,7 @@ class UpdateDownloadTests(unittest.TestCase):
             "http://github.com/zyronclipstudio-blip/OPOSITE/releases/download/v1/a.zip",
             "https://evil.example/zyronclipstudio-blip/OPOSITE/releases/download/v1/a.zip",
             "https://github.com/someone/else/releases/download/v1/a.zip",
+            "https://github.com/zyronclipstudio-blip/OPOSITE/releases/download/v1/OPOSITE-Setup.exe",
             "https://user@github.com/zyronclipstudio-blip/OPOSITE/releases/download/v1/a.zip",
         )
         for url in bad_urls:
@@ -85,6 +86,24 @@ class UpdateDownloadTests(unittest.TestCase):
         with patch("gui.update_manager.urllib.request.urlopen", return_value=response):
             with self.assertRaisesRegex(ValueError, "incomplete"):
                 download_release_asset(self.URL)
+
+
+class FakeArchiveMember:
+    filename = "OPOSITE/inflated.bin"
+    file_size = 1
+    compress_size = 1
+    external_attr = 0
+
+    def is_dir(self):
+        return False
+
+
+class FakeArchive:
+    def infolist(self):
+        return [FakeArchiveMember()]
+
+    def open(self, _member):
+        return io.BytesIO(b"decompressed bytes much larger than metadata")
 
 
 class SafeUpdateExtractionTests(unittest.TestCase):
@@ -172,6 +191,11 @@ class SafeUpdateExtractionTests(unittest.TestCase):
             with zipfile.ZipFile(archive_path) as archive:
                 with self.assertRaises(ValueError):
                     safe_extract_update_zip(archive, str(Path(root) / "new"))
+
+    def test_rejects_actual_decompressed_data_larger_than_zip_metadata(self):
+        with tempfile.TemporaryDirectory() as root:
+            with self.assertRaisesRegex(ValueError, "declared size"):
+                safe_extract_update_zip(FakeArchive(), str(Path(root) / "new"))
 
     def test_rejects_oversized_archive_and_member_count(self):
         with tempfile.TemporaryDirectory() as root:
