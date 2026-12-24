@@ -261,7 +261,7 @@ class OpositeApp:
             zip_path = os.path.join(parent_dir, "OPOSITE_update_download.zip")
             staging_dir = os.path.join(parent_dir, "OPOSITE_update_staging")
             new_dir = os.path.join(parent_dir, "OPOSITE_update_new")
-            backup_dir = os.path.join(parent_dir, "OPOSITE_update_backup")
+            backup_dir = os.path.join(parent_dir, f"OPOSITE_update_backup_{os.getpid()}")
             bat_path = os.path.join(parent_dir, "oposite_apply_update.bat")
 
             req = urllib.request.Request(download_url, headers={"User-Agent": "OPOSITE-desktop"})
