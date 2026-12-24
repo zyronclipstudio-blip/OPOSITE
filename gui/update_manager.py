@@ -256,6 +256,10 @@ $stagingParent = {staging_literal}
 $backupMoved = $false
 
 try {{
+    # The inherited working directory may be the folder being replaced.
+    # Move out of it before renaming or deleting the old installation.
+    Set-Location -LiteralPath (Split-Path -Parent $oldDir)
+
     while (Get-Process -Id $oldProcessId -ErrorAction SilentlyContinue) {{
         Start-Sleep -Milliseconds 300
     }}
