@@ -409,3 +409,20 @@ def run(tool: str, target: str, options: dict | None = None) -> ToolResult:
 
 def is_registered(tool: str) -> bool:
     return tool in _REGISTRY
+
+
+# Explicitly paused tools are visible in registry metadata but cannot be
+# requested through integrations until their additional consent requirements
+# are implemented. Keep this separate from binary availability: some tools
+# are pure Python and do not need a local executable.
+_PAUSED_TOOLS = {"phone_scan", "default_creds_scan"}
+
+
+def list_registered() -> list[str]:
+    """Return registered tool identifiers without implying runtime availability."""
+    return sorted(_REGISTRY)
+
+
+def is_paused(tool: str) -> bool:
+    """Whether a registered tool is administratively paused."""
+    return tool in _PAUSED_TOOLS
