@@ -178,8 +178,8 @@ RUN $TOOLSENV_PIP install --no-cache-dir shcheck \
 # on Python 3.11 rather than overriding its declared dependencies.
 RUN UV_PYTHON_INSTALL_DIR=/opt/uv-python uv python install 3.11 \
     && UV_PYTHON_INSTALL_DIR=/opt/uv-python uv venv --python 3.11 /opt/droopescan-venv \
-    && /opt/droopescan-venv/bin/pip install --no-cache-dir droopescan \
-    && /opt/droopescan-venv/bin/pip check \
+    && UV_PYTHON_INSTALL_DIR=/opt/uv-python uv pip install --python /opt/droopescan-venv/bin/python droopescan \
+    && UV_PYTHON_INSTALL_DIR=/opt/uv-python uv pip check --python /opt/droopescan-venv/bin/python \
     && ln -sf /opt/droopescan-venv/bin/droopescan /usr/local/bin/droopescan
 RUN $TOOLSENV_PIP install --no-cache-dir parsero \
     && ln -sf /opt/toolsenv/bin/parsero /usr/local/bin/parsero
