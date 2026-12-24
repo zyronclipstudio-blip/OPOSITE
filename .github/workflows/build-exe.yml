@@ -4,6 +4,8 @@ on:
   push:
     branches: [main, product/windows-desktop-only-2026-12-23]
     tags: ["v*"]
+  pull_request:
+    branches: [main]
   workflow_dispatch: {}
 
 permissions:
@@ -25,6 +27,45 @@ jobs:
 
       - name: Install desktop runtime dependencies and PyInstaller
         run: python -m pip install --quiet -r requirements.txt pyinstaller
+
+      - name: Validate generated updater script with Windows PowerShell 5.1
+        shell: pwsh
+        run: |
+          @'
+          from pathlib import Path
+          from gui.update_manager import build_update_script
+
+          output = Path("build/update-handoff-smoke.ps1")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          output.write_text(
+              build_update_script(
+                  r"C:\OPOSITE-old",
+                  r"C:\OPOSITE-Setup.exe",
+                  r"C:\OPOSITE-backup",
+                  1234,
+                  staging_parent=r"C:\OPOSITE-staging",
+              ),
+              encoding="utf-8-sig",
+          )
+          '@ | Set-Content -Encoding utf8 update_script_smoke.py
+          python update_script_smoke.py
+          $env:UPDATE_SCRIPT_PATH = (Resolve-Path "build\update-handoff-smoke.ps1").Path
+          $parseCommand = @'
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+              $env:UPDATE_SCRIPT_PATH,
+              [ref]$tokens,
+              [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error $_.Message }
+              exit 1
+          }
+          '@
+          & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command $parseCommand
+          if ($LASTEXITCODE -ne 0) { throw "Generated updater script is invalid in Windows PowerShell 5.1." }
+
 
       - name: Work out this build's version
         id: version
@@ -90,6 +131,121 @@ jobs:
           & $compiler "/DMyAppVersion=${{ steps.version.outputs.tag }}" installer\oposite.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup installer build failed." }
           if (-not (Test-Path "dist\OPOSITE-Setup.exe")) { throw "OPOSITE-Setup.exe was not produced." }
+
+      - name: Install, launch, and uninstall the Windows installer
+        shell: pwsh
+        run: |
+          $installDir = Join-Path $env:RUNNER_TEMP "OPOSITE Installer Smoke"
+          $installerArgs = @(
+            "/VERYSILENT",
+            "/SUPPRESSMSGBOXES",
+            "/NORESTART",
+            "/SP-",
+            ('/DIR="{0}"' -f $installDir)
+          )
+          $installerProcess = Start-Process -FilePath "dist\OPOSITE-Setup.exe" -ArgumentList $installerArgs -PassThru -Wait
+          if ($installerProcess.ExitCode -ne 0) {
+            throw "The Windows installer returned exit code $($installerProcess.ExitCode)."
+          }
+
+          $installedExe = Join-Path $installDir "OPOSITE.exe"
+          if (-not (Test-Path -LiteralPath $installedExe -PathType Leaf)) {
+            throw "The installer did not create OPOSITE.exe in the selected folder."
+          }
+          $app = Start-Process -FilePath $installedExe -PassThru
+          Start-Sleep -Seconds 10
+          $app.Refresh()
+          if ($app.HasExited) { throw "The installed OPOSITE application exited during startup." }
+          if ($app.MainWindowTitle -ne "OPOSITE") {
+            throw "The installed OPOSITE application did not open its expected window."
+          }
+
+          # Exercise the real installer-based in-app update.
+          $stageRoot = Join-Path $env:RUNNER_TEMP "OPOSITE Update Stage"
+          $backupDir = Join-Path $env:RUNNER_TEMP "OPOSITE Update Backup"
+          $updateScript = Join-Path $env:RUNNER_TEMP "oposite-update-smoke.ps1"
+          $updateInstaller = (Resolve-Path "dist\OPOSITE-Setup.exe").Path
+          New-Item -ItemType Directory -Path $stageRoot -Force | Out-Null
+
+          $env:OPOSITE_INSTALL_DIR = $installDir
+          $env:OPOSITE_INSTALLER_PATH = $updateInstaller
+          $env:OPOSITE_BACKUP_DIR = $backupDir
+          $env:OPOSITE_STAGE_ROOT = $stageRoot
+          $env:OPOSITE_SCRIPT_PATH = $updateScript
+          $env:OPOSITE_OLD_PID = [string]$app.Id
+          @'
+          import os
+          from pathlib import Path
+          from gui.update_manager import build_update_script
+
+          script = build_update_script(
+              os.environ["OPOSITE_INSTALL_DIR"],
+              os.environ["OPOSITE_INSTALLER_PATH"],
+              os.environ["OPOSITE_BACKUP_DIR"],
+              int(os.environ["OPOSITE_OLD_PID"]),
+              staging_parent=os.environ["OPOSITE_STAGE_ROOT"],
+          )
+          Path(os.environ["OPOSITE_SCRIPT_PATH"]).write_text(script, encoding="utf-8-sig")
+          '@ | Set-Content -Encoding utf8 update_handoff_smoke.py
+          python update_handoff_smoke.py
+          if ($LASTEXITCODE -ne 0) { throw "Could not generate the installer update handoff script." }
+
+          $handoff = Start-Process -FilePath "powershell.exe" -ArgumentList @(
+            "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+            "-WindowStyle", "Hidden", "-File", $updateScript
+          ) -PassThru -WindowStyle Hidden
+          Stop-Process -Id $app.Id -Force
+
+          $deadline = [DateTime]::UtcNow.AddSeconds(90)
+          $updatedApp = $null
+          while ([DateTime]::UtcNow -lt $deadline) {
+            $updatedApp = Get-Process -Name "OPOSITE" -ErrorAction SilentlyContinue |
+              Where-Object { $_.MainWindowTitle -eq "OPOSITE" } |
+              Select-Object -First 1
+            if ($null -ne $updatedApp) { break }
+            $handoff.Refresh()
+            if ($handoff.HasExited -and $handoff.ExitCode -ne 0) {
+              throw "The installer update handoff returned exit code $($handoff.ExitCode)."
+            }
+            Start-Sleep -Milliseconds 500
+          }
+          if ($null -eq $updatedApp) {
+            throw "The installer update did not reopen OPOSITE."
+          }
+
+          Wait-Process -Id $handoff.Id -Timeout 45 -ErrorAction Stop
+          $handoff.Refresh()
+          if (-not $handoff.HasExited -or $handoff.ExitCode -ne 0) {
+            throw "The installer update handoff did not finish successfully."
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $installDir "unins000.exe") -PathType Leaf)) {
+            throw "The updater removed or failed to preserve the Inno Setup uninstaller."
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $installDir "unins000.dat") -PathType Leaf)) {
+            throw "The updater removed or failed to preserve Inno Setup uninstall metadata."
+          }
+          if (Test-Path -LiteralPath $backupDir) {
+            throw "The updater left its rollback backup after successful startup."
+          }
+          if (Test-Path -LiteralPath $stageRoot) {
+            throw "The updater left its temporary installer directory after success."
+          }
+          Stop-Process -Id $updatedApp.Id -Force
+
+          $uninstaller = Join-Path $installDir "unins000.exe"
+          if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) {
+            throw "The installer did not create its uninstaller."
+          }
+          $uninstallProcess = Start-Process -FilePath $uninstaller -ArgumentList @(
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"
+          ) -PassThru -Wait
+          if ($uninstallProcess.ExitCode -ne 0) {
+            throw "The OPOSITE uninstaller returned exit code $($uninstallProcess.ExitCode)."
+          }
+          if (Test-Path -LiteralPath $installedExe) {
+            throw "OPOSITE.exe remained after uninstall."
+          }
+
 
       - name: Save Windows installer as a build artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
