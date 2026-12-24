@@ -181,7 +181,7 @@ RUN UV_PYTHON_INSTALL_DIR=/opt/uv-python uv python install 3.11 \
     && UV_PYTHON_INSTALL_DIR=/opt/uv-python uv pip install --python /opt/droopescan-venv/bin/python droopescan \
     && UV_PYTHON_INSTALL_DIR=/opt/uv-python uv pip check --python /opt/droopescan-venv/bin/python \
     && test "$(/opt/droopescan-venv/bin/python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')" = "3.11" \
-    && printf '#!/bin/sh\\nexec /opt/droopescan-venv/bin/python /opt/droopescan-venv/bin/droopescan "$@"\\n' > /usr/local/bin/droopescan \
+    && printf '#!/bin/sh\nexec /opt/droopescan-venv/bin/python /opt/droopescan-venv/bin/droopescan "$@"\n' > /usr/local/bin/droopescan \
     && chmod +x /usr/local/bin/droopescan \
     && /usr/local/bin/droopescan --help >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir parsero \
@@ -237,7 +237,7 @@ RUN python3 -m venv /opt/altdns-venv \
     && /opt/altdns-venv/bin/pip install --no-cache-dir "py-altdns==1.0.2" "tldextract==2.2.0" \
     && /opt/altdns-venv/bin/pip check \
     && /opt/altdns-venv/bin/python -c 'from tldextract.tldextract import LOG; import altdns' \
-    && printf '#!/bin/sh\\nexec /opt/altdns-venv/bin/python /opt/altdns-venv/bin/altdns "$@"\\n' > /usr/local/bin/altdns \
+    && printf '#!/bin/sh\nexec /opt/altdns-venv/bin/python /opt/altdns-venv/bin/altdns "$@"\n' > /usr/local/bin/altdns \
     && chmod +x /usr/local/bin/altdns \
     && /usr/local/bin/altdns --help >/dev/null
 RUN python3 -m venv /opt/dirhunt-venv \
@@ -271,7 +271,7 @@ RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
     && mkdir -p /root/.whatwaf/files \
     && cp /opt/tools/whatwaf/content/files/default_payloads.lst /root/.whatwaf/files/default_payloads.lst \
     && $TOOLSENV_PIP install --no-cache-dir -r /opt/tools/whatwaf/requirements.txt \
-    && printf '#!/bin/sh\\ncd /opt/tools/whatwaf\\nexport HOME=/root\\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf "$@"\\n' > /usr/local/bin/whatwaf \
+    && printf '#!/bin/sh\ncd /opt/tools/whatwaf\nexport HOME=/root\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf "$@"\n' > /usr/local/bin/whatwaf \
     && chmod +x /usr/local/bin/whatwaf
 
 # ---------------------------------------------------------------------------
