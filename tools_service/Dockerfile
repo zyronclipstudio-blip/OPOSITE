@@ -478,6 +478,7 @@ COPY --from=builder /opt/netexec-venv /opt/netexec-venv
 RUN ln -sf /opt/theharvester-venv/bin/theHarvester /usr/local/bin/theHarvester \
     && test -x /usr/local/bin/theHarvester
 COPY --from=builder /opt/tools /opt/tools
+COPY --from=builder /root/.whatwaf /root/.whatwaf
 COPY --from=builder /var/lib/gems /var/lib/gems
 
 COPY guardian /app/guardian
@@ -503,6 +504,7 @@ RUN set -eux; \
     echo "Smoke: rustscan"; /usr/local/bin/rustscan --version >/dev/null; \
     echo "Smoke: paramspider"; /usr/local/bin/paramspider-isolated --help >/dev/null; \
     echo "Smoke: CloudBrute assets"; test -s /opt/cloudbrute/data/storage_small.txt; test -f /opt/cloudbrute/config/config.yaml; \
+    echo "Smoke: WhatWaf payload data"; test -s /root/.whatwaf/files/default_payloads.lst; \
     echo "Smoke: checkov"; /usr/local/bin/checkov --help >/dev/null; \
     echo "Smoke: schemathesis"; /usr/local/bin/schemathesis --help >/dev/null; \
     echo "Smoke: mobsfscan"; /usr/local/bin/mobsfscan --help >/dev/null; \
