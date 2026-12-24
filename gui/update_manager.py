@@ -3,6 +3,7 @@
 import hashlib
 import ntpath
 import os
+import re
 import stat
 import urllib.parse
 import urllib.request
@@ -324,3 +325,26 @@ try {{
     exit 1
 }}
 """
+
+
+_VERSION_TAG_PATTERN = re.compile(r"^v?(\\d+(?:\\.\\d+)*)$")
+
+
+def is_newer_release(latest_tag: str, current_version: str) -> bool:
+    """Return true only when a numeric release tag is newer than the installed build."""
+    if not isinstance(latest_tag, str) or not latest_tag or latest_tag == current_version:
+        return False
+
+    latest_match = _VERSION_TAG_PATTERN.fullmatch(latest_tag)
+    current_match = _VERSION_TAG_PATTERN.fullmatch(current_version or "")
+    if latest_match is None:
+        return False
+    if current_match is None:
+        return True
+
+    latest_parts = tuple(int(part) for part in latest_match.group(1).split("."))
+    current_parts = tuple(int(part) for part in current_match.group(1).split("."))
+    width = max(len(latest_parts), len(current_parts))
+    latest_parts += (0,) * (width - len(latest_parts))
+    current_parts += (0,) * (width - len(current_parts))
+    return latest_parts > current_parts
