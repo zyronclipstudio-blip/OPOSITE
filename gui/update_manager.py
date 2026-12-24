@@ -18,9 +18,10 @@ _RELEASE_REDIRECT_HOSTS = {
     "github-releases.githubusercontent.com",
 }
 _WINDOWS_RESERVED_NAMES = {
-    "CON", "PRN", "AUX", "NUL",
+    "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$",
     *(f"COM{i}" for i in range(1, 10)),
     *(f"LPT{i}" for i in range(1, 10)),
+    *(f"{prefix}{digit}" for prefix in ("COM", "LPT") for digit in ("¹", "²", "³")),
 }
 
 
@@ -43,6 +44,7 @@ def download_release_asset(
         or parsed.username is not None
         or parsed.password is not None
         or not parsed.path.startswith(_RELEASE_PATH_PREFIX)
+        or not parsed.path.endswith("/OPOSITE.zip")
         or parsed.fragment
     ):
         raise ValueError("Update download URL is not an OPOSITE GitHub release asset")
@@ -135,7 +137,8 @@ def safe_extract_update_zip(
     if len(members) > max_members:
         raise ValueError("Update archive contains too many entries")
 
-    total_size = 0
+    declared_total_size = 0
+    actual_total_size = 0
     seen_paths: dict[str, str] = {}
     file_paths: set[str] = set()
 
@@ -166,8 +169,8 @@ def safe_extract_update_zip(
 
         if member.file_size < 0 or member.compress_size < 0:
             raise ValueError(f"Invalid update archive size: {member.filename}")
-        total_size += member.file_size
-        if total_size > max_uncompressed_bytes:
+        declared_total_size += member.file_size
+        if declared_total_size > max_uncompressed_bytes:
             raise ValueError("Update archive exceeds the extraction size limit")
 
         target = os.path.realpath(os.path.join(root, *parts))
@@ -179,13 +182,28 @@ def safe_extract_update_zip(
             raise ValueError(f"Update archive member escapes destination: {member.filename}")
 
         if is_directory:
+            if member.file_size != 0:
+                raise ValueError(f"Update archive directory contains data: {member.filename}")
             os.makedirs(target, exist_ok=True)
             seen_paths[key] = "directory"
             continue
 
         os.makedirs(os.path.dirname(target), exist_ok=True)
+        extracted_member_size = 0
         with archive.open(member) as source, open(target, "xb") as output:
-            shutil.copyfileobj(source, output)
+            while True:
+                chunk = source.read(1024 * 1024)
+                if not chunk:
+                    break
+                extracted_member_size += len(chunk)
+                actual_total_size += len(chunk)
+                if extracted_member_size > member.file_size:
+                    raise ValueError(f"Update archive member exceeds its declared size: {member.filename}")
+                if actual_total_size > max_uncompressed_bytes:
+                    raise ValueError("Update archive exceeds the extraction size limit")
+                output.write(chunk)
+        if extracted_member_size != member.file_size:
+            raise ValueError(f"Update archive member size does not match its metadata: {member.filename}")
         seen_paths[key] = "file"
         file_paths.add(key)
 
