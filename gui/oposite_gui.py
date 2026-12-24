@@ -825,7 +825,7 @@ class OpositeApp:
             target = listbox.get(sel[0])
             approved = messagebox.askyesno(
                 "Revoke authorization",
-                f"Remove {target} from your authorized targets?\\n\\n"
+                f"Remove {target} from your authorized targets?\n\n"
                 "OPOSITE will block new scans against this target until you authorize it again.",
                 parent=win,
             )
