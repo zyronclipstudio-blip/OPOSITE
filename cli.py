@@ -81,6 +81,14 @@ _SCOPE_ADD_PATTERNS = [
     r"^i(\'m| am)? authorized( to test)? (?P<target>\S+)$",
 ]
 
+_SCOPE_REMOVE_PATTERNS = [
+    r"^scope remove (?P<target>\\S+)$",
+    r"^remove (?P<target>\\S+) from (my )?scope$",
+    r"^revoke (authorization for )?(?P<target>\\S+)$",
+    r"^cancel (authorization for )?(?P<target>\\S+)$",
+]
+
+
 _SCOPE_LIST_PATTERNS = [
     r"^scope$", r"^(show|what('s| is)) (my )?scope$",
     r"^what('s| is) (in )?my authorized scope$",
@@ -178,6 +186,16 @@ def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback
         target = m.group("target")
         guardian.add_to_scope(target)
         print(f"\nAdded '{target}' to your authorized scope.")
+        return
+
+    m = _matches_any(normalized, _SCOPE_REMOVE_PATTERNS)
+    if m:
+        target = m.group("target")
+        guardian.remove_from_scope(target)
+        print(
+            f"\\nRemoved '{target}' from your authorized scope. "
+            "Tools will be blocked from using it until you authorize it again."
+        )
         return
 
     if _matches_any(normalized, _SCOPE_LIST_PATTERNS):
