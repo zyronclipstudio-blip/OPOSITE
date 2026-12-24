@@ -49,6 +49,7 @@ class ToolAvailabilityTests(unittest.TestCase):
             "iam_risk_scan": "aws",
             "docker_host_scan": "docker",
             "kerberoast_scan": "owned.invalid",
+            "proto_pollution_scan": "owned.invalid",
         }
         actual = {
             tool for tool, binary in registry._BINARY_NAMES.items()
@@ -95,9 +96,9 @@ class ToolAvailabilityTests(unittest.TestCase):
 
         self.assertEqual(len(registry._REGISTRY), 106)
         self.assertEqual(len(expected), 103)
-        self.assertEqual(len(summary["hosted_expected"]), 91)
-        self.assertEqual(len(summary["hosted_available"]), 91)
-        self.assertEqual(len(summary["local_only"]), 9)
+        self.assertEqual(len(summary["hosted_expected"]), 90)
+        self.assertEqual(len(summary["hosted_available"]), 90)
+        self.assertEqual(len(summary["local_only"]), 10)
         self.assertEqual(len(summary["dedicated_worker"]), 2)
         self.assertEqual(len(summary["paused"]), 1)
         self.assertEqual(summary["unexpected"], [])
