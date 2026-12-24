@@ -173,8 +173,12 @@ RUN $TOOLSENV_PIP install --no-cache-dir oralyzer \
     && ln -sf /opt/toolsenv/bin/oralyzer /usr/local/bin/oralyzer
 RUN $TOOLSENV_PIP install --no-cache-dir shcheck \
     && ln -sf /opt/toolsenv/bin/shcheck.py /usr/local/bin/shcheck
-RUN python3 -m venv /opt/droopescan-venv \
-    && /opt/droopescan-venv/bin/pip install --no-cache-dir droopescan "cement==2.10.14" \
+# Droopescan's published dependency range pins Cement below 2.6.99, whose
+# Python 3.12 startup path imports the removed `imp` module. Keep it isolated
+# on Python 3.11 rather than overriding its declared dependencies.
+RUN UV_PYTHON_INSTALL_DIR=/opt/uv-python uv python install 3.11 \
+    && UV_PYTHON_INSTALL_DIR=/opt/uv-python uv venv --python 3.11 /opt/droopescan-venv \
+    && /opt/droopescan-venv/bin/pip install --no-cache-dir droopescan \
     && /opt/droopescan-venv/bin/pip check \
     && ln -sf /opt/droopescan-venv/bin/droopescan /usr/local/bin/droopescan
 RUN $TOOLSENV_PIP install --no-cache-dir parsero \
