@@ -3,6 +3,8 @@
 import unittest
 
 from engine import registry
+from parser.dictionary import parse
+from parser.explanations import EXPLANATIONS, format_help
 
 
 class RegistryCatalogTests(unittest.TestCase):
@@ -29,6 +31,34 @@ class RegistryCatalogTests(unittest.TestCase):
                     self.assertIsInstance(binary, str)
                     self.assertTrue(binary.strip())
                     self.assertNotIn(binary, {"standard", "pro", "pro_max"})
+
+
+    def test_every_registered_tool_has_complete_plain_english_help(self):
+        self.assertEqual(set(registry._REGISTRY), set(EXPLANATIONS))
+        for tool, explanation in EXPLANATIONS.items():
+            with self.subTest(tool=tool):
+                for field in ("name", "plain_summary", "why_it_matters", "example_phrase"):
+                    self.assertTrue(
+                        str(getattr(explanation, field, "")).strip(),
+                        f"{tool} is missing help field: {field}",
+                    )
+                rendered = format_help(tool)
+                self.assertIn(explanation.name, rendered)
+                self.assertIn(explanation.plain_summary, rendered)
+                self.assertIn(explanation.why_it_matters, rendered)
+                self.assertIn(explanation.example_phrase, rendered)
+
+    def test_every_help_example_resolves_to_its_own_tool(self):
+        for tool, explanation in EXPLANATIONS.items():
+            with self.subTest(tool=tool, example=explanation.example_phrase):
+                intent = parse(explanation.example_phrase)
+                self.assertIsNotNone(
+                    intent, f"{tool}'s example is not recognized by the command parser"
+                )
+                self.assertEqual(
+                    intent.tool, tool,
+                    f"{tool}'s help example resolves to {intent.tool}",
+                )
 
     def test_all_explicit_tiers_are_supported(self):
         for name, tier in registry._TIERS.items():
