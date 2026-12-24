@@ -228,8 +228,9 @@ RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
 RUN $TOOLSENV_PIP install --no-cache-dir py-altdns \
     && ln -sf /opt/toolsenv/bin/altdns /usr/local/bin/altdns
 RUN python3 -m venv /opt/dirhunt-venv \
-    && /opt/dirhunt-venv/bin/pip install --no-cache-dir dirhunt \
+    && /opt/dirhunt-venv/bin/pip install --no-cache-dir dirhunt legacy-cgi \
     && /opt/dirhunt-venv/bin/pip check \
+    && /opt/dirhunt-venv/bin/python -c "import cgi; from dirhunt.management import main" \
     && ln -sf /opt/dirhunt-venv/bin/dirhunt /usr/local/bin/dirhunt
 RUN $TOOLSENV_PIP install --no-cache-dir ssh-audit \
     && ln -sf /opt/toolsenv/bin/ssh-audit /usr/local/bin/ssh-audit
