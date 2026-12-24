@@ -2,7 +2,6 @@ import Head from "next/head";
 import Link from "next/link";
 
 const INSTALLER_URL = "https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE-Setup.exe";
-const RELEASES_URL = "https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest";
 
 export default function DownloadPage() {
   return (
@@ -50,8 +49,6 @@ export default function DownloadPage() {
           This is Windows-only. There is no Android, iPhone, or mobile-browser terminal.
         </p>
         <p style={{marginTop: 28}}>
-          <a href={RELEASES_URL} style={{color: "#e9c96c"}}>View release notes and versions</a>
-          {" · "}
           <Link href="/" style={{color: "#e9c96c"}}>Back to OPOSITE</Link>
         </p>
       </section>
