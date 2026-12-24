@@ -7,7 +7,6 @@ import urllib.parse
 import urllib.request
 
 
-_RELEASE_PATH_PREFIX = "/zyronclipstudio-blip/OPOSITE/releases/download/"
 _RELEASE_REDIRECT_HOSTS = {
     "github.com",
     "release-assets.githubusercontent.com",
@@ -34,8 +33,16 @@ def download_release_asset(
         or port not in (None, 443)
         or parsed.username is not None
         or parsed.password is not None
-        or not parsed.path.startswith(_RELEASE_PATH_PREFIX)
-        or not parsed.path.endswith("/OPOSITE-Setup.exe")
+        or parsed.path.split("/")[1:5] != [
+            "zyronclipstudio-blip", "OPOSITE", "releases", "download"
+        ]
+        or len(parsed.path.split("/")) != 7
+        or not parsed.path.split("/")[5]
+        or parsed.path.split("/")[5] in (".", "..")
+        or parsed.path.split("/")[6] != "OPOSITE-Setup.exe"
+        or urllib.parse.unquote(parsed.path) != parsed.path
+        or "\\" in parsed.path
+        or parsed.query
         or parsed.fragment
     ):
         raise ValueError("Update download URL is not the OPOSITE Windows installer")
