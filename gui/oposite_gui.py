@@ -352,7 +352,7 @@ class OpositeApp:
             )
             self.root.after(0, self.root.destroy)
         except Exception as e:
-            self.root.after(0, lambda: self._self_update_failed(e))
+            self.root.after(0, lambda error=e: self._self_update_failed(error))
 
     def _self_update_failed(self, error: Exception):
         messagebox.showerror(
