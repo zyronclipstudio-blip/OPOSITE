@@ -173,8 +173,10 @@ RUN $TOOLSENV_PIP install --no-cache-dir oralyzer \
     && ln -sf /opt/toolsenv/bin/oralyzer /usr/local/bin/oralyzer
 RUN $TOOLSENV_PIP install --no-cache-dir shcheck \
     && ln -sf /opt/toolsenv/bin/shcheck.py /usr/local/bin/shcheck
-RUN $TOOLSENV_PIP install --no-cache-dir droopescan \
-    && ln -sf /opt/toolsenv/bin/droopescan /usr/local/bin/droopescan
+RUN python3 -m venv /opt/droopescan-venv \
+    && /opt/droopescan-venv/bin/pip install --no-cache-dir droopescan "cement==2.10.14" \
+    && /opt/droopescan-venv/bin/pip check \
+    && ln -sf /opt/droopescan-venv/bin/droopescan /usr/local/bin/droopescan
 RUN $TOOLSENV_PIP install --no-cache-dir parsero \
     && ln -sf /opt/toolsenv/bin/parsero /usr/local/bin/parsero
 RUN $TOOLSENV_PIP install --no-cache-dir dnstwist \
@@ -224,8 +226,10 @@ RUN $TOOLSENV_PIP install --no-cache-dir njsscan \
     && ln -sf /opt/toolsenv/bin/njsscan /usr/local/bin/njsscan
 RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
     && ln -sf /opt/toolsenv/bin/snallygaster /usr/local/bin/snallygaster
-RUN $TOOLSENV_PIP install --no-cache-dir py-altdns \
-    && ln -sf /opt/toolsenv/bin/altdns /usr/local/bin/altdns
+RUN python3 -m venv /opt/altdns-venv \
+    && /opt/altdns-venv/bin/pip install --no-cache-dir "py-altdns==1.0.2" "tldextract==2.2.0" \
+    && /opt/altdns-venv/bin/pip check \
+    && ln -sf /opt/altdns-venv/bin/altdns /usr/local/bin/altdns
 RUN python3 -m venv /opt/dirhunt-venv \
     && /opt/dirhunt-venv/bin/pip install --no-cache-dir dirhunt legacy-cgi \
     && /opt/dirhunt-venv/bin/pip check \
@@ -248,13 +252,13 @@ RUN $TOOLSENV_PIP install --no-cache-dir git-dumper \
 RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier ratelimit urllib3 pymongo termcolor \
     beautifulsoup4 colorama dnspython PySocks win-inet-pton \
     requests-file lxml argcomplete python-crontab httplib2 pypcapkit \
-    CouchDB pbkdf2 pdfminer.six cprint pycryptodomex
+    CouchDB pbkdf2 pdfminer.six cprint pycryptodomex ipcalc
 # whatwaf's own setup.py interactively prompts (raw_input) and can't run
 # non-interactively, so skip it and just clone the repo + run the script
 # directly instead of installing it as a package. Deps go into toolsenv too.
 RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
     && $TOOLSENV_PIP install --no-cache-dir -r /opt/tools/whatwaf/requirements.txt \
-    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf "$@"\n' > /usr/local/bin/whatwaf \
+    && printf '#!/bin/sh\ncd /opt/tools/whatwaf\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf "$@"\n' > /usr/local/bin/whatwaf \
     && chmod +x /usr/local/bin/whatwaf
 
 # ---------------------------------------------------------------------------
@@ -322,11 +326,9 @@ RUN git clone --depth 1 https://github.com/luisfontes19/xxexploiter /opt/tools/x
     && printf '#!/bin/sh\nexec /opt/node24/bin/node /opt/tools/xxexploiter/dist/cli.js "$@"\n' > /usr/local/bin/xxexploiter \
     && chmod +x /usr/local/bin/xxexploiter
 
-RUN git clone --depth 1 https://github.com/laramies/metagoofil /opt/tools/metagoofil \
-    && find /opt/tools/metagoofil -type f -name '*.py' -print0 | xargs -0 python3 -m lib2to3 -w -n >/dev/null \
-    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/metagoofil/metagoofil.py "$@"\n' > /usr/local/bin/metagoofil \
-    && chmod +x /usr/local/bin/metagoofil
-
+# Metagoofil stays registered but paused in hosted execution. Its maintained
+# fork was archived after its Google-search backend stopped returning results;
+# do not ship a CLI-only pass for a scanner whose search path is unavailable.
 RUN git clone --depth 1 https://github.com/dolevf/graphql-cop /opt/tools/graphql-cop \
     && python3 -m venv /opt/graphql-cop-venv \
     && /opt/graphql-cop-venv/bin/pip install --no-cache-dir -r /opt/tools/graphql-cop/requirements.txt \
@@ -420,6 +422,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libxml-writer-perl \
     ca-certificates \
     smbclient \
+    samba-common-bin \
     nmap \
     sslscan \
     whois \
@@ -450,6 +453,8 @@ COPY --from=builder /opt/semgrep-venv /opt/semgrep-venv
 COPY --from=builder /opt/schemathesis-venv /opt/schemathesis-venv
 COPY --from=builder /opt/dirhunt-venv /opt/dirhunt-venv
 COPY --from=builder /opt/mobsfscan-venv /opt/mobsfscan-venv
+COPY --from=builder /opt/droopescan-venv /opt/droopescan-venv
+COPY --from=builder /opt/altdns-venv /opt/altdns-venv
 COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
 COPY --from=builder /opt/uv-python /opt/uv-python
 # TheHarvester currently requires Python >=3.14; uv installs that runtime in its cache.
