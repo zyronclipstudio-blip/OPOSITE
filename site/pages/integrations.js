@@ -23,6 +23,7 @@ export default function IntegrationsPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [googleEnabled, setGoogleEnabled] = useState(false);
+  const [mcpEnabled, setMcpEnabled] = useState(null);
   const api = API_BASE;
 
   const request = useCallback(async (path, options = {}) => {
@@ -60,8 +61,14 @@ export default function IntegrationsPage() {
       window.location.replace(API_BASE + "/integrations/");
       return;
     }
-    loadAccount();
-    request("/auth/providers").then((data) => setGoogleEnabled(Boolean(data.google))).catch(() => setGoogleEnabled(false));
+    request("/api/mcp/status").then((status) => {
+      const enabled = status.enabled === true;
+      setMcpEnabled(enabled);
+      if (enabled) {
+        loadAccount();
+        request("/auth/providers").then((data) => setGoogleEnabled(Boolean(data.google))).catch(() => setGoogleEnabled(false));
+      }
+    }).catch(() => setMcpEnabled(false));
   }, [loadAccount, request]);
 
   async function submit(event) {
@@ -223,7 +230,14 @@ export default function IntegrationsPage() {
         {message ? <div className="notice">{message}</div> : null}
         {error ? <div className="error">{error}</div> : null}
 
-        {user ? (
+        {mcpEnabled === null ? (
+          <section className="panel"><p className="muted">Checking MCP availability…</p></section>
+        ) : !mcpEnabled ? (
+          <section className="panel">
+            <h2>Remote MCP is not enabled yet.</h2>
+            <p className="muted">OPOSITE keeps remote MCP disabled until its account-verification email and OAuth provider credentials are configured. No client can connect or request actions yet.</p>
+          </section>
+        ) : user ? (
           <section className="panel">
             <div className="panelHead">
               <div><p className="eyebrow">SIGNED IN</p><h2>{user.email}</h2></div>
