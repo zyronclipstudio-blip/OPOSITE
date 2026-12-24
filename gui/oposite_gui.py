@@ -235,12 +235,10 @@ class OpositeApp:
 
     def _start_self_update(self, download_url: str, latest_tag: str, download_digest: str):
         """
-        Real one-tap update: download the new .exe, then hand off to a
-        tiny batch script that waits for this process to fully exit
-        (so the file isn't locked), swaps it in, and relaunches - no
-        browser, no manual re-download, no remembering to delete old
-        copies. Falls back to the browser download page if any step
-        here fails, so a person is never stuck with a dead button.
+        Download and verify the private update package, stage it safely,
+        then hand off to a rollback-capable Windows script. The package
+        is never exposed as a customer download. Falls back to the
+        normal download page if verification or staging fails.
         """
         if not messagebox.askyesno(
             "Update OPOSITE",
@@ -291,17 +289,15 @@ class OpositeApp:
             bat_contents = (
                 "@echo off\r\n"
                 "setlocal\r\n"
-                ":wait_for_exit\r\n"
-                f'if exist "{exe_dir}\\OPOSITE.exe" (timeout /t 1 /nobreak >nul & goto wait_for_exit)\r\n'
-                f'if exist "{backup_dir}" rmdir /s /q "{backup_dir}"\r\n'
-                f'move "{exe_dir}" "{backup_dir}" >nul\r\n'
-                "if errorlevel 1 exit /b 1\r\n"
+                ":retry_move\r\n"
+                f'move "{exe_dir}" "{backup_dir}" >nul 2>&1\r\n'
+                "if errorlevel 1 (timeout /t 1 /nobreak >nul & goto retry_move)\r\n"
                 f'move "{new_dir}" "{exe_dir}" >nul\r\n'
                 f'if errorlevel 1 (move "{backup_dir}" "{exe_dir}" >nul & exit /b 1)\r\n'
                 f'if not exist "{new_exe}" (rmdir /s /q "{exe_dir}" & move "{backup_dir}" "{exe_dir}" >nul & exit /b 1)\r\n'
                 "timeout /t 2 /nobreak >nul\r\n"
                 f'start "" "{new_exe}"\r\n'
-                "if errorlevel 1 (rmdir /s /q \"{exe_dir}\" & move \"{backup_dir}\" \"{exe_dir}\" >nul & exit /b 1)\r\n"
+                f'if errorlevel 1 (rmdir /s /q "{exe_dir}" & move "{backup_dir}" "{exe_dir}" >nul & exit /b 1)\r\n'
                 f'rmdir /s /q "{backup_dir}"\r\n'
                 'del "%~f0"\r\n'
             )
