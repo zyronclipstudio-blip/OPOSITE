@@ -453,7 +453,6 @@ COPY --from=builder /opt/mobsfscan-venv /opt/mobsfscan-venv
 COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
 COPY --from=builder /opt/uv-python /opt/uv-python
 # TheHarvester currently requires Python >=3.14; uv installs that runtime in its cache.
-COPY --from=builder /root/.cache/uv/python /root/.cache/uv/python
 COPY --from=builder /opt/netexec-venv /opt/netexec-venv
 RUN ln -sf /opt/theharvester-venv/bin/theHarvester /usr/local/bin/theHarvester \
     && test -x /usr/local/bin/theHarvester
