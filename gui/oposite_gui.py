@@ -809,13 +809,21 @@ class OpositeApp:
             if not sel:
                 return
             target = listbox.get(sel[0])
+            approved = messagebox.askyesno(
+                "Revoke authorization",
+                f"Remove {target} from your authorized targets?\\n\\n"
+                "OPOSITE will block new scans against this target until you authorize it again.",
+                parent=win,
+            )
+            if not approved:
+                return
             guardian.remove_from_scope(target)
             refresh()
 
         btn_row = tk.Frame(win, bg=_PANEL)
         btn_row.pack(pady=(0, 14))
         tk.Button(
-            btn_row, text="Remove selected", font=_FONT, bg=_PANEL, fg=_ACCENT_ERR,
+            btn_row, text="Revoke selected", font=_FONT, bg=_PANEL, fg=_ACCENT_ERR,
             activebackground="#241f14", relief=tk.GROOVE, padx=10, pady=6,
             command=remove_selected,
         ).pack(side=tk.LEFT, padx=(0, 8))
