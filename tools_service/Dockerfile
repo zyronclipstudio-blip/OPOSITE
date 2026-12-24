@@ -464,21 +464,26 @@ ENV PATH="/opt/node24/bin:${PATH}"
 ENV PERL5LIB="/opt/perl5/lib/perl5:${PERL5LIB}"
 
 # Smoke-test key tools in the FINAL runtime image, not just the builder stage.
-RUN /usr/local/bin/nxc smb -h >/dev/null \
-    && /usr/local/bin/theHarvester -h >/dev/null \
-    && /usr/local/bin/observatory --help >/dev/null \
-    && /usr/local/bin/rustscan --version >/dev/null \
-    && /usr/local/bin/paramspider-isolated --help >/dev/null \
-    && test -s /opt/cloudbrute/data/storage_small.txt \
-    && test -f /opt/cloudbrute/config/config.yaml \
-    && /usr/local/bin/checkov --help >/dev/null \
-    && /usr/local/bin/schemathesis --help >/dev/null \
-    && /usr/local/bin/mobsfscan --help >/dev/null \
-    && /usr/local/bin/dirhunt --help >/dev/null \
-    && /usr/local/bin/semgrep --version >/dev/null \
-    && /usr/local/bin/xxexploiter --help >/dev/null \
-    && /usr/local/bin/graphql-cop --help >/dev/null \
-    && /usr/local/bin/ssrfmap --help >/dev/null
+# Keep one marker per launcher so a missing target is immediately attributable.
+RUN set -eux; \
+    for binary in nxc theHarvester observatory rustscan paramspider-isolated checkov schemathesis mobsfscan dirhunt semgrep xxexploiter graphql-cop ssrfmap; do \
+      echo "Checking final runtime executable: $binary"; \
+      test -x "/usr/local/bin/$binary"; \
+    done; \
+    echo "Smoke: nxc"; /usr/local/bin/nxc smb -h >/dev/null; \
+    echo "Smoke: theHarvester"; /usr/local/bin/theHarvester -h >/dev/null; \
+    echo "Smoke: observatory"; /usr/local/bin/observatory --help >/dev/null; \
+    echo "Smoke: rustscan"; /usr/local/bin/rustscan --version >/dev/null; \
+    echo "Smoke: paramspider"; /usr/local/bin/paramspider-isolated --help >/dev/null; \
+    echo "Smoke: CloudBrute assets"; test -s /opt/cloudbrute/data/storage_small.txt; test -f /opt/cloudbrute/config/config.yaml; \
+    echo "Smoke: checkov"; /usr/local/bin/checkov --help >/dev/null; \
+    echo "Smoke: schemathesis"; /usr/local/bin/schemathesis --help >/dev/null; \
+    echo "Smoke: mobsfscan"; /usr/local/bin/mobsfscan --help >/dev/null; \
+    echo "Smoke: dirhunt"; /usr/local/bin/dirhunt --help >/dev/null; \
+    echo "Smoke: semgrep"; /usr/local/bin/semgrep --version >/dev/null; \
+    echo "Smoke: xxexploiter"; /usr/local/bin/xxexploiter --help >/dev/null; \
+    echo "Smoke: graphql-cop"; /usr/local/bin/graphql-cop --help >/dev/null; \
+    echo "Smoke: ssrfmap"; /usr/local/bin/ssrfmap --help >/dev/null
 
 ENV PORT=8080
 EXPOSE 8080
