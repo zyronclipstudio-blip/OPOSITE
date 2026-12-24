@@ -58,6 +58,8 @@ class UpdateDownloadTests(unittest.TestCase):
             "https://evil.example/zyronclipstudio-blip/OPOSITE/releases/download/v1/OPOSITE-Setup.exe",
             "https://github.com/someone/else/releases/download/v1/OPOSITE-Setup.exe",
             "https://github.com/zyronclipstudio-blip/OPOSITE/releases/download/v1/OPOSITE.zip",
+            "https://github.com/zyronclipstudio-blip/OPOSITE/releases/download/v1%2F..%2Fv2/OPOSITE-Setup.exe",
+            "https://github.com/zyronclipstudio-blip/OPOSITE/releases/download/v1/OPOSITE-Setup.exe?redirect=1",
             "https://user@github.com/zyronclipstudio-blip/OPOSITE/releases/download/v1/OPOSITE-Setup.exe",
         )
         for url in bad_urls:
