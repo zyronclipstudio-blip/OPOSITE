@@ -26,6 +26,44 @@ jobs:
       - name: Install desktop runtime dependencies and PyInstaller
         run: python -m pip install --quiet -r requirements.txt pyinstaller
 
+      - name: Validate generated updater script with Windows PowerShell 5.1
+        shell: pwsh
+        run: |
+          @'
+          from pathlib import Path
+          from gui.update_manager import build_update_script
+
+          output = Path("build/update-handoff-smoke.ps1")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          output.write_text(
+              build_update_script(
+                  r"C:\OPOSITE-old",
+                  r"C:\OPOSITE-stage",
+                  r"C:\OPOSITE-backup",
+                  1234,
+                  staging_parent=r"C:\OPOSITE-staging",
+              ),
+              encoding="utf-8-sig",
+          )
+          '@ | Set-Content -Encoding utf8 update_script_smoke.py
+          python update_script_smoke.py
+          $env:UPDATE_SCRIPT_PATH = (Resolve-Path "build\update-handoff-smoke.ps1").Path
+          $parseCommand = @'
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+              $env:UPDATE_SCRIPT_PATH,
+              [ref]$tokens,
+              [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error $_.Message }
+              exit 1
+          }
+          '@
+          & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command $parseCommand
+          if ($LASTEXITCODE -ne 0) { throw "Generated updater script is invalid in Windows PowerShell 5.1." }
+
       - name: Work out this build's version
         id: version
         shell: bash
