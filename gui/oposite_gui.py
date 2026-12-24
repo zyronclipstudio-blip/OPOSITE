@@ -32,7 +32,6 @@ if sys.stderr is None:
 
 import json
 import queue
-import hashlib
 import difflib
 import shutil
 import zipfile
@@ -280,12 +279,9 @@ class OpositeApp:
             # process actually exits) touches the live, locked folder.
             if os.path.isdir(new_dir):
                 shutil.rmtree(new_dir, ignore_errors=True)
-            actual_digest = hashlib.sha256(data).hexdigest()
-            expected_digest = download_digest.partition(":")[2].lower()
-            if not expected_digest or actual_digest != expected_digest:
-                raise ValueError("update package failed SHA-256 verification")
+            from gui.update_manager import safe_extract_update_zip, verify_sha256_digest
+            verify_sha256_digest(data, download_digest)
 
-            from gui.update_manager import safe_extract_update_zip
             with zipfile.ZipFile(zip_path, "r") as zf:
                 safe_extract_update_zip(zf, new_dir)
             os.remove(zip_path)
