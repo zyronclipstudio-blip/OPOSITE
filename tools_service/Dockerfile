@@ -205,8 +205,10 @@ RUN python3 -m venv /opt/schemathesis-venv \
     && /opt/schemathesis-venv/bin/pip install --no-cache-dir schemathesis \
     && /opt/schemathesis-venv/bin/pip check \
     && ln -sf /opt/schemathesis-venv/bin/schemathesis /usr/local/bin/schemathesis
-RUN $TOOLSENV_PIP install --no-cache-dir mobsfscan \
-    && ln -sf /opt/toolsenv/bin/mobsfscan /usr/local/bin/mobsfscan
+RUN python3 -m venv /opt/mobsfscan-venv \
+    && /opt/mobsfscan-venv/bin/pip install --no-cache-dir mobsfscan \
+    && /opt/mobsfscan-venv/bin/pip check \
+    && ln -sf /opt/mobsfscan-venv/bin/mobsfscan /usr/local/bin/mobsfscan
 RUN $TOOLSENV_PIP install --no-cache-dir ldapdomaindump \
     && ln -sf /opt/toolsenv/bin/ldapdomaindump /usr/local/bin/ldapdomaindump
 RUN $TOOLSENV_PIP install --no-cache-dir impacket \
@@ -391,6 +393,10 @@ RUN find /opt/tools -maxdepth 2 -type d -name ".git" -exec rm -rf {} + \
     && rm -rf /root/.cache/go-build /root/go/pkg/mod /usr/local/go/pkg/mod/cache \
     && rm -rf /var/cache/apt /root/.cache/pip /opt/toolsenv/.cache
 
+# Keep Checkov's declared tabulate constraint intact after tools that may
+# request a newer release have been installed in the shared environment.
+RUN $TOOLSENV_PIP install --no-cache-dir "tabulate>=0.9,<0.10"
+
 # Fail the image build if the shared tool environment has unresolved package conflicts.
 RUN $TOOLSENV_PIP check
 
@@ -434,6 +440,7 @@ COPY --from=builder /opt/checkov-venv /opt/checkov-venv
 COPY --from=builder /opt/semgrep-venv /opt/semgrep-venv
 COPY --from=builder /opt/schemathesis-venv /opt/schemathesis-venv
 COPY --from=builder /opt/dirhunt-venv /opt/dirhunt-venv
+COPY --from=builder /opt/mobsfscan-venv /opt/mobsfscan-venv
 COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
 COPY --from=builder /opt/netexec-venv /opt/netexec-venv
 COPY --from=builder /opt/tools /opt/tools
