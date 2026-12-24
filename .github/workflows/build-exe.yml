@@ -28,6 +28,14 @@ jobs:
       - name: Install desktop runtime dependencies and PyInstaller
         run: python -m pip install --quiet -r requirements.txt pyinstaller
 
+      - name: Test local MCP pairing and approvals on Windows
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p "test_mcp_pairing.py" -v
+          if ($LASTEXITCODE -ne 0) { throw "Windows MCP pairing and approval tests failed." }
+          python -m unittest discover -s tests -p "test_local_mcp_server.py" -v
+          if ($LASTEXITCODE -ne 0) { throw "Windows local MCP server tests failed." }
+
       - name: Validate generated updater script with Windows PowerShell 5.1
         shell: pwsh
         run: |
@@ -89,6 +97,40 @@ jobs:
           python -m PyInstaller --clean --name OPOSITE --onedir --windowed --icon assets\icon.ico --version-file assets\version_info.txt --add-data "assets;assets" --paths . gui\oposite_gui.py
           if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed." }
           if (-not (Test-Path "dist\OPOSITE\OPOSITE.exe")) { throw "OPOSITE.exe was not produced." }
+
+      - name: Build packaged local MCP utilities
+        shell: pwsh
+        run: |
+          python -m PyInstaller --clean --noconfirm --name OPOSITE-MCP --onefile --console --paths . --distpath dist\OPOSITE --workpath build\pyinstaller-mcp --specpath build\spec-mcp oposite_mcp\server.py
+          if ($LASTEXITCODE -ne 0) { throw "OPOSITE MCP server build failed." }
+          if (-not (Test-Path "dist\OPOSITE\OPOSITE-MCP.exe")) { throw "OPOSITE-MCP.exe was not produced." }
+          python -m PyInstaller --clean --noconfirm --name OPOSITE-MCP-Pair --onefile --console --paths . --distpath dist\OPOSITE --workpath build\pyinstaller-mcp-pair --specpath build\spec-mcp-pair oposite_mcp\pairing.py
+          if ($LASTEXITCODE -ne 0) { throw "OPOSITE MCP pairing utility build failed." }
+          if (-not (Test-Path "dist\OPOSITE\OPOSITE-MCP-Pair.exe")) { throw "OPOSITE-MCP-Pair.exe was not produced." }
+
+      - name: Smoke-test packaged local MCP stdio server
+        shell: pwsh
+        run: |
+          & "dist\OPOSITE\OPOSITE-MCP-Pair.exe" --help
+          if ($LASTEXITCODE -ne 0) { throw "Packaged MCP pairing utility did not start." }
+          @'
+          import asyncio
+          from pathlib import Path
+          from mcp import Client, StdioServerParameters
+
+          async def main():
+              server = StdioServerParameters(command=str(Path("dist/OPOSITE/OPOSITE-MCP.exe").resolve()))
+              async with Client(server) as client:
+                  result = await client.list_tools()
+                  names = {tool.name for tool in result.tools}
+                  if "oposite_tool_health" not in names or "oposite_scope_list" not in names:
+                      raise SystemExit(f"Packaged local MCP tools missing: {sorted(names)}")
+                  print("Packaged local MCP stdio handshake passed:", sorted(names))
+
+          asyncio.run(main())
+          '@ | Set-Content -Encoding utf8 mcp_stdio_smoke.py
+          python mcp_stdio_smoke.py
+          if ($LASTEXITCODE -ne 0) { throw "Packaged local MCP stdio smoke test failed." }
 
       - name: Smoke-test local terminal and desktop startup with network unavailable
         shell: pwsh
@@ -153,6 +195,11 @@ jobs:
           $installedExe = Join-Path $installDir "OPOSITE.exe"
           if (-not (Test-Path -LiteralPath $installedExe -PathType Leaf)) {
             throw "The installer did not create OPOSITE.exe in the selected folder."
+          }
+          foreach ($mcpUtility in @("OPOSITE-MCP.exe", "OPOSITE-MCP-Pair.exe")) {
+            if (-not (Test-Path -LiteralPath (Join-Path $installDir $mcpUtility) -PathType Leaf)) {
+              throw "The installer did not include $mcpUtility."
+            }
           }
           $app = Start-Process -FilePath $installedExe -PassThru
           Start-Sleep -Seconds 10
@@ -225,6 +272,11 @@ jobs:
           }
           if (-not (Test-Path -LiteralPath (Join-Path $installDir "unins000.dat") -PathType Leaf)) {
             throw "The updater removed or failed to preserve Inno Setup uninstall metadata."
+          }
+          foreach ($mcpUtility in @("OPOSITE-MCP.exe", "OPOSITE-MCP-Pair.exe")) {
+            if (-not (Test-Path -LiteralPath (Join-Path $installDir $mcpUtility) -PathType Leaf)) {
+              throw "The updater removed or failed to preserve $mcpUtility."
+            }
           }
           if (Test-Path -LiteralPath $backupDir) {
             throw "The updater left its rollback backup after successful startup."

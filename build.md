@@ -25,7 +25,7 @@ After building the bundle, compile `installer\\oposite.iss` with Inno Setup 6. T
 
 ## Automated Windows build
 
-The `.github/workflows/build-exe.yml` workflow validates the updater script with Windows PowerShell 5.1, builds the desktop app, tests offline local-terminal and desktop startup, creates the Windows installer, installs and launches it, exercises the installer-based in-app update, and verifies uninstall. Workflow artifacts and public releases contain only `OPOSITE-Setup.exe`.
+The `.github/workflows/build-exe.yml` workflow validates the updater script with Windows PowerShell 5.1, runs local MCP pairing and approval tests on Windows, builds the desktop app plus `OPOSITE-MCP.exe` and `OPOSITE-MCP-Pair.exe`, verifies the packaged MCP stdio handshake, tests offline desktop startup, creates and installs the Windows installer, confirms both MCP utilities survive the in-app update, and verifies uninstall. Workflow artifacts and public releases contain only `OPOSITE-Setup.exe`.
 
 ## Offline behaviour
 
