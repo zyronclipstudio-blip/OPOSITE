@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import secrets
+import sys
 import tempfile
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -246,6 +247,7 @@ def _main() -> int:
     authorize.add_argument("code")
     authorize.add_argument("--tools", default="*", help="Comma-separated tool names, or * for all.")
     authorize.add_argument("--client-format", choices=("claude-desktop", "cursor", "vscode", "claude-code", "generic"), default="generic", help="Generate the configuration shape for this MCP client.")
+    authorize.add_argument("--server-executable", default="", help="Override the local MCP server executable path.")
     sub.add_parser("list", help="List paired AI clients.")
     revoke = sub.add_parser("revoke", help="Revoke one AI-client connection.")
     revoke.add_argument("client_id")
@@ -256,11 +258,23 @@ def _main() -> int:
     try:
         if args.command == "issue":
             print(issue_code(args.client, args.ttl))
-            print("Paste this one-time code into: python -m oposite_mcp.pairing authorize <CODE>")
+            print("Redeem it locally with: OPOSITE-MCP-Pair.exe authorize <CODE> (installed app) or python -m oposite_mcp.pairing authorize <CODE> (source checkout).")
             print("It expires soon and can only be used once.")
         elif args.command == "authorize":
             token, client = redeem_code(args.code, args.tools)
-            server_entry = {"command": "python", "args": ["-m", "oposite_mcp.server"], "env": {"OPOSITE_MCP_TOKEN": token}}
+            if args.server_executable:
+                server_command = str(Path(args.server_executable).expanduser().resolve())
+                server_args = []
+            elif getattr(sys, "frozen", False):
+                bundled_server = Path(sys.executable).resolve().with_name("OPOSITE-MCP.exe")
+                if not bundled_server.is_file():
+                    raise PairingError("OPOSITE-MCP.exe is missing beside the pairing utility.")
+                server_command = str(bundled_server)
+                server_args = []
+            else:
+                server_command = sys.executable
+                server_args = ["-m", "oposite_mcp.server"]
+            server_entry = {"command": server_command, "args": server_args, "env": {"OPOSITE_MCP_TOKEN": token}}
             if args.client_format == "vscode":
                 config = {"servers": {"oposite": {"type": "stdio", **server_entry}}}
             elif args.client_format == "claude-code":
@@ -273,7 +287,8 @@ def _main() -> int:
             print("Client format:", args.client_format)
             print("Add this entry to your AI client's configuration. Merge it with existing entries; keep the token private:")
             if args.client_format == "claude-code":
-                print("claude mcp add --transport stdio --env OPOSITE_MCP_TOKEN=" + token + " oposite -- python -m oposite_mcp.server")
+                command_args = " ".join(server_args)
+                print(f'claude mcp add --transport stdio --env OPOSITE_MCP_TOKEN={token} oposite -- "{server_command}" {command_args}'.rstrip())
             else:
                 print(json.dumps(config, indent=2))
             print("The token is shown once. Revoke this client if the configuration is exposed.")
