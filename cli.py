@@ -90,7 +90,10 @@ _SCOPE_REMOVE_PATTERNS = [
 
 
 _SCOPE_LIST_PATTERNS = [
-    r"^scope$", r"^(show|what('s| is)) (my )?scope$",
+    r"^scope$", r"^authorized targets$",
+    r"^list (my )?(authorized )?(targets|scope)$",
+    r"^show (my )?authorized targets$",
+    r"^(show|what('s| is)) (my )?scope$",
     r"^what('s| is) (in )?my authorized scope$",
     r"^what am i authorized (for|to test)$",
 ]
@@ -147,6 +150,8 @@ def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback
     if _matches_any(normalized, _HELP_PATTERNS):
         print("\nHelp works tool by tool - tell me which one you need.")
         print("Try: \"help sql injection\", \"help port scan\", \"help subdomains\"")
+        print("Type \"scope\" or \"list authorized targets\" to see your saved websites.")
+        print("Use \"scope remove <target>\" to revoke one website without affecting the others.")
         print("Or open the Tools panel and tap the \"?\" next to any tool "
               "to see exactly how it works.")
         return
