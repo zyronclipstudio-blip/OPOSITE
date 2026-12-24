@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HOME_SOURCE = (ROOT / "site" / "pages" / "index.js").read_text(encoding="utf-8")
 APP_SOURCE = (ROOT / "site" / "pages" / "app.js").read_text(encoding="utf-8")
 DOWNLOAD_SOURCE = (ROOT / "site" / "pages" / "download.js").read_text(encoding="utf-8")
+INTEGRATIONS_SOURCE = (ROOT / "site" / "pages" / "integrations.js").read_text(encoding="utf-8")
 DESKTOP_SOURCE = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
 
 
@@ -82,6 +83,13 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
         self.assertNotIn("OPOSITE.zip", DOWNLOAD_SOURCE)
         self.assertNotIn("portable ZIP", DOWNLOAD_SOURCE)
         self.assertNotIn("extract the complete ZIP folder", DOWNLOAD_SOURCE)
+
+
+    def test_integrations_page_explains_chatgpt_custom_mcp_requirements(self):
+        self.assertIn("eligible Business or Enterprise/Edu workspace", INTEGRATIONS_SOURCE)
+        self.assertIn("ChatGPT on the web", INTEGRATIONS_SOURCE)
+        self.assertIn("not available on Free accounts or ChatGPT mobile", INTEGRATIONS_SOURCE)
+        self.assertIn("Local stdio MCP is not a direct ChatGPT connection", INTEGRATIONS_SOURCE)
 
     def test_desktop_gui_uses_the_local_cli_engine(self):
         self.assertIn("from cli import handle_input", DESKTOP_SOURCE)
