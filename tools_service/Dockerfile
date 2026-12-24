@@ -251,7 +251,9 @@ RUN $TOOLSENV_PIP install --no-cache-dir git-dumper \
 # neither was ever installed on its own, so those tools were crashing
 # with ModuleNotFoundError. Install both once, system-wide in toolsenv,
 # so every script that imports them can find them.
-RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier ratelimit urllib3 pymongo termcolor
+RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier ratelimit urllib3 pymongo termcolor \
+    beautifulsoup4 colorama dnspython PySocks win-inet-pton \
+    requests-file lxml argcomplete python-crontab httplib2 pypcapkit
 # whatwaf's own setup.py interactively prompts (raw_input) and can't run
 # non-interactively, so skip it and just clone the repo + run the script
 # directly instead of installing it as a package. Deps go into toolsenv too.
