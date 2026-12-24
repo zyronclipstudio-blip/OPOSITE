@@ -34,7 +34,6 @@ import json
 import queue
 import difflib
 import shutil
-import zipfile
 import platform
 import subprocess
 import threading
@@ -148,7 +147,7 @@ class OpositeApp:
             download_url = ""
             download_digest = ""
             for asset in data.get("assets", []):
-                if asset.get("name") == "OPOSITE.zip":
+                if asset.get("name") == "OPOSITE-Setup.exe":
                     download_url = asset.get("browser_download_url", "")
                     download_digest = asset.get("digest", "")
                     break
@@ -253,52 +252,32 @@ class OpositeApp:
 
     def _self_update_worker(self, download_url: str, latest_tag: str, download_digest: str):
         try:
-            from gui.updater import safe_extract_update, verify_sha256
+            from gui.updater import verify_sha256
 
             current_exe = sys.executable
             exe_dir = os.path.dirname(current_exe)
             parent_dir = os.path.dirname(exe_dir)
-            zip_path = os.path.join(parent_dir, "OPOSITE_update_download.zip")
-            staging_dir = os.path.join(parent_dir, "OPOSITE_update_staging")
-            new_dir = os.path.join(parent_dir, "OPOSITE_update_new")
-            backup_dir = os.path.join(parent_dir, f"OPOSITE_update_backup_{os.getpid()}")
+            installer_path = os.path.join(parent_dir, "OPOSITE_update_setup.exe")
             bat_path = os.path.join(parent_dir, "oposite_apply_update.bat")
 
             req = urllib.request.Request(download_url, headers={"User-Agent": "OPOSITE-desktop"})
             with urllib.request.urlopen(req, timeout=120) as resp:
                 data = resp.read()
             if len(data) < 1_000_000:
-                raise ValueError("Downloaded update package is unexpectedly small")
+                raise ValueError("Downloaded installer is unexpectedly small")
             verify_sha256(data, download_digest)
-            with open(zip_path, "wb") as f:
+            with open(installer_path, "wb") as f:
                 f.write(data)
 
-            for path in (staging_dir, new_dir):
-                if os.path.isdir(path):
-                    shutil.rmtree(path)
-            os.makedirs(staging_dir, exist_ok=True)
-            with zipfile.ZipFile(zip_path, "r") as zf:
-                extracted_app = safe_extract_update(zf, staging_dir)
-            if os.path.exists(new_dir):
-                shutil.rmtree(new_dir)
-            shutil.move(extracted_app, new_dir)
-            shutil.rmtree(staging_dir, ignore_errors=True)
-            os.remove(zip_path)
-
-            new_exe = os.path.join(exe_dir, "OPOSITE.exe")
             bat_contents = (
                 "@echo off\r\n"
                 "setlocal\r\n"
-                ":retry_move\r\n"
-                f'move "{exe_dir}" "{backup_dir}" >nul 2>&1\r\n'
-                "if errorlevel 1 (timeout /t 1 /nobreak >nul & goto retry_move)\r\n"
-                f'move "{new_dir}" "{exe_dir}" >nul\r\n'
-                f'if errorlevel 1 (move "{backup_dir}" "{exe_dir}" >nul & exit /b 1)\r\n'
-                f'if not exist "{new_exe}" (rmdir /s /q "{exe_dir}" & move "{backup_dir}" "{exe_dir}" >nul & exit /b 1)\r\n'
+                f'start /wait "" "{installer_path}" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR="{exe_dir}"\r\n'
+                f'if errorlevel 1 (start "" "{current_exe}" & exit /b 1)\r\n'
+                f'if not exist "{current_exe}" (start "" "{current_exe}" & exit /b 1)\r\n'
                 "timeout /t 2 /nobreak >nul\r\n"
-                f'start "" "{new_exe}"\r\n'
-                f'if errorlevel 1 (rmdir /s /q "{exe_dir}" & move "{backup_dir}" "{exe_dir}" >nul & exit /b 1)\r\n'
-                f'rmdir /s /q "{backup_dir}"\r\n'
+                f'start "" "{current_exe}"\r\n'
+                f'del "{installer_path}"\r\n'
                 'del "%~f0"\r\n'
             )
             with open(bat_path, "w", encoding="utf-8", newline="") as f:
