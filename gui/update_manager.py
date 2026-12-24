@@ -309,6 +309,12 @@ try {{
     }} catch {{}}
     exit 0
 }} catch {{
+    if ($null -ne $newProcess) {{
+        try {{
+            Stop-Process -Id $newProcess.Id -Force -ErrorAction SilentlyContinue
+            Wait-Process -Id $newProcess.Id -Timeout 5 -ErrorAction SilentlyContinue
+        }} catch {{}}
+    }}
     if ($backupMoved) {{
         try {{
             if (Test-Path -LiteralPath $oldDir) {{
