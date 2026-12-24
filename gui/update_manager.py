@@ -231,7 +231,7 @@ def build_update_script(
     backup_dir: str,
     old_process_id: int,
     *,
-    startup_timeout_seconds: int = 8,
+    startup_timeout_seconds: int = 15,
     staging_parent: str | None = None,
 ) -> str:
     """Build a PowerShell handoff that verifies the replacement before deleting backup."""
@@ -277,10 +277,21 @@ try {{
     }}
 
     $newProcess = Start-Process -FilePath $newExe -WorkingDirectory $oldDir -PassThru
-    Start-Sleep -Seconds {startup_timeout_seconds}
-    $newProcess.Refresh()
-    if ($newProcess.HasExited) {{
-        throw 'The updated OPOSITE process exited during startup.'
+    $startupDeadline = [DateTime]::UtcNow.AddSeconds({startup_timeout_seconds})
+    $appReady = $false
+    while ([DateTime]::UtcNow -lt $startupDeadline) {{
+        $newProcess.Refresh()
+        if ($newProcess.HasExited) {{
+            throw 'The updated OPOSITE process exited during startup.'
+        }}
+        if ($newProcess.MainWindowTitle -eq 'OPOSITE') {{
+            $appReady = $true
+            break
+        }}
+        Start-Sleep -Milliseconds 500
+    }}
+    if (-not $appReady) {{
+        throw 'The updated OPOSITE window did not become ready.'
     }}
 
     # The new process stayed alive. Backup cleanup is best-effort and must
