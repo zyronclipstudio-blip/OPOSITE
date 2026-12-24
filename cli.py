@@ -82,10 +82,10 @@ _SCOPE_ADD_PATTERNS = [
 ]
 
 _SCOPE_REMOVE_PATTERNS = [
-    r"^scope remove (?P<target>\\S+)$",
-    r"^remove (?P<target>\\S+) from (my )?scope$",
-    r"^revoke (authorization for )?(?P<target>\\S+)$",
-    r"^cancel (authorization for )?(?P<target>\\S+)$",
+    r"^scope remove (?P<target>\S+)$",
+    r"^remove (?P<target>\S+) from (my )?scope$",
+    r"^revoke (authorization for )?(?P<target>\S+)$",
+    r"^cancel (authorization for )?(?P<target>\S+)$",
 ]
 
 
@@ -198,7 +198,7 @@ def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback
         target = m.group("target")
         guardian.remove_from_scope(target)
         print(
-            f"\\nRemoved '{target}' from your authorized scope. "
+            f"\nRemoved '{target}' from your authorized scope. "
             "Tools will be blocked from using it until you authorize it again."
         )
         return
