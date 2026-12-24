@@ -150,8 +150,10 @@ class OpositeApp:
             download_digest = ""
             for asset in data.get("assets", []):
                 if asset.get("name") == "OPOSITE.zip":
-                    download_url = asset.get("browser_download_url", "")
-                    download_digest = asset.get("digest", "")
+                    asset_url = asset.get("browser_download_url")
+                    asset_digest = asset.get("digest")
+                    download_url = asset_url if isinstance(asset_url, str) else ""
+                    download_digest = asset_digest if isinstance(asset_digest, str) else ""
                     break
         except Exception:
             return  # no network, or GitHub unreachable - just skip quietly, next recheck will try again
@@ -216,8 +218,11 @@ class OpositeApp:
         if hasattr(self, "_update_btn") and self._update_btn.winfo_exists():
             return  # already showing
         can_self_update = (
-            bool(download_url) and download_digest.startswith("sha256:")
-            and len(download_digest) == 71 and getattr(sys, "frozen", False)
+            isinstance(download_url, str) and bool(download_url)
+            and isinstance(download_digest, str)
+            and download_digest.startswith("sha256:")
+            and len(download_digest) == 71
+            and getattr(sys, "frozen", False)
         )
         label = (
             f"⬆  Update available ({latest_tag}) - tap to install it automatically"
