@@ -69,7 +69,10 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
         self.assertNotIn("extract the complete ZIP folder", DOWNLOAD_SOURCE)
         self.assertNotIn("OPOSITE.zip", README_SOURCE)
         self.assertNotIn("portable ZIP", MCP_SETUP_SOURCE)
-        self.assertIn("internal ZIP updater payload", BUILD_SOURCE)
+        self.assertIn("same installer silently", BUILD_SOURCE)
+        self.assertIn("publishes only `OPOSITE-Setup.exe`", BUILD_SOURCE)
+        self.assertIn("OPOSITE-Setup.exe", DESKTOP_SOURCE)
+        self.assertNotIn("OPOSITE.zip", DESKTOP_SOURCE)
 
     def test_desktop_gui_uses_the_local_cli_engine(self):
         self.assertIn("from cli import handle_input", DESKTOP_SOURCE)
