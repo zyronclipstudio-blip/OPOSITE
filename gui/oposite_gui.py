@@ -298,7 +298,7 @@ class OpositeApp:
                 os.getpid(),
                 staging_parent=update_workspace,
             )
-            with open(script_path, "w", encoding="utf-8-sig", newline="\\r\\n") as script_file:
+            with open(script_path, "w", encoding="utf-8-sig") as script_file:
                 script_file.write(script_contents)
 
             # The handoff waits for OPOSITE to close, runs the same Windows
