@@ -11,6 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 HOME_SOURCE = (ROOT / "site" / "pages" / "index.js").read_text(encoding="utf-8")
 APP_SOURCE = (ROOT / "site" / "pages" / "app.js").read_text(encoding="utf-8")
 DOWNLOAD_SOURCE = (ROOT / "site" / "pages" / "download.js").read_text(encoding="utf-8")
+README_SOURCE = (ROOT / "README.md").read_text(encoding="utf-8")
+MCP_SETUP_SOURCE = (ROOT / "docs" / "mcp-setup.md").read_text(encoding="utf-8")
+BUILD_SOURCE = (ROOT / "build.md").read_text(encoding="utf-8")
 DESKTOP_SOURCE = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
 
 
@@ -64,6 +67,9 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
         self.assertNotIn("OPOSITE.zip", DOWNLOAD_SOURCE)
         self.assertNotIn("portable ZIP", DOWNLOAD_SOURCE)
         self.assertNotIn("extract the complete ZIP folder", DOWNLOAD_SOURCE)
+        self.assertNotIn("OPOSITE.zip", README_SOURCE)
+        self.assertNotIn("portable ZIP", MCP_SETUP_SOURCE)
+        self.assertIn("internal ZIP updater payload", BUILD_SOURCE)
 
     def test_desktop_gui_uses_the_local_cli_engine(self):
         self.assertIn("from cli import handle_input", DESKTOP_SOURCE)
