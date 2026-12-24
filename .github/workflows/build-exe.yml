@@ -164,8 +164,17 @@ jobs:
         shell: pwsh
         run: |
           $installDir = Join-Path $env:RUNNER_TEMP "OPOSITE Installer Smoke"
-          & "dist\OPOSITE-Setup.exe" "/VERYSILENT" "/SUPPRESSMSGBOXES" "/NORESTART" "/SP-" ('/DIR="{0}"' -f $installDir)
-          if ($LASTEXITCODE -ne 0) { throw "The Windows installer returned exit code $LASTEXITCODE." }
+          $installerArgs = @(
+            "/VERYSILENT",
+            "/SUPPRESSMSGBOXES",
+            "/NORESTART",
+            "/SP-",
+            ('/DIR="{0}"' -f $installDir)
+          )
+          $installerProcess = Start-Process -FilePath "dist\OPOSITE-Setup.exe" -ArgumentList $installerArgs -PassThru -Wait
+          if ($installerProcess.ExitCode -ne 0) {
+            throw "The Windows installer returned exit code $($installerProcess.ExitCode)."
+          }
 
           $installedExe = Join-Path $installDir "OPOSITE.exe"
           if (-not (Test-Path -LiteralPath $installedExe -PathType Leaf)) {
@@ -184,8 +193,12 @@ jobs:
           if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) {
             throw "The installer did not create its uninstaller."
           }
-          & $uninstaller "/VERYSILENT" "/SUPPRESSMSGBOXES" "/NORESTART"
-          if ($LASTEXITCODE -ne 0) { throw "The OPOSITE uninstaller returned exit code $LASTEXITCODE." }
+          $uninstallProcess = Start-Process -FilePath $uninstaller -ArgumentList @(
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"
+          ) -PassThru -Wait
+          if ($uninstallProcess.ExitCode -ne 0) {
+            throw "The OPOSITE uninstaller returned exit code $($uninstallProcess.ExitCode)."
+          }
           if (Test-Path -LiteralPath $installedExe) {
             throw "OPOSITE.exe remained after uninstall."
           }
