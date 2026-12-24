@@ -92,7 +92,8 @@ async def _app_lifespan(app):
 
 
 app = FastAPI(title="OPOSITE backend", lifespan=_app_lifespan)
-app.include_router(mcp_oauth_router)
+if mcp_http_app is not None:
+    app.include_router(mcp_oauth_router)
 _MAX_RUN_REQUEST_BYTES = 30 * 1024 * 1024
 
 
