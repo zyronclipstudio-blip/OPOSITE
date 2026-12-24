@@ -21,6 +21,16 @@ if (-not (Test-Path "dist\OPOSITE\OPOSITE.exe")) {
     throw "Build finished without dist\OPOSITE\OPOSITE.exe."
 }
 
+Write-Host "Building the local MCP stdio server..."
+python -m PyInstaller --clean --noconfirm --name OPOSITE-MCP --onefile --console --paths . --distpath dist\OPOSITE --workpath build\pyinstaller-mcp --specpath build\spec-mcp oposite_mcp\server.py
+if ($LASTEXITCODE -ne 0) { throw "OPOSITE MCP server build failed." }
+if (-not (Test-Path "dist\OPOSITE\OPOSITE-MCP.exe")) { throw "OPOSITE-MCP.exe was not produced." }
+
+Write-Host "Building the MCP pairing utility..."
+python -m PyInstaller --clean --noconfirm --name OPOSITE-MCP-Pair --onefile --console --paths . --distpath dist\OPOSITE --workpath build\pyinstaller-mcp-pair --specpath build\spec-mcp-pair oposite_mcp\pairing.py
+if ($LASTEXITCODE -ne 0) { throw "OPOSITE MCP pairing utility build failed." }
+if (-not (Test-Path "dist\OPOSITE\OPOSITE-MCP-Pair.exe")) { throw "OPOSITE-MCP-Pair.exe was not produced." }
+
 Write-Host ""
 Write-Host "Build complete: dist\OPOSITE\OPOSITE.exe"
 Write-Host "This folder contains the app and its bundled runtime."
