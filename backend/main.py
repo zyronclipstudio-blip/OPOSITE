@@ -454,6 +454,12 @@ def _auto_confirm_install(prompt_text: str) -> bool:
 def health():
     return {"ok": True, "supabase_configured": _supabase_configured}
 
+
+@app.get("/api/mcp/status")
+def api_mcp_status():
+    """Report whether the optional remote MCP server is enabled."""
+    return {"enabled": mcp_http_app is not None}
+
 @app.get("/internal/testing/worker-audit")
 def testing_worker_audit(request: Request):
     """Test-only inventory of registered executables on the private tools worker."""
