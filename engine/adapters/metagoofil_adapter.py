@@ -16,7 +16,7 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
     if not check_binary("metagoofil"):
         return ToolResult(
             tool="metagoofil", target=target, ok=False, raw_output="",
-            error="metagoofil is not installed. Install from: https://github.com/laramies/metagoofil",
+            error="Metadata harvesting is paused in the hosted worker until Metagoofil has a reliable, maintained search provider.",
         )
 
     options = {} if options is None else options
