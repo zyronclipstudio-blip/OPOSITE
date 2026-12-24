@@ -12,6 +12,7 @@ console input() call.
 """
 
 import sys
+import uuid
 import os
 
 # The built .exe is compiled with --windowed (no console window), and on
@@ -146,15 +147,20 @@ class OpositeApp:
                 data = json.loads(resp.read().decode("utf-8"))
             latest_tag = data.get("tag_name", "")
             download_url = ""
+            download_digest = ""
             for asset in data.get("assets", []):
-                if asset.get("name") == "OPOSITE.zip":
-                    download_url = asset.get("browser_download_url", "")
+                if asset.get("name") == "OPOSITE-Setup.exe":
+                    asset_url = asset.get("browser_download_url")
+                    asset_digest = asset.get("digest")
+                    download_url = asset_url if isinstance(asset_url, str) else ""
+                    download_digest = asset_digest if isinstance(asset_digest, str) else ""
                     break
         except Exception:
             return  # no network, or GitHub unreachable - just skip quietly, next recheck will try again
 
-        if latest_tag and latest_tag != APP_VERSION:
-            self.root.after(0, lambda: self._show_update_available(latest_tag, download_url))
+        from gui.update_manager import is_newer_release
+        if is_newer_release(latest_tag, APP_VERSION):
+            self.root.after(0, lambda: self._show_update_available(latest_tag, download_url, download_digest))
 
     def _check_connectivity(self):
         thread = threading.Thread(target=self._check_connectivity_worker, daemon=True)
@@ -208,17 +214,23 @@ class OpositeApp:
         if hasattr(self, "_offline_label") and self._offline_label.winfo_exists():
             self._offline_label.destroy()
 
-    def _show_update_available(self, latest_tag: str, download_url: str = ""):
+    def _show_update_available(self, latest_tag: str, download_url: str = "", download_digest: str = ""):
         if hasattr(self, "_update_btn") and self._update_btn.winfo_exists():
             return  # already showing
-        can_self_update = bool(download_url) and getattr(sys, "frozen", False)
+        can_self_update = (
+            isinstance(download_url, str) and bool(download_url)
+            and isinstance(download_digest, str)
+            and download_digest.startswith("sha256:")
+            and len(download_digest) == 71
+            and getattr(sys, "frozen", False)
+        )
         label = (
             f"⬆  Update available ({latest_tag}) - tap to install it automatically"
             if can_self_update
             else f"⬆  Update available ({latest_tag}) - tap to get it"
         )
         action = (
-            (lambda: self._start_self_update(download_url, latest_tag))
+            (lambda: self._start_self_update(download_url, latest_tag, download_digest))
             if can_self_update
             else (lambda: webbrowser.open(_DOWNLOAD_PAGE))
         )
@@ -231,7 +243,7 @@ class OpositeApp:
         )
         self._update_btn.pack(side=tk.TOP, fill=tk.X, after=self._header)
 
-    def _start_self_update(self, download_url: str, latest_tag: str):
+    def _start_self_update(self, download_url: str, latest_tag: str, download_digest: str):
         """
         Real one-tap update: download the new .exe, then hand off to a
         tiny batch script that waits for this process to fully exit
@@ -248,87 +260,69 @@ class OpositeApp:
             return
         self._update_btn.configure(state=tk.DISABLED, text="Downloading update...")
         threading.Thread(
-            target=self._self_update_worker, args=(download_url, latest_tag), daemon=True,
+            target=self._self_update_worker, args=(download_url, latest_tag, download_digest), daemon=True,
         ).start()
 
-    def _self_update_worker(self, download_url: str, latest_tag: str):
+    def _self_update_worker(self, download_url: str, latest_tag: str, download_digest: str):
+        update_workspace = None
+        script_path = None
+        handoff_started = False
         try:
             current_exe = sys.executable
-            exe_dir = os.path.dirname(current_exe)          # .../OPOSITE
-            parent_dir = os.path.dirname(exe_dir)            # folder that contains OPOSITE\
-            zip_path = os.path.join(parent_dir, "OPOSITE_update_download.zip")
-            new_dir = os.path.join(parent_dir, "OPOSITE_update_new")
-            bat_path = os.path.join(parent_dir, "oposite_apply_update.bat")
+            exe_dir = os.path.dirname(current_exe)
+            parent_dir = os.path.dirname(exe_dir)
+            token = uuid.uuid4().hex
+            update_workspace = os.path.join(parent_dir, f".oposite-update-{token}")
+            installer_path = os.path.join(update_workspace, "OPOSITE-Setup.exe")
+            script_path = os.path.join(parent_dir, f"oposite_apply_update_{token}.ps1")
+            backup_dir = exe_dir + f".oposite-backup-{token}"
+            os.makedirs(update_workspace, exist_ok=False)
 
-            req = urllib.request.Request(download_url, headers={"User-Agent": "OPOSITE-desktop"})
-            with urllib.request.urlopen(req, timeout=120) as resp:
-                data = resp.read()
-            if len(data) < 1_000_000:  # a real build is many MB; anything tiny means something went wrong
-                raise ValueError("downloaded file looks too small to be real")
-            with open(zip_path, "wb") as f:
-                f.write(data)
-
-            # Extract into a brand-new folder right now, while OPOSITE is
-            # still running - nothing here is locked yet, since it's not
-            # the folder in use. Only the final swap below (after this
-            # process actually exits) touches the live, locked folder.
-            if os.path.isdir(new_dir):
-                shutil.rmtree(new_dir, ignore_errors=True)
-            with zipfile.ZipFile(zip_path, "r") as zf:
-                zf.extractall(new_dir)
-            os.remove(zip_path)
-
-            # The zip is "dist/OPOSITE" compressed, so it unpacks to one
-            # top-level "OPOSITE" folder inside new_dir - step into that
-            # so new_dir's contents line up directly with exe_dir's.
-            entries = os.listdir(new_dir)
-            if len(entries) == 1 and os.path.isdir(os.path.join(new_dir, entries[0])):
-                new_dir = os.path.join(new_dir, entries[0])
-
-            new_exe = os.path.join(exe_dir, "OPOSITE.exe")
-
-            # rmdir /s /q on the WHOLE folder (not just the .exe) confirms
-            # every file in it - including the _internal\ DLLs - is truly
-            # unlocked before we touch anything, the same "retry until it
-            # actually works" approach as before, just at folder level
-            # since a onedir build is more than one file.
-            bat_contents = (
-                "@echo off\r\n"
-                ":retry\r\n"
-                f'rmdir /s /q "{exe_dir}" >nul 2>&1\r\n'
-                f'if exist "{exe_dir}" (\r\n'
-                "  timeout /t 1 /nobreak >nul\r\n"
-                "  goto retry\r\n"
-                ")\r\n"
-                f'move /y "{new_dir}" "{exe_dir}" >nul\r\n'
-                # A brand-new, unsigned .exe that was just written to disk
-                # and is about to be run immediately is exactly what
-                # antivirus real-time scanning flags hardest - launching
-                # it the instant the move finishes can race that scan and
-                # throw a scary (but harmless) "Failed to load Python
-                # DLL" error on this one launch, even though the file is
-                # fine. A couple seconds' pause here lets that scan clear
-                # first, so the actual relaunch doesn't get caught by it.
-                "timeout /t 2 /nobreak >nul\r\n"
-                f'start "" "{new_exe}"\r\n'
-                'del "%~f0"\r\n'
+            from gui.update_manager import (
+                build_update_script,
+                download_release_asset,
+                verify_sha256_digest,
             )
-            with open(bat_path, "w") as f:
-                f.write(bat_contents)
 
-            # CREATE_NO_WINDOW alone can still let a console flash briefly
-            # on some Windows versions - a little black/white window with
-            # its own title bar (and close button) blinking into view for
-            # a moment during the swap. Also passing a STARTUPINFO that
-            # explicitly hides the window closes that gap for good.
+            data = download_release_asset(download_url)
+            if len(data) < 1_000_000:
+                raise ValueError("Downloaded OPOSITE installer is too small to be valid.")
+            verify_sha256_digest(data, download_digest)
+
+            with open(installer_path, "xb") as installer_file:
+                installer_file.write(data)
+
+            script_contents = build_update_script(
+                exe_dir,
+                installer_path,
+                backup_dir,
+                os.getpid(),
+                staging_parent=update_workspace,
+            )
+            with open(script_path, "w", encoding="utf-8-sig") as script_file:
+                script_file.write(script_contents)
+
+            # The handoff waits for OPOSITE to close, runs the same Windows
+            # installer silently in the existing install path, checks that
+            # the app and Inno uninstaller still launch, then removes its backup.
             startupinfo = None
             if hasattr(subprocess, "STARTUPINFO"):
                 startupinfo = subprocess.STARTUPINFO()
                 startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-                startupinfo.wShowWindow = 0  # SW_HIDE
+                startupinfo.wShowWindow = 0
 
             subprocess.Popen(
-                ["cmd", "/c", bat_path],
+                [
+                    "powershell.exe",
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-WindowStyle",
+                    "Hidden",
+                    "-File",
+                    script_path,
+                ],
                 creationflags=(
                     getattr(subprocess, "CREATE_NO_WINDOW", 0)
                     | getattr(subprocess, "DETACHED_PROCESS", 0)
@@ -336,9 +330,18 @@ class OpositeApp:
                 startupinfo=startupinfo,
                 close_fds=True,
             )
+            handoff_started = True
             self.root.after(0, self.root.destroy)
         except Exception as e:
-            self.root.after(0, lambda: self._self_update_failed(e))
+            if not handoff_started:
+                if update_workspace and os.path.isdir(update_workspace):
+                    shutil.rmtree(update_workspace, ignore_errors=True)
+                if script_path and os.path.isfile(script_path):
+                    try:
+                        os.remove(script_path)
+                    except OSError:
+                        pass
+            self.root.after(0, lambda error=e: self._self_update_failed(error))
 
     def _self_update_failed(self, error: Exception):
         messagebox.showerror(
