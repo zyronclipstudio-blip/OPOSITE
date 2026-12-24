@@ -327,7 +327,7 @@ try {{
 """
 
 
-_VERSION_TAG_PATTERN = re.compile(r"^v?(\\d+(?:\\.\\d+)*)$")
+_VERSION_TAG_PATTERN = re.compile(r"^v?(\d+(?:\.\d+)*)$")
 
 
 def is_newer_release(latest_tag: str, current_version: str) -> bool:
