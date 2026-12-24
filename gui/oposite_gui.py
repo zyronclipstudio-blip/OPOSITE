@@ -272,6 +272,10 @@ class OpositeApp:
             bat_contents = (
                 "@echo off\r\n"
                 "setlocal\r\n"
+                f'set APPPID={os.getpid()}\r\n'
+                ":wait_for_app\r\n"
+                'tasklist /FI "PID eq %APPPID%" 2>nul | findstr /I "%APPPID%" >nul\r\n'
+                "if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto wait_for_app)\r\n"
                 f'start /wait "" "{installer_path}" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR="{exe_dir}"\r\n'
                 f'if errorlevel 1 (start "" "{current_exe}" & exit /b 1)\r\n'
                 f'if not exist "{current_exe}" (start "" "{current_exe}" & exit /b 1)\r\n'
