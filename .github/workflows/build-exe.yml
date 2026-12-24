@@ -91,16 +91,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup installer build failed." }
           if (-not (Test-Path "dist\OPOSITE-Setup.exe")) { throw "OPOSITE-Setup.exe was not produced." }
 
-      - name: Create the portable app ZIP
-        shell: pwsh
-        run: Compress-Archive -Path dist/OPOSITE -DestinationPath dist/OPOSITE.zip -Force
-
-      - name: Save portable bundle as a build artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: OPOSITE-portable.zip
-          path: dist/OPOSITE.zip
-
       - name: Save Windows installer as a build artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -115,5 +105,4 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: ${{ steps.version.outputs.tag }}
           files: |
-            dist/OPOSITE.zip
             dist/OPOSITE-Setup.exe
