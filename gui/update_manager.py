@@ -1,20 +1,134 @@
-"""Safe extraction helpers for OPOSITE's self-updater."""
+"""Safe download, integrity, and extraction helpers for OPOSITE's self-updater."""
 
 import hashlib
+import ntpath
 import os
 import shutil
 import stat
+import urllib.parse
+import urllib.request
 import zipfile
+
+
+_RELEASE_PATH_PREFIX = "/zyronclipstudio-blip/OPOSITE/releases/download/"
+_RELEASE_REDIRECT_HOSTS = {
+    "github.com",
+    "release-assets.githubusercontent.com",
+    "objects.githubusercontent.com",
+    "github-releases.githubusercontent.com",
+}
+_WINDOWS_RESERVED_NAMES = {
+    "CON", "PRN", "AUX", "NUL",
+    *(f"COM{i}" for i in range(1, 10)),
+    *(f"LPT{i}" for i in range(1, 10)),
+}
+
+
+def download_release_asset(
+    url: str,
+    *,
+    max_bytes: int = 500_000_000,
+    timeout: int = 120,
+) -> bytes:
+    """Download only an OPOSITE GitHub release asset with a strict byte cap."""
+    parsed = urllib.parse.urlsplit(url)
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("Update download URL has an invalid port") from exc
+    if (
+        parsed.scheme != "https"
+        or (parsed.hostname or "").lower() != "github.com"
+        or port not in (None, 443)
+        or parsed.username is not None
+        or parsed.password is not None
+        or not parsed.path.startswith(_RELEASE_PATH_PREFIX)
+        or parsed.fragment
+    ):
+        raise ValueError("Update download URL is not an OPOSITE GitHub release asset")
+    if max_bytes <= 0:
+        raise ValueError("Update download size limit must be positive")
+
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "OPOSITE-desktop", "Accept": "application/octet-stream"},
+    )
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        final_url = urllib.parse.urlsplit(response.geturl())
+        if (
+            final_url.scheme != "https"
+            or (final_url.hostname or "").lower() not in _RELEASE_REDIRECT_HOSTS
+            or final_url.username is not None
+            or final_url.password is not None
+        ):
+            raise ValueError("Update download redirected to an untrusted host")
+
+        length_header = response.headers.get("Content-Length")
+        expected_length = None
+        if length_header is not None:
+            try:
+                expected_length = int(length_header)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("Update download has an invalid Content-Length") from exc
+            if expected_length < 0 or expected_length > max_bytes:
+                raise ValueError("Update package exceeds the download size limit")
+
+        chunks = []
+        total = 0
+        while True:
+            chunk = response.read(min(1024 * 1024, max_bytes - total + 1))
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > max_bytes:
+                raise ValueError("Update package exceeds the download size limit")
+            chunks.append(chunk)
+
+        if expected_length is not None and total != expected_length:
+            raise ValueError("Update package download was incomplete")
+        return b"".join(chunks)
+
+
+def _safe_zip_member_parts(name: str) -> tuple[list[str], bool]:
+    """Validate a ZIP member as a relative Windows-compatible path."""
+    if not isinstance(name, str) or not name or "\x00" in name:
+        raise ValueError("Update archive contains an invalid filename")
+    normalized = name.replace("\\", "/")
+    if normalized.startswith("/") or normalized.startswith("//"):
+        raise ValueError(f"Unsafe update archive member: {name}")
+    drive, _ = ntpath.splitdrive(normalized)
+    if drive:
+        raise ValueError(f"Unsafe update archive member: {name}")
+
+    is_directory = normalized.endswith("/")
+    trimmed = normalized[:-1] if is_directory else normalized
+    parts = trimmed.split("/")
+    if not trimmed or any(part in ("", ".", "..") for part in parts):
+        raise ValueError(f"Unsafe update archive member: {name}")
+
+    for part in parts:
+        if (
+            part.endswith((" ", "."))
+            or any(ord(char) < 32 or char in '<>:"|?*' for char in part)
+        ):
+            raise ValueError(f"Windows-incompatible update archive member: {name}")
+        device_name = part.split(".", 1)[0].upper()
+        if device_name in _WINDOWS_RESERVED_NAMES:
+            raise ValueError(f"Windows-reserved update archive member: {name}")
+    return parts, is_directory
 
 
 def safe_extract_update_zip(
     archive: zipfile.ZipFile,
     destination: str,
     *,
-    max_members: int = 50000,
+    max_members: int = 50_000,
     max_uncompressed_bytes: int = 2_000_000_000,
 ) -> None:
-    """Extract a release archive while rejecting traversal and link entries."""
+    """Extract a release archive while rejecting traversal, links, and collisions."""
+    if max_members <= 0 or max_uncompressed_bytes <= 0:
+        raise ValueError("Update archive limits must be positive")
+
     root = os.path.realpath(destination)
     os.makedirs(root, exist_ok=True)
     members = archive.infolist()
@@ -22,34 +136,64 @@ def safe_extract_update_zip(
         raise ValueError("Update archive contains too many entries")
 
     total_size = 0
+    seen_paths: dict[str, str] = {}
+    file_paths: set[str] = set()
+
     for member in members:
-        name = member.filename.replace("\\\\", "/").replace("\\", "/")
-        parts = name.split("/")
-        if (
-            not name or name.startswith("/") or name.startswith("//")
-            or (len(name) >= 2 and name[1] == ":")
-            or any(part in ("", ".", "..") for part in parts[:-1])
-            or ".." in parts
-            or stat.S_ISLNK(member.external_attr >> 16)
-        ):
-            raise ValueError(f"Unsafe update archive member: {member.filename}")
+        parts, is_directory = _safe_zip_member_parts(member.filename)
+        key = "/".join(parts).casefold()
+        if key in seen_paths:
+            raise ValueError(f"Duplicate update archive member: {member.filename}")
+
+        for index in range(1, len(parts)):
+            parent_key = "/".join(parts[:index]).casefold()
+            if parent_key in file_paths:
+                raise ValueError(f"Update archive file is used as a directory: {member.filename}")
+
+        if not is_directory and any(existing.startswith(key + "/") for existing in seen_paths):
+            raise ValueError(f"Update archive directory is used as a file: {member.filename}")
+
+        mode = member.external_attr >> 16
+        member_type = stat.S_IFMT(mode)
+        if member_type == stat.S_IFLNK:
+            raise ValueError(f"Unsafe update archive link: {member.filename}")
+        if member_type not in (0, stat.S_IFREG, stat.S_IFDIR):
+            raise ValueError(f"Unsupported update archive entry type: {member.filename}")
+        if is_directory and member_type not in (0, stat.S_IFDIR):
+            raise ValueError(f"Invalid update archive directory: {member.filename}")
+        if not is_directory and member_type == stat.S_IFDIR:
+            raise ValueError(f"Invalid update archive file: {member.filename}")
+
+        if member.file_size < 0 or member.compress_size < 0:
+            raise ValueError(f"Invalid update archive size: {member.filename}")
         total_size += member.file_size
         if total_size > max_uncompressed_bytes:
             raise ValueError("Update archive exceeds the extraction size limit")
 
         target = os.path.realpath(os.path.join(root, *parts))
-        if os.path.commonpath((root, target)) != root:
+        try:
+            contained = os.path.commonpath((root, target)) == root
+        except ValueError:
+            contained = False
+        if not contained:
             raise ValueError(f"Update archive member escapes destination: {member.filename}")
-        if member.is_dir():
+
+        if is_directory:
             os.makedirs(target, exist_ok=True)
+            seen_paths[key] = "directory"
             continue
+
         os.makedirs(os.path.dirname(target), exist_ok=True)
-        with archive.open(member) as source, open(target, "wb") as output:
+        with archive.open(member) as source, open(target, "xb") as output:
             shutil.copyfileobj(source, output)
+        seen_paths[key] = "file"
+        file_paths.add(key)
 
 
 def verify_sha256_digest(data: bytes, digest: str) -> None:
     """Reject release payloads without a matching GitHub SHA-256 digest."""
+    if not isinstance(data, bytes):
+        raise TypeError("Update package must be bytes")
     if not isinstance(digest, str) or not digest.startswith("sha256:"):
         raise ValueError("Release does not provide a SHA-256 digest")
     expected = digest.partition(":")[2].lower()
@@ -57,3 +201,87 @@ def verify_sha256_digest(data: bytes, digest: str) -> None:
         raise ValueError("Release SHA-256 digest is malformed")
     if hashlib.sha256(data).hexdigest() != expected:
         raise ValueError("Update package failed SHA-256 verification")
+
+
+def _powershell_literal(value: str) -> str:
+    return "'" + os.fspath(value).replace("'", "''") + "'"
+
+
+def build_update_script(
+    install_dir: str,
+    staged_dir: str,
+    backup_dir: str,
+    old_process_id: int,
+    *,
+    startup_timeout_seconds: int = 8,
+) -> str:
+    """Build a PowerShell handoff that verifies the replacement before deleting backup."""
+    if old_process_id <= 0:
+        raise ValueError("Old application process ID must be positive")
+    if not 3 <= startup_timeout_seconds <= 60:
+        raise ValueError("Update startup timeout must be between 3 and 60 seconds")
+
+    old_dir = _powershell_literal(os.path.abspath(install_dir))
+    new_dir = _powershell_literal(os.path.abspath(staged_dir))
+    saved_dir = _powershell_literal(os.path.abspath(backup_dir))
+    return f"""$ErrorActionPreference = 'Stop'
+$oldProcessId = {old_process_id}
+$oldDir = {old_dir}
+$newDir = {new_dir}
+$backupDir = {saved_dir}
+$backupMoved = $false
+
+try {{
+    while (Get-Process -Id $oldProcessId -ErrorAction SilentlyContinue) {{
+        Start-Sleep -Milliseconds 300
+    }}
+
+    if (-not (Test-Path -LiteralPath $oldDir -PathType Container)) {{
+        throw 'The existing OPOSITE installation was not found.'
+    }}
+    if (-not (Test-Path -LiteralPath (Join-Path $newDir 'OPOSITE.exe') -PathType Leaf)) {{
+        throw 'The staged update does not contain OPOSITE.exe.'
+    }}
+
+    Move-Item -LiteralPath $oldDir -Destination $backupDir
+    $backupMoved = $true
+    Move-Item -LiteralPath $newDir -Destination $oldDir
+
+    $newExe = Join-Path $oldDir 'OPOSITE.exe'
+    if (-not (Test-Path -LiteralPath $newExe -PathType Leaf)) {{
+        throw 'The replacement OPOSITE.exe is missing.'
+    }}
+
+    $newProcess = Start-Process -FilePath $newExe -PassThru
+    Start-Sleep -Seconds {startup_timeout_seconds}
+    $newProcess.Refresh()
+    if ($newProcess.HasExited) {{
+        throw 'The updated OPOSITE process exited during startup.'
+    }}
+
+    # The new process stayed alive. Backup cleanup is best-effort and must
+    # not turn a successful replacement into a destructive rollback.
+    try {{
+        Remove-Item -LiteralPath $backupDir -Recurse -Force -ErrorAction Stop
+    }} catch {{}}
+    try {{
+        Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
+    }} catch {{}}
+    exit 0
+}} catch {{
+    if ($backupMoved) {{
+        try {{
+            if (Test-Path -LiteralPath $oldDir) {{
+                Remove-Item -LiteralPath $oldDir -Recurse -Force
+            }}
+            if (Test-Path -LiteralPath $backupDir) {{
+                Move-Item -LiteralPath $backupDir -Destination $oldDir
+            }}
+        }} catch {{}}
+    }}
+    try {{
+        Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
+    }} catch {{}}
+    exit 1
+}}
+"""
