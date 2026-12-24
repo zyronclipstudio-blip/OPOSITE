@@ -2,7 +2,7 @@ name: Build OPOSITE Windows desktop app
 
 on:
   push:
-    branches: [main, product/windows-desktop-only-2026-12-23]
+    branches: [main, product/windows-desktop-only-2026-12-23, feature/mcp-local-remote-unification-2026-12-24]
     tags: ["v*"]
   workflow_dispatch: {}
 
@@ -47,6 +47,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed." }
           if (-not (Test-Path "dist\OPOSITE\OPOSITE.exe")) { throw "OPOSITE.exe was not produced." }
 
+          python -m PyInstaller --clean --noconfirm --name OPOSITE-MCP --onefile --console --paths . --collect-all mcp --distpath dist\OPOSITE --workpath build\pyinstaller-mcp --specpath build\spec-mcp oposite_mcp\server.py
+          if ($LASTEXITCODE -ne 0) { throw "OPOSITE MCP server build failed." }
+          if (-not (Test-Path "dist\OPOSITE\OPOSITE-MCP.exe")) { throw "OPOSITE-MCP.exe was not produced." }
+          python -m PyInstaller --clean --noconfirm --name OPOSITE-MCP-Pair --onefile --console --paths . --distpath dist\OPOSITE --workpath build\pyinstaller-mcp-pair --specpath build\spec-mcp-pair oposite_mcp\pairing.py
+          if ($LASTEXITCODE -ne 0) { throw "OPOSITE MCP pairing utility build failed." }
+          if (-not (Test-Path "dist\OPOSITE\OPOSITE-MCP-Pair.exe")) { throw "OPOSITE-MCP-Pair.exe was not produced." }
+
       - name: Smoke-test local terminal and desktop startup with network unavailable
         shell: pwsh
         env:
@@ -78,6 +85,30 @@ jobs:
             throw "OPOSITE.exe did not open its terminal window. Current title: '$($process.MainWindowTitle)'"
           }
           Stop-Process -Id $process.Id -Force
+
+      - name: Smoke-test packaged local MCP stdio server
+        shell: pwsh
+        run: |
+          & "dist\OPOSITE\OPOSITE-MCP-Pair.exe" --help
+          if ($LASTEXITCODE -ne 0) { throw "Packaged MCP pairing utility did not start." }
+          @'
+          import asyncio
+          from pathlib import Path
+          from mcp import Client, StdioServerParameters
+
+          async def main():
+              server = StdioServerParameters(command=str(Path("dist/OPOSITE/OPOSITE-MCP.exe").resolve()))
+              async with Client(server) as client:
+                  result = await client.list_tools()
+                  names = {tool.name for tool in result.tools}
+                  if "oposite_tool_health" not in names or "oposite_scope_list" not in names:
+                      raise SystemExit(f"Packaged local MCP tools missing: {sorted(names)}")
+                  print("Packaged local MCP stdio handshake passed:", sorted(names))
+
+          asyncio.run(main())
+          '@ | Set-Content -Encoding utf8 mcp_stdio_smoke.py
+          python mcp_stdio_smoke.py
+          if ($LASTEXITCODE -ne 0) { throw "Packaged local MCP stdio smoke test failed." }
 
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
