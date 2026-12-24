@@ -177,8 +177,10 @@ RUN $TOOLSENV_PIP install --no-cache-dir dnstwist \
     && ln -sf /opt/toolsenv/bin/dnstwist /usr/local/bin/dnstwist
 RUN $TOOLSENV_PIP install --no-cache-dir holehe \
     && ln -sf /opt/toolsenv/bin/holehe /usr/local/bin/holehe
-RUN $TOOLSENV_PIP install --no-cache-dir semgrep \
-    && ln -sf /opt/toolsenv/bin/semgrep /usr/local/bin/semgrep
+RUN python3 -m venv /opt/semgrep-venv \
+    && /opt/semgrep-venv/bin/pip install --no-cache-dir semgrep \
+    && /opt/semgrep-venv/bin/pip check \
+    && ln -sf /opt/semgrep-venv/bin/semgrep /usr/local/bin/semgrep
 RUN $TOOLSENV_PIP install --no-cache-dir kube-hunter \
     && ln -sf /opt/toolsenv/bin/kube-hunter /usr/local/bin/kube-hunter
 # Prowler is intentionally excluded from this base image: its cloud-provider SDK
@@ -195,8 +197,10 @@ RUN python3 -m venv /opt/netexec-venv \
 # ScoutSuite is deferred to a dedicated cloud-audit worker image. Its dependency
 # installation currently exceeds the Railway tools-image build budget.
 
-RUN $TOOLSENV_PIP install --no-cache-dir checkov \
-    && ln -sf /opt/toolsenv/bin/checkov /usr/local/bin/checkov
+RUN python3 -m venv /opt/checkov-venv \
+    && /opt/checkov-venv/bin/pip install --no-cache-dir checkov \
+    && /opt/checkov-venv/bin/pip check \
+    && ln -sf /opt/checkov-venv/bin/checkov /usr/local/bin/checkov
 RUN python3 -m venv /opt/schemathesis-venv \
     && /opt/schemathesis-venv/bin/pip install --no-cache-dir schemathesis \
     && /opt/schemathesis-venv/bin/pip check \
@@ -425,6 +429,8 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 COPY --from=builder /opt/cloudbrute /opt/cloudbrute
 COPY --from=builder /opt/node24 /opt/node24
 COPY --from=builder /opt/toolsenv /opt/toolsenv
+COPY --from=builder /opt/checkov-venv /opt/checkov-venv
+COPY --from=builder /opt/semgrep-venv /opt/semgrep-venv
 COPY --from=builder /opt/schemathesis-venv /opt/schemathesis-venv
 COPY --from=builder /opt/dirhunt-venv /opt/dirhunt-venv
 COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
