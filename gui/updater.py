@@ -21,7 +21,7 @@ def safe_extract_update(archive: zipfile.ZipFile, destination: str) -> str:
     root = os.path.realpath(destination)
     os.makedirs(root, exist_ok=True)
     for member in archive.infolist():
-        name = member.filename.replace("\\\\", "/")
+        name = member.filename.replace("\\", "/")
         parts = name.split("/")
         mode = member.external_attr >> 16
         if (
