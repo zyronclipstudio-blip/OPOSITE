@@ -24,11 +24,12 @@ def safe_extract_update(archive: zipfile.ZipFile, destination: str) -> str:
         name = member.filename.replace("\\", "/")
         parts = name.split("/")
         mode = member.external_attr >> 16
+        file_type = stat.S_IFMT(mode)
         if (
             not name or name.startswith("/") or (len(name) > 1 and name[1] == ":")
-            or any(part in ("", ".", "..") for part in parts if part != "")
+            or any(part in (".", "..") for part in parts)
             or stat.S_ISLNK(mode)
-            or (mode and not (stat.S_ISREG(mode) or stat.S_ISDIR(mode)))
+            or file_type not in (0, stat.S_IFREG, stat.S_IFDIR)
         ):
             raise ValueError(f"Unsafe update archive member: {member.filename}")
         target = os.path.realpath(os.path.join(root, *[p for p in parts if p]))
