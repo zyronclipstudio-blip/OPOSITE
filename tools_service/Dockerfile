@@ -304,7 +304,7 @@ RUN git clone --depth 1 https://github.com/m4ll0k/SecretFinder /opt/tools/secret
     && chmod +x /usr/local/bin/secretfinder
 
 RUN git clone --depth 1 https://github.com/codingo/NoSQLMap /opt/tools/nosqlmap \
-    && find /opt/tools/nosqlmap -type f -name '*.py' -print0 | xargs -0 python3 -m lib2to3 -w -n \
+    && find /opt/tools/nosqlmap -type f -name '*.py' -print0 | xargs -0 python3 -m lib2to3 -w -n >/dev/null \
     && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/nosqlmap/nosqlmap.py "$@"\n' > /usr/local/bin/nosqlmap \
     && chmod +x /usr/local/bin/nosqlmap
 
@@ -321,7 +321,7 @@ RUN git clone --depth 1 https://github.com/luisfontes19/xxexploiter /opt/tools/x
     && chmod +x /usr/local/bin/xxexploiter
 
 RUN git clone --depth 1 https://github.com/laramies/metagoofil /opt/tools/metagoofil \
-    && find /opt/tools/metagoofil -type f -name '*.py' -print0 | xargs -0 python3 -m lib2to3 -w -n \
+    && find /opt/tools/metagoofil -type f -name '*.py' -print0 | xargs -0 python3 -m lib2to3 -w -n >/dev/null \
     && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/metagoofil/metagoofil.py "$@"\n' > /usr/local/bin/metagoofil \
     && chmod +x /usr/local/bin/metagoofil
 
