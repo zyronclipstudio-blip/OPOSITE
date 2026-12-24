@@ -69,3 +69,7 @@ oposite/
 Early development. Core modules (parser, Guardian, adapters, history,
 explanations) are in place; the CLI entry point wiring them together
 is in progress.
+
+## Windows desktop MCP
+
+The Windows installer includes the local MCP stdio server and pairing utility. Setup, per-client permissions, revocation, and one-time approvals for active tools are documented in [the local MCP setup guide](docs/mcp-setup.md).
