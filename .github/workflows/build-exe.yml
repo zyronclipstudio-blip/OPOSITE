@@ -188,17 +188,15 @@ jobs:
             throw "The installed OPOSITE application did not open its expected window."
           }
 
-          # Exercise the real update folder swap using the just-built app.
+          # Exercise the real installer-based in-app update.
           $stageRoot = Join-Path $env:RUNNER_TEMP "OPOSITE Update Stage"
-          $stagedDir = Join-Path $stageRoot "new"
           $backupDir = Join-Path $env:RUNNER_TEMP "OPOSITE Update Backup"
           $updateScript = Join-Path $env:RUNNER_TEMP "oposite-update-smoke.ps1"
-          New-Item -ItemType Directory -Path $stagedDir -Force | Out-Null
-          Copy-Item -Path "dist\OPOSITE\*" -Destination $stagedDir -Recurse -Force
-          Set-Content -LiteralPath (Join-Path $stagedDir "update-smoke-marker.txt") -Value "staged-update"
+          $updateInstaller = (Resolve-Path "dist\OPOSITE-Setup.exe").Path
+          New-Item -ItemType Directory -Path $stageRoot -Force | Out-Null
 
           $env:OPOSITE_INSTALL_DIR = $installDir
-          $env:OPOSITE_STAGE_DIR = $stagedDir
+          $env:OPOSITE_INSTALLER_PATH = $updateInstaller
           $env:OPOSITE_BACKUP_DIR = $backupDir
           $env:OPOSITE_STAGE_ROOT = $stageRoot
           $env:OPOSITE_SCRIPT_PATH = $updateScript
@@ -210,7 +208,7 @@ jobs:
 
           script = build_update_script(
               os.environ["OPOSITE_INSTALL_DIR"],
-              os.environ["OPOSITE_STAGE_DIR"],
+              os.environ["OPOSITE_INSTALLER_PATH"],
               os.environ["OPOSITE_BACKUP_DIR"],
               int(os.environ["OPOSITE_OLD_PID"]),
               staging_parent=os.environ["OPOSITE_STAGE_ROOT"],
@@ -218,7 +216,7 @@ jobs:
           Path(os.environ["OPOSITE_SCRIPT_PATH"]).write_text(script, encoding="utf-8-sig")
           '@ | Set-Content -Encoding utf8 update_handoff_smoke.py
           python update_handoff_smoke.py
-          if ($LASTEXITCODE -ne 0) { throw "Could not generate the updater handoff script." }
+          if ($LASTEXITCODE -ne 0) { throw "Could not generate the installer update handoff script." }
 
           $handoff = Start-Process -FilePath "powershell.exe" -ArgumentList @(
             "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
@@ -226,42 +224,39 @@ jobs:
           ) -PassThru -WindowStyle Hidden
           Stop-Process -Id $app.Id -Force
 
-          $marker = Join-Path $installDir "update-smoke-marker.txt"
-          $deadline = [DateTime]::UtcNow.AddSeconds(45)
+          $deadline = [DateTime]::UtcNow.AddSeconds(90)
           $updatedApp = $null
           while ([DateTime]::UtcNow -lt $deadline) {
-            if (Test-Path -LiteralPath $marker) {
-              $updatedApp = Get-Process -Name "OPOSITE" -ErrorAction SilentlyContinue |
-                Where-Object { $_.MainWindowTitle -eq "OPOSITE" } |
-                Select-Object -First 1
-              if ($null -ne $updatedApp) { break }
-            }
+            $updatedApp = Get-Process -Name "OPOSITE" -ErrorAction SilentlyContinue |
+              Where-Object { $_.MainWindowTitle -eq "OPOSITE" } |
+              Select-Object -First 1
+            if ($null -ne $updatedApp) { break }
             $handoff.Refresh()
             if ($handoff.HasExited -and $handoff.ExitCode -ne 0) {
-              throw "The updater handoff returned exit code $($handoff.ExitCode)."
+              throw "The installer update handoff returned exit code $($handoff.ExitCode)."
             }
             Start-Sleep -Milliseconds 500
           }
-          $handoff.Refresh()
           if ($null -eq $updatedApp) {
-            throw "The updater did not install and launch the staged OPOSITE build."
+            throw "The installer update did not reopen OPOSITE."
           }
-          if (-not (Test-Path -LiteralPath $marker)) {
-            throw "The updater did not replace the installation with the staged build."
-          }
-          Wait-Process -Id $handoff.Id -Timeout 20 -ErrorAction Stop
+
+          Wait-Process -Id $handoff.Id -Timeout 45 -ErrorAction Stop
           $handoff.Refresh()
-          if (-not $handoff.HasExited) {
-            throw "The updater handoff did not finish its cleanup phase."
+          if (-not $handoff.HasExited -or $handoff.ExitCode -ne 0) {
+            throw "The installer update handoff did not finish successfully."
           }
-          if ($handoff.ExitCode -ne 0) {
-            throw "The updater handoff failed with exit code $($handoff.ExitCode)."
+          if (-not (Test-Path -LiteralPath (Join-Path $installDir "unins000.exe") -PathType Leaf)) {
+            throw "The updater removed or failed to preserve the Inno Setup uninstaller."
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $installDir "unins000.dat") -PathType Leaf)) {
+            throw "The updater removed or failed to preserve Inno Setup uninstall metadata."
           }
           if (Test-Path -LiteralPath $backupDir) {
             throw "The updater left its rollback backup after successful startup."
           }
           if (Test-Path -LiteralPath $stageRoot) {
-            throw "The updater left its temporary staging directory after success."
+            throw "The updater left its temporary installer directory after success."
           }
           Stop-Process -Id $updatedApp.Id -Force
 
@@ -279,16 +274,6 @@ jobs:
             throw "OPOSITE.exe remained after uninstall."
           }
 
-      - name: Create the portable app ZIP
-        shell: pwsh
-        run: Compress-Archive -Path dist/OPOSITE -DestinationPath dist/OPOSITE.zip -Force
-
-      - name: Save portable bundle as a build artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: OPOSITE-portable.zip
-          path: dist/OPOSITE.zip
-
       - name: Save Windows installer as a build artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -303,5 +288,4 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: ${{ steps.version.outputs.tag }}
           files: |
-            dist/OPOSITE.zip
             dist/OPOSITE-Setup.exe
