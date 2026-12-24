@@ -178,6 +178,17 @@ import concurrent.futures, json, subprocess, sys
 expected = json.load(sys.stdin)
 def smoke(item):
     tool, binary = item
+    # holehe treats unknown arguments as an email address and immediately
+    # contacts external services. Import the installed package instead so
+    # this networkless audit never sends a lookup for a fake address.
+    if tool == "email_scan" and binary == "holehe":
+        result = subprocess.run(
+            ["/opt/toolsenv/bin/python3", "-c", "import holehe"],
+            capture_output=True, text=True, errors="replace", timeout=12, check=False,
+        )
+        output = (result.stdout + "\\n" + result.stderr).strip()
+        return {"tool": tool, "binary": binary, "ok": result.returncode == 0,
+                "mode": "package-import", "detail": output[:500]}
     failures = []
     for flag in ("--help", "-h"):
         try:
@@ -199,7 +210,7 @@ def smoke(item):
         ))
         if output and (result.returncode == 0 or help_text):
             return {"tool": tool, "binary": binary, "ok": True, "flag": flag}
-        failures.append(f"{flag}: exit={result.returncode}, output={output[:180]!r}")
+        failures.append(f"{flag}: exit={result.returncode}, output={output[:600]!r}")
     return {"tool": tool, "binary": binary, "ok": False, "detail": "; ".join(failures)}
 with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
     results = list(pool.map(smoke, expected.items()))
