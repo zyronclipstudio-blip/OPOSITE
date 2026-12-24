@@ -52,7 +52,7 @@ class DesktopToolOperationTests(unittest.TestCase):
 
     def test_copyable_operation_rejects_multiline_targets(self):
         with self.assertRaises(ValueError):
-            operation_copy_commands("port_scan", "owned.example\\nscan other.example")
+            operation_copy_commands("port_scan", "owned.example\nscan other.example")
 
     def test_help_examples_only_replace_direct_website_placeholders(self):
         self.assertEqual(
