@@ -1199,14 +1199,10 @@ def offer_install(tool: str, confirm_callback) -> bool:
     # configured for this exact executable. A ZAP-only worker must not make
     # Prowler, ScoutSuite, or Docker Bench look remotely installable.
     from engine.adapters import base as adapter_base
-    if tool in adapter_base.LOCAL_ONLY_BINARIES:
-        return False if any(os.environ.get(name) for name in (
-            "TOOLS_SERVICE_URL",
-            "TOOLS_SERVICE_STANDARD_URL",
-            "TOOLS_SERVICE_PRO_URL",
-            "TOOLS_SERVICE_PRO_MAX_URL",
-            "TOOLS_SERVICE_ZAP_URL",
-        )) else None
+    if tool in adapter_base.LOCAL_ONLY_BINARIES and not adapter_base._LOCAL_ONLY_MODE:
+        # Hosted services must never install or execute binaries that need
+        # the user's local files, Docker daemon, or machine credentials.
+        return False
     if adapter_base._service_url_for_binary(tool):
         return True
 
