@@ -28,9 +28,9 @@ _LEGACY_TOOLS_SERVICE_URL = os.environ.get("TOOLS_SERVICE_URL", "").rstrip("/")
 _ZAP_TOOLS_SERVICE_URL = os.environ.get("TOOLS_SERVICE_ZAP_URL", "").rstrip("/")
 _LOCAL_ONLY_MODE = os.environ.get("OPOSITE_LOCAL_ONLY", "").strip().lower() in {"1", "true", "yes"}
 
-# These tools must execute on the user's own machine. Their runtime needs
-# access to a local Docker daemon or user-controlled cloud credentials; a
-# shared OPOSITE cloud worker must never borrow host credentials or sockets.
+# These tools operate on local workspace files, local images, or machine-local
+# resources. A shared OPOSITE cloud worker must never receive those paths,
+# Docker sockets, or user-machine credentials.
 LOCAL_ONLY_BINARIES = frozenset({
     "docker-bench-security.sh",
     "prowler",
