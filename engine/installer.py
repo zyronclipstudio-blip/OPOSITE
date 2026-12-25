@@ -1195,9 +1195,9 @@ def offer_install(tool: str, confirm_callback) -> bool:
     if shutil.which(tool) is not None:
         return True
 
-    # On the server, only skip installation when a worker is actually
-    # configured for this exact executable. A ZAP-only worker must not make
-    # Prowler, ScoutSuite, or Docker Bench look remotely installable.
+    # Local workspace binaries are installable only by the user's desktop.
+    # Hosted services must never install dependencies that need local files,
+    # Docker sockets, or machine-local credentials.
     from engine.adapters import base as adapter_base
     if tool in adapter_base.LOCAL_ONLY_BINARIES and not adapter_base._LOCAL_ONLY_MODE:
         # Hosted services must never install or execute binaries that need
