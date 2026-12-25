@@ -6,10 +6,18 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from engine.installer import _safe_extract_zip
+from engine.installer import _GIT_SCRIPT_TOOLS, _safe_extract_zip
 
 
 class InstallerArchiveSafetyTests(unittest.TestCase):
+    def test_script_installer_keys_match_registered_binary_names(self):
+        # Adapters request these exact names; mismatches fall through to a
+        # GitHub release lookup even though these projects publish no release.
+        self.assertIn("enum4linux-ng", _GIT_SCRIPT_TOOLS)
+        self.assertIn("xxexploiter", _GIT_SCRIPT_TOOLS)
+        self.assertNotIn("enum4linux-ng.py", _GIT_SCRIPT_TOOLS)
+        self.assertNotIn("xxexploiter.py", _GIT_SCRIPT_TOOLS)
+
     def test_safe_archive_extracts_inside_destination(self):
         with tempfile.TemporaryDirectory() as root:
             archive_path = Path(root) / "tool.zip"
