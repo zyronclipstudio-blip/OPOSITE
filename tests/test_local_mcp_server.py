@@ -48,14 +48,17 @@ class McpServerTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertTrue(result["needs_scope"])
 
-    def test_active_tool_requires_explicit_confirmation(self):
+    def test_active_tool_requires_real_windows_confirmation(self):
         with (
             patch.object(server.guardian, "check_scope", return_value=True),
-            patch.object(server, "_ACTIVE_ALLOWED", True),
+            patch.object(server, "_request_human_approval", return_value=False) as approval,
+            patch.object(server.registry, "run") as run,
         ):
             result = server._run_tool("port_scan", "owned.example", client_token=self.token)
         self.assertFalse(result["ok"])
         self.assertTrue(result["needs_confirmation"])
+        approval.assert_called_once_with("port_scan", "owned.example", "active")
+        run.assert_not_called()
 
     def test_locked_pro_tool_cannot_execute_through_mcp(self):
         with (
@@ -97,24 +100,30 @@ class McpServerTests(unittest.TestCase):
         self.assertFalse(by_name["whois_scan"]["tier_unlocked"])
         self.assertFalse(by_name["whois_scan"]["authorized_for_client"])
 
-    def test_active_execution_is_disabled_without_local_opt_in(self):
-        with patch.object(server.guardian, "check_scope", return_value=True), patch.object(server, "_ACTIVE_ALLOWED", False):
-            result = server._run_tool("port_scan", "owned.example", True, self.token)
+    def test_active_tool_without_windows_desktop_fails_closed(self):
+        with (
+            patch.object(server.os, "name", "posix"),
+            patch.object(server.guardian, "check_scope", return_value=True),
+            patch.object(server.registry, "run") as run,
+        ):
+            result = server._run_tool("port_scan", "owned.example", client_token=self.token)
         self.assertFalse(result["ok"])
-        self.assertTrue(result["needs_opt_in"])
+        self.assertTrue(result["needs_confirmation"])
+        run.assert_not_called()
 
     def test_confirmed_active_tool_runs_registry(self):
         fake_result = type("Result", (), {"ok": True, "findings": ["open"], "error": None})()
         with (
             patch.object(server.guardian, "check_scope", return_value=True),
             patch.object(server.guardian, "record_decision"),
-            patch.object(server, "_ACTIVE_ALLOWED", True),
+            patch.object(server, "_request_human_approval", return_value=True) as approval,
             patch.object(server.registry, "run", return_value=fake_result) as run,
         ):
-            result = server._run_tool("port_scan", "owned.example", True, self.token)
+            result = server._run_tool("port_scan", "owned.example", self.token)
         self.assertTrue(result["ok"])
         self.assertEqual(result["client_id"], self.client["client_id"])
         run.assert_called_once_with("port_scan", "owned.example")
+        approval.assert_called_once_with("port_scan", "owned.example", "active")
         audit_text = pairing.AUDIT_FILE.read_text(encoding="utf-8")
         self.assertIn(self.client["client_id"], audit_text)
         self.assertIn("tool_dispatched", audit_text)
