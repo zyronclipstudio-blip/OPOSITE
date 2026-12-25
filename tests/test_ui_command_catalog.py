@@ -37,6 +37,10 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
         catalog = _catalog(HOME_SOURCE)
         self.assertEqual(set(catalog), {"standard", "pro", "pro_max"})
         self.assertEqual(sum(len(names) for names in catalog.values()), 106)
+        self.assertEqual(
+            {tier: len(names) for tier, names in catalog.items()},
+            {"standard": 50, "pro": 35, "pro_max": 21},
+        )
         for tier, names in catalog.items():
             with self.subTest(tier=tier):
                 self.assertTrue(names)
