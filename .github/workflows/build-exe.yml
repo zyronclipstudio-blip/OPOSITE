@@ -152,15 +152,19 @@ jobs:
               throw "Packaged pairing utility could not authorize a Cursor client."
             }
             $configText = $configOutput -join "`n"
-            if ($configText -notmatch '"mcpServers"' -or $configText -notmatch '"OPOSITE_MCP_TOKEN"') {
-              throw "Packaged pairing utility did not generate a valid Cursor MCP configuration."
+            $jsonStart = $configText.IndexOf("{")
+            $jsonEnd = $configText.LastIndexOf("}")
+            if ($jsonStart -lt 0 -or $jsonEnd -le $jsonStart) {
+              throw "Packaged pairing utility did not generate a JSON client configuration."
             }
+            $configObject = $configText.Substring($jsonStart, $jsonEnd - $jsonStart + 1) | ConvertFrom-Json
+            $entry = $configObject.mcpServers.oposite
             $serverExe = (Resolve-Path -LiteralPath $serverExePath).Path
-            if ($configText -notlike "*$serverExe*") {
+            if ($null -eq $entry -or $entry.command -ne $serverExe) {
               throw "Generated Cursor configuration does not point to the packaged local MCP server."
             }
-            $tokenMatch = [regex]::Match($configText, 'opm_[A-Za-z0-9_-]+')
-            if (-not $tokenMatch.Success -or [regex]::Matches($configText, [regex]::Escape($tokenMatch.Value)).Count -ne 1) {
+            $token = [string]$entry.env.OPOSITE_MCP_TOKEN
+            if (-not $token.StartsWith("opm_") -or [regex]::Matches($configText, [regex]::Escape($token)).Count -ne 1) {
               throw "Generated Cursor configuration did not contain exactly one private client token."
             }
           }
