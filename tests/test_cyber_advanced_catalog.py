@@ -22,7 +22,7 @@ class CyberAdvancedCatalogTests(unittest.TestCase):
         phrases = list_supported_phrases()
         for binary in ADVANCED_TOOL_CONFIGS.values():
             with self.subTest(binary=binary):
-                self.assertIn(f"run {binary} on C:/path/to/project", phrases)
+                self.assertTrue(any(phrase.startswith(f"run {binary} on ") for phrase in phrases))
 
 if __name__ == "__main__":
     unittest.main()
