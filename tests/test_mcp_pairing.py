@@ -1,7 +1,10 @@
 """Tests for single-use pairing codes and per-client token management."""
 from __future__ import annotations
 
+import io
+import json
 import tempfile
+from contextlib import redirect_stdout
 from concurrent.futures import ThreadPoolExecutor
 import unittest
 from datetime import timedelta
@@ -23,6 +26,67 @@ class PairingTests(unittest.TestCase):
         self.audit_patch.stop()
         self.store_patch.stop()
         self.tempdir.cleanup()
+
+    def _authorize_cli(self, client_format: str, extra_args: tuple[str, ...] = ()) -> str:
+        code = pairing.issue_code(f"{client_format} config test")
+        output = io.StringIO()
+        argv = [
+            "OPOSITE-MCP-Pair",
+            "authorize",
+            code,
+            "--client-format",
+            client_format,
+            *extra_args,
+        ]
+        with patch.object(pairing.sys, "argv", argv), redirect_stdout(output):
+            self.assertEqual(pairing._main(), 0)
+        return output.getvalue()
+
+    def _config_from_cli_output(self, output: str) -> dict:
+        marker = "Add this entry to your AI client's configuration. Merge it with existing entries; keep the token private:\\n"
+        start = output.index(marker) + len(marker)
+        end = output.index("\\nThe token is shown once.", start)
+        return json.loads(output[start:end])
+
+    def test_authorize_generates_claude_desktop_cursor_and_generic_configs(self):
+        for client_format in ("claude-desktop", "cursor", "generic"):
+            with self.subTest(client_format=client_format):
+                output = self._authorize_cli(client_format)
+                config = self._config_from_cli_output(output)
+                entry = config["mcpServers"]["oposite"]
+                self.assertEqual(entry["command"], pairing.sys.executable)
+                self.assertEqual(entry["args"], ["-m", "oposite_mcp.server"])
+                token = entry["env"]["OPOSITE_MCP_TOKEN"]
+                self.assertTrue(token.startswith("opm_"))
+                self.assertEqual(output.count(token), 1)
+
+    def test_authorize_generates_vscode_stdio_config(self):
+        output = self._authorize_cli("vscode")
+        entry = self._config_from_cli_output(output)["servers"]["oposite"]
+        self.assertEqual(entry["type"], "stdio")
+        self.assertEqual(entry["command"], pairing.sys.executable)
+        self.assertEqual(entry["args"], ["-m", "oposite_mcp.server"])
+        self.assertTrue(entry["env"]["OPOSITE_MCP_TOKEN"].startswith("opm_"))
+
+    def test_authorize_generates_claude_code_command(self):
+        output = self._authorize_cli("claude-code")
+        self.assertIn("claude mcp add --transport stdio", output)
+        self.assertIn(f'-- "{pairing.sys.executable}" -m oposite_mcp.server', output)
+        token_line = next(line for line in output.splitlines() if "--env OPOSITE_MCP_TOKEN=" in line)
+        token = token_line.split("--env OPOSITE_MCP_TOKEN=", 1)[1].split()[0]
+        self.assertTrue(token.startswith("opm_"))
+        self.assertEqual(output.count(token), 1)
+
+    def test_authorize_uses_explicit_packaged_server_path(self):
+        server = Path(self.tempdir.name) / "OPOSITE-MCP.exe"
+        server.write_bytes(b"test executable placeholder")
+        output = self._authorize_cli(
+            "cursor",
+            ("--server-executable", str(server)),
+        )
+        entry = self._config_from_cli_output(output)["mcpServers"]["oposite"]
+        self.assertEqual(entry["command"], str(server.resolve()))
+        self.assertEqual(entry["args"], [])
 
     def test_pairing_code_is_single_use(self):
         code = pairing.issue_code("Cursor")
