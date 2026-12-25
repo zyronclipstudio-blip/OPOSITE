@@ -85,6 +85,7 @@ def list_oposite_tools() -> str:
             "runtime_availability": "not_checked",
             "mcp_exposure": (
                 "paused" if registry.is_paused(name)
+                else "local_desktop_only" if registry.is_local_workspace_tool(name)
                 else "file_upload_required" if name in FILE_WORKSPACE_TOOLS or (name in REPO_FILE_TOOLS and name not in REMOTE_REPO_TOOLS)
                 else "typed_approval_request"
             ),
@@ -523,6 +524,7 @@ def _mcp_tool_request_specs() -> dict[str, str]:
     from parser.topics import find_tool_in_text
 
     excluded = set(FILE_WORKSPACE_TOOLS) | (set(REPO_FILE_TOOLS) - set(REMOTE_REPO_TOOLS))
+    excluded.update(name for name in registry.list_registered() if registry.is_local_workspace_tool(name))
     specs: dict[str, str] = {}
     probe_target = "oposite-mcp-test.example"
     # Prefer the shortest usable phrase, but keep the parser as the authority:
