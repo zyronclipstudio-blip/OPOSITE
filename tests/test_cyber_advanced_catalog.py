@@ -1,0 +1,28 @@
+"""Integrity checks for the Cyber Advanced catalogue."""
+import unittest
+from engine import registry
+from engine.adapters.advanced_local import ADVANCED_TOOL_CONFIGS, COMMANDS
+
+class CyberAdvancedCatalogTests(unittest.TestCase):
+    def test_exactly_44_new_tools_are_registered(self):
+        self.assertEqual(len(ADVANCED_TOOL_CONFIGS), 44)
+        self.assertEqual(len(set(ADVANCED_TOOL_CONFIGS)), 44)
+        self.assertTrue(set(ADVANCED_TOOL_CONFIGS).issubset(registry._REGISTRY))
+
+    def test_every_tool_has_command_binary_and_pro_max_tier(self):
+        self.assertEqual(set(ADVANCED_TOOL_CONFIGS.values()), set(COMMANDS))
+        for key, binary in ADVANCED_TOOL_CONFIGS.items():
+            with self.subTest(tool=key):
+                self.assertTrue(callable(registry._REGISTRY[key]))
+                self.assertEqual(registry.binary_for(key), binary)
+                self.assertEqual(registry.tier_for(key), "pro_max")
+
+    def test_all_tools_have_an_english_help_phrase(self):
+        from parser.dictionary import list_supported_phrases
+        phrases = list_supported_phrases()
+        for binary in ADVANCED_TOOL_CONFIGS.values():
+            with self.subTest(binary=binary):
+                self.assertIn(f"run {binary} on C:/path/to/project", phrases)
+
+if __name__ == "__main__":
+    unittest.main()
