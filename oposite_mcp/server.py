@@ -14,6 +14,7 @@ from typing import Any
 from mcp.server import MCPServer as FastMCP
 
 from engine import registry
+from gui import theme
 from engine.adapters.base import LOCAL_ONLY_BINARIES
 from guardian import guardian
 from guardian.protected_assets import is_protected_target
@@ -48,6 +49,17 @@ def _risk_by_tool() -> dict[str, str]:
 
 
 _TOOL_RISKS = _risk_by_tool()
+
+
+def _tier_unlocked(tool: str) -> bool:
+    """Fail closed when this installation has not unlocked a tool tier."""
+    tier = registry.tier_for(tool)
+    if tier == "standard":
+        return True
+    try:
+        return tier in theme.get_unlocked_tiers()
+    except Exception:
+        return False
 
 
 def _client_for_call(tool: str | None = None) -> dict[str, Any]:
@@ -86,6 +98,16 @@ def _run_tool(
         if not pairing.can_use_tool(client, tool):
             pairing.record_client_event(client["client_id"], "tool_denied", tool, str(target or ""))
             return {"ok": False, "tool": tool, "error": "This AI client is not authorized to use this OPOSITE tool."}
+        if not _tier_unlocked(tool):
+            pairing.record_client_event(client["client_id"], "tier_denied", tool, str(target or ""))
+            tier = registry.tier_for(tool)
+            return {
+                "ok": False,
+                "tool": tool,
+                "tier": tier,
+                "error": f"This tool requires the OPOSITE {tier.replace('_', ' ').title()} tier. Unlock it in OPOSITE first.",
+                "needs_tier": True,
+            }
         pairing.record_client_event(client["client_id"], "tool_requested", tool, str(target or ""))
     except pairing.PairingError as exc:
         return {"ok": False, "tool": tool, "error": str(exc)}
@@ -190,7 +212,11 @@ def oposite_tool_health() -> dict[str, Any]:
     tools = []
     for name in sorted(registry._REGISTRY):
         binary = registry.binary_for(name)
-        if name in _PAUSED_TOOLS:
+        tier = registry.tier_for(name)
+        tier_unlocked = _tier_unlocked(name)
+        if not tier_unlocked:
+            status = "locked"
+        elif name in _PAUSED_TOOLS:
             status = "paused"
         elif binary is None:
             status = "python_adapter"
@@ -200,10 +226,12 @@ def oposite_tool_health() -> dict[str, Any]:
             status = "available" if shutil.which(binary) else "missing_dependency"
         tools.append({
             "tool": name,
+            "tier": tier,
+            "tier_unlocked": tier_unlocked,
             "status": status,
             "binary": binary,
             "risk": _TOOL_RISKS.get(name, "active"),
-            "authorized_for_client": pairing.can_use_tool(client, name),
+            "authorized_for_client": pairing.can_use_tool(client, name) and tier_unlocked,
         })
     counts: dict[str, int] = {}
     for item in tools:
