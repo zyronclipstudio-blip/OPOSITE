@@ -26,6 +26,7 @@ _TOOLS_SERVICE_URLS = {
 # worker remains usable until all three tier workers are deployed.
 _LEGACY_TOOLS_SERVICE_URL = os.environ.get("TOOLS_SERVICE_URL", "").rstrip("/")
 _ZAP_TOOLS_SERVICE_URL = os.environ.get("TOOLS_SERVICE_ZAP_URL", "").rstrip("/")
+_LOCAL_ONLY_MODE = os.environ.get("OPOSITE_LOCAL_ONLY", "").strip().lower() in {"1", "true", "yes"}
 
 # These tools must execute on the user's own machine. Their runtime needs
 # access to a local Docker daemon or user-controlled cloud credentials; a
@@ -51,7 +52,7 @@ _REMOTE_FIRST_BINARIES = frozenset({"httpx"})
 
 def _service_url_for_binary(name: str) -> str:
     """Route a binary to its dedicated or tier worker, when cloud execution is valid."""
-    if name in LOCAL_ONLY_BINARIES:
+    if _LOCAL_ONLY_MODE or name in LOCAL_ONLY_BINARIES:
         return ""
 
     tier_url = ""
@@ -145,9 +146,10 @@ def check_binary(name: str) -> bool:
     A configured tools-service URL is not sufficient: ask that service
     whether this exact command exists before claiming the adapter is ready.
     """
-    if name in LOCAL_ONLY_BINARIES:
-        # Local-only tools may run on the user's own machine, but are never
-        # advertised through or routed to a shared cloud worker.
+    if _LOCAL_ONLY_MODE or name in LOCAL_ONLY_BINARIES:
+        # Desktop and MCP entrypoints set local-only mode so dependency
+        # checks never advertise a remote worker as a substitute for a
+        # missing executable on the user's own machine.
         return shutil.which(name) is not None or name in _resolved_commands()
     service_url = _service_url_for_binary(name)
     if name in _REMOTE_FIRST_BINARIES and service_url and _TOOLS_SERVICE_TOKEN:
@@ -259,7 +261,7 @@ def run(cmd: list[str], timeout: int = 120, input_text: str | None = None):
     During migration, TOOLS_SERVICE_URL remains a fallback for the old
     single-worker deployment.
     """
-    if cmd and cmd[0] in _REMOTE_FIRST_BINARIES:
+    if not _LOCAL_ONLY_MODE and cmd and cmd[0] in _REMOTE_FIRST_BINARIES:
         service_url = _service_url_for_binary(cmd[0])
         if service_url and _TOOLS_SERVICE_TOKEN:
             remote_cmd, workspace_zip_b64, workspace_error = prepare_workspace(cmd)
@@ -270,11 +272,11 @@ def run(cmd: list[str], timeout: int = 120, input_text: str | None = None):
                 service_url=service_url,
             )
 
-    if cmd and shutil.which(cmd[0]) is None and cmd[0] not in LOCAL_ONLY_BINARIES:
+    if cmd and shutil.which(cmd[0]) is None:
         resolved = _resolved_commands().get(cmd[0])
         if resolved:
             cmd = resolved + cmd[1:]
-        else:
+        elif not _LOCAL_ONLY_MODE and cmd[0] not in LOCAL_ONLY_BINARIES:
             service_url = _service_url_for_binary(cmd[0])
             if service_url and _TOOLS_SERVICE_TOKEN:
                 remote_cmd, workspace_zip_b64, workspace_error = prepare_workspace(cmd)
