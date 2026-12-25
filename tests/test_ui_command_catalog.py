@@ -55,15 +55,18 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
         self.assertNotIn("API_BASE", APP_SOURCE)
         self.assertNotIn("fetch(", APP_SOURCE)
 
-    def test_download_page_offers_only_the_windows_installer(self):
+    def test_download_page_offers_installer_and_portable_zip(self):
         self.assertIn(
             'https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE-Setup.exe',
             DOWNLOAD_SOURCE,
         )
+        self.assertIn(
+            'https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE-Portable.zip',
+            DOWNLOAD_SOURCE,
+        )
         self.assertIn("Download Windows installer", DOWNLOAD_SOURCE)
-        self.assertNotIn("OPOSITE.zip", DOWNLOAD_SOURCE)
-        self.assertNotIn("portable ZIP", DOWNLOAD_SOURCE)
-        self.assertNotIn("extract the complete ZIP folder", DOWNLOAD_SOURCE)
+        self.assertIn("Download portable ZIP", DOWNLOAD_SOURCE)
+        self.assertIn("extract the complete ZIP folder", DOWNLOAD_SOURCE)
 
     def test_desktop_gui_uses_the_local_cli_engine(self):
         self.assertIn("from cli import handle_input", DESKTOP_SOURCE)
