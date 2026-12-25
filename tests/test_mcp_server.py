@@ -188,6 +188,7 @@ class MCPApprovedExecutionTests(unittest.TestCase):
             set(registry.list_registered())
             - set(FILE_WORKSPACE_TOOLS)
             - (set(REPO_FILE_TOOLS) - set(REMOTE_REPO_TOOLS))
+            - {name for name in registry.list_registered() if registry.is_local_workspace_tool(name)}
             - {"phone_scan", "default_creds_scan"}
         )
         self.assertEqual(set(specs), expected)
