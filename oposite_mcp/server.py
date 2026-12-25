@@ -9,6 +9,9 @@ from __future__ import annotations
 import os
 import shutil
 from types import SimpleNamespace
+
+# A local stdio MCP process must never fall back to a hosted tools worker.
+os.environ["OPOSITE_LOCAL_ONLY"] = "1"
 from typing import Any
 
 from mcp.server import MCPServer as FastMCP
