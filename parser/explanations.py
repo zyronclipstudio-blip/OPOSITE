@@ -2056,6 +2056,9 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
     ),
 }
 
+from parser.advanced_explanations import ADVANCED_EXPLANATIONS
+EXPLANATIONS.update(ADVANCED_EXPLANATIONS)
+
 
 def get_explanation(tool: str) -> ToolExplanation | None:
     return EXPLANATIONS.get(tool)
