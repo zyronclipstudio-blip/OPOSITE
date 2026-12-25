@@ -14,12 +14,7 @@ Flow for every command:
 """
 
 import os
-import os
 import sys
-
-# Direct CLI launches are local desktop operations, never hosted workers.
-if __name__ == "__main__":
-    os.environ["OPOSITE_LOCAL_ONLY"] = "1"
 
 # Direct CLI launches are local desktop sessions, never cloud workers.
 if __name__ == "__main__":
