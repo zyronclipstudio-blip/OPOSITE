@@ -43,9 +43,9 @@ class PairingTests(unittest.TestCase):
         return output.getvalue()
 
     def _config_from_cli_output(self, output: str) -> dict:
-        marker = "Add this entry to your AI client's configuration. Merge it with existing entries; keep the token private:\\n"
+        marker = "Add this entry to your AI client's configuration. Merge it with existing entries; keep the token private:\n"
         start = output.index(marker) + len(marker)
-        end = output.index("\\nThe token is shown once.", start)
+        end = output.index("\nThe token is shown once.", start)
         return json.loads(output[start:end])
 
     def test_authorize_generates_claude_desktop_cursor_and_generic_configs(self):
