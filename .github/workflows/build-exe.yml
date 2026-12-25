@@ -176,7 +176,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup installer build failed." }
           if (-not (Test-Path "dist\OPOSITE-Setup.exe")) { throw "OPOSITE-Setup.exe was not produced." }
 
-      - name: Verify installer-only payload and bundled MCP utilities
+      - name: Verify installer payload and bundled MCP utilities
         shell: pwsh
         run: |
           foreach ($required in @("OPOSITE.exe", "OPOSITE-MCP.exe", "OPOSITE-MCP-Pair.exe")) {
@@ -189,6 +189,21 @@ jobs:
           }
           if (-not (Test-Path -LiteralPath "dist\\OPOSITE-Setup.exe" -PathType Leaf)) {
             throw "Windows installer is missing."
+          }
+
+      - name: Build and verify portable ZIP
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "dist\\OPOSITE" -DestinationPath "dist\\OPOSITE-Portable.zip" -CompressionLevel Optimal -Force
+          if (-not (Test-Path -LiteralPath "dist\\OPOSITE-Portable.zip" -PathType Leaf)) {
+            throw "Portable ZIP was not produced."
+          }
+          $portableRoot = Join-Path $env:RUNNER_TEMP "OPOSITE Portable Smoke"
+          Expand-Archive -LiteralPath "dist\\OPOSITE-Portable.zip" -DestinationPath $portableRoot -Force
+          foreach ($required in @("OPOSITE.exe", "OPOSITE-MCP.exe", "OPOSITE-MCP-Pair.exe")) {
+            if (-not (Test-Path -LiteralPath (Join-Path $portableRoot ("OPOSITE\\{0}" -f $required)) -PathType Leaf)) {
+              throw "Portable ZIP is missing $required."
+            }
           }
 
       - name: Install, launch, and uninstall the Windows installer
@@ -324,6 +339,12 @@ jobs:
           name: OPOSITE-Setup.exe
           path: dist/OPOSITE-Setup.exe
 
+      - name: Save portable ZIP as a build artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: OPOSITE-Portable.zip
+          path: dist/OPOSITE-Portable.zip
+
       - name: Publish the GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3.0.2
@@ -333,6 +354,7 @@ jobs:
           name: ${{ steps.version.outputs.tag }}
           files: |
             dist/OPOSITE-Setup.exe
+            dist/OPOSITE-Portable.zip
 
       - name: Remove historical portable ZIP release assets
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
