@@ -687,7 +687,7 @@ class ToolsPanel(tk.Toplevel):
             except ValueError as exc:
                 return str(exc)
 
-        if not guardian.check_scope(target):
+        if not registry.is_local_workspace_tool(tool_key) and not guardian.check_scope(target):
             added = self._confirm_intent_for_scope(target)
             if not added:
                 history.record(tool_key, target, intent.raw_phrase, "blocked")
