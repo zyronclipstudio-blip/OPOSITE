@@ -91,6 +91,17 @@ class DockerPackagedToolInstallTests(unittest.TestCase):
             ["docker", "run", "--rm", "ghcr.io/zaproxy/zaproxy:stable", "zap-full-scan.py"],
         )
 
+    def test_offer_install_routes_zap_to_local_docker_installer(self):
+        from engine.adapters import base as adapter_base
+
+        with (
+            patch.object(installer.shutil, "which", return_value=None),
+            patch.object(adapter_base, "_service_url_for_binary", return_value=""),
+            patch.object(installer, "_install_docker_image_tool", return_value=True) as install_image,
+        ):
+            self.assertTrue(installer.offer_install("zap-full-scan.py", lambda _: True))
+        install_image.assert_called_once_with("zap-full-scan.py", unittest.mock.ANY)
+
     def test_missing_docker_reports_prerequisite_without_prompting(self):
         with patch.object(installer.shutil, "which", return_value=None):
             self.assertFalse(installer._install_docker_image_tool("zap-baseline.py", lambda _: self.fail("unexpected prompt")))
