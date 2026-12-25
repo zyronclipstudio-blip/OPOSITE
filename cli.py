@@ -13,7 +13,12 @@ Flow for every command:
   5. Record it in history (reporting/history.py).
 """
 
+import os
 import sys
+
+# Direct CLI launches are local desktop sessions, never cloud workers.
+if __name__ == "__main__":
+    os.environ["OPOSITE_LOCAL_ONLY"] = "1"
 
 from parser.dictionary import parse, list_supported_phrases
 from parser.explanations import format_unrecognized_help, format_help, get_explanation
