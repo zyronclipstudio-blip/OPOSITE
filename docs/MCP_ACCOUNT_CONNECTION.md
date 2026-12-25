@@ -5,7 +5,7 @@
 1. Create an OPOSITE account using email/password or Google sign-in.
 2. Open **Integrations → Connect an AI client**.
 3. Choose ChatGPT, Claude, Cursor, or another compatible MCP client.
-4. Connect to the single remote endpoint: `https://oposite-production.up.railway.app/mcp/`.
+4. Connect to the single remote endpoint: `https://oposite-backend-production.up.railway.app/mcp/`.
 5. The client discovers OPOSITE OAuth metadata, redirects the user to OPOSITE authorization, and asks for consent.
 6. OPOSITE issues a short-lived per-user/per-client grant using Authorization Code + PKCE (S256).
 7. The user can inspect and revoke individual client connections in OPOSITE.
