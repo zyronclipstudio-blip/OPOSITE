@@ -9,6 +9,7 @@ a known, structured Intent. Unmatched input is rejected, not guessed.
 from dataclasses import dataclass, field
 from typing import Optional
 import re
+from parser.advanced_phrases import ADVANCED_PATTERNS, ADVANCED_PHRASES
 
 
 @dataclass
@@ -2959,4 +2960,8 @@ def list_supported_phrases() -> list[str]:
         "check certificate for example.com",
         "show me the findings",
         "generate my report",
-    ]
+    ] + ADVANCED_PHRASES
+
+
+# Fixed Cyber Advanced phrases are added after the base phrase table.
+_PATTERNS.extend(ADVANCED_PATTERNS)
