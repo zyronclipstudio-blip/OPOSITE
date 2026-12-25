@@ -48,6 +48,9 @@ _ZAP_BINARIES = frozenset({"zap-baseline.py", "zap-full-scan.py"})
 # on the API image. OPOSITE's probe adapter needs ProjectDiscovery httpx,
 # which lives on the tools worker, so prefer that worker when configured.
 _REMOTE_FIRST_BINARIES = frozenset({"httpx"})
+# The hosted tools image exposes an isolated wrapper around the underlying
+# ParamSpider executable; route that wrapper through ParamSpider's Pro tier.
+_BINARY_ALIASES = {"paramspider-isolated": "paramspider"}
 
 
 def _service_url_for_binary(name: str) -> str:
@@ -55,6 +58,7 @@ def _service_url_for_binary(name: str) -> str:
     if _LOCAL_ONLY_MODE or name in LOCAL_ONLY_BINARIES:
         return ""
 
+    name = _BINARY_ALIASES.get(name, name)
     tier_url = ""
     try:
         from engine import registry
