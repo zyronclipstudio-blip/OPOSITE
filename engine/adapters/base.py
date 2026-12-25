@@ -256,10 +256,10 @@ def run(cmd: list[str], timeout: int = 120, input_text: str | None = None):
     tools (like ppmap) that take their target on stdin instead of as
     a command-line argument.
 
-    If the binary isn't installed locally, the command is routed to
-    the worker assigned to its registry tier (standard, pro, or pro_max).
-    During migration, TOOLS_SERVICE_URL remains a fallback for the old
-    single-worker deployment.
+    Hosted backend processes may route a missing binary to a configured
+    tier worker. The Windows desktop, CLI, and local MCP entrypoints set
+    OPOSITE_LOCAL_ONLY=1, which disables every remote route and workspace
+    transfer so a missing local dependency fails locally.
     """
     if not _LOCAL_ONLY_MODE and cmd and cmd[0] in _REMOTE_FIRST_BINARIES:
         service_url = _service_url_for_binary(cmd[0])
