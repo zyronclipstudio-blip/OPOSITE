@@ -22,6 +22,26 @@ class CyberAdvancedCatalogTests(unittest.TestCase):
         self.assertTrue(set(ADVANCED_TOOL_CONFIGS.values()).issubset(LOCAL_ONLY_BINARIES))
         self.assertTrue(all(registry.is_local_workspace_tool(key) for key in ADVANCED_TOOL_CONFIGS))
 
+    def test_local_workspace_guardian_gate_skips_domain_scope_but_keeps_confirmation(self):
+        from unittest.mock import patch
+        from guardian import guardian
+        from parser.dictionary import Intent
+
+        intent = Intent(
+            tool="sbom_scan",
+            target=r"C:\\Users\\test\\Project",
+            description="Generate a software bill of materials",
+            risk="active",
+            raw_phrase="run syft on local project",
+            extra={},
+        )
+        with (
+            patch.object(guardian, "check_scope") as check_scope,
+            patch.object(guardian, "record_decision"),
+        ):
+            self.assertTrue(guardian.gate(intent, confirm_callback=lambda _intent: True, skip_scope=True))
+        check_scope.assert_not_called()
+
     def test_all_tools_have_an_english_help_phrase(self):
         from parser.dictionary import list_supported_phrases
         phrases = list_supported_phrases()
