@@ -20,6 +20,19 @@ class MCPRegistryToolsTests(unittest.TestCase):
         self.assertEqual(names, set(registry.list_registered()))
         self.assertTrue(all(item["runtime_availability"] == "not_checked" for item in payload["tools"]))
 
+    def test_local_workspace_tools_are_not_exposed_as_remote_actions(self):
+        payload = json.loads(mcp_module.list_oposite_tools())
+        by_name = {item["name"]: item for item in payload["tools"]}
+        local_tools = {
+            name for name in registry.list_registered()
+            if registry.is_local_workspace_tool(name)
+        }
+        self.assertEqual(len(local_tools), 44)
+        for name in local_tools:
+            with self.subTest(tool=name):
+                self.assertEqual(by_name[name]["mcp_exposure"], "local_desktop_only")
+                self.assertNotIn(name, mcp_module._mcp_tool_request_specs())
+
     def test_check_known_tool_returns_registry_metadata(self):
         payload = json.loads(mcp_module.check_oposite_tool("port_scan"))
 
