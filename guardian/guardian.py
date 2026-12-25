@@ -196,13 +196,17 @@ def record_decision(intent, decision: str):
     _audit(decision, intent.target or "n/a", intent.description)
 
 
-def gate(intent, confirm_callback) -> bool:
-    """Fail closed unless scope, audit storage, and required human approval pass."""
+def gate(intent, confirm_callback, *, skip_scope: bool = False) -> bool:
+    """Fail closed unless required scope, audit storage, and human approval pass.
+
+    skip_scope is reserved for local workspace operations whose target is a
+    local path or local Docker image, not a remote asset or website.
+    """
     target = getattr(intent, "target", None)
     if requires_confirmation(intent) and not str(target or "").strip():
         _audit("blocked_missing_target", "n/a", getattr(intent, "description", ""))
         return False
-    if target and not check_scope(target):
+    if target and not skip_scope and not check_scope(target):
         print(f"\n[GUARDIAN] BLOCKED: '{target}' is not in your authorized scope.")
         print("Add it first with: oposite scope add <target>\n")
         record_decision(intent, "blocked")
