@@ -42,6 +42,19 @@ class CyberAdvancedCatalogTests(unittest.TestCase):
             self.assertTrue(guardian.gate(intent, confirm_callback=lambda _intent: True, skip_scope=True))
         check_scope.assert_not_called()
 
+    def test_advanced_adapter_refuses_non_local_execution(self):
+        from unittest.mock import patch
+        from engine.adapters.advanced_local import make_local_adapter
+
+        with (
+            patch.dict("os.environ", {"OPOSITE_LOCAL_ONLY": ""}),
+            patch("engine.adapters.advanced_local.subprocess.run") as run,
+        ):
+            result = make_local_adapter("syft")("C:/workspace/project")
+        self.assertFalse(result.ok)
+        self.assertIn("local desktop", result.error)
+        run.assert_not_called()
+
     def test_all_tools_have_an_english_help_phrase(self):
         from parser.dictionary import list_supported_phrases
         phrases = list_supported_phrases()
