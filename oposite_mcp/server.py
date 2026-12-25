@@ -33,7 +33,6 @@ mcp = FastMCP(
 )
 
 _PAUSED_TOOLS = {"phone_scan", "default_creds_scan"}
-_ACTIVE_ALLOWED = os.environ.get("OPOSITE_MCP_ALLOW_ACTIVE", "").strip().lower() in {"1", "true", "yes"}
 _CLIENT_TOKEN = os.environ.get("OPOSITE_MCP_TOKEN", "")
 _RISK_RANK = {"passive": 0, "active": 1, "intrusive": 2}
 
@@ -62,6 +61,39 @@ def _tier_unlocked(tool: str) -> bool:
         return False
 
 
+def _request_human_approval(tool: str, target: str, risk: str) -> bool:
+    """Ask the local Windows user to approve this exact MCP action.
+
+    The AI client cannot answer this dialog or pass an approval flag. On
+    systems without an interactive Windows desktop, approval fails closed.
+    """
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+
+        safe_target = "".join(
+            char if char.isprintable() else f"\\u{ord(char):04x}"
+            for char in str(target)
+        )[:1200]
+        message = (
+            "A locally paired AI assistant requested this OPOSITE operation.\n\n"
+            f"Tool: {tool.replace('_', ' ')}\n"
+            f"Risk: {risk.upper()}\n"
+            f"Exact target: {safe_target}\n\n"
+            "Only approve if you own this target or have explicit permission "
+            "to test it, and this exact action is within your authorized scope.\n\n"
+            "Choose No to cancel. The AI assistant cannot approve this dialog."
+        )
+        flags = 0x00000004 | 0x00000030 | 0x00000100 | 0x00010000 | 0x00040000
+        result = ctypes.windll.user32.MessageBoxW(
+            None, message, "OPOSITE - approve MCP action", flags
+        )
+        return result == 6
+    except Exception:
+        return False
+
+
 def _client_for_call(tool: str | None = None) -> dict[str, Any]:
     client = pairing.authenticate(_CLIENT_TOKEN)
     if tool is not None and not pairing.can_use_tool(client, tool):
@@ -74,8 +106,9 @@ def _tool_description(tool: str) -> str:
     binary = registry.binary_for(tool)
     requirement = f" Requires local executable: {binary}." if binary else " Uses its registered Python adapter."
     gate = (
-        " Requires explicit human approval for this exact action and target; "
-        "set permission_confirmed=true only after approval."
+        " Before this active/intrusive operation runs, OPOSITE displays a "
+        "Windows approval dialog containing this exact tool and target. "
+        "Only the person at the Windows computer can approve it."
         if risk in ("active", "intrusive")
         else " Passive operation; the target must still be in Guardian scope."
     )
@@ -90,7 +123,6 @@ def _tool_description(tool: str) -> str:
 def _run_tool(
     tool: str,
     target: str,
-    permission_confirmed: bool = False,
     client_token: str | None = None,
 ) -> dict[str, Any]:
     try:
@@ -135,31 +167,31 @@ def _run_tool(
         return {"ok": False, "tool": tool, "client_id": client["client_id"], "error": str(exc)}
 
     risk = _TOOL_RISKS.get(tool, "active")
-    if risk in ("active", "intrusive") and not _ACTIVE_ALLOWED:
-        return {
-            "ok": False,
-            "tool": tool,
-            "client_id": client["client_id"],
-            "error": "Active MCP execution is disabled by default. Set OPOSITE_MCP_ALLOW_ACTIVE=true only when your MCP client requires user approval for each tool call.",
-            "needs_opt_in": True,
-        }
-    if risk in ("active", "intrusive") and permission_confirmed is not True:
-        return {
-            "ok": False,
-            "tool": tool,
-            "client_id": client["client_id"],
-            "error": (
-                f"This {risk} operation needs the user's explicit approval for "
-                "this exact action and target. Ask the user first, then retry."
-            ),
-            "needs_confirmation": True,
-        }
-
     intent = SimpleNamespace(
         tool=tool,
         target=target,
         description=f"Run OPOSITE {tool.replace('_', ' ')} against {target}",
     )
+    if risk in ("active", "intrusive") and not _request_human_approval(tool, target, risk):
+        try:
+            guardian.record_decision(intent, "cancelled")
+            pairing.record_client_event(client["client_id"], "tool_cancelled", tool, target)
+        except Exception:
+            return {
+                "ok": False,
+                "tool": tool,
+                "client_id": client["client_id"],
+                "error": "Approval was not received and the cancellation could not be safely audited. No tool was run.",
+            }
+        return {
+            "ok": False,
+            "tool": tool,
+            "client_id": client["client_id"],
+            "risk": risk,
+            "error": "The operation was not approved in the OPOSITE Windows dialog. No tool was run.",
+            "needs_confirmation": True,
+        }
+
     try:
         guardian.record_decision(intent, "confirmed")
         pairing.record_client_event(client["client_id"], "tool_dispatched", tool, target)
@@ -185,8 +217,8 @@ def _run_tool(
 
 
 def _register_tool(tool_name: str) -> None:
-    def run(target: str, permission_confirmed: bool = False) -> dict[str, Any]:
-        return _run_tool(tool_name, target, permission_confirmed, _CLIENT_TOKEN)
+    def run(target: str) -> dict[str, Any]:
+        return _run_tool(tool_name, target, _CLIENT_TOKEN)
 
     run.__name__ = f"run_{tool_name}"
     mcp.tool(name=f"oposite_{tool_name}", description=_tool_description(tool_name))(run)
