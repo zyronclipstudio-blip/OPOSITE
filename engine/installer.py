@@ -596,6 +596,16 @@ def _pick_release_asset(assets: list) -> dict | None:
     candidates = [a for a in assets if a.get("name", "").lower().endswith(
         (".zip", ".exe", ".tar.gz")
     )]
+    if system == "windows":
+        # Never hand a Windows user a Linux/macOS archive just because it
+        # happens to be the only ZIP in a release. The installer cannot
+        # turn a foreign-platform binary into a working Windows tool.
+        foreign_platforms = ("linux", "darwin", "macos", "osx", "freebsd", "openbsd", "solaris")
+        candidates = [
+            asset for asset in candidates
+            if not asset.get("name", "").lower().endswith(".tar.gz")
+            and not any(tag in asset.get("name", "").lower() for tag in foreign_platforms)
+        ]
     if not candidates:
         return None
     candidates.sort(key=score)
