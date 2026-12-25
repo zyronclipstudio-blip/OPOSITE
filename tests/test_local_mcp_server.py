@@ -83,6 +83,36 @@ class McpServerTests(unittest.TestCase):
         self.assertIn("tool_dispatched", audit_text)
         self.assertNotIn("owned.example", audit_text)
 
+    def test_local_workspace_tool_uses_local_path_without_domain_scope(self):
+        fake_result = type("Result", (), {"ok": True, "findings": ["clean"], "error": None})()
+        local_path = str(Path(self.tempdir.name) / "project")
+        Path(local_path).mkdir()
+        with (
+            patch.object(server.guardian, "check_scope") as check_scope,
+            patch.object(server.guardian, "record_decision"),
+            patch.object(server, "_ACTIVE_ALLOWED", True),
+            patch.object(server.registry, "run", return_value=fake_result) as run,
+        ):
+            approval = pairing.issue_approval(self.client["client_id"], "sbom_scan", local_path)
+            result = server._run_tool(
+                "sbom_scan", local_path, approval_token=approval, client_token=self.token
+            )
+        self.assertTrue(result["ok"], result)
+        check_scope.assert_not_called()
+        run.assert_called_once_with("sbom_scan", local_path)
+
+    def test_local_workspace_tool_still_requires_one_time_approval(self):
+        local_path = str(Path(self.tempdir.name) / "project")
+        Path(local_path).mkdir()
+        with (
+            patch.object(server.guardian, "check_scope") as check_scope,
+            patch.object(server, "_ACTIVE_ALLOWED", True),
+        ):
+            result = server._run_tool("sbom_scan", local_path, client_token=self.token)
+        self.assertFalse(result["ok"])
+        self.assertTrue(result["needs_confirmation"])
+        check_scope.assert_not_called()
+
     def test_unpaired_client_cannot_execute_tool(self):
         with patch.object(server.registry, "run") as run:
             result = server._run_tool("whois_scan", "owned.example", client_token="wrong-token")
