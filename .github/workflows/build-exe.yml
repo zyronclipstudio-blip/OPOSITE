@@ -137,15 +137,17 @@ jobs:
         run: |
           $originalUserProfile = $env:USERPROFILE
           $pairHome = Join-Path $env:RUNNER_TEMP "OPOSITE MCP Pair Smoke"
+          $pairExe = Join-Path (Join-Path "dist" "OPOSITE") "OPOSITE-MCP-Pair.exe"
+          $serverExePath = Join-Path (Join-Path "dist" "OPOSITE") "OPOSITE-MCP.exe"
           New-Item -ItemType Directory -Force -Path $pairHome | Out-Null
           try {
             $env:USERPROFILE = $pairHome
-            $issueOutput = & "dist\\OPOSITE\\OPOSITE-MCP-Pair.exe" issue --client "Cursor smoke"
+            $issueOutput = & $pairExe issue --client "Cursor smoke"
             if ($LASTEXITCODE -ne 0 -or $issueOutput.Count -lt 1) {
               throw "Packaged pairing utility could not issue a pairing code."
             }
             $pairingCode = [string]$issueOutput[0]
-            $configOutput = & "dist\\OPOSITE\\OPOSITE-MCP-Pair.exe" authorize $pairingCode --client-format cursor
+            $configOutput = & "dist\OPOSITE\OPOSITE-MCP-Pair.exe" authorize $pairingCode --client-format cursor
             if ($LASTEXITCODE -ne 0) {
               throw "Packaged pairing utility could not authorize a Cursor client."
             }
@@ -153,7 +155,7 @@ jobs:
             if ($configText -notmatch '"mcpServers"' -or $configText -notmatch '"OPOSITE_MCP_TOKEN"') {
               throw "Packaged pairing utility did not generate a valid Cursor MCP configuration."
             }
-            $serverExe = (Resolve-Path "dist\\OPOSITE\\OPOSITE-MCP.exe").Path
+            $serverExe = (Resolve-Path -LiteralPath $serverExePath).Path
             if ($configText -notlike "*$serverExe*") {
               throw "Generated Cursor configuration does not point to the packaged local MCP server."
             }
