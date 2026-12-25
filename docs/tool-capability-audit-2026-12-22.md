@@ -2,6 +2,8 @@
 
 **Audit date:** 2026-12-22  
 **Catalogue:** 106 tools  
+**Tier split:** Standard 50 · Pro 35 · Pro Max 21  
+**Guardian risk map:** 61 passive · 36 active · 9 intrusive  
 **Tools with typed operation-option contracts:** 39  
 **Remaining single-mode or restricted tools:** 67
 
@@ -67,7 +69,7 @@ Some require local host state or customer-owned cloud/identity credentials; othe
 
 - Gitleaks output remains redacted; TruffleHog findings expose metadata rather than secret values.
 - Metagoofil temporary document output is cleaned after each run.
-- ParamSpider now runs through an isolated worker wrapper with a per-run temporary directory, preventing shared `results/` output from leaking between requests.
+- ParamSpider runs in a private per-run temporary directory. The Windows desktop executes the local ParamSpider package directly; hosted worker compatibility retains its isolated wrapper. Shared `results/` output cannot leak between requests.
 - CloudBrute now receives its required version-matched configuration and small wordlist; provider and mode selection are bounded, and its output file is per-run.
 - Retire.js now uses the installed browser-free CLI to scan static external and inline script content. It does **not** execute the page, so dynamically injected scripts are outside its coverage. Page/script requests and redirects are checked against Guardian's private/protected-target rules.
 - Gowitness uses the v3 CLI and its `gorod` driver, which can fetch a browser at first use. Screenshot files are written to a per-run output directory.

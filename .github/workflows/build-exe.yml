@@ -132,6 +132,46 @@ jobs:
           python mcp_stdio_smoke.py
           if ($LASTEXITCODE -ne 0) { throw "Packaged local MCP stdio smoke test failed." }
 
+      - name: Smoke-test packaged MCP client pairing configuration
+        shell: pwsh
+        run: |
+          $originalUserProfile = $env:USERPROFILE
+          $pairHome = Join-Path $env:RUNNER_TEMP "OPOSITE MCP Pair Smoke"
+          $pairExe = Join-Path (Join-Path "dist" "OPOSITE") "OPOSITE-MCP-Pair.exe"
+          $serverExePath = Join-Path (Join-Path "dist" "OPOSITE") "OPOSITE-MCP.exe"
+          New-Item -ItemType Directory -Force -Path $pairHome | Out-Null
+          try {
+            $env:USERPROFILE = $pairHome
+            $issueOutput = & $pairExe issue --client "Cursor smoke"
+            if ($LASTEXITCODE -ne 0 -or $issueOutput.Count -lt 1) {
+              throw "Packaged pairing utility could not issue a pairing code."
+            }
+            $pairingCode = [string]$issueOutput[0]
+            $configOutput = & $pairExe authorize $pairingCode --client-format cursor
+            if ($LASTEXITCODE -ne 0) {
+              throw "Packaged pairing utility could not authorize a Cursor client."
+            }
+            $configText = $configOutput -join "`n"
+            $jsonStart = $configText.IndexOf("{")
+            $jsonEnd = $configText.LastIndexOf("}")
+            if ($jsonStart -lt 0 -or $jsonEnd -le $jsonStart) {
+              throw "Packaged pairing utility did not generate a JSON client configuration."
+            }
+            $configObject = $configText.Substring($jsonStart, $jsonEnd - $jsonStart + 1) | ConvertFrom-Json
+            $entry = $configObject.mcpServers.oposite
+            $serverExe = (Resolve-Path -LiteralPath $serverExePath).Path
+            if ($null -eq $entry -or $entry.command -ne $serverExe) {
+              throw "Generated Cursor configuration does not point to the packaged local MCP server."
+            }
+            $token = [string]$entry.env.OPOSITE_MCP_TOKEN
+            if (-not $token.StartsWith("opm_") -or [regex]::Matches($configText, [regex]::Escape($token)).Count -ne 1) {
+              throw "Generated Cursor configuration did not contain exactly one private client token."
+            }
+          }
+          finally {
+            $env:USERPROFILE = $originalUserProfile
+          }
+
       - name: Smoke-test local terminal and desktop startup with network unavailable
         shell: pwsh
         env:
@@ -176,7 +216,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup installer build failed." }
           if (-not (Test-Path "dist\OPOSITE-Setup.exe")) { throw "OPOSITE-Setup.exe was not produced." }
 
-      - name: Verify installer-only payload and bundled MCP utilities
+      - name: Verify installer payload and bundled MCP utilities
         shell: pwsh
         run: |
           foreach ($required in @("OPOSITE.exe", "OPOSITE-MCP.exe", "OPOSITE-MCP-Pair.exe")) {
@@ -189,6 +229,24 @@ jobs:
           }
           if (-not (Test-Path -LiteralPath "dist\\OPOSITE-Setup.exe" -PathType Leaf)) {
             throw "Windows installer is missing."
+          }
+
+      - name: Build and verify portable ZIP
+        shell: pwsh
+        run: |
+          $portableArchive = Join-Path "dist" "OPOSITE-Portable.zip"
+          $portableSource = Join-Path "dist" "OPOSITE"
+          Compress-Archive -Path $portableSource -DestinationPath $portableArchive -CompressionLevel Optimal -Force
+          if (-not (Test-Path -LiteralPath $portableArchive -PathType Leaf)) {
+            throw "Portable ZIP was not produced."
+          }
+          $portableRoot = Join-Path $env:RUNNER_TEMP "OPOSITE Portable Smoke"
+          Expand-Archive -LiteralPath $portableArchive -DestinationPath $portableRoot -Force
+          $portableAppRoot = Join-Path $portableRoot "OPOSITE"
+          foreach ($required in @("OPOSITE.exe", "OPOSITE-MCP.exe", "OPOSITE-MCP-Pair.exe")) {
+            if (-not (Test-Path -LiteralPath (Join-Path $portableAppRoot $required) -PathType Leaf)) {
+              throw "Portable ZIP is missing $required."
+            }
           }
 
       - name: Install, launch, and uninstall the Windows installer
@@ -324,6 +382,12 @@ jobs:
           name: OPOSITE-Setup.exe
           path: dist/OPOSITE-Setup.exe
 
+      - name: Save portable ZIP as a build artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: OPOSITE-Portable.zip
+          path: dist/OPOSITE-Portable.zip
+
       - name: Publish the GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3.0.2
@@ -333,6 +397,7 @@ jobs:
           name: ${{ steps.version.outputs.tag }}
           files: |
             dist/OPOSITE-Setup.exe
+            dist/OPOSITE-Portable.zip
 
       - name: Remove historical portable ZIP release assets
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

@@ -36,6 +36,12 @@ class RegistryCatalogTests(unittest.TestCase):
                 self.assertIn(name, registry._REGISTRY)
                 self.assertIn(tier, {"standard", "pro", "pro_max"})
 
+        counts = {
+            tier: sum(1 for name in registry._REGISTRY if registry.tier_for(name) == tier)
+            for tier in ("standard", "pro", "pro_max")
+        }
+        self.assertEqual(counts, {"standard": 50, "pro": 35, "pro_max": 21})
+
 
 if __name__ == "__main__":
     unittest.main()

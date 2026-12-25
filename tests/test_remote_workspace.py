@@ -54,7 +54,9 @@ class RemoteWorkspaceTests(unittest.TestCase):
         original = adapter_base._TOOLS_SERVICE_URLS.copy()
         original_legacy = adapter_base._LEGACY_TOOLS_SERVICE_URL
         original_zap = adapter_base._ZAP_TOOLS_SERVICE_URL
+        original_local_only = adapter_base._LOCAL_ONLY_MODE
         try:
+            adapter_base._LOCAL_ONLY_MODE = False
             adapter_base._TOOLS_SERVICE_URLS.update({
                 "standard": "http://standard.internal",
                 "pro": "http://pro.internal",
@@ -64,12 +66,14 @@ class RemoteWorkspaceTests(unittest.TestCase):
             adapter_base._ZAP_TOOLS_SERVICE_URL = ""
             self.assertEqual(adapter_base._service_url_for_binary("nmap"), "http://standard.internal")
             self.assertEqual(adapter_base._service_url_for_binary("sherlock"), "http://pro.internal")
+            self.assertEqual(adapter_base._service_url_for_binary("paramspider-isolated"), "http://pro.internal")
             self.assertEqual(adapter_base._service_url_for_binary("prowler"), "")
         finally:
             adapter_base._TOOLS_SERVICE_URLS.clear()
             adapter_base._TOOLS_SERVICE_URLS.update(original)
             adapter_base._LEGACY_TOOLS_SERVICE_URL = original_legacy
             adapter_base._ZAP_TOOLS_SERVICE_URL = original_zap
+            adapter_base._LOCAL_ONLY_MODE = original_local_only
 
     def test_local_only_binary_availability_never_queries_cloud_workers(self):
         with unittest.mock.patch.object(adapter_base.shutil, "which", return_value=None):

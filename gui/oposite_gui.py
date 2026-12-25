@@ -15,6 +15,9 @@ import sys
 import uuid
 import os
 
+# The Windows desktop application always executes scanners on this PC.
+os.environ["OPOSITE_LOCAL_ONLY"] = "1"
+
 # The built .exe is compiled with --windowed (no console window), and on
 # Windows that means sys.stdout/sys.stderr are literally None - there's
 # no console to write to. Plenty of code underneath this GUI (the
