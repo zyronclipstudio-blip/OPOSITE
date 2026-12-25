@@ -6,7 +6,11 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from engine.installer import _GIT_SCRIPT_TOOLS, _safe_extract_zip
+from engine import registry
+from engine.installer import (
+    _DOCKER_IMAGE_TOOLS, _GIT_SCRIPT_TOOLS, _INSTALL_COMMANDS,
+    _MANUAL_DOWNLOAD_URLS, _UNSUPPORTED_RUNTIME_TOOLS, _safe_extract_zip,
+)
 
 
 class InstallerArchiveSafetyTests(unittest.TestCase):
@@ -17,6 +21,25 @@ class InstallerArchiveSafetyTests(unittest.TestCase):
         self.assertIn("xxexploiter", _GIT_SCRIPT_TOOLS)
         self.assertNotIn("enum4linux-ng.py", _GIT_SCRIPT_TOOLS)
         self.assertNotIn("xxexploiter.py", _GIT_SCRIPT_TOOLS)
+
+    def test_every_registered_binary_has_an_install_or_explicit_fallback_route(self):
+        routed = (
+            set(_INSTALL_COMMANDS)
+            | set(_GIT_SCRIPT_TOOLS)
+            | set(_MANUAL_DOWNLOAD_URLS)
+            | set(_UNSUPPORTED_RUNTIME_TOOLS)
+            | set(_DOCKER_IMAGE_TOOLS)
+        )
+        missing = {
+            binary for binary in registry._BINARY_NAMES.values()
+            if binary is not None and binary not in routed
+        }
+        self.assertEqual(missing, set())
+
+    def test_zap_scan_wrappers_use_the_official_local_docker_image(self):
+        expected_image = "ghcr.io/zaproxy/zaproxy:stable"
+        self.assertEqual(_DOCKER_IMAGE_TOOLS["zap-baseline.py"], (expected_image, "zap-baseline.py"))
+        self.assertEqual(_DOCKER_IMAGE_TOOLS["zap-full-scan.py"], (expected_image, "zap-full-scan.py"))
 
     def test_safe_archive_extracts_inside_destination(self):
         with tempfile.TemporaryDirectory() as root:

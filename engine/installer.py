@@ -596,6 +596,16 @@ def _pick_release_asset(assets: list) -> dict | None:
     candidates = [a for a in assets if a.get("name", "").lower().endswith(
         (".zip", ".exe", ".tar.gz")
     )]
+    if system == "windows":
+        # Never hand a Windows user a Linux/macOS archive just because it
+        # happens to be the only ZIP in a release. The installer cannot
+        # turn a foreign-platform binary into a working Windows tool.
+        foreign_platforms = ("linux", "darwin", "macos", "osx", "freebsd", "openbsd", "solaris")
+        candidates = [
+            asset for asset in candidates
+            if not asset.get("name", "").lower().endswith(".tar.gz")
+            and not any(tag in asset.get("name", "").lower() for tag in foreign_platforms)
+        ]
     if not candidates:
         return None
     candidates.sort(key=score)
@@ -724,6 +734,18 @@ def get_install_plan(tool: str) -> tuple[str, list[str]] | None:
     if native in options:
         return (native, options[native])
 
+    # Some Windows entries are keyed as "winget" for historical reasons,
+    # even though the actual command is pip/npm/gem. Those package managers
+    # must remain usable when winget is absent, provided their runtime exists.
+    if platform.system().lower() == "windows" and "winget" in options:
+        command = options["winget"]
+        if command:
+            executable = command[0]
+            if executable in ("pip", "pip3") and _real_pip_path(executable):
+                return ("windows", command)
+            if executable not in ("pip", "pip3", "winget") and shutil.which(executable):
+                return ("windows", command)
+
     # Go-based tools work cross-platform if Go itself is installed
     if "go" in options and shutil.which("go"):
         return ("go", options["go"])
@@ -764,6 +786,14 @@ _GIT_SCRIPT_TOOLS = {
 # Windows), so the honest fix is a clear, specific message up front
 # instead of quietly trying the GitHub-release check and failing with
 # a vague one.
+# The official ZAP scan wrappers are shipped in the upstream Docker images,
+# not the native Windows installer. Pull the official image once, then run
+# the requested wrapper locally through Docker; no cloud worker is involved.
+_DOCKER_IMAGE_TOOLS = {
+    "zap-baseline.py": ("ghcr.io/zaproxy/zaproxy:stable", "zap-baseline.py"),
+    "zap-full-scan.py": ("ghcr.io/zaproxy/zaproxy:stable", "zap-full-scan.py"),
+}
+
 _UNSUPPORTED_RUNTIME_TOOLS = {
     "joomscan": ("Perl", "https://github.com/OWASP/joomscan"),
     "joomscan.pl": ("Perl", "https://github.com/OWASP/joomscan"),
@@ -772,6 +802,56 @@ _UNSUPPORTED_RUNTIME_TOOLS = {
     "smtp-user-enum": ("Perl", "https://github.com/pentestmonkey/smtp-user-enum"),
     "docker-bench-security.sh": ("Bash + Docker", "https://github.com/docker/docker-bench-security"),
 }
+
+
+def _install_docker_image_tool(tool: str, confirm_callback) -> bool:
+    """Install an official Docker-packaged tool and register its local runner."""
+    image, entrypoint = _DOCKER_IMAGE_TOOLS[tool]
+    if shutil.which("docker") is None:
+        print(
+            f"\n'{tool}' is distributed by its upstream project as a Docker image. "
+            "Install and start Docker Desktop first: https://docs.docker.com/desktop/setup/install/windows-install/"
+        )
+        return False
+
+    print(f"\n'{tool}' is supplied by the official ZAP image ({image}).")
+    if not confirm_callback(f"Download the image now? [y/N]: "):
+        print("Skipping image download.")
+        return False
+
+    try:
+        pulled = subprocess.run(
+            ["docker", "pull", image], capture_output=True, text=True,
+            timeout=600, env=_install_env(),
+        )
+    except subprocess.TimeoutExpired:
+        print(f"Downloading {image} took longer than ten minutes and was stopped.")
+        return False
+    except Exception as exc:
+        print(f"Docker image download failed: {exc}")
+        return False
+
+    if pulled.returncode != 0:
+        detail = pulled.stderr.strip() or pulled.stdout.strip() or f"exit code {pulled.returncode}"
+        print(f"Docker image download failed: {detail}")
+        return False
+
+    try:
+        inspected = subprocess.run(
+            ["docker", "image", "inspect", image], capture_output=True,
+            text=True, timeout=30, env=_install_env(),
+        )
+    except Exception as exc:
+        print(f"Could not verify the downloaded Docker image: {exc}")
+        return False
+    if inspected.returncode != 0:
+        print(f"Docker reported a successful pull but could not verify image {image}.")
+        return False
+
+    from engine.adapters.base import _resolved_commands
+    _resolved_commands()[tool] = ["docker", "run", "--rm", image, entrypoint]
+    print(f"{tool} is ready locally through Docker.")
+    return True
 
 
 def _git_clone_dir(tool: str) -> str:
@@ -936,8 +1016,8 @@ def _needs_pip_bootstrap(command: list) -> bool:
     """
     return (
         bool(command) and command[0] in ("pip", "pip3")
-        and shutil.which(command[0]) is None
         and platform.system().lower() == "windows"
+        and _real_pip_path(command[0]) is None
         and shutil.which("winget") is not None
     )
 
@@ -1092,9 +1172,9 @@ def _real_pip_path(pip_name: str):
     for c in candidates:
         if "windowsapps" not in c.lower():
             return c
-    if candidates:
-        return candidates[0]
-    return shutil.which(pip_name)
+    # A Microsoft Store App Execution Alias is not a usable pip install.
+    # Treat it as missing so the existing Python bootstrap path can run.
+    return None
 
 
 def offer_install(tool: str, confirm_callback) -> bool:
@@ -1122,6 +1202,9 @@ def offer_install(tool: str, confirm_callback) -> bool:
         return True
 
     already_confirmed = False
+
+    if tool in _DOCKER_IMAGE_TOOLS:
+        return _install_docker_image_tool(tool, confirm_callback)
 
     if tool in _UNSUPPORTED_RUNTIME_TOOLS:
         runtime, repo_url = _UNSUPPORTED_RUNTIME_TOOLS[tool]
@@ -1280,7 +1363,7 @@ def offer_install(tool: str, confirm_callback) -> bool:
             print(f"Python install failed: {e}")
             return False
 
-        if py_result.returncode != 0 or shutil.which(command[0]) is None:
+        if py_result.returncode != 0 or _real_pip_path(command[0]) is None:
             print(
                 "Python installed, but pip isn't on PATH yet in this session. Close and "
                 "reopen OPOSITE, then run this command again - it'll pick up from here."
