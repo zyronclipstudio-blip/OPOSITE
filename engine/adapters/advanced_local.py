@@ -55,6 +55,8 @@ COMMANDS = {"syft":["syft","dir:{target}","-o","table"],"grype":["grype","dir:{t
 def make_local_adapter(binary):
     template = COMMANDS[binary]
     def scan(target, options=None):
+        if os.environ.get("OPOSITE_LOCAL_ONLY", "").strip().lower() not in {"1", "true", "yes"}:
+            return ToolResult(tool=binary, target=target, ok=False, raw_output="", error="This tool runs only inside OPOSITE local desktop or local MCP mode. No files were sent to a server.")
         if options:
             return ToolResult(tool=binary, target=target, ok=False, raw_output="", error="Extra command options are not supported.")
         raw = str(target or "").strip().strip('"')
