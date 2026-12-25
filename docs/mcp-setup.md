@@ -94,7 +94,7 @@ scope
 
 The MCP server can read the existing Guardian scope but cannot add or change it. Every tool call must pass Guardian scope and the permanent protected-target block. Each client also has its own tool allowlist.
 
-Active and intrusive MCP execution is disabled by default. To enable it, add `OPOSITE_MCP_ALLOW_ACTIVE=true` to that client's MCP server environment. Each active or intrusive call also requires `permission_confirmed=true`. Keep the AI client's own per-call approval prompts enabled. The argument is an additional gate; it does not prove that the client displayed a human approval prompt.
+Active and intrusive MCP calls display a separate native Windows approval dialog. It shows the exact tool, risk level, and target, with No selected by default. The person at the Windows computer must click Yes for that one operation. The AI client cannot approve the dialog or pass an approval argument. If there is no interactive Windows desktop, the operation is denied. Keep Guardian scope enabled and review every prompt before approving it.
 
 ## 7. Try it
 
@@ -117,11 +117,9 @@ Tool health reports local executable presence, not successful end-to-end scans. 
 - Android's native tool subset is not exposed by this desktop MCP server.
 - Local file-based scanners require the path to be in Guardian scope. This initial interface accepts a target string and does not transfer file attachments.
 
-## Local and remote operation
+## Local operation
 
-This integration is local stdio. The MCP server and local tools do not require a hosted OPOSITE endpoint. Cloud-based AI assistants may still require internet access to operate, and network-dependent scanners still need access to their targets.
-
-ChatGPT's remote MCP connection flow requires a reachable authenticated HTTPS endpoint. A local stdio command cannot be pasted into that remote connection screen. No remote endpoint is created or deployed by this setup.
+This integration is local stdio only. The MCP server, pairing records, Guardian scope, and tool execution stay on the Windows computer. No hosted MCP endpoint, cloud execution, or remote file transfer is part of this integration. The AI application itself may still need internet access, and scanners that query external systems naturally need a network connection.
 
 ## Troubleshooting
 
