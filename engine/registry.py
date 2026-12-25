@@ -349,6 +349,11 @@ def binary_for(tool: str) -> str | None:
     return _BINARY_NAMES.get(tool)
 
 
+def is_local_workspace_tool(tool: str) -> bool:
+    """Whether this tool operates on a local project path or local image."""
+    return tool in ADVANCED_TOOL_CONFIGS
+
+
 # Only these adapters have a documented, typed operation-options contract.
 _OPTION_CAPABLE_TOOLS = frozenset({
     "port_scan", "vuln_scan", "tech_scan", "probe_scan", "directory_scan", "param_scan", "deep_subdomain_scan", "deep_crawl_scan", "smart_directory_scan", "archive_url_scan", "ultra_fast_port_scan", "dns_scan", "wordpress_scan", "web_scan", "drupal_scan", "joomla_scan",
