@@ -32,7 +32,7 @@ def _safe_extract_zip(archive: zipfile.ZipFile, destination: str) -> None:
     root = os.path.realpath(destination)
     os.makedirs(root, exist_ok=True)
     for member in archive.infolist():
-        normalized = member.filename.replace("\\\\", "/")
+        normalized = member.filename.replace("\\", "/")
         relative = normalized.lstrip("./") if normalized.startswith("./") else normalized
         parts = relative.split("/")
         if (
@@ -754,8 +754,8 @@ _GIT_SCRIPT_TOOLS = {
     # class as the 7 above: a plain script repo with no PyPI package
     # and no GitHub release, so it was silently falling into the
     # release-download path and always failing there.
-    "enum4linux-ng.py": ("https://github.com/cddmp/enum4linux-ng.git", "enum4linux-ng.py"),
-    "xxexploiter.py": ("https://github.com/luisfontes19/xxexploiter.git", "xxexploiter.py"),
+    "enum4linux-ng": ("https://github.com/cddmp/enum4linux-ng.git", "enum4linux-ng.py"),
+    "xxexploiter": ("https://github.com/luisfontes19/xxexploiter.git", "xxexploiter.py"),
 }
 
 # Same audit also turned up tools whose repo is a Perl or shell script
