@@ -54,6 +54,46 @@ class McpServerTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertTrue(result["needs_confirmation"])
 
+    def test_locked_pro_tool_cannot_execute_through_mcp(self):
+        with (
+            patch.object(server.theme, "get_unlocked_tiers", return_value=["standard"]),
+            patch.object(server.registry, "run") as run,
+        ):
+            result = server._run_tool("whois_scan", "owned.example", client_token=self.token)
+        self.assertFalse(result["ok"])
+        self.assertTrue(result["needs_tier"])
+        self.assertEqual(result["tier"], "pro")
+        run.assert_not_called()
+
+    def test_locked_pro_max_tool_cannot_execute_through_mcp(self):
+        with (
+            patch.object(server.theme, "get_unlocked_tiers", return_value=["standard"]),
+            patch.object(server.registry, "run") as run,
+        ):
+            result = server._run_tool("cloud_scan", "owned.example", client_token=self.token)
+        self.assertFalse(result["ok"])
+        self.assertTrue(result["needs_tier"])
+        self.assertEqual(result["tier"], "pro_max")
+        run.assert_not_called()
+
+    def test_unlocked_pro_tool_can_reach_guardian_gate(self):
+        with (
+            patch.object(server.theme, "get_unlocked_tiers", return_value=["standard", "pro"]),
+            patch.object(server.guardian, "check_scope", return_value=False),
+        ):
+            result = server._run_tool("whois_scan", "owned.example", client_token=self.token)
+        self.assertFalse(result["ok"])
+        self.assertTrue(result["needs_scope"])
+        self.assertNotIn("needs_tier", result)
+
+    def test_health_marks_locked_paid_tools_unavailable(self):
+        with patch.object(server.theme, "get_unlocked_tiers", return_value=["standard"]):
+            health = server.oposite_tool_health()
+        by_name = {item["tool"]: item for item in health["tools"]}
+        self.assertEqual(by_name["whois_scan"]["status"], "locked")
+        self.assertFalse(by_name["whois_scan"]["tier_unlocked"])
+        self.assertFalse(by_name["whois_scan"]["authorized_for_client"])
+
     def test_active_execution_is_disabled_without_local_opt_in(self):
         with patch.object(server.guardian, "check_scope", return_value=True), patch.object(server, "_ACTIVE_ALLOWED", False):
             result = server._run_tool("port_scan", "owned.example", True, self.token)
