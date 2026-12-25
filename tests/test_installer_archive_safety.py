@@ -21,7 +21,7 @@ class InstallerArchiveSafetyTests(unittest.TestCase):
             self.assertEqual((destination / "bin" / "tool").read_text(), "safe")
 
     def test_archive_rejects_traversal_and_absolute_paths(self):
-        unsafe_names = ("../outside.txt", r"..\\outside.txt", "C:/outside.txt", "/outside.txt")
+        unsafe_names = ("../outside.txt", r"..\\outside.txt", r"..\outside.txt", "C:/outside.txt", "/outside.txt")
         for name in unsafe_names:
             with self.subTest(name=name), tempfile.TemporaryDirectory() as root:
                 archive_path = Path(root) / "tool.zip"
