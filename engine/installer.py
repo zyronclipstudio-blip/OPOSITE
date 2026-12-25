@@ -799,12 +799,12 @@ def _install_docker_image_tool(tool: str, confirm_callback) -> bool:
     image, entrypoint = _DOCKER_IMAGE_TOOLS[tool]
     if shutil.which("docker") is None:
         print(
-            f"\\n'{tool}' is distributed by its upstream project as a Docker image. "
+            f"\n'{tool}' is distributed by its upstream project as a Docker image. "
             "Install and start Docker Desktop first: https://docs.docker.com/desktop/setup/install/windows-install/"
         )
         return False
 
-    print(f"\\n'{tool}' is supplied by the official ZAP image ({image}).")
+    print(f"\n'{tool}' is supplied by the official ZAP image ({image}).")
     if not confirm_callback(f"Download the image now? [y/N]: "):
         print("Skipping image download.")
         return False
@@ -826,10 +826,14 @@ def _install_docker_image_tool(tool: str, confirm_callback) -> bool:
         print(f"Docker image download failed: {detail}")
         return False
 
-    inspected = subprocess.run(
-        ["docker", "image", "inspect", image], capture_output=True,
-        text=True, timeout=30, env=_install_env(),
-    )
+    try:
+        inspected = subprocess.run(
+            ["docker", "image", "inspect", image], capture_output=True,
+            text=True, timeout=30, env=_install_env(),
+        )
+    except Exception as exc:
+        print(f"Could not verify the downloaded Docker image: {exc}")
+        return False
     if inspected.returncode != 0:
         print(f"Docker reported a successful pull but could not verify image {image}.")
         return False
