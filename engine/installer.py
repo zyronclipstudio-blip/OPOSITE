@@ -732,7 +732,16 @@ def get_install_plan(tool: str) -> tuple[str, list[str]] | None:
 
     native = _detect_platform()
     if native in options:
-        return (native, options[native])
+        command = options[native]
+        # A few Windows routes use pip/npm/cargo behind the historical
+        # "winget" key. Verify the actual package manager before offering it.
+        if native == "winget" and command and command[0] != "winget":
+            executable = command[0]
+            if executable in ("pip", "pip3") and not _real_pip_path(executable):
+                return None
+            if executable not in ("pip", "pip3", "winget") and shutil.which(executable) is None:
+                return None
+        return (native, command)
 
     # Some Windows entries are keyed as "winget" for historical reasons,
     # even though the actual command is pip/npm/gem. Those package managers
