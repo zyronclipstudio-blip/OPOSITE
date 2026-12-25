@@ -219,7 +219,11 @@ def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback
         print(f"\n'{intent.description}' is recognized, but not wired up to a tool yet.")
         return
 
-    allowed = guardian.gate(intent, confirm_callback=confirm_callback)
+    allowed = guardian.gate(
+        intent,
+        confirm_callback=confirm_callback,
+        skip_scope=registry.is_local_workspace_tool(intent.tool),
+    )
     if not allowed:
         history.record(intent.tool, intent.target or "n/a", raw_input, "blocked")
         return
