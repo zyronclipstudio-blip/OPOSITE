@@ -2,7 +2,7 @@ import Head from "next/head";
 import { useCallback, useEffect, useState } from "react";
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
-const MCP_ENDPOINT = "https://oposite-production.up.railway.app/mcp/";
+const MCP_ENDPOINT = "https://oposite-backend-production.up.railway.app/mcp/";
 
 function readCookie(name) {
   if (typeof document === "undefined") return "";
