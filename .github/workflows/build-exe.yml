@@ -147,7 +147,7 @@ jobs:
               throw "Packaged pairing utility could not issue a pairing code."
             }
             $pairingCode = [string]$issueOutput[0]
-            $configOutput = & "dist\OPOSITE\OPOSITE-MCP-Pair.exe" authorize $pairingCode --client-format cursor
+            $configOutput = & $pairExe authorize $pairingCode --client-format cursor
             if ($LASTEXITCODE -ne 0) {
               throw "Packaged pairing utility could not authorize a Cursor client."
             }
