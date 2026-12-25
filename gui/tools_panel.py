@@ -697,7 +697,11 @@ class ToolsPanel(tk.Toplevel):
                 )
             guardian.add_to_scope(target)
 
-        allowed = guardian.gate(intent, confirm_callback=self._confirm_intent)
+        allowed = guardian.gate(
+            intent,
+            confirm_callback=self._confirm_intent,
+            skip_scope=registry.is_local_workspace_tool(tool_key),
+        )
         if not allowed:
             history.record(tool_key, target, intent.raw_phrase, "blocked")
             return "Cancelled - nothing was run."
