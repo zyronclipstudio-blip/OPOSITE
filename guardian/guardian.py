@@ -206,6 +206,12 @@ def gate(intent, confirm_callback, *, skip_scope: bool = False) -> bool:
     if requires_confirmation(intent) and not str(target or "").strip():
         _audit("blocked_missing_target", "n/a", getattr(intent, "description", ""))
         return False
+    # Local-path tools may skip domain scope, but never the protected-asset deny rule.
+    if target and is_protected_target(target):
+        _audit("scope_check_blocked", target, "protected target")
+        print(f"\n[GUARDIAN] BLOCKED: '{target}' is a protected OPOSITE asset.")
+        record_decision(intent, "blocked")
+        return False
     if target and not skip_scope and not check_scope(target):
         print(f"\n[GUARDIAN] BLOCKED: '{target}' is not in your authorized scope.")
         print("Add it first with: oposite scope add <target>\n")
