@@ -14,7 +14,7 @@ class ParamSpiderAdapterTests(unittest.TestCase):
     @patch("engine.adapters.paramspider_adapter.check_binary", return_value=True)
     @patch("engine.adapters.paramspider_adapter.run")
     @patch("engine.adapters.paramspider_adapter.base._LOCAL_ONLY_MODE", False)
-    def test_hosted_mode_uses_isolated_worker_and_returns_findings(self, mock_run, _check, _local):
+    def test_hosted_mode_uses_isolated_worker_and_returns_findings(self, _local, mock_run, _check):
         import json
 
         report = {
@@ -33,7 +33,7 @@ class ParamSpiderAdapterTests(unittest.TestCase):
     @patch("engine.adapters.paramspider_adapter.check_binary", return_value=True)
     @patch("engine.adapters.paramspider_adapter.run")
     @patch("engine.adapters.paramspider_adapter.base._LOCAL_ONLY_MODE", False)
-    def test_hosted_timeout_is_reported(self, mock_run, _check, _local):
+    def test_hosted_timeout_is_reported(self, _local, mock_run, _check):
         import json
 
         report = {"returncode": 124, "stdout": "", "stderr": "", "findings": [], "timed_out": True}
@@ -45,7 +45,7 @@ class ParamSpiderAdapterTests(unittest.TestCase):
     @patch("engine.adapters.paramspider_adapter.check_binary", return_value=True)
     @patch("engine.adapters.paramspider_adapter.run")
     @patch("engine.adapters.paramspider_adapter.base._LOCAL_ONLY_MODE", False)
-    def test_invalid_hosted_worker_response_is_not_success(self, mock_run, _check, _local):
+    def test_invalid_hosted_worker_response_is_not_success(self, _local, mock_run, _check):
         mock_run.return_value = SimpleNamespace(returncode=0, stdout="not json", stderr="")
         result = paramspider_adapter.scan("example.com")
         self.assertFalse(result.ok)
@@ -53,7 +53,7 @@ class ParamSpiderAdapterTests(unittest.TestCase):
 
     @patch("engine.adapters.paramspider_adapter.check_binary", return_value=False)
     @patch("engine.adapters.paramspider_adapter.base._LOCAL_ONLY_MODE", False)
-    def test_missing_hosted_wrapper_is_reported(self, _check, _local):
+    def test_missing_hosted_wrapper_is_reported(self, _local, _check):
         result = paramspider_adapter.scan("example.com")
         self.assertFalse(result.ok)
         self.assertIn("isolated ParamSpider worker", result.error)
