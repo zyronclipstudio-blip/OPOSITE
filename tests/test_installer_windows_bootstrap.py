@@ -47,6 +47,27 @@ class WindowsPipRoutingTests(unittest.TestCase):
             self.assertTrue(installer._needs_pip_bootstrap(command))
 
 
+class WindowsReleaseAssetSelectionTests(unittest.TestCase):
+    def test_windows_never_selects_linux_or_macos_archives(self):
+        assets = [
+            {"name": "tool_linux_amd64.zip"},
+            {"name": "tool_darwin_amd64.zip"},
+            {"name": "tool-linux.tar.gz"},
+        ]
+        with patch.object(installer.platform, "system", return_value="Windows"):
+            self.assertIsNone(installer._pick_release_asset(assets))
+
+    def test_windows_prefers_a_windows_archive_over_foreign_archives(self):
+        windows_asset = {"name": "tool_windows_amd64.zip"}
+        assets = [
+            {"name": "tool_linux_amd64.zip"},
+            windows_asset,
+            {"name": "tool_darwin_amd64.zip"},
+        ]
+        with patch.object(installer.platform, "system", return_value="Windows"):
+            self.assertIs(installer._pick_release_asset(assets), windows_asset)
+
+
 class DockerPackagedToolInstallTests(unittest.TestCase):
     def test_zap_image_is_pulled_and_runner_is_registered(self):
         from engine.adapters.base import _resolved_commands
