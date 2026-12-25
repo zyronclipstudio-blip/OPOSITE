@@ -70,10 +70,16 @@ def _tool_description(tool: str) -> str:
         if risk in ("active", "intrusive")
         else " Passive operation; the target must still be in Guardian scope."
     )
+    target_rule = (
+        "Use a local project file/folder or an image already present in the local Docker daemon. "
+        "This tool runs on this computer and does not upload the workspace."
+        if registry.is_local_workspace_tool(tool)
+        else "The target must already be present in the local OPOSITE Guardian scope."
+    )
     return (
         f"Run OPOSITE {tool.replace('_', ' ')} against one exact target. "
         "This AI client must be individually paired and authorized for this tool. "
-        "The target must already be present in the local OPOSITE Guardian scope."
+        f"{target_rule}"
         f"{requirement}{gate} No packages are installed automatically."
     )
 
@@ -103,17 +109,18 @@ def _run_tool(
     if is_protected_target(target):
         return {"ok": False, "tool": tool, "client_id": client["client_id"], "error": "Guardian blocked this protected target."}
 
-    try:
-        if not guardian.check_scope(target):
-            return {
-                "ok": False,
-                "tool": tool,
-                "client_id": client["client_id"],
-                "error": "Target is not in OPOSITE Guardian scope. Add it in OPOSITE first; MCP cannot add scope.",
-                "needs_scope": True,
-            }
-    except guardian.ScopeError as exc:
-        return {"ok": False, "tool": tool, "client_id": client["client_id"], "error": str(exc)}
+    if not registry.is_local_workspace_tool(tool):
+        try:
+            if not guardian.check_scope(target):
+                return {
+                    "ok": False,
+                    "tool": tool,
+                    "client_id": client["client_id"],
+                    "error": "Target is not in OPOSITE Guardian scope. Add it in OPOSITE first; MCP cannot add scope.",
+                    "needs_scope": True,
+                }
+        except guardian.ScopeError as exc:
+            return {"ok": False, "tool": tool, "client_id": client["client_id"], "error": str(exc)}
 
     risk = _TOOL_RISKS.get(tool, "active")
     if risk in ("active", "intrusive") and not _ACTIVE_ALLOWED:
