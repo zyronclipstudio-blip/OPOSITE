@@ -4,7 +4,7 @@
 
 OPOSITE hosts one remote MCP Streamable HTTP endpoint on the existing FastAPI service:
 
-`https://oposite-production.up.railway.app/mcp/`
+`https://oposite-backend-production.up.railway.app/mcp/`
 
 Users connect from **OPOSITE → Integrations → Connect an AI client**. The server uses OPOSITE-owned OAuth authorization with Authorization Code + PKCE, explicit consent, short-lived tokens, refresh rotation, and per-client revocation. The MCP endpoint is disabled by default and requires all of:
 
