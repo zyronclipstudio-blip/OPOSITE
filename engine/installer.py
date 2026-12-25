@@ -1501,3 +1501,164 @@ def offer_install(tool: str, confirm_callback) -> bool:
 
     print(f"{tool} installed successfully.")
     return True
+
+
+# Cyber Advanced catalogue: official upstream pages only.
+_MANUAL_DOWNLOAD_URLS.update({
+    "syft": "https://github.com/anchore/syft/releases",
+    "grype": "https://github.com/anchore/grype/releases",
+    "govulncheck": "https://go.dev/doc/tutorial/govulncheck",
+    "terrascan": "https://github.com/tenable/terrascan/releases",
+    "kube-linter": "https://github.com/stackrox/kube-linter/releases",
+    "kubeconform": "https://github.com/yannh/kubeconform/releases",
+    "kubescape": "https://github.com/kubescape/kubescape/releases",
+    "conftest": "https://github.com/open-policy-agent/conftest/releases",
+    "hadolint": "https://github.com/hadolint/hadolint/releases",
+    "dockle": "https://github.com/goodwithtech/dockle/releases",
+    "dive": "https://github.com/wagoodman/dive/releases",
+    "cyclonedx": "https://github.com/CycloneDX/cyclonedx-cli/releases",
+    "cdxgen": "https://github.com/CycloneDX/cdxgen",
+    "actionlint": "https://github.com/rhysd/actionlint/releases",
+    "zizmor": "https://github.com/zizmorcore/zizmor/releases",
+    "ruff": "https://github.com/astral-sh/ruff/releases",
+    "pylint": "https://github.com/pylint-dev/pylint",
+    "mypy": "https://github.com/python/mypy",
+    "pyright": "https://github.com/microsoft/pyright/releases",
+    "eslint": "https://github.com/eslint/eslint",
+    "biome": "https://github.com/biomejs/biome/releases",
+    "prettier": "https://github.com/prettier/prettier",
+    "shellcheck": "https://github.com/koalaman/shellcheck/releases",
+    "shfmt": "https://github.com/mvdan/sh/releases",
+    "yamllint": "https://github.com/adrienverge/yamllint",
+    "markdownlint-cli2": "https://github.com/DavidAnson/markdownlint-cli2/releases",
+    "detect-secrets": "https://github.com/Yelp/detect-secrets",
+    "ggshield": "https://github.com/GitGuardian/ggshield/releases",
+    "tflint": "https://github.com/terraform-linters/tflint/releases",
+    "kube-score": "https://github.com/zegl/kube-score/releases",
+    "helm": "https://github.com/helm/helm/releases",
+    "kustomize": "https://github.com/kubernetes-sigs/kustomize/releases",
+    "checkmake": "https://github.com/mrtazz/checkmake/releases",
+    "devskim": "https://github.com/microsoft/DevSkim/releases",
+    "cargo-audit": "https://github.com/RustSec/rustsec/releases",
+    "cargo-deny": "https://github.com/EmbarkStudios/cargo-deny/releases",
+    "cargo-geiger": "https://github.com/geiger-rs/cargo-geiger/releases",
+    "pip-audit": "https://github.com/pypa/pip-audit",
+    "safety": "https://github.com/pyupio/safety",
+    "phpstan": "https://github.com/phpstan/phpstan",
+    "phpcs": "https://github.com/PHPCSStandards/PHP_CodeSniffer",
+    "phan": "https://github.com/phan/phan",
+    "go-licenses": "https://github.com/google/go-licenses/releases",
+    "kics": "https://github.com/Checkmarx/kics/releases"
+})
+_INSTALL_COMMANDS.update({
+    "pylint": {
+        "winget": [
+            "pip",
+            "install",
+            "pylint"
+        ]
+    },
+    "mypy": {
+        "winget": [
+            "pip",
+            "install",
+            "mypy"
+        ]
+    },
+    "yamllint": {
+        "winget": [
+            "pip",
+            "install",
+            "yamllint"
+        ]
+    },
+    "detect-secrets": {
+        "winget": [
+            "pip",
+            "install",
+            "detect-secrets"
+        ]
+    },
+    "ggshield": {
+        "winget": [
+            "pip",
+            "install",
+            "ggshield"
+        ]
+    },
+    "pip-audit": {
+        "winget": [
+            "pip",
+            "install",
+            "pip-audit"
+        ]
+    },
+    "safety": {
+        "winget": [
+            "pip",
+            "install",
+            "safety"
+        ]
+    },
+    "ruff": {
+        "winget": [
+            "pip",
+            "install",
+            "ruff"
+        ]
+    },
+    "pyright": {
+        "winget": [
+            "npm",
+            "install",
+            "-g",
+            "pyright"
+        ]
+    },
+    "eslint": {
+        "winget": [
+            "npm",
+            "install",
+            "-g",
+            "eslint"
+        ]
+    },
+    "biome": {
+        "winget": [
+            "npm",
+            "install",
+            "-g",
+            "@biomejs/biome"
+        ]
+    },
+    "prettier": {
+        "winget": [
+            "npm",
+            "install",
+            "-g",
+            "prettier"
+        ]
+    },
+    "markdownlint-cli2": {
+        "winget": [
+            "npm",
+            "install",
+            "-g",
+            "markdownlint-cli2"
+        ]
+    },
+    "govulncheck": {
+        "go": [
+            "go",
+            "install",
+            "golang.org/x/vuln/cmd/govulncheck@latest"
+        ]
+    },
+    "go-licenses": {
+        "go": [
+            "go",
+            "install",
+            "github.com/google/go-licenses@latest"
+        ]
+    }
+})
