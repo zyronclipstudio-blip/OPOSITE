@@ -27,10 +27,11 @@ mcp = FastMCP(
     "OPOSITE",
     instructions=(
         "OPOSITE provides local security tools. This connection must be "
-        "paired and individually authorized. Only use targets explicitly "
-        "saved in the user's OPOSITE Guardian scope. Never add scope on the "
-        "user's behalf. For active or intrusive tools, obtain the user's "
-        "explicit approval for the exact action and target before calling."
+        "paired and individually authorized. Remote targets must already be "
+        "saved in the user's OPOSITE Guardian scope; local workspace tools "
+        "accept only local project paths or local Docker images. Never add "
+        "scope on the user's behalf. For active or intrusive tools, obtain "
+        "the user's explicit approval for the exact action and target."
     ),
 )
 
