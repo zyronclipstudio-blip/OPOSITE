@@ -42,6 +42,28 @@ class CyberAdvancedCatalogTests(unittest.TestCase):
             self.assertTrue(guardian.gate(intent, confirm_callback=lambda _intent: True, skip_scope=True))
         check_scope.assert_not_called()
 
+    def test_local_workspace_guardian_cannot_skip_protected_asset_deny_rule(self):
+        from unittest.mock import patch
+        from guardian import guardian
+        from parser.dictionary import Intent
+
+        intent = Intent(
+            tool="sbom_scan",
+            target="protected.oposite.local",
+            description="Generate a software bill of materials",
+            risk="active",
+            raw_phrase="run syft on local project",
+            extra={},
+        )
+        with (
+            patch.object(guardian, "is_protected_target", return_value=True),
+            patch.object(guardian, "check_scope") as check_scope,
+            patch.object(guardian, "_audit"),
+            patch.object(guardian, "record_decision"),
+        ):
+            self.assertFalse(guardian.gate(intent, confirm_callback=lambda _intent: True, skip_scope=True))
+        check_scope.assert_not_called()
+
     def test_advanced_adapter_refuses_non_local_execution(self):
         from unittest.mock import patch
         from engine.adapters.advanced_local import make_local_adapter
