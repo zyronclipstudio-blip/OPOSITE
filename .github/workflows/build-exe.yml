@@ -194,14 +194,17 @@ jobs:
       - name: Build and verify portable ZIP
         shell: pwsh
         run: |
-          Compress-Archive -Path "dist\\OPOSITE" -DestinationPath "dist\\OPOSITE-Portable.zip" -CompressionLevel Optimal -Force
-          if (-not (Test-Path -LiteralPath "dist\\OPOSITE-Portable.zip" -PathType Leaf)) {
+          $portableArchive = Join-Path "dist" "OPOSITE-Portable.zip"
+          $portableSource = Join-Path "dist" "OPOSITE"
+          Compress-Archive -Path $portableSource -DestinationPath $portableArchive -CompressionLevel Optimal -Force
+          if (-not (Test-Path -LiteralPath $portableArchive -PathType Leaf)) {
             throw "Portable ZIP was not produced."
           }
           $portableRoot = Join-Path $env:RUNNER_TEMP "OPOSITE Portable Smoke"
-          Expand-Archive -LiteralPath "dist\\OPOSITE-Portable.zip" -DestinationPath $portableRoot -Force
+          Expand-Archive -LiteralPath $portableArchive -DestinationPath $portableRoot -Force
+          $portableAppRoot = Join-Path $portableRoot "OPOSITE"
           foreach ($required in @("OPOSITE.exe", "OPOSITE-MCP.exe", "OPOSITE-MCP-Pair.exe")) {
-            if (-not (Test-Path -LiteralPath (Join-Path $portableRoot ("OPOSITE\\{0}" -f $required)) -PathType Leaf)) {
+            if (-not (Test-Path -LiteralPath (Join-Path $portableAppRoot $required) -PathType Leaf)) {
               throw "Portable ZIP is missing $required."
             }
           }
