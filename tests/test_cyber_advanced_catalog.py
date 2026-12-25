@@ -17,6 +17,11 @@ class CyberAdvancedCatalogTests(unittest.TestCase):
                 self.assertEqual(registry.binary_for(key), binary)
                 self.assertEqual(registry.tier_for(key), "pro_max")
 
+    def test_all_advanced_binaries_are_local_only(self):
+        from engine.adapters.base import LOCAL_ONLY_BINARIES
+        self.assertTrue(set(ADVANCED_TOOL_CONFIGS.values()).issubset(LOCAL_ONLY_BINARIES))
+        self.assertTrue(all(registry.is_local_workspace_tool(key) for key in ADVANCED_TOOL_CONFIGS))
+
     def test_all_tools_have_an_english_help_phrase(self):
         from parser.dictionary import list_supported_phrases
         phrases = list_supported_phrases()
