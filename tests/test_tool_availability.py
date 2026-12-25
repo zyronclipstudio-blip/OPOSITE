@@ -45,13 +45,24 @@ class ToolAvailabilityTests(unittest.TestCase):
         ):
             self.assertEqual(adapter_base._service_url_for_binary("nmap"), "")
             self.assertFalse(adapter_base.check_binary("nmap"))
+            self.assertFalse(adapter_base.check_binary("httpx"))
             result = adapter_base.run(["nmap", "-sV", "owned.example"])
+            probe_result = adapter_base.run(["httpx", "-version"])
 
         self.assertIs(result, sentinel)
+        self.assertIs(probe_result, sentinel)
         remote_check.assert_not_called()
         remote_run.assert_not_called()
-        local_run.assert_called_once_with(
+        self.assertEqual(local_run.call_count, 2)
+        local_run.assert_any_call(
             ["nmap", "-sV", "owned.example"],
+            capture_output=True,
+            text=True,
+            timeout=120,
+            input=None,
+        )
+        local_run.assert_any_call(
+            ["httpx", "-version"],
             capture_output=True,
             text=True,
             timeout=120,
