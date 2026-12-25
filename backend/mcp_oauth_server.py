@@ -29,7 +29,7 @@ from backend.mcp_auth import (
 router = APIRouter()
 DB_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 DB_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
-PUBLIC_ORIGIN = os.environ.get("OPOSITE_PUBLIC_ORIGIN", "https://oposite-production.up.railway.app").rstrip("/")
+PUBLIC_ORIGIN = os.environ.get("OPOSITE_PUBLIC_ORIGIN", "https://oposite-backend-production.up.railway.app").rstrip("/")
 MCP_RESOURCE = os.environ.get("OPOSITE_MCP_RESOURCE_URL", PUBLIC_ORIGIN + "/mcp/")
 COOKIE_NAME = "oposite_auth"
 SESSION_TTL = 60 * 60 * 24 * 14
