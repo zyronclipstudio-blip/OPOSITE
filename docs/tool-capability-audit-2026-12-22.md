@@ -3,6 +3,7 @@
 **Audit date:** 2026-12-22  
 **Catalogue:** 106 tools  
 **Tier split:** Standard 50 · Pro 35 · Pro Max 21  
+**Guardian risk map:** 61 passive · 36 active · 9 intrusive  
 **Tools with typed operation-option contracts:** 39  
 **Remaining single-mode or restricted tools:** 67
 
