@@ -132,6 +132,40 @@ jobs:
           python mcp_stdio_smoke.py
           if ($LASTEXITCODE -ne 0) { throw "Packaged local MCP stdio smoke test failed." }
 
+      - name: Smoke-test packaged MCP client pairing configuration
+        shell: pwsh
+        run: |
+          $originalUserProfile = $env:USERPROFILE
+          $pairHome = Join-Path $env:RUNNER_TEMP "OPOSITE MCP Pair Smoke"
+          New-Item -ItemType Directory -Force -Path $pairHome | Out-Null
+          try {
+            $env:USERPROFILE = $pairHome
+            $issueOutput = & "dist\\OPOSITE\\OPOSITE-MCP-Pair.exe" issue --client "Cursor smoke"
+            if ($LASTEXITCODE -ne 0 -or $issueOutput.Count -lt 1) {
+              throw "Packaged pairing utility could not issue a pairing code."
+            }
+            $pairingCode = [string]$issueOutput[0]
+            $configOutput = & "dist\\OPOSITE\\OPOSITE-MCP-Pair.exe" authorize $pairingCode --client-format cursor
+            if ($LASTEXITCODE -ne 0) {
+              throw "Packaged pairing utility could not authorize a Cursor client."
+            }
+            $configText = $configOutput -join "`n"
+            if ($configText -notmatch '"mcpServers"' -or $configText -notmatch '"OPOSITE_MCP_TOKEN"') {
+              throw "Packaged pairing utility did not generate a valid Cursor MCP configuration."
+            }
+            $serverExe = (Resolve-Path "dist\\OPOSITE\\OPOSITE-MCP.exe").Path
+            if ($configText -notlike "*$serverExe*") {
+              throw "Generated Cursor configuration does not point to the packaged local MCP server."
+            }
+            $tokenMatch = [regex]::Match($configText, 'opm_[A-Za-z0-9_-]+')
+            if (-not $tokenMatch.Success -or [regex]::Matches($configText, [regex]::Escape($tokenMatch.Value)).Count -ne 1) {
+              throw "Generated Cursor configuration did not contain exactly one private client token."
+            }
+          }
+          finally {
+            $env:USERPROFILE = $originalUserProfile
+          }
+
       - name: Smoke-test local terminal and desktop startup with network unavailable
         shell: pwsh
         env:
