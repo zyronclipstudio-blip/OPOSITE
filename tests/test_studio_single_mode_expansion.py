@@ -1,4 +1,4 @@
-"""Studio operation coverage for the 67 adapters without custom option profiles."""
+"""Studio operation coverage for adapters without custom option profiles."""
 
 import unittest
 
@@ -15,7 +15,7 @@ class StudioSingleModeExpansionTests(unittest.TestCase):
     def test_every_non_option_tool_has_one_explicit_studio_operation(self):
         expected = set(registry._REGISTRY) - set(registry._OPTION_CAPABLE_TOOLS)
         self.assertEqual(set(SINGLE_MODE_OPERATION_LABELS), expected)
-        self.assertEqual(len(SINGLE_MODE_OPERATION_LABELS), 67)
+        self.assertEqual(len(SINGLE_MODE_OPERATION_LABELS), 111)
 
     def test_every_operation_maps_to_the_selected_registered_adapter(self):
         for tool, label in SINGLE_MODE_OPERATION_LABELS.items():
