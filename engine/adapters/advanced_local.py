@@ -76,8 +76,12 @@ def make_local_adapter(binary):
                 return ToolResult(tool=binary, target=target, ok=False, raw_output="", error=f"Local path not found: {raw}")
             local_target = str(path)
             cwd = local_target if path.is_dir() else str(path.parent)
-        if binary in {"govulncheck", "cargo-audit", "cargo-deny", "cargo-geiger", "go-licenses"} and not path.is_dir():
+        if binary in {"govulncheck", "cargo-audit", "cargo-deny", "cargo-geiger", "go-licenses", "pip-audit"} and not path.is_dir():
             return ToolResult(tool=binary, target=target, ok=False, raw_output="", error="This tool requires a local project folder.")
+        if binary in {"cyclonedx", "hadolint", "shellcheck", "shfmt", "checkmake"} and not path.is_file():
+            return ToolResult(tool=binary, target=target, ok=False, raw_output="", error="Select the specific input file this tool checks.")
+        if binary == "pip-audit" and not (path / "requirements.txt").is_file():
+            return ToolResult(tool=binary, target=target, ok=False, raw_output="", error="The selected project folder must contain requirements.txt.")
         argv = [part.replace("{target}", local_target) for part in template]
         try:
             result = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=240, shell=False)
