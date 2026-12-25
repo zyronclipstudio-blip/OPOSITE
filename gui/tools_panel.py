@@ -212,7 +212,7 @@ class ToolsPanel(tk.Toplevel):
     _TIER_LABELS = {
         "standard": "Standard (free)",
         "pro": "Pro",
-        "pro_max": "Pro Max",
+        "pro_max": "Cyber Advanced Tools",
     }
 
     def _populate(self):
