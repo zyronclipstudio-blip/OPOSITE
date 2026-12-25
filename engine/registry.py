@@ -39,6 +39,7 @@ from engine.adapters import (
     ppmap_adapter, getuserspns_adapter,
 )
 from engine.adapters.base import ToolResult
+from engine.adapters.advanced_local import make_local_adapter, ADVANCED_TOOL_CONFIGS
 from guardian.protected_assets import (
     ACTIVE_TARGET, is_protected_target, protected_target_message,
     record_blocked_attempt,
@@ -332,6 +333,10 @@ _TIERS.update({
     "kerberoast_scan": "pro",
 })
 
+
+_REGISTRY.update({key: make_local_adapter(binary) for key, binary in ADVANCED_TOOL_CONFIGS.items()})
+_BINARY_NAMES.update(ADVANCED_TOOL_CONFIGS)
+_TIERS.update({key: 'pro_max' for key in ADVANCED_TOOL_CONFIGS})
 
 def tier_for(tool: str) -> str:
     """Which pricing tier a tool belongs to. Defaults to 'standard' for
