@@ -32,6 +32,32 @@ class ToolAvailabilityTests(unittest.TestCase):
              unittest.mock.patch.object(adapter_base, "_resolved_commands", return_value={}):
             self.assertTrue(adapter_base.check_binary("prowler"))
 
+    def test_desktop_local_only_mode_never_routes_or_checks_remote_workers(self):
+        from engine.adapters import base as adapter_base
+        sentinel = object()
+        with (
+            unittest.mock.patch.object(adapter_base, "_LOCAL_ONLY_MODE", True),
+            unittest.mock.patch.object(adapter_base.shutil, "which", return_value=None),
+            unittest.mock.patch.object(adapter_base, "_resolved_commands", return_value={}),
+            unittest.mock.patch.object(adapter_base, "_remote_binary_available") as remote_check,
+            unittest.mock.patch.object(adapter_base, "_run_remote") as remote_run,
+            unittest.mock.patch.object(adapter_base.subprocess, "run", return_value=sentinel) as local_run,
+        ):
+            self.assertEqual(adapter_base._service_url_for_binary("nmap"), "")
+            self.assertFalse(adapter_base.check_binary("nmap"))
+            result = adapter_base.run(["nmap", "-sV", "owned.example"])
+
+        self.assertIs(result, sentinel)
+        remote_check.assert_not_called()
+        remote_run.assert_not_called()
+        local_run.assert_called_once_with(
+            ["nmap", "-sV", "owned.example"],
+            capture_output=True,
+            text=True,
+            timeout=120,
+            input=None,
+        )
+
     def test_only_trufflehog_accepts_a_remote_repository_url(self):
         self.assertEqual(REPO_FILE_TOOLS, {"secret_scan", "verified_secret_scan"})
         self.assertEqual(REMOTE_REPO_TOOLS, {"verified_secret_scan"})
