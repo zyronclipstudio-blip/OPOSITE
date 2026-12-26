@@ -35,3 +35,19 @@ def scan_links(target: str) -> ToolResult:
 
 def scan_impersonation(target: str) -> ToolResult:
     return _run_readonly(target, lambda host: ["/a:WinToken", f"/h:{host}", "/m:Impersonate"], "impersonation-permission")
+
+
+def scan_databases(target: str) -> ToolResult:
+    return _run_readonly(target, lambda host: ["/a:WinToken", f"/h:{host}", "/m:Databases"], "database inventory")
+
+def scan_users(target: str) -> ToolResult:
+    return _run_readonly(target, lambda host: ["/a:WinToken", f"/h:{host}", "/m:Users"], "database user inventory")
+
+def scan_audit_status(target: str) -> ToolResult:
+    return _run_readonly(target, lambda host: ["/a:WinToken", f"/h:{host}", "/m:AuditStatus"], "audit status")
+
+def scan_rpc_status(target: str) -> ToolResult:
+    return _run_readonly(target, lambda host: ["/a:WinToken", f"/h:{host}", "/m:CheckRpc"], "linked-server RPC status")
+
+def scan_whoami(target: str) -> ToolResult:
+    return _run_readonly(target, lambda host: ["/a:WinToken", f"/h:{host}", "/m:Whoami"], "current SQL privileges")
