@@ -356,6 +356,10 @@ SINGLE_MODE_OPERATION_LABELS: dict[str, str] = {
     "proto_pollution_scan": "Check for prototype pollution",
     "kerberoast_scan": "Run an authorized Kerberoasting audit",
     "websocket_scan": "Check an authorized WebSocket endpoint",
+    "adcs_scan": "Find vulnerable AD CS certificate templates (read-only)",
+    "ad_writable_scan": "List writable Active Directory objects (read-only)",
+    "ad_trusts_scan": "Map Active Directory trusts (read-only)",
+    "aws_iam_map_scan": "Map AWS IAM permissions for a local profile (read-only)",
 }
 
 
