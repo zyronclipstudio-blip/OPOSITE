@@ -19,7 +19,7 @@ class TierAccessTests(unittest.TestCase):
 
     @patch("gui.theme.get_unlocked_tiers", return_value=["standard"])
     def test_every_pro_tool_is_blocked_without_pro_license(self, _tiers):
-        for tool in ("websocket_scan", "adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "aws_resource_trusts_scan", "aws_public_endpoints_scan", "aws_network_ports_scan", "aws_eks_inventory_scan", "aws_ecr_inventory_scan", "aws_iam_principals_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan", "snaffler_share_hunt_scan", "ad_delegation_scan", "mssql_info_scan", "mssql_linked_servers_scan", "mssql_impersonation_enum_scan", "mssql_databases_scan", "mssql_users_scan", "mssql_audit_status_scan", "mssql_rpc_status_scan", "mssql_whoami_scan"):
+        for tool in ("websocket_scan", "adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "aws_resource_trusts_scan", "aws_public_endpoints_scan", "aws_network_ports_scan", "aws_eks_inventory_scan", "aws_ecr_inventory_scan", "aws_iam_principals_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan", "snaffler_share_hunt_scan", "ad_delegation_scan", "mssql_info_scan", "mssql_linked_servers_scan", "mssql_impersonation_enum_scan", "mssql_databases_scan", "mssql_users_scan", "mssql_audit_status_scan", "mssql_rpc_status_scan", "mssql_whoami_scan", "mssql_spn_enum_scan"):
             with self.subTest(tool=tool):
                 self.assertIn("Pro license required", registry.tier_access_error(tool))
 
