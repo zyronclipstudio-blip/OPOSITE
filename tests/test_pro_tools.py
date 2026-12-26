@@ -3,7 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 from engine import registry, installer
-from engine.adapters import bloodyad_adapter, certipy_adapter, cloudfox_adapter, sharphound_adapter, winpeas_adapter, snaffler_adapter, ad_delegation_adapter, sqlrecon_adapter, crassus_adapter, configmanbearpig_adapter
+from engine.adapters import bloodyad_adapter, certipy_adapter, cloudfox_adapter, sharphound_adapter, winpeas_adapter, snaffler_adapter, ad_delegation_adapter, sqlrecon_adapter, crassus_adapter
 from engine.adapters import base as adapter_base
 from parser.dictionary import parse
 from parser.explanations import get_explanation
