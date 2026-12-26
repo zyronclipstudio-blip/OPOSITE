@@ -31,6 +31,40 @@ def make_request():
 
 
 class BackendSafetyTests(unittest.TestCase):
+    def test_hosted_run_middleware_rejects_before_reading_upload_body(self):
+        import asyncio
+
+        body_reads = []
+        sent = []
+        async def app(scope, receive, send):
+            raise AssertionError("Hosted /api/run request reached the route.")
+        async def receive():
+            body_reads.append(True)
+            return {"type": "http.request", "body": b"uploaded-file-data", "more_body": False}
+        async def send(message):
+            sent.append(message)
+
+        middleware = api._RunBodyLimitMiddleware(app, max_bytes=1024)
+        scope = {"type": "http", "path": "/api/run", "headers": [], "method": "POST"}
+        with patch.object(api, "_is_hosted_runtime", return_value=True):
+            asyncio.run(middleware(scope, receive, send))
+
+        self.assertEqual(body_reads, [])
+        start = next(message for message in sent if message["type"] == "http.response.start")
+        self.assertEqual(start["status"], 403)
+        payload = next(message for message in sent if message["type"] == "http.response.body")
+        self.assertIn(b"workspace uploads are disabled", payload["body"])
+
+    def test_hosted_api_run_is_rejected_before_rate_limits_and_execution(self):
+        body = api.RunIn(text="find subdomains for example.com", session_id="not-used")
+        with patch.object(api, "_is_hosted_runtime", return_value=True), patch.object(
+            api, "_rate_limit_response"
+        ) as limit, patch.object(api.registry, "run") as run:
+            response = api.api_run(body, make_request())
+        self.assertEqual(response.status_code, 403)
+        limit.assert_not_called()
+        run.assert_not_called()
+
     def test_target_scope_removes_credentials_from_network_target(self):
         self.assertEqual(
             api._target_scope("auditor:Secret123@192.0.2.10"),

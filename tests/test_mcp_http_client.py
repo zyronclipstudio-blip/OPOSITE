@@ -122,18 +122,13 @@ class MCPStreamableHTTPClientTests(unittest.IsolatedAsyncioTestCase):
                         "execute_approved_oposite_action",
                     }.issubset(names))
                     self.assertTrue(set(oposite_mcp.DYNAMIC_MCP_TOOL_NAMES).issubset(names))
-                    self.assertIn("port_scan", names)
-                    self.assertGreater(len(names), 80)
+                    self.assertNotIn("port_scan", names)
+                    self.assertEqual(len(names), 6)
+                    self.assertTrue(set(oposite_mcp.DYNAMIC_MCP_TOOL_NAMES).isdisjoint(names))
 
-                    # Typed target tools are approval-request entrypoints, not direct runners.
-                    typed_result = await client.call_tool("port_scan", {"target": "example.com"})
-                    typed_text = "".join(
-                        part.text for part in typed_result.content
-                        if hasattr(part, "text")
-                    )
-                    self.assertIn("permission", typed_text.lower())
-                    self.assertNotIn('"ok":true', typed_text.lower())
 
+                    # The hosted MCP has metadata/read-only endpoints only.
+                    # Tool execution is available solely through the local stdio server.
                     registry_result = await client.call_tool("list_oposite_tools", {})
                     registry_text = "".join(
                         part.text for part in registry_result.content
@@ -161,7 +156,7 @@ class MCPStreamableHTTPClientTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(status["client_id"], "ci-test-client")
                     self.assertEqual(status["account_linked"], True)
 
-                    # Read-only permission must not be sufficient to queue actions.
+                    # The remote endpoint never queues actions, regardless of account scopes.
                     approval_result = await client.call_tool(
                         "request_oposite_action_approval",
                         {"text": "scan example.com"},
@@ -170,11 +165,10 @@ class MCPStreamableHTTPClientTests(unittest.IsolatedAsyncioTestCase):
                         part.text for part in approval_result.content
                         if hasattr(part, "text")
                     )
-                    self.assertIn("permission", approval_text.lower())
+                    self.assertIn("remote_execution_disabled", approval_text.lower())
                     self.assertNotIn('"ok":true', approval_text.lower())
 
-                    # The test token has read-only scope; execution must be rejected
-                    # before the approval store or guarded runner can be touched.
+                    # Remote execution is disabled; no approval store or runner is touched.
                     execute_result = await client.call_tool(
                         "execute_approved_oposite_action",
                         {"approval_id": "9e5ecfcb-1a5b-4b77-9780-63a7a255f001"},
@@ -183,7 +177,7 @@ class MCPStreamableHTTPClientTests(unittest.IsolatedAsyncioTestCase):
                         part.text for part in execute_result.content
                         if hasattr(part, "text")
                     )
-                    self.assertIn("execution permission", execute_text.lower())
+                    self.assertIn("remote_execution_disabled", execute_text.lower())
                     self.assertNotIn('"ok":true', execute_text.lower())
 
 

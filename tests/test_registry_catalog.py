@@ -6,6 +6,16 @@ from engine import registry
 
 
 class RegistryCatalogTests(unittest.TestCase):
+    def test_local_file_and_image_tools_are_classified_as_local_workspace_tools(self):
+        expected = {
+            "hash_crack_scan", "code_scan", "dependency_scan", "python_code_scan",
+            "go_code_scan", "node_code_scan", "ruby_code_scan", "iac_scan",
+            "mobile_scan", "secret_scan", "sbom_scan", "image_vulnerability_scan",
+        }
+        for tool in expected:
+            with self.subTest(tool=tool):
+                self.assertTrue(registry.is_local_workspace_tool(tool))
+
     def test_every_registered_tool_has_a_binary(self):
         self.assertEqual(set(registry._REGISTRY), set(registry._BINARY_NAMES))
         self.assertEqual(len(registry._REGISTRY), 150)

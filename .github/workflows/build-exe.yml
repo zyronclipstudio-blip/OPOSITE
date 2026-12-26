@@ -2,7 +2,7 @@ name: Build OPOSITE Windows desktop app
 
 on:
   push:
-    branches: [main, product/windows-desktop-only-2026-12-23]
+    branches: [main, product/windows-desktop-only-2026-12-23, fix/150-tools-local-workspace-guard-2026-12-25]
     tags: ["v*"]
   pull_request:
     branches: [main]
@@ -154,7 +154,7 @@ jobs:
               throw "Packaged pairing utility could not issue a pairing code."
             }
             $pairingCode = [string]$issueOutput[0]
-            $configOutput = & $pairExe authorize $pairingCode --client-format cursor
+            $configOutput = & $pairExe authorize $pairingCode --client-format cursor --allow-active
             if ($LASTEXITCODE -ne 0) {
               throw "Packaged pairing utility could not authorize a Cursor client."
             }
@@ -173,6 +173,9 @@ jobs:
             $token = [string]$entry.env.OPOSITE_MCP_TOKEN
             if (-not $token.StartsWith("opm_") -or [regex]::Matches($configText, [regex]::Escape($token)).Count -ne 1) {
               throw "Generated Cursor configuration did not contain exactly one private client token."
+            }
+            if ([string]$entry.env.OPOSITE_MCP_ALLOW_ACTIVE -ne "true") {
+              throw "Explicit active-scan opt-in was not included in the local MCP client configuration."
             }
           }
           finally {

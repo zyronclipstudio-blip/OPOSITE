@@ -355,6 +355,14 @@ def set_client_tools(client_id: str, tools: str) -> list[str]:
         _save(data)
     return allowed
 
+def _client_environment(token: str, *, allow_active: bool = False) -> dict[str, str]:
+    """Build the local MCP process environment with active access disabled by default."""
+    environment = {"OPOSITE_MCP_TOKEN": token}
+    if allow_active:
+        environment["OPOSITE_MCP_ALLOW_ACTIVE"] = "true"
+    return environment
+
+
 def _main() -> int:
     parser = argparse.ArgumentParser(description="Manage OPOSITE AI-client pairing.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -366,6 +374,11 @@ def _main() -> int:
     authorize.add_argument("--tools", default="*", help="Comma-separated tool names, or * for all.")
     authorize.add_argument("--client-format", choices=("claude-desktop", "cursor", "vscode", "claude-code", "generic"), default="generic", help="Generate the configuration shape for this MCP client.")
     authorize.add_argument("--server-executable", default="", help="Override the local MCP server executable path.")
+    authorize.add_argument(
+        "--allow-active",
+        action="store_true",
+        help="Enable active/intrusive tools; every call still requires an exact one-time approval token.",
+    )
     approve = sub.add_parser("approve", help="Approve one exact active/intrusive MCP action for a paired client.")
     approve.add_argument("client_id")
     approve.add_argument("--tool", required=True, help="Exact OPOSITE registry tool name.")
@@ -397,7 +410,8 @@ def _main() -> int:
             else:
                 server_command = sys.executable
                 server_args = ["-m", "oposite_mcp.server"]
-            server_entry = {"command": server_command, "args": server_args, "env": {"OPOSITE_MCP_TOKEN": token}}
+            client_env = _client_environment(token, allow_active=args.allow_active)
+            server_entry = {"command": server_command, "args": server_args, "env": client_env}
             if args.client_format == "vscode":
                 config = {"servers": {"oposite": {"type": "stdio", **server_entry}}}
             elif args.client_format == "claude-code":
@@ -411,9 +425,15 @@ def _main() -> int:
             print("Add this entry to your AI client's configuration. Merge it with existing entries; keep the token private:")
             if args.client_format == "claude-code":
                 command_args = " ".join(server_args)
-                print(f'claude mcp add --transport stdio --env OPOSITE_MCP_TOKEN={token} oposite -- "{server_command}" {command_args}'.rstrip())
+                active_env = " --env OPOSITE_MCP_ALLOW_ACTIVE=true" if args.allow_active else ""
+                print(
+                    f'claude mcp add --transport stdio --env OPOSITE_MCP_TOKEN={token}'
+                    f'{active_env} oposite -- "{server_command}" {command_args}'.rstrip()
+                )
             else:
                 print(json.dumps(config, indent=2))
+            if args.allow_active:
+                print("Active operations are enabled for this client, but each active/intrusive call still needs a one-time approval token bound to the exact tool and target.")
             print("The token is shown once. Revoke this client if the configuration is exposed.")
         elif args.command == "approve":
             approval = issue_approval(args.client_id, args.tool, args.target, args.ttl)

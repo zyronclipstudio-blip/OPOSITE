@@ -13,12 +13,13 @@ it does not skip anything cli.py would have checked.
 """
 
 import io
+import os
 import shutil
 import threading
 import tkinter as tk
 import webbrowser
 from contextlib import redirect_stdout, redirect_stderr
-from tkinter import messagebox, scrolledtext
+from tkinter import filedialog, messagebox, scrolledtext
 
 from engine import registry
 from engine.adapters.base import check_binary
@@ -386,7 +387,12 @@ class ToolsPanel(tk.Toplevel):
             row["run_btn"].configure(state=tk.NORMAL)
 
     def _open_upgrade_page(self, tier: str):
-        webbrowser.open("https://oposite-site.vercel.app/upgrade")
+        messagebox.showinfo(
+            "Desktop tier upgrade",
+            "Online checkout is not configured for the local OPOSITE desktop app yet. "
+            "No external site was opened and your local tools were not changed.",
+            parent=self,
+        )
 
     def _install(self, tool_key: str, binary: str):
         row = self._rows[tool_key]
@@ -579,11 +585,15 @@ class ToolsPanel(tk.Toplevel):
 
     def _open_run_dialog(self, tool_key: str, display_name: str):
         explanation = get_explanation(tool_key)
+        local_workspace = registry.is_local_workspace_tool(tool_key)
+        binary = registry.binary_for(tool_key)
+        image_target = binary in {"dockle", "dive"}
+        file_target = binary in {"cyclonedx", "hadolint", "shellcheck", "shfmt", "checkmake", "hashcat"}
 
         dialog = tk.Toplevel(self)
         dialog.title(f"Run - {display_name}")
         dialog.configure(bg=_PANEL)
-        dialog.geometry("480x270")
+        dialog.geometry("560x320" if local_workspace else "480x270")
         dialog.resizable(False, False)
         dialog.transient(self)
         dialog.grab_set()
@@ -597,7 +607,7 @@ class ToolsPanel(tk.Toplevel):
         if explanation:
             tk.Label(
                 dialog, text=explanation.plain_summary, bg=_PANEL, fg=_MUTED,
-                font=("Segoe UI", 9), wraplength=420, justify=tk.LEFT,
+                font=("Segoe UI", 9), wraplength=510, justify=tk.LEFT,
             ).pack(anchor="w", padx=16, pady=(0, 10))
 
         choices = operation_labels(tool_key)
@@ -612,10 +622,12 @@ class ToolsPanel(tk.Toplevel):
             )
 
         target_hint = (
-            "Local project folder you're authorized to scan:"
-            if tool_key in {"python_code_scan", "iac_scan", "code_scan", "go_code_scan"}
-            else "Container image reference or tag:"
-            if tool_key == "container_scan"
+            "Local Docker image already present on this PC:"
+            if image_target
+            else "Choose the specific local project file:"
+            if local_workspace and file_target
+            else "Local project folder on this PC:"
+            if local_workspace
             else "Target (domain, URL, or IP you're authorized to test):"
         )
         tk.Label(
@@ -623,13 +635,52 @@ class ToolsPanel(tk.Toplevel):
             bg=_PANEL, fg=_FG, font=_FONT,
         ).pack(anchor="w", padx=16)
 
+        workspace = theme.get_workspace_path() if local_workspace else ""
         recents = theme.get_recent_targets()
-        target_var = tk.StringVar(value=recents[0] if recents else "")
+        default_target = (
+            "" if file_target
+            else workspace if local_workspace and not image_target
+            else recents[0] if recents else ""
+        )
+        target_var = tk.StringVar(value=default_target)
+        target_row = tk.Frame(dialog, bg=_PANEL)
+        target_row.pack(fill=tk.X, padx=16, pady=(6, 14))
         entry = tk.Entry(
-            dialog, textvariable=target_var, font=_FONT, bg=_BG, fg=_FG,
+            target_row, textvariable=target_var, font=_FONT, bg=_BG, fg=_FG,
             insertbackground=_FG, relief=tk.FLAT,
         )
-        entry.pack(fill=tk.X, padx=16, pady=(6, 14), ipady=6)
+        entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=6)
+        _add_paste_menu(entry)
+
+        def browse_local_path():
+            initial = theme.get_workspace_path() or os.path.expanduser("~")
+            if file_target:
+                selected = filedialog.askopenfilename(
+                    title=f"Choose input file for {display_name}",
+                    initialdir=initial,
+                )
+            else:
+                selected = filedialog.askdirectory(
+                    title=f"Choose local project folder for {display_name}",
+                    initialdir=initial,
+                    mustexist=True,
+                )
+            if selected:
+                target_var.set(os.path.normpath(selected))
+                entry.focus_set()
+
+        if local_workspace and not image_target:
+            tk.Button(
+                target_row, text="Browse...", font=_FONT, bg=_PANEL, fg=_GOLD,
+                activebackground="#241f14", relief=tk.GROOVE, padx=8,
+                command=browse_local_path,
+            ).pack(side=tk.LEFT, padx=(8, 0))
+        elif image_target:
+            tk.Label(
+                dialog, text="OPOSITE will not pull an image automatically. Install it locally first.",
+                bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9),
+            ).pack(anchor="w", padx=16, pady=(0, 8))
+
         _add_paste_menu(entry)
         entry.focus_set()
         entry.select_range(0, tk.END)
@@ -637,13 +688,13 @@ class ToolsPanel(tk.Toplevel):
         status_var = tk.StringVar()
         tk.Label(
             dialog, textvariable=status_var, bg=_PANEL, fg=_MUTED,
-            font=("Segoe UI", 9), wraplength=420, justify=tk.LEFT,
+            font=("Segoe UI", 9), wraplength=510, justify=tk.LEFT,
         ).pack(anchor="w", padx=16)
 
         def submit():
             target = target_var.get().strip()
             if not target:
-                status_var.set("Enter a target first.")
+                status_var.set("Choose a local path or enter a target first.")
                 return
             try:
                 intent = build_operation_intent(
@@ -655,7 +706,8 @@ class ToolsPanel(tk.Toplevel):
 
             run_btn.configure(state=tk.DISABLED, text="Running...")
             entry.configure(state=tk.DISABLED)
-            theme.add_recent_target(target)
+            if not local_workspace:
+                theme.add_recent_target(target)
 
             def work():
                 self._log(f"oposite> [Tools] {display_name} -> {intent.description}")

@@ -28,28 +28,33 @@ import zipfile
 # auto-installed tools (go install's GOBIN below) and anything the
 # person places here by hand are found the same way.
 def _safe_extract_zip(archive: zipfile.ZipFile, destination: str) -> None:
-    """Extract an untrusted tool archive without path traversal or symlinks."""
+    """Extract archives without traversal, links, or overwriting existing files."""
     root = os.path.realpath(destination)
     os.makedirs(root, exist_ok=True)
+    planned = []
     for member in archive.infolist():
         normalized = member.filename.replace("\\", "/")
-        relative = normalized.lstrip("./") if normalized.startswith("./") else normalized
-        parts = relative.split("/")
+        relative = normalized[2:] if normalized.startswith("./") else normalized
+        parts = relative.rstrip("/").split("/")
         if (
             not relative or relative.startswith("/")
-            or (len(relative) >= 2 and relative[1] == ":")
-            or any(part == ".." for part in parts)
+            or (len(parts[0]) >= 2 and parts[0][1] == ":")
+            or any(part in ("", ".", "..") for part in parts)
             or stat.S_ISLNK(member.external_attr >> 16)
         ):
             raise ValueError(f"Unsafe archive member: {member.filename}")
-        target = os.path.realpath(os.path.join(root, *[part for part in parts if part]))
+        target = os.path.realpath(os.path.join(root, *parts))
         if os.path.commonpath((root, target)) != root:
             raise ValueError(f"Archive member escapes destination: {member.filename}")
+        if not member.is_dir() and os.path.lexists(target):
+            raise FileExistsError(f"Refusing to overwrite an existing tool file: {target}")
+        planned.append((member, target))
+    for member, target in planned:
         if member.is_dir():
             os.makedirs(target, exist_ok=True)
             continue
         os.makedirs(os.path.dirname(target), exist_ok=True)
-        with archive.open(member) as source, open(target, "wb") as output:
+        with archive.open(member) as source, open(target, "xb") as output:
             shutil.copyfileobj(source, output)
 
 
@@ -65,6 +70,17 @@ if TOOLS_DIR not in os.environ.get("PATH", "").split(os.pathsep):
 # "go" (any platform with Go installed — used for ProjectDiscovery tools)
 _MANUAL_DOWNLOAD_URLS = {
     "nmap": "https://nmap.org/download.html",
+    "changeme": "https://github.com/ztgrace/changeme",
+    "dnstwist": "https://github.com/elceef/dnstwist",
+    "photon": "https://github.com/s0md3v/Photon",
+    "bandit": "https://github.com/PyCQA/bandit",
+    "cloudsplaining": "https://github.com/salesforce/cloudsplaining",
+    "njsscan": "https://github.com/ajinabraham/njsscan",
+    "snallygaster": "https://github.com/hannob/snallygaster",
+    "altdns": "https://github.com/infosec-au/altdns",
+    "zap-full-scan.py": "https://www.zaproxy.org/docs/docker/about/",
+    "dirhunt": "https://github.com/Nekmo/dirhunt",
+    "ssh-audit": "https://github.com/jtesta/ssh-audit/releases",
     "gitleaks": "https://github.com/gitleaks/gitleaks/releases",
     "subfinder": "https://github.com/projectdiscovery/subfinder/releases",
     "nuclei": "https://github.com/projectdiscovery/nuclei/releases",
@@ -119,7 +135,7 @@ _MANUAL_DOWNLOAD_URLS = {
     "semgrep": "https://github.com/semgrep/semgrep/releases",
     "kube-hunter": "https://github.com/aquasecurity/kube-hunter",
     "prowler": "https://github.com/prowler-cloud/prowler",
-    "crackmapexec": "https://github.com/Porchetta-Industries/CrackMapExec",
+    "crackmapexec": "https://github.com/Pennyw0rth/NetExec",
     "hashcat": "https://hashcat.net/hashcat/",
     "scout": "https://github.com/nccgroup/ScoutSuite",
     "checkov": "https://github.com/bridgecrewio/checkov",
@@ -142,11 +158,11 @@ _MANUAL_DOWNLOAD_URLS = {
     "gitgraber": "https://github.com/hisxo/gitGraber",
     "wapiti": "https://github.com/wapiti-scanner/wapiti",
     "paramspider": "https://github.com/devanshbatham/ParamSpider",
-    "whois": "https://www.gnu.org/software/inetutils/ (or apt/brew package 'whois')",
+    "whois": "https://www.gnu.org/software/inetutils/",
     "firebase-scanner": "https://github.com/arxenix/firebase-scanner",
     "ssllabs-scan": "https://github.com/ssllabs/ssllabs-scan",
     "smtp-user-enum": "https://github.com/pentestmonkey/smtp-user-enum",
-    "dig": "https://www.isc.org/bind/ (package 'dnsutils' on apt, 'bind' on brew)",
+    "dig": "https://www.isc.org/bind/",
     "observatory": "https://github.com/mdn/mdn-http-observatory",
     "arachni": "https://github.com/Arachni/arachni",
     "ike-scan": "https://github.com/royhills/ike-scan",
@@ -458,7 +474,6 @@ _INSTALL_COMMANDS = {
     "njsscan": {
         "apt": ["pip", "install", "--break-system-packages", "njsscan"],
         "brew": ["pip3", "install", "njsscan"],
-        "winget": ["pip", "install", "njsscan"],
     },
     "brakeman": {
         "apt": ["gem", "install", "brakeman"],
@@ -803,6 +818,14 @@ _DOCKER_IMAGE_TOOLS = {
     "zap-full-scan.py": ("ghcr.io/zaproxy/zaproxy:stable", "zap-full-scan.py"),
 }
 
+_ARCHIVED_UPSTREAM_TOOLS = {
+    "terrascan": (
+        "The official Tenable repository was archived on 2025-11-20. "
+        "No future upstream security fixes or rule updates should be expected."
+    ),
+}
+
+
 _UNSUPPORTED_RUNTIME_TOOLS = {
     "joomscan": ("Perl", "https://github.com/OWASP/joomscan"),
     "joomscan.pl": ("Perl", "https://github.com/OWASP/joomscan"),
@@ -810,6 +833,9 @@ _UNSUPPORTED_RUNTIME_TOOLS = {
     "rdp-sec-check.pl": ("Perl", "https://github.com/portcullislabs/rdp-sec-check"),
     "smtp-user-enum": ("Perl", "https://github.com/pentestmonkey/smtp-user-enum"),
     "docker-bench-security.sh": ("Bash + Docker", "https://github.com/docker/docker-bench-security"),
+    "changeme": ("unsupported on native Windows (upstream recommends Docker)", "https://github.com/ztgrace/changeme"),
+    "njsscan": ("unsupported on native Windows (upstream supports Linux and macOS only)", "https://github.com/ajinabraham/njsscan"),
+    "crackmapexec": ("unsupported on native Windows (the maintained upstream NetExec installation guide documents Unix platforms)", "https://github.com/Pennyw0rth/NetExec"),
 }
 
 
@@ -902,6 +928,13 @@ def _clone_script_tool(tool: str, confirm_callback) -> bool:
     if os.path.isdir(dest) and os.path.isfile(os.path.join(dest, entry_script)):
         _resolved_commands()[tool] = [sys.executable, os.path.join(dest, entry_script)]
         return True
+    if os.path.lexists(dest):
+        print(
+            f"'{tool}' has an existing but incomplete installation at {dest}. "
+            "OPOSITE will not delete or overwrite it. Review or back up that folder "
+            "before removing it and trying the installation again."
+        )
+        return False
 
     print(f"\n'{tool}' isn't installed. It lives as a plain script repo "
           f"on GitHub, not a packaged download - I'd clone it with git "
@@ -1194,6 +1227,13 @@ def offer_install(tool: str, confirm_callback) -> bool:
     """
     if shutil.which(tool) is not None:
         return True
+    if tool == "crackmapexec" and any(
+        shutil.which(alias) is not None for alias in ("nxc", "netexec", "cme")
+    ):
+        return True
+
+    if tool in _ARCHIVED_UPSTREAM_TOOLS:
+        print(f"\\nWARNING: {tool} is archived upstream. {_ARCHIVED_UPSTREAM_TOOLS[tool]}")
 
     # Local workspace binaries are installable only by the user's desktop.
     # Hosted services must never install dependencies that need local files,
@@ -1213,13 +1253,26 @@ def offer_install(tool: str, confirm_callback) -> bool:
 
     if tool in _UNSUPPORTED_RUNTIME_TOOLS:
         runtime, repo_url = _UNSUPPORTED_RUNTIME_TOOLS[tool]
-        print(
-            f"\n'{tool}' isn't installed, and it isn't something I can set up "
-            f"automatically here - it needs {runtime}, which doesn't come with "
-            f"Windows. This isn't a download problem; the tool genuinely "
-            f"requires that installed first.\n"
-            f"Install {runtime} yourself, then get the tool from: {repo_url}"
-        )
+        if runtime.startswith("unsupported on native Windows"):
+            detail = runtime[len("unsupported on native Windows"):].strip(" ()")
+            if platform.system().lower() == "windows":
+                print(
+                    f"\\n'{tool}' is not supported by OPOSITE's native Windows installer. "
+                    f"{detail}. No install was attempted. Official project: {repo_url}"
+                )
+            else:
+                print(
+                    f"\\n'{tool}' has no automatic {platform.system()} install route in OPOSITE. "
+                    f"{detail}. Official project: {repo_url}"
+                )
+        else:
+            print(
+                f"\\n'{tool}' isn't installed, and it isn't something I can set up "
+                f"automatically here - it needs {runtime}, which doesn't come with "
+                f"Windows. This isn't a download problem; the tool genuinely "
+                f"requires that installed first.\\n"
+                f"Install {runtime} yourself, then get the tool from: {repo_url}"
+            )
         return False
 
     if tool in _GIT_SCRIPT_TOOLS:

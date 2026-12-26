@@ -15,6 +15,18 @@ from oposite_mcp import pairing
 
 
 class PairingTests(unittest.TestCase):
+    def test_active_permission_is_opt_in_and_still_requires_per_action_approval(self):
+        from oposite_mcp.pairing import _client_environment
+
+        self.assertEqual(_client_environment("token"), {"OPOSITE_MCP_TOKEN": "token"})
+        self.assertEqual(
+            _client_environment("token", allow_active=True),
+            {
+                "OPOSITE_MCP_TOKEN": "token",
+                "OPOSITE_MCP_ALLOW_ACTIVE": "true",
+            },
+        )
+
     def setUp(self):
         self.tempdir = tempfile.TemporaryDirectory()
         self.store_patch = patch.object(pairing, "STORE_FILE", Path(self.tempdir.name) / "clients.json")

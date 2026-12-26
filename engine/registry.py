@@ -349,9 +349,16 @@ def binary_for(tool: str) -> str | None:
     return _BINARY_NAMES.get(tool)
 
 
+_LOCAL_WORKSPACE_TOOL_NAMES = frozenset({
+    "hash_crack_scan", "code_scan", "dependency_scan", "python_code_scan",
+    "go_code_scan", "node_code_scan", "ruby_code_scan", "iac_scan",
+    "mobile_scan", "secret_scan",
+})
+
+
 def is_local_workspace_tool(tool: str) -> bool:
-    """Whether this tool operates on a local project path or local image."""
-    return tool in ADVANCED_TOOL_CONFIGS
+    """Whether this tool operates on files or images already on this PC."""
+    return tool in ADVANCED_TOOL_CONFIGS or tool in _LOCAL_WORKSPACE_TOOL_NAMES
 
 
 # Only these adapters have a documented, typed operation-options contract.
@@ -361,6 +368,9 @@ _OPTION_CAPABLE_TOOLS = frozenset({
     "fast_port_scan", "subdomain_scan", "iac_scan", "spider_scan",
     "dns_toolkit_scan", "code_scan", "tls_scan", "go_code_scan", "quick_tls_scan", "ruby_code_scan", "metadata_scan", "dependency_scan", "osint_scan", "jslib_scan", "typosquat_scan", "waf_scan", "cloud_bucket_scan", "screenshot_scan", "subdomain_permutation_scan", "ssh_audit_scan",
 })
+
+
+_OPTION_CAPABLE_TOOLS = _OPTION_CAPABLE_TOOLS | frozenset(ADVANCED_TOOL_CONFIGS)
 
 
 def run(tool: str, target: str, options: dict | None = None) -> ToolResult:

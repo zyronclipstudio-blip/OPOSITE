@@ -52,6 +52,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from cli import handle_input  # noqa: E402
 from gui.tools_panel import ToolsPanel, _add_paste_menu  # noqa: E402
 from gui import theme  # noqa: E402
+from oposite_mcp import pairing  # noqa: E402
 from reporting.audit import run_audit  # noqa: E402
 from reporting import history as history_mod  # noqa: E402
 from reporting.health_score import compute_for_target  # noqa: E402
@@ -116,6 +117,7 @@ class OpositeApp:
         # moment to actually appear on screen - never before anything has
         # run, since this needs to be read before the first scan, not after.
         self.root.after(150, self._maybe_show_terms)
+        self.root.after(900, self._maybe_setup_workspace)
 
         # Quietly check for a newer build in the background. Never blocks
         # startup, and fails silently with no network - this is purely a
@@ -420,6 +422,18 @@ class OpositeApp:
             relief=tk.FLAT, padx=12, command=self._open_tools_panel,
         ).pack(side=tk.RIGHT, padx=14)
         tk.Button(
+            header, text="Connect", font=("Segoe UI", 10, "bold"),
+            bg=_PANEL, fg=_GOLD, activebackground="#241f14",
+            activeforeground=_GOLD, relief=tk.GROOVE, padx=9,
+            command=self._open_connect_manager,
+        ).pack(side=tk.RIGHT, padx=(0, 6))
+        tk.Button(
+            header, text="Workspace", font=("Segoe UI", 10, "bold"),
+            bg=_PANEL, fg=_GOLD, activebackground="#241f14",
+            activeforeground=_GOLD, relief=tk.GROOVE, padx=9,
+            command=self._open_workspace_manager,
+        ).pack(side=tk.RIGHT, padx=(0, 6))
+        tk.Button(
             header, text="Not sure where to start?", font=("Segoe UI", 10, "bold"),
             bg=_PANEL, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
             relief=tk.GROOVE, padx=10, command=self._open_audit_wizard,
@@ -596,6 +610,294 @@ class OpositeApp:
         # thread the same way the terminal's own output already does,
         # instead of touching the Text widget directly from elsewhere.
         self.root.after(0, lambda: self._write(text))
+
+    def _maybe_setup_workspace(self):
+        if theme.get_workspace_path():
+            return
+        if not messagebox.askyesno(
+            "OPOSITE - local workspace",
+            "Choose a local project folder for code scans and development tools? "
+            "Files stay on this PC and are not uploaded by the desktop app.",
+        ):
+            return
+        self._open_workspace_manager()
+
+    def _open_workspace_manager(self):
+        existing = getattr(self, "_workspace_win", None)
+        if existing is not None and existing.winfo_exists():
+            existing.deiconify()
+            existing.lift()
+            existing.focus_force()
+            return
+        win = tk.Toplevel(self.root)
+        self._workspace_win = win
+        win.title("OPOSITE - local workspace")
+        win.configure(bg=_PANEL)
+        win.geometry("620x250")
+        win.transient(self.root)
+        self._add_exit_controls(win)
+
+        tk.Label(
+            win, text="Local project workspace", bg=_PANEL, fg=_GOLD,
+            font=_FONT_BOLD, anchor="w",
+        ).pack(fill=tk.X, padx=18, pady=(18, 4))
+        tk.Label(
+            win,
+            text="Choose the project folder OPOSITE should use by default for local code, "
+                 "infrastructure, and dependency checks. OPOSITE does not upload this folder.",
+            bg=_PANEL, fg="#9a9484", font=( "Segoe UI", 9),
+            wraplength=570, justify=tk.LEFT, anchor="w",
+        ).pack(fill=tk.X, padx=18, pady=(0, 12))
+
+        path_var = tk.StringVar(value=theme.get_workspace_path() or "Not configured")
+        tk.Label(
+            win, textvariable=path_var, bg=_BG, fg=_FG, font=("Consolas", 9),
+            anchor="w", wraplength=570, justify=tk.LEFT, padx=10, pady=10,
+        ).pack(fill=tk.X, padx=18)
+
+        def choose_folder():
+            current = theme.get_workspace_path() or os.path.expanduser("~")
+            selected = filedialog.askdirectory(
+                title="Choose OPOSITE workspace folder",
+                initialdir=current,
+                mustexist=True,
+            )
+            if not selected:
+                return
+            try:
+                saved = theme.set_workspace_path(selected)
+                path_var.set(saved)
+                messagebox.showinfo("Workspace saved", "OPOSITE's local workspace has been updated.", parent=win)
+            except Exception as exc:
+                messagebox.showerror("Workspace not saved", str(exc), parent=win)
+
+        def create_default():
+            documents = os.path.join(os.path.expanduser("~"), "Documents")
+            os.makedirs(documents, exist_ok=True)
+            candidate = os.path.join(documents, "OPOSITE Workspace")
+            os.makedirs(candidate, exist_ok=True)
+            try:
+                path_var.set(theme.set_workspace_path(candidate))
+                messagebox.showinfo("Workspace created", f"Created and selected:\n{candidate}", parent=win)
+            except Exception as exc:
+                messagebox.showerror("Workspace not saved", str(exc), parent=win)
+
+        def open_folder():
+            folder = theme.get_workspace_path()
+            if not folder:
+                messagebox.showinfo("Workspace", "Choose or create a workspace folder first.", parent=win)
+                return
+            try:
+                if platform.system() == "Windows":
+                    os.startfile(folder)
+                else:
+                    webbrowser.open("file://" + folder.replace(os.sep, "/"))
+            except Exception as exc:
+                messagebox.showerror("Could not open folder", str(exc), parent=win)
+
+        buttons = tk.Frame(win, bg=_PANEL)
+        buttons.pack(fill=tk.X, padx=18, pady=16)
+        tk.Button(
+            buttons, text="Choose folder...", font=_FONT, bg=_GOLD, fg="#161200",
+            activebackground="#ebcd78", relief=tk.FLAT, padx=10,
+            command=choose_folder,
+        ).pack(side=tk.LEFT)
+        tk.Button(
+            buttons, text="Create Documents workspace", font=_FONT, bg=_BG, fg=_FG,
+            activebackground="#241f14", relief=tk.GROOVE, padx=10,
+            command=create_default,
+        ).pack(side=tk.LEFT, padx=8)
+        tk.Button(
+            buttons, text="Open folder", font=_FONT, bg=_BG, fg=_GOLD,
+            relief=tk.GROOVE, padx=10, command=open_folder,
+        ).pack(side=tk.RIGHT)
+
+    def _open_connect_manager(self):
+        existing = getattr(self, "_connect_win", None)
+        if existing is not None and existing.winfo_exists():
+            existing.deiconify()
+            existing.lift()
+            existing.focus_force()
+            return
+        win = tk.Toplevel(self.root)
+        self._connect_win = win
+        win.title("OPOSITE - local AI connections")
+        win.configure(bg=_PANEL)
+        win.geometry("720x560")
+        win.minsize(620, 460)
+        win.transient(self.root)
+        self._add_exit_controls(win)
+
+        tk.Label(
+            win, text="Connect an AI client to this PC", bg=_PANEL, fg=_GOLD,
+            font=_FONT_BOLD, anchor="w",
+        ).pack(fill=tk.X, padx=18, pady=(18, 4))
+        tk.Label(
+            win,
+            text="This manages the local OPOSITE MCP server. Pairing codes are single-use and "
+                 "expire automatically. Connected clients still need OPOSITE approvals for actions.",
+            bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9), wraplength=670,
+            justify=tk.LEFT, anchor="w",
+        ).pack(fill=tk.X, padx=18, pady=(0, 12))
+
+        issue_frame = tk.LabelFrame(
+            win, text="Pair a new client", bg=_PANEL, fg=_GOLD_SOFT,
+            font=_FONT_BOLD, padx=10, pady=8,
+        )
+        issue_frame.pack(fill=tk.X, padx=18, pady=(0, 12))
+        name_var = tk.StringVar(value="My AI client")
+        ttl_var = tk.StringVar(value="300")
+        tk.Label(issue_frame, text="Client label", bg=_PANEL, fg=_FG, font=_FONT).grid(row=0, column=0, sticky="w")
+        tk.Entry(issue_frame, textvariable=name_var, bg=_BG, fg=_FG, insertbackground=_FG,
+                 font=_FONT, relief=tk.FLAT, width=24).grid(row=1, column=0, sticky="ew", padx=(0, 10), pady=(3, 8))
+        tk.Label(issue_frame, text="Expires in seconds (30-900)", bg=_PANEL, fg=_FG, font=_FONT).grid(row=0, column=1, sticky="w")
+        tk.Entry(issue_frame, textvariable=ttl_var, bg=_BG, fg=_FG, insertbackground=_FG,
+                 font=_FONT, relief=tk.FLAT, width=12).grid(row=1, column=1, sticky="w", padx=(0, 10), pady=(3, 8))
+        issue_frame.grid_columnconfigure(0, weight=1)
+        code_var = tk.StringVar(value="")
+        code_entry = tk.Entry(
+            issue_frame, textvariable=code_var, state="readonly", readonlybackground=_BG,
+            fg=_GOLD, font=("Consolas", 10), relief=tk.FLAT,
+        )
+        allow_active_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(
+            issue_frame,
+            text="Allow active/intrusive scans (still requires one-time approval per exact action)",
+            variable=allow_active_var,
+            bg=_PANEL, fg=_FG, selectcolor=_BG, activebackground=_PANEL,
+            activeforeground=_FG, font=("Segoe UI", 9),
+        ).grid(row=2, column=0, columnspan=2, sticky="w", pady=(0, 6))
+        code_entry.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(2, 4))
+
+        def generate_code():
+            try:
+                code = pairing.issue_code(name_var.get(), int(ttl_var.get()))
+                code_var.set(code)
+                win.clipboard_clear()
+                win.clipboard_append(code)
+                code_entry.selection_range(0, tk.END)
+                allow_active_flag = " --allow-active" if allow_active_var.get() else ""
+                if getattr(sys, "frozen", False):
+                    pair_exe = os.path.join(os.path.dirname(sys.executable), "OPOSITE-MCP-Pair.exe")
+                    authorize_command = f'"{pair_exe}" authorize "{code}" --client-format generic{allow_active_flag}'
+                else:
+                    authorize_command = (
+                        f'"{sys.executable}" -m oposite_mcp.pairing '
+                        f'authorize "{code}" --client-format generic{allow_active_flag}'
+                    )
+                messagebox.showinfo(
+                    "Pairing code created",
+                    "A one-time code was copied. Run this command on the same Windows PC in a terminal, "
+                    "then copy the configuration it prints into your AI client's MCP settings:\n\n"
+                    + authorize_command
+                    + "\n\nThe code can be used once and expires automatically. Revoke the client here if its token is exposed.",
+                    parent=win,
+                )
+                refresh_clients()
+            except Exception as exc:
+                messagebox.showerror("Could not create pairing code", str(exc), parent=win)
+
+        tk.Button(
+            issue_frame, text="Generate and copy code", font=_FONT_BOLD, bg=_GOLD,
+            fg="#161200", activebackground="#ebcd78", relief=tk.FLAT,
+            command=generate_code,
+        ).grid(row=4, column=0, sticky="w", pady=(6, 0))
+
+        clients_frame = tk.LabelFrame(
+            win, text="Connected clients", bg=_PANEL, fg=_GOLD_SOFT,
+            font=_FONT_BOLD, padx=10, pady=8,
+        )
+        clients_frame.pack(fill=tk.BOTH, expand=True, padx=18, pady=(0, 12))
+        listbox = tk.Listbox(
+            clients_frame, bg=_BG, fg=_FG, selectbackground=_GOLD,
+            selectforeground="#161200", font=("Consolas", 9), borderwidth=0,
+            highlightthickness=1, highlightbackground="#2b2419",
+        )
+        listbox.pack(fill=tk.BOTH, expand=True)
+        client_records = []
+
+        def refresh_clients():
+            nonlocal client_records
+            client_records = pairing.list_clients()
+            listbox.delete(0, tk.END)
+            for record in client_records:
+                permissions = ", ".join(record.get("allowed_tools", [])) or "(none)"
+                listbox.insert(
+                    tk.END,
+                    f"{record.get('label', 'Unknown')}  |  {record.get('status', 'unknown')}  |  {permissions}",
+                )
+
+        permissions_var = tk.StringVar(value="")
+        tk.Label(
+            clients_frame, text="Selected client's allowed tools (comma-separated, or * for all):",
+            bg=_PANEL, fg=_FG, font=("Segoe UI", 9),
+        ).pack(anchor="w", pady=(8, 3))
+        permissions_entry = tk.Entry(
+            clients_frame, textvariable=permissions_var, bg=_BG, fg=_FG,
+            insertbackground=_FG, font=_FONT, relief=tk.FLAT,
+        )
+        permissions_entry.pack(fill=tk.X, pady=(0, 8))
+
+        def selected_record():
+            selection = listbox.curselection()
+            if not selection or selection[0] >= len(client_records):
+                return None
+            return client_records[selection[0]]
+
+        def select_client(_event=None):
+            record = selected_record()
+            permissions_var.set(", ".join(record.get("allowed_tools", [])) if record else "")
+
+        def save_permissions():
+            record = selected_record()
+            if not record:
+                messagebox.showinfo("Client permissions", "Select a connected client first.", parent=win)
+                return
+            try:
+                allowed = pairing.set_client_tools(record["client_id"], permissions_var.get())
+                permissions_var.set(", ".join(allowed))
+                refresh_clients()
+                messagebox.showinfo("Permissions saved", "Client permissions were updated.", parent=win)
+            except Exception as exc:
+                messagebox.showerror("Permissions not saved", str(exc), parent=win)
+
+        def revoke_client():
+            record = selected_record()
+            if not record:
+                messagebox.showinfo("Revoke client", "Select a connected client first.", parent=win)
+                return
+            if record.get("status") == "revoked":
+                return
+            if not messagebox.askyesno(
+                "Revoke client",
+                f"Revoke access for {record.get('label', 'this client')}? Its local token will stop working immediately.",
+                parent=win,
+            ):
+                return
+            try:
+                pairing.revoke_client(record["client_id"])
+                refresh_clients()
+                permissions_var.set("")
+                messagebox.showinfo("Client revoked", "This client's access has been revoked.", parent=win)
+            except Exception as exc:
+                messagebox.showerror("Could not revoke client", str(exc), parent=win)
+
+        listbox.bind("<<ListboxSelect>>", select_client)
+        client_buttons = tk.Frame(clients_frame, bg=_PANEL)
+        client_buttons.pack(fill=tk.X)
+        tk.Button(
+            client_buttons, text="Save permissions", font=_FONT, bg=_GOLD, fg="#161200",
+            relief=tk.FLAT, command=save_permissions,
+        ).pack(side=tk.LEFT)
+        tk.Button(
+            client_buttons, text="Revoke selected", font=_FONT, bg=_BG, fg=_ACCENT_ERR,
+            relief=tk.GROOVE, command=revoke_client,
+        ).pack(side=tk.LEFT, padx=8)
+        tk.Button(
+            client_buttons, text="Refresh", font=_FONT, bg=_BG, fg=_FG,
+            relief=tk.GROOVE, command=refresh_clients,
+        ).pack(side=tk.RIGHT)
+        refresh_clients()
 
     def _open_audit_wizard(self):
         # Like a mechanic reaching for the right tool for the job instead

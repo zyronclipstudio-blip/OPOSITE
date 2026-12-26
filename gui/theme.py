@@ -31,6 +31,7 @@ _DEFAULTS = {
     "beginner_mode": False,
     "unlocked_tiers": ["standard", "pro", "pro_max"] if TESTING_MODE else ["standard"],
     "license_key": "",
+    "workspace_path": "",
 }
 
 
@@ -49,13 +50,23 @@ def _load() -> dict:
         return dict(_DEFAULTS)
 
 
-def _save(data: dict):
+def _save(data: dict) -> bool:
     try:
         os.makedirs(_CONFIG_DIR, exist_ok=True)
-        with open(_CONFIG_FILE, "w", encoding="utf-8") as fh:
+        temporary = _CONFIG_FILE + ".tmp"
+        with open(temporary, "w", encoding="utf-8") as fh:
             json.dump(data, fh, indent=2)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(temporary, _CONFIG_FILE)
+        return True
     except Exception:
-        pass  # cosmetic/convenience only - never block the app over this
+        try:
+            if os.path.exists(_CONFIG_FILE + ".tmp"):
+                os.remove(_CONFIG_FILE + ".tmp")
+        except OSError:
+            pass
+        return False
 
 
 def get_accent() -> str:
@@ -110,3 +121,26 @@ def add_recent_target(target: str):
     recents.insert(0, target)
     data["recent_targets"] = recents[:5]
     _save(data)
+
+
+def get_workspace_path() -> str:
+    """Return the configured local project workspace, or an empty string."""
+    value = _load().get("workspace_path", "")
+    if not isinstance(value, str) or not value.strip():
+        return ""
+    path = os.path.abspath(os.path.expandvars(os.path.expanduser(value.strip())))
+    return path if os.path.isdir(path) else ""
+
+
+def set_workspace_path(path: str) -> str:
+    """Persist an existing local workspace folder and return its canonical path."""
+    if not isinstance(path, str) or not path.strip():
+        raise ValueError("Choose a workspace folder first.")
+    resolved = os.path.realpath(os.path.abspath(os.path.expandvars(os.path.expanduser(path.strip()))))
+    if not os.path.isdir(resolved):
+        raise ValueError("The workspace folder does not exist or is not a directory.")
+    data = _load()
+    data["workspace_path"] = resolved
+    if not _save(data):
+        raise OSError("OPOSITE could not save the workspace setting.")
+    return resolved

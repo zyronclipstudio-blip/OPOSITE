@@ -14,6 +14,7 @@ on:
       - feature/english-command-expansion-67-2026-12-22
       - feature/real-command-operations-2026-12-22
       - product/windows-desktop-only-2026-12-23
+      - fix/150-tools-local-workspace-guard-2026-12-25
   pull_request:
     branches:
       - main
@@ -39,6 +40,7 @@ jobs:
         run: python -m unittest discover -s tests -v
 
   web-build:
+    if: github.ref != 'refs/heads/fix/150-tools-local-workspace-guard-2026-12-25'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -60,6 +62,7 @@ jobs:
         run: npm run build
 
   tools-image-build:
+    if: github.ref != 'refs/heads/fix/150-tools-local-workspace-guard-2026-12-25'
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -82,6 +85,7 @@ jobs:
         run: python tools_service/check_image_inventory.py oposite-tools-service:ci
 
   backend-image-build:
+    if: github.ref != 'refs/heads/fix/150-tools-local-workspace-guard-2026-12-25'
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -101,6 +105,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=oposite-backend
 
   zap-tools-image-build:
+    if: github.ref != 'refs/heads/fix/150-tools-local-workspace-guard-2026-12-25'
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository

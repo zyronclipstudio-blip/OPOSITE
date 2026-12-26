@@ -425,10 +425,29 @@ def build_operation_intent(tool: str, target: str, label: str) -> Intent:
     if choices:
         if label not in choices:
             raise ValueError("Choose one of the listed operations for this tool.")
-        phrase = choices[label].format(target=target)
+        # Windows paths often contain spaces and backslashes. Parse the
+        # fixed operation template with a harmless placeholder, then bind
+        # the selected local path as data instead of interpolating it into
+        # a command phrase.
+        local_path_tools = {
+            "hash_crack_scan", "code_scan", "dependency_scan", "python_code_scan",
+            "go_code_scan", "node_code_scan", "ruby_code_scan", "iac_scan",
+            "mobile_scan", "secret_scan",
+        }
+        parser_target = "__OPOSITE_LOCAL_WORKSPACE__" if tool in local_path_tools else target
+        phrase = choices[label].format(target=parser_target)
         intent = parse(phrase)
-        if intent is None or intent.tool != tool or intent.target != target:
+        if intent is None or intent.tool != tool or intent.target != parser_target:
             raise ValueError("This operation could not be mapped safely. Nothing was run.")
+        if parser_target != target:
+            return Intent(
+                tool=intent.tool,
+                target=target,
+                description=f"{intent.description} ({target})",
+                risk=intent.risk,
+                raw_phrase=f"[tools panel local path] {tool} {target}",
+                extra=dict(intent.extra),
+            )
         return intent
 
     single_mode_label = SINGLE_MODE_OPERATION_LABELS.get(tool)
