@@ -370,6 +370,8 @@ SINGLE_MODE_OPERATION_LABELS: dict[str, str] = {
     "aws_eks_inventory_scan": "List AWS EKS clusters (metadata only)",
     "aws_ecr_inventory_scan": "List AWS ECR repositories (metadata only)",
     "aws_iam_principals_scan": "List AWS IAM users and roles (metadata only)",
+    "aws_access_key_inventory_scan": "List AWS access-key metadata only (no secrets)",
+    "aws_org_accounts_scan": "List AWS Organizations accounts (metadata only)",
     "ad_bloodhound_collect_scan": "Collect Active Directory domain-controller data (DC-only)",
     "winpeas_local_enum_scan": "Inspect this PC using bounded WinPEAS system and user checks",
     "snaffler_share_hunt_scan": "Hunt for interesting files on one authorized SMB host",
