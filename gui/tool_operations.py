@@ -8,6 +8,9 @@ as the source of truth rather than introducing a second command executor.
 from parser.dictionary import Intent, parse, risk_for
 
 
+LOCAL_NO_TARGET_TOOLS = frozenset({"winpeas_local_enum_scan"})
+
+
 TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
     "port_scan": (
         ("Quick TCP scan", "scan {target} for open ports"),
@@ -361,6 +364,7 @@ SINGLE_MODE_OPERATION_LABELS: dict[str, str] = {
     "ad_trusts_scan": "Map Active Directory trusts (read-only)",
     "aws_iam_map_scan": "Map AWS IAM permissions for a local profile (read-only)",
     "ad_bloodhound_collect_scan": "Collect Active Directory domain-controller data (DC-only)",
+    "winpeas_local_enum_scan": "Inspect this PC using bounded WinPEAS system and user checks",
 }
 
 
@@ -373,9 +377,13 @@ def operation_labels(tool: str) -> tuple[str, ...]:
     return labels + ("Limit findings to 10", "Limit findings to 25", "Limit findings to 50", "Limit findings to 100")
 
 
-def build_operation_intent(tool: str, target: str, label: str) -> Intent:
+def build_operation_intent(tool: str, target: str | None, label: str) -> Intent:
     """Resolve a selected GUI operation through the canonical English parser."""
-    target = str(target).strip()
+    if tool in LOCAL_NO_TARGET_TOOLS:
+        if label not in ("", SINGLE_MODE_OPERATION_LABELS.get(tool, "")):
+            raise ValueError("Choose the supported local operation for this tool.")
+        return Intent(tool=tool, target=None, description=SINGLE_MODE_OPERATION_LABELS[tool], risk=risk_for(tool), raw_phrase="[tools panel] local Windows inventory")
+    target = str(target or "").strip()
     if not target:
         raise ValueError("Enter a target or local path first.")
 
