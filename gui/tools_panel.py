@@ -598,6 +598,7 @@ class ToolsPanel(tk.Toplevel):
     def _open_run_dialog(self, tool_key: str, display_name: str):
         explanation = get_explanation(tool_key)
         local_workspace = registry.is_local_workspace_tool(tool_key)
+        device_target = tool_key == "phone_scan"
         binary = registry.binary_for(tool_key)
         image_target = binary in {"dockle", "dive"}
         file_target = binary in {"cyclonedx", "hadolint", "shellcheck", "shfmt", "checkmake", "hashcat"}
@@ -634,7 +635,9 @@ class ToolsPanel(tk.Toplevel):
             )
 
         target_hint = (
-            "Local Docker image already present on this PC:"
+            "Type 'auto' to inspect the only connected Android device:"
+            if device_target
+            else "Local Docker image already present on this PC:"
             if image_target
             else "Choose the specific local project file:"
             if local_workspace and file_target
@@ -650,7 +653,8 @@ class ToolsPanel(tk.Toplevel):
         workspace = theme.get_workspace_path() if local_workspace else ""
         recents = theme.get_recent_targets()
         default_target = (
-            "" if file_target
+            "auto" if device_target
+            else "" if file_target
             else workspace if local_workspace and not image_target
             else recents[0] if recents else ""
         )
@@ -681,7 +685,7 @@ class ToolsPanel(tk.Toplevel):
                 target_var.set(os.path.normpath(selected))
                 entry.focus_set()
 
-        if local_workspace and not image_target:
+        if local_workspace and not image_target and not device_target:
             tk.Button(
                 target_row, text="Browse...", font=_FONT, bg=_PANEL, fg=_GOLD,
                 activebackground="#241f14", relief=tk.GROOVE, padx=8,
