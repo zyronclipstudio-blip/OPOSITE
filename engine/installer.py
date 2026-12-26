@@ -159,6 +159,7 @@ _MANUAL_DOWNLOAD_URLS = {
     "ppmap": "https://github.com/kleiton0x00/ppmap",
     "GetUserSPNs.py": "https://github.com/fortra/impacket",
     "findDelegation.py": "https://github.com/fortra/impacket",
+    "SQLRecon.exe": "https://github.com/skahwah/SQLRecon/releases",
     "wshawk": "https://github.com/regaan/wshawk/releases",
     "certipy": "https://github.com/ly4k/Certipy/releases",
     "bloodyAD": "https://github.com/CravateRouge/bloodyAD/releases",
