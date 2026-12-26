@@ -6,6 +6,7 @@ from engine import registry
 from parser.dictionary import risk_for
 from gui.tool_operations import (
     SINGLE_MODE_OPERATION_LABELS,
+    TOOL_OPERATION_COMMANDS,
     build_operation_intent,
     operation_labels,
 )
@@ -13,9 +14,13 @@ from gui.tool_operations import (
 
 class StudioSingleModeExpansionTests(unittest.TestCase):
     def test_every_non_option_tool_has_one_explicit_studio_operation(self):
-        expected = set(registry._REGISTRY) - set(registry._OPTION_CAPABLE_TOOLS)
+        expected = (
+            set(registry._REGISTRY)
+            - set(registry._OPTION_CAPABLE_TOOLS)
+            - set(TOOL_OPERATION_COMMANDS)
+        )
         self.assertEqual(set(SINGLE_MODE_OPERATION_LABELS), expected)
-        self.assertEqual(len(SINGLE_MODE_OPERATION_LABELS), 111)
+        self.assertEqual(len(SINGLE_MODE_OPERATION_LABELS), 110)
 
     def test_every_operation_maps_to_the_selected_registered_adapter(self):
         for tool, label in SINGLE_MODE_OPERATION_LABELS.items():

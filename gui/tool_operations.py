@@ -334,7 +334,6 @@ SINGLE_MODE_OPERATION_LABELS: dict[str, str] = {
     "js_endpoint_scan": "Find endpoints in JavaScript files",
     "js_secret_scan": "Check JavaScript for exposed secrets",
     "username_scan": "Check a public username footprint",
-    "phone_scan": "Look up a phone number",
     "k8s_compliance_scan": "Check Kubernetes CIS compliance",
     "iam_risk_scan": "Audit AWS IAM privilege risks",
     "node_code_scan": "Scan a Node.js project",

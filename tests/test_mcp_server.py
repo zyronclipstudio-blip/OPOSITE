@@ -27,7 +27,7 @@ class MCPRegistryToolsTests(unittest.TestCase):
             name for name in registry.list_registered()
             if registry.is_local_workspace_tool(name)
         }
-        self.assertEqual(len(local_tools), 54)
+        self.assertEqual(len(local_tools), 55)
         for name in local_tools:
             with self.subTest(tool=name):
                 self.assertEqual(by_name[name]["mcp_exposure"], "local_desktop_only")
@@ -63,11 +63,11 @@ class MCPRegistryToolsTests(unittest.TestCase):
         self.assertFalse(payload["ok"])
         self.assertTrue(payload["remote_execution_disabled"])
 
-    def test_paused_tool_is_reported_as_paused(self):
+    def test_android_device_tool_is_local_and_not_paused(self):
         payload = json.loads(mcp_module.check_oposite_tool("phone_scan"))
 
         self.assertTrue(payload["registered"])
-        self.assertTrue(payload["paused"])
+        self.assertFalse(payload["paused"])
 
     def test_default_credentials_tool_is_also_paused(self):
         payload = json.loads(mcp_module.check_oposite_tool("default_creds_scan"))

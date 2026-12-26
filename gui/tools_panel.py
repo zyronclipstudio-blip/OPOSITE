@@ -500,6 +500,16 @@ class ToolsPanel(tk.Toplevel):
                 wraplength=420, justify=tk.LEFT,
             ).pack(anchor="w", padx=16, pady=(2, 0))
 
+        if explanation.example_phrase:
+            tk.Label(
+                dialog, text="Example command", bg=_PANEL, fg=_GOLD_SOFT,
+                font=_FONT_BOLD,
+            ).pack(anchor="w", padx=16, pady=(10, 0))
+            tk.Label(
+                dialog, text=explanation.example_phrase, bg=_PANEL, fg=_FG,
+                font=("Segoe UI", 9), wraplength=480, justify=tk.LEFT,
+            ).pack(anchor="w", padx=16, pady=(2, 0))
+
         if operations:
             tk.Label(
                 dialog, text="Supported operations and example commands",
