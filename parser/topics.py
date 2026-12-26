@@ -137,6 +137,9 @@ TOPIC_TO_TOOL = {
     "active directory trusts": "ad_trusts_scan", "directory trusts": "ad_trusts_scan", "bloodyad trusts": "ad_trusts_scan",
     "aws iam permissions": "aws_iam_map_scan", "iam permission mapping": "aws_iam_map_scan", "cloudfox permissions": "aws_iam_map_scan",
     "aws role trusts": "aws_role_trusts_scan", "iam role trusts": "aws_role_trusts_scan", "cloudfox role trusts": "aws_role_trusts_scan",
+    "aws resource trusts": "aws_resource_trusts_scan", "resource based trusts": "aws_resource_trusts_scan",
+    "aws public endpoints": "aws_public_endpoints_scan", "cloud endpoints": "aws_public_endpoints_scan",
+    "aws network ports": "aws_network_ports_scan", "cloud network ports": "aws_network_ports_scan",
     "sharphound": "ad_bloodhound_collect_scan", "bloodhound collector": "ad_bloodhound_collect_scan", "dc only bloodhound": "ad_bloodhound_collect_scan",
     "winpeas": "winpeas_local_enum_scan", "windows privilege enumeration": "winpeas_local_enum_scan", "local system enumeration": "winpeas_local_enum_scan",
 }
