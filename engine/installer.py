@@ -163,6 +163,7 @@ _MANUAL_DOWNLOAD_URLS = {
     "bloodyAD": "https://github.com/CravateRouge/bloodyAD/releases",
     "cloudfox": "https://github.com/BishopFox/cloudfox/releases",
     "SharpHound.exe": "https://github.com/SpecterOps/SharpHound/releases",
+    "winPEASany.exe": "https://github.com/peass-ng/PEASS-ng/releases",
 }
 
 _INSTALL_COMMANDS = {
