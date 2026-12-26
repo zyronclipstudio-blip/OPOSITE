@@ -5,18 +5,31 @@ Working branch: `feat/150-red-team-catalogue-2026-12-26`
 
 ## Verified baseline
 
-The current `engine/registry.py` registers 106 logical tools:
+The current `engine/registry.py` registers 107 logical tools:
 
 | Tier | Registered | Target |
 |---|---:|---:|
-| Standard | 50 | 50 |
-| Pro | 35 | 50 |
-| Pro Max | 21 | 50 |
-| **Total** | **106** | **150** |
+| Standard | 106 | 106 |
+| Pro | 1 | 100 |
+| Pro Max | 0 | 100 |
+| **Total** | **107** | **306** |
+
+All 106 tools from the previous catalogue remain in Standard. New paid-tier entries must be additional, distinct Red Team capabilities.
 
 The current registry already contains a meaningful offensive-testing core: network/service discovery, subdomain and DNS enumeration, web/API testing, injection testing, directory and endpoint discovery, exposure validation, SMB/AD enumeration, Kerberos auditing, and controlled password/hash auditing.
 
 However, the registry also counts multiple posture/compliance/static-analysis tools as catalogue entries. Those may be useful security engineering tools, but they do not meet the stated requirement that every catalogue slot be an offensive/Red Team capability. They must not be retained merely to preserve the current count.
+
+## First paid-tier integration: WSHawk
+
+- Tier: Pro.
+- Capability: WebSocket endpoint security assessment, distinct from the existing HTTP-only scan adapters.
+- Upstream: https://github.com/regaan/wshawk
+- Windows support: upstream publishes Windows desktop packages; the OPOSITE installer path uses the documented Python CLI package.
+- Invocation: `wshawk <ws:// or wss:// endpoint>`; OPOSITE passes only the validated endpoint and no user-supplied flags.
+- Safety: parser marks the operation active; Guardian requires the exact endpoint to be in authorized scope and asks for confirmation. The adapter rejects non-WebSocket URLs and embedded URL credentials.
+- Verification: local targeted suite passed 18 tests and 655 subtests; a direct parser check resolved the sample phrase to `websocket_scan`, preserved the endpoint, and classified it as active.
+- Limitation: this verifies the adapter contract and parser wiring, not a live WSHawk scan. The WSHawk executable was not installed or run in this environment.
 
 ## Registered tools requiring classification or replacement
 
@@ -60,7 +73,9 @@ Do not merge or deploy from this branch. Do not delete existing catalogue entrie
 
 ## Current status
 
-- Audit baseline: current working-branch registry fetched and reviewed; baseline counts remain 50 Standard, 35 Pro, 21 Pro Max.
-- Source-code changes: none in this audit commit.
-- Runtime tests: not run in this environment.
-- Next engineering step: rebuild the adapter inventory from the exact branch tree, inspect adapter behavior and installer paths, then implement one coherent tranche with parser, Studio, MCP and tests together.
+- Tier structure committed on the existing feature branch: 106 Standard, 1 Pro, 0 Pro Max.
+- WSHawk is the first fully wired Pro catalogue entry: adapter, binary mapping, Windows installer path, English parser phrase, Studio label, help text, Guardian active-scope gate and tests.
+- Targeted tests passed locally: 18 tests and 655 subtests.
+- Live WSHawk execution is not verified because the executable was not installed in the test environment.
+- Remaining: 99 Pro tools and 100 Pro Max tools. Do not fill these slots with aliases, duplicate capabilities, stale projects, or entries that are not fully integrated and tested.
+- No merge, main-branch change, or deployment was performed.
