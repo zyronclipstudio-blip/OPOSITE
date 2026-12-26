@@ -48,6 +48,7 @@ LOCAL_ONLY_BINARIES = frozenset({
     "bloodyAD",
     "cloudfox",
     "SharpHound.exe",
+    "winPEASany.exe",
 })
 _ZAP_BINARIES = frozenset({"zap-baseline.py", "zap-full-scan.py"})
 # The Python package dependency also installs an executable named "httpx"
