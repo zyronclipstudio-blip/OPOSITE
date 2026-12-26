@@ -189,8 +189,7 @@ export default function Home() {
                   this list.
                 </p>
                 <p className="note">
-                  Standard stays free. Pro and Pro Max are planned paid tiers; checkout is not
-                  enabled yet, so nobody is charged at this stage.
+                  Standard is free. Pro and Pro Max counts come from the live tool registry; checkout is not enabled yet.
                 </p>
               </div>
               <div className="tool-tabs">
