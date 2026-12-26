@@ -102,7 +102,10 @@ class InstallerArchiveSafetyTests(unittest.TestCase):
             _INSTALL_COMMANDS["crackmapexec"]["apt"],
             ["pipx", "install", "git+https://github.com/Pennyw0rth/NetExec.git"],
         )
-        self.assertNotIn("winget", _INSTALL_COMMANDS["crackmapexec"])
+        self.assertEqual(
+            _INSTALL_COMMANDS["crackmapexec"]["winget"],
+            ["pipx", "install", "git+https://github.com/Pennyw0rth/NetExec.git"],
+        )
         self.assertIn("Microsoft C++ Build Tools", _MANUAL_INSTALL_NOTES["crackmapexec"][0])
         self.assertEqual(
             _MANUAL_INSTALL_NOTES["crackmapexec"][1],
