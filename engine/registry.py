@@ -159,6 +159,9 @@ _REGISTRY = {
     "ad_trusts_scan": bloodyad_adapter.scan_trusts,
     "aws_iam_map_scan": cloudfox_adapter.scan_permissions,
     "aws_role_trusts_scan": cloudfox_adapter.scan_role_trusts,
+    "aws_resource_trusts_scan": cloudfox_adapter.scan_resource_trusts,
+    "aws_public_endpoints_scan": cloudfox_adapter.scan_endpoints,
+    "aws_network_ports_scan": cloudfox_adapter.scan_network_ports,
     "ad_bloodhound_collect_scan": sharphound_adapter.scan,
     "winpeas_local_enum_scan": winpeas_adapter.scan,
 }
@@ -277,6 +280,9 @@ _BINARY_NAMES = {
     "ad_trusts_scan": "bloodyAD",
     "aws_iam_map_scan": "cloudfox",
     "aws_role_trusts_scan": "cloudfox",
+    "aws_resource_trusts_scan": "cloudfox",
+    "aws_public_endpoints_scan": "cloudfox",
+    "aws_network_ports_scan": "cloudfox",
     "ad_bloodhound_collect_scan": "SharpHound.exe",
     "winpeas_local_enum_scan": "winPEASany.exe",
 }
@@ -287,7 +293,7 @@ _BINARY_NAMES = {
 # for separately audited, genuinely integrated Red Team additions.
 _TIERS = {tool: "standard" for tool in _REGISTRY}
 _TIERS["websocket_scan"] = "pro"
-for _pro_tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan"):
+for _pro_tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "aws_resource_trusts_scan", "aws_public_endpoints_scan", "aws_network_ports_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan"):
     _TIERS[_pro_tool] = "pro"
 
 def tier_for(tool: str) -> str:
