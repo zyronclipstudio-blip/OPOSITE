@@ -43,8 +43,8 @@ class BackendSafetyTests(unittest.TestCase):
         body = api.RunIn(text="scan example.com for open ports", session_id="12345678-1234-1234-1234-123456789012")
         with patch.object(api, "_is_hosted_runtime", return_value=True):
             response = api.api_run(body, make_request())
-        self.assertEqual(response.status_code, 410)
-        self.assertIn(b"local_only", response.body)
+        self.assertFalse(response["ok"])
+        self.assertTrue(response["local_only"])
 
     def test_target_scope_removes_credentials_from_network_target(self):
         self.assertEqual(

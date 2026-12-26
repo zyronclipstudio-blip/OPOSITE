@@ -224,6 +224,16 @@ def _topic_is_negated(text: str, start: int) -> bool:
 def _matching_topic_keys(text: str) -> list[tuple[str, str]]:
     """Match complete topic phrases, ignoring negated mentions."""
     normalized = text.strip().lower()
+    # AWS profile names are user-supplied arguments. Names such as
+    # "audit-readonly" must not be mistaken for a second topic ("audit").
+    # Resolve the explicit profile-command prefix before scanning its argument.
+    profile_topics = [
+        (key, tool) for key, tool in TOPIC_TO_TOOL.items()
+        if key.startswith("enumerate aws ") and key.endswith(" using profile")
+    ]
+    for key, tool in sorted(profile_topics, key=lambda item: len(item[0]), reverse=True):
+        if normalized.startswith(key + " "):
+            return [(key, tool)]
     matches: list[tuple[str, str]] = []
     for key, tool in TOPIC_TO_TOOL.items():
         pattern = r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])"
