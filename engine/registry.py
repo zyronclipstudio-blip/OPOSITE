@@ -266,72 +266,9 @@ _BINARY_NAMES = {
 
 
 # tool name (intent key) -> pricing tier ("standard" | "pro" | "pro_max").
-# Standard is free and always unlocked. Pro and Pro Max are locked until a
-# verified license (gui/licensing.py) unlocks them - Pro Max is the
-# advanced/specialist tooling (infra, cloud, AD, cracking), Pro is
-# everything else that isn't core/standard.
+# Preserve all 106 existing tools in Standard. Pro and Pro Max are reserved
+# for separately audited, genuinely integrated Red Team additions.
 _TIERS = {tool: "standard" for tool in _REGISTRY}
-_TIERS.update({
-    # Pro Max - advanced/specialist tooling
-    "bruteforce_scan": "pro_max",
-    "graphql_scan": "pro_max",
-    "oob_scan": "pro_max",
-    "ssrf_scan": "pro_max",
-    "container_scan": "pro_max",
-    "code_scan": "pro_max",
-    "k8s_scan": "pro_max",
-    "cloud_scan": "pro_max",
-    "ad_scan": "pro_max",
-    "hash_crack_scan": "pro_max",
-    "cloud_config_scan": "pro_max",
-    "iac_scan": "pro_max",
-    "api_fuzz_scan": "pro_max",
-    "mobile_scan": "pro_max",
-    "ldap_dump_scan": "pro_max",
-    "secrets_dump_scan": "pro_max",
-    "ad_map_scan": "pro_max",
-    "k8s_compliance_scan": "pro_max",
-    "iam_risk_scan": "pro_max",
-    "docker_host_scan": "pro_max",
-    # Pro - everything else beyond standard
-    "js_endpoint_scan": "pro",
-    "js_secret_scan": "pro",
-    "username_scan": "pro",
-    "phone_scan": "pro",
-    "cloud_bucket_scan": "pro_max",
-    "dependency_scan": "pro",
-    "python_code_scan": "pro",
-    "go_code_scan": "pro",
-    "node_code_scan": "pro",
-    "ruby_code_scan": "pro",
-    "reflected_param_scan": "pro",
-    "github_leak_scan": "pro",
-    "webapp_fuzz_scan": "pro",
-    "passive_param_scan": "pro",
-    "whois_scan": "pro",
-    "exposure_scan": "pro",
-    "firebase_scan": "pro",
-    "ssl_grade_scan": "pro",
-    "exposed_files_scan": "pro",
-    "smtp_enum_scan": "pro",
-    "dnssec_scan": "pro",
-    "cert_transparency_scan": "pro",
-    "security_grade_scan": "pro",
-    "subdomain_permutation_scan": "pro",
-    "dom_webapp_scan": "pro",
-    "smart_directory_scan": "pro",
-    "vpn_scan": "pro",
-    "ssh_audit_scan": "pro",
-    "rdp_scan": "pro",
-    "ultra_fast_port_scan": "pro",
-    "archive_url_scan": "pro",
-    "spider_scan": "pro",
-    "dns_toolkit_scan": "pro",
-    "waf_bypass_scan": "pro",
-    "proto_pollution_scan": "pro",
-    "kerberoast_scan": "pro",
-})
-
 
 def tier_for(tool: str) -> str:
     """Which pricing tier a tool belongs to. Defaults to 'standard' for
