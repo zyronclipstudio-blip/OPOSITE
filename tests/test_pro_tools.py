@@ -30,6 +30,11 @@ class ProToolParserTests(unittest.TestCase):
             "enumerate microsoft sql server info on sql01.example.internal": ("mssql_info_scan", "sql01.example.internal"),
             "enumerate linked sql servers on sql01.example.internal": ("mssql_linked_servers_scan", "sql01.example.internal"),
             "find sql server impersonation permissions on sql01.example.internal": ("mssql_impersonation_enum_scan", "sql01.example.internal"),
+            "enumerate databases on sql server sql01.example.internal": ("mssql_databases_scan", "sql01.example.internal"),
+            "enumerate sql server users on sql01.example.internal": ("mssql_users_scan", "sql01.example.internal"),
+            "check sql server audit status on sql01.example.internal": ("mssql_audit_status_scan", "sql01.example.internal"),
+            "check linked sql server rpc status on sql01.example.internal": ("mssql_rpc_status_scan", "sql01.example.internal"),
+            "show my sql server privileges on sql01.example.internal": ("mssql_whoami_scan", "sql01.example.internal"),
         }
         for phrase, expected in cases.items():
             with self.subTest(phrase=phrase):
@@ -116,7 +121,7 @@ class ProTierCatalogTests(unittest.TestCase):
         expected = {"adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan"}
         self.assertTrue(expected.issubset(registry._REGISTRY))
         self.assertTrue(all(registry.tier_for(tool) == "pro" for tool in expected))
-        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 19)
+        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 24)
         from engine.adapters.base import LOCAL_ONLY_BINARIES
         self.assertTrue({"certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py", "SQLRecon.exe"}.issubset(LOCAL_ONLY_BINARIES))
 
