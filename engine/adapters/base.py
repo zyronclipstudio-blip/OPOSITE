@@ -42,6 +42,11 @@ LOCAL_ONLY_BINARIES = frozenset({
     "secretsdump.py",
     "bloodhound-python",
     "GetUserSPNs.py",
+    # These tools consume local Kerberos/AWS identity state; never forward
+    # credentials or identity-bound enumeration to a shared worker.
+    "certipy",
+    "bloodyAD",
+    "cloudfox",
 })
 _ZAP_BINARIES = frozenset({"zap-baseline.py", "zap-full-scan.py"})
 # The Python package dependency also installs an executable named "httpx"
