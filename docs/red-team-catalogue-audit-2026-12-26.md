@@ -75,7 +75,7 @@ Do not merge or deploy from this branch. Do not delete existing catalogue entrie
 
 - Tier structure committed on the existing feature branch: 106 Standard, 1 Pro, 0 Pro Max.
 - WSHawk is the first fully wired Pro catalogue entry: adapter, binary mapping, Windows installer path, English parser phrase, Studio label, help text, Guardian active-scope gate, Pro license enforcement at runtime (including CLI and MCP), and tests.
-- Targeted tests passed locally: 23 tests and 655 subtests, including fail-closed Pro licensing checks across registry execution, CLI, desktop, and MCP.
+- Focused integration tests passed locally: 49 tests and 791 subtests. The broader available suite reported 341 passed, 1 failed, and 1,476 subtests passed. The lone failure is the existing portable-download URL assertion in `tests/test_ui_command_catalog.py`; it expects the latest-release URL while the page pins v1.368. Twelve other test modules could not be collected because this environment lacks `mcp` and `httpx2`.
 - Live WSHawk execution is not verified because the executable was not installed in the test environment.
 - Remaining: 99 Pro tools and 100 Pro Max tools. Do not fill these slots with aliases, duplicate capabilities, stale projects, or entries that are not fully integrated and tested.
 - No merge, main-branch change, or deployment was performed.
