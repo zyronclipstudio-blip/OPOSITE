@@ -2109,6 +2109,7 @@ _COMMAND_ALIAS_EXAMPLES = [
     ("enumerate aws network ports using profile <target>", "aws_network_ports_scan", "Enumerate potentially accessible AWS network ports using the local profile {target}", "active"),
     ("run sharphound dc only collection for <target>", "ad_bloodhound_collect_scan", "Collect domain-controller-only Active Directory data for {target} with SharpHound", "active"),
     ("run local windows system and user enumeration with winpeas", "winpeas_local_enum_scan", "Run bounded local Windows system and user enumeration with WinPEAS", "active"),
+    ("hunt for interesting files on smb shares on <target> with snaffler", "snaffler_share_hunt_scan", "Search readable SMB shares on the single host {target} for interesting files using Snaffler", "active"),
 ]
 for _phrase, _tool, _description, _risk in _COMMAND_ALIAS_EXAMPLES:
     _pattern = r"(?P<target>\S+)".join(re.escape(part) for part in _phrase.split("<target>"))
