@@ -382,6 +382,7 @@ SINGLE_MODE_OPERATION_LABELS: dict[str, str] = {
     "mssql_audit_status_scan": "Check SQL Server audit status (read-only)",
     "mssql_rpc_status_scan": "Check linked SQL Server RPC status (read-only)",
     "mssql_whoami_scan": "Show current SQL Server privileges (read-only)",
+    "mssql_spn_enum_scan": "List SQL Server SPNs in an authorized domain (read-only)",
 }
 
 
