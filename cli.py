@@ -108,7 +108,7 @@ def _matches_any(text: str, patterns: list[str]) -> re.Match | None:
 
 
 def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback=None,
-                  input_fn=None):
+                  input_fn=None, result_callback=None):
     """
     Process one line of input.
 
@@ -117,8 +117,8 @@ def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback
     yes/no prompt instead of the default blocking input() - the GUI
     passes a function that pops a dialog box instead of freezing on a
     console read. input_fn is the same idea for the audit wizard's
-    short follow-up questions (target, depth). All three default to
-    the normal terminal prompts.
+    short follow-up questions (target, depth). result_callback receives
+    the parsed Intent and completed ToolResult for desktop workflow UI.
     """
     confirm_callback = confirm_callback or _confirm
     confirm_install_callback = confirm_install_callback or _confirm_install
@@ -243,6 +243,13 @@ def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback
     outcome = "completed" if result.ok else "error"
     summary = f"{len(result.findings)} finding(s)" if result.ok else result.error
     history.record(intent.tool, intent.target or "n/a", raw_input, outcome, summary)
+    if result_callback is not None:
+        try:
+            result_callback(intent, result)
+        except Exception:
+            # A presentation failure must never turn a completed scan into
+            # a failed scan or hide the tool's actual result.
+            print("\nOPOSITE couldn't prepare next-step recommendations for this result.")
 
 
 def main():
