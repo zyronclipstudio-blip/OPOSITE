@@ -164,6 +164,7 @@ _MANUAL_DOWNLOAD_URLS = {
     "cloudfox": "https://github.com/BishopFox/cloudfox/releases",
     "SharpHound.exe": "https://github.com/SpecterOps/SharpHound/releases",
     "winPEASany.exe": "https://github.com/peass-ng/PEASS-ng/releases",
+    "Snaffler.exe": "https://github.com/SnaffCon/Snaffler/releases",
 }
 
 _INSTALL_COMMANDS = {
