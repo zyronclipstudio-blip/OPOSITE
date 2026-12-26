@@ -162,6 +162,9 @@ _REGISTRY = {
     "aws_resource_trusts_scan": cloudfox_adapter.scan_resource_trusts,
     "aws_public_endpoints_scan": cloudfox_adapter.scan_endpoints,
     "aws_network_ports_scan": cloudfox_adapter.scan_network_ports,
+    "aws_eks_inventory_scan": cloudfox_adapter.scan_eks,
+    "aws_ecr_inventory_scan": cloudfox_adapter.scan_ecr,
+    "aws_iam_principals_scan": cloudfox_adapter.scan_principals,
     "ad_bloodhound_collect_scan": sharphound_adapter.scan,
     "winpeas_local_enum_scan": winpeas_adapter.scan,
     "snaffler_share_hunt_scan": snaffler_adapter.scan,
@@ -284,6 +287,9 @@ _BINARY_NAMES = {
     "aws_resource_trusts_scan": "cloudfox",
     "aws_public_endpoints_scan": "cloudfox",
     "aws_network_ports_scan": "cloudfox",
+    "aws_eks_inventory_scan": "cloudfox",
+    "aws_ecr_inventory_scan": "cloudfox",
+    "aws_iam_principals_scan": "cloudfox",
     "ad_bloodhound_collect_scan": "SharpHound.exe",
     "winpeas_local_enum_scan": "winPEASany.exe",
     "snaffler_share_hunt_scan": "Snaffler.exe",
@@ -295,7 +301,7 @@ _BINARY_NAMES = {
 # for separately audited, genuinely integrated Red Team additions.
 _TIERS = {tool: "standard" for tool in _REGISTRY}
 _TIERS["websocket_scan"] = "pro"
-for _pro_tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "aws_resource_trusts_scan", "aws_public_endpoints_scan", "aws_network_ports_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan", "snaffler_share_hunt_scan"):
+for _pro_tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "aws_resource_trusts_scan", "aws_public_endpoints_scan", "aws_network_ports_scan", "aws_eks_inventory_scan", "aws_ecr_inventory_scan", "aws_iam_principals_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan", "snaffler_share_hunt_scan"):
     _TIERS[_pro_tool] = "pro"
 
 def tier_for(tool: str) -> str:
