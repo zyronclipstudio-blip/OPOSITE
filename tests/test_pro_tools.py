@@ -23,6 +23,8 @@ class ProToolParserTests(unittest.TestCase):
             "enumerate aws eks clusters using profile audit-readonly": ("aws_eks_inventory_scan", "audit-readonly"),
             "enumerate aws ecr repositories using profile audit-readonly": ("aws_ecr_inventory_scan", "audit-readonly"),
             "enumerate aws iam principals using profile audit-readonly": ("aws_iam_principals_scan", "audit-readonly"),
+            "enumerate aws access key metadata using profile audit-readonly": ("aws_access_key_inventory_scan", "audit-readonly"),
+            "enumerate aws organization accounts using profile audit-readonly": ("aws_org_accounts_scan", "audit-readonly"),
             "run sharphound dc only collection for example.internal": ("ad_bloodhound_collect_scan", "example.internal"),
             "run local windows system and user enumeration with winpeas": ("winpeas_local_enum_scan", None),
             "hunt for interesting files on smb shares on files01.example.internal with snaffler": ("snaffler_share_hunt_scan", "files01.example.internal"),
@@ -44,7 +46,7 @@ class ProToolParserTests(unittest.TestCase):
                 self.assertEqual((intent.tool, intent.target), expected)
 
     def test_new_pro_tools_have_help_and_studio_labels(self):
-        for tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "aws_resource_trusts_scan", "aws_public_endpoints_scan", "aws_network_ports_scan", "aws_eks_inventory_scan", "aws_ecr_inventory_scan", "aws_iam_principals_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan", "snaffler_share_hunt_scan"):
+        for tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "aws_resource_trusts_scan", "aws_public_endpoints_scan", "aws_network_ports_scan", "aws_eks_inventory_scan", "aws_ecr_inventory_scan", "aws_iam_principals_scan", "aws_access_key_inventory_scan", "aws_org_accounts_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan", "snaffler_share_hunt_scan"):
             with self.subTest(tool=tool):
                 self.assertIsNotNone(get_explanation(tool))
                 self.assertIn(tool, SINGLE_MODE_OPERATION_LABELS)
@@ -122,7 +124,7 @@ class ProTierCatalogTests(unittest.TestCase):
         expected = {"adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan"}
         self.assertTrue(expected.issubset(registry._REGISTRY))
         self.assertTrue(all(registry.tier_for(tool) == "pro" for tool in expected))
-        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 25)
+        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 27)
         from engine.adapters.base import LOCAL_ONLY_BINARIES
         self.assertTrue({"certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py", "SQLRecon.exe"}.issubset(LOCAL_ONLY_BINARIES))
 
@@ -261,6 +263,21 @@ class SQLReconAdapterTests(unittest.TestCase):
         result = sqlrecon_adapter.scan_impersonation("sql01.example.internal")
         self.assertTrue(result.ok)
         self.assertEqual(run_tool.call_args.args[0], ["SQLRecon.exe", "/a:WinToken", "/h:sql01.example.internal", "/m:Impersonate"])
+
+
+class CloudFoxAccessKeyAndOrgTests(unittest.TestCase):
+    def _assert_module(self, method, module):
+        with patch.object(cloudfox_adapter, "check_binary", return_value=True), patch.object(cloudfox_adapter, "run") as run_tool:
+            run_tool.return_value = SimpleNamespace(returncode=0, stdout="metadata", stderr="")
+            result = method("audit-readonly")
+            self.assertTrue(result.ok)
+            self.assertEqual(run_tool.call_args.args[0], ["cloudfox", "aws", module, "--profile", "audit-readonly"])
+
+    def test_access_key_inventory_does_not_fetch_secret_values(self):
+        self._assert_module(cloudfox_adapter.scan_access_keys, "access-keys")
+
+    def test_organization_account_inventory(self):
+        self._assert_module(cloudfox_adapter.scan_orgs, "orgs")
 
 
 class WinPEASAdapterTests(unittest.TestCase):
