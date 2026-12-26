@@ -3,7 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 from engine import registry, installer
-from engine.adapters import bloodyad_adapter, certipy_adapter, cloudfox_adapter
+from engine.adapters import bloodyad_adapter, certipy_adapter, cloudfox_adapter, sharphound_adapter
 from engine.adapters import base as adapter_base
 from parser.dictionary import parse
 from parser.explanations import get_explanation
@@ -16,6 +16,7 @@ class ProToolParserTests(unittest.TestCase):
             "find writable active directory objects on dc01.example.internal": ("ad_writable_scan", "dc01.example.internal"),
             "enumerate active directory trusts on dc01.example.internal": ("ad_trusts_scan", "dc01.example.internal"),
             "map aws iam permissions using profile audit-readonly": ("aws_iam_map_scan", "audit-readonly"),
+            "run sharphound dc only collection for example.internal": ("ad_bloodhound_collect_scan", "example.internal"),
         }
         for phrase, expected in cases.items():
             with self.subTest(phrase=phrase):
@@ -24,11 +25,11 @@ class ProToolParserTests(unittest.TestCase):
                 self.assertEqual((intent.tool, intent.target), expected)
 
     def test_new_pro_tools_have_help_and_studio_labels(self):
-        for tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan"):
+        for tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "ad_bloodhound_collect_scan"):
             with self.subTest(tool=tool):
                 self.assertIsNotNone(get_explanation(tool))
                 self.assertIn(tool, SINGLE_MODE_OPERATION_LABELS)
-                target = "audit-readonly" if tool == "aws_iam_map_scan" else "dc01.example.internal"
+                target = "audit-readonly" if tool == "aws_iam_map_scan" else "example.internal" if tool == "ad_bloodhound_collect_scan" else "dc01.example.internal"
                 self.assertEqual(build_operation_intent(tool, target, "").tool, tool)
 
 class CertipyAdapterTests(unittest.TestCase):
@@ -79,22 +80,39 @@ class CloudFoxAdapterTests(unittest.TestCase):
             self.assertFalse(cloudfox_adapter.scan_permissions("audit --all-profiles").ok)
             binary.assert_not_called()
 
+class SharpHoundAdapterTests(unittest.TestCase):
+    @patch.object(sharphound_adapter.os.path, "isfile", return_value=True)
+    @patch.object(sharphound_adapter.os, "makedirs")
+    @patch.object(sharphound_adapter, "run")
+    @patch.object(sharphound_adapter, "check_binary", return_value=True)
+    def test_uses_dc_only_stealth_collection_and_local_archive(self, _binary, run_tool, _mkdir, _isfile):
+        run_tool.return_value = SimpleNamespace(returncode=0, stdout="Collected domain metadata", stderr="")
+        result = sharphound_adapter.scan("example.internal")
+        self.assertTrue(result.ok)
+        args = run_tool.call_args.args[0]
+        self.assertEqual(args[:8], ["SharpHound.exe", "-c", "DCOnly", "-d", "example.internal", "--stealth", "--memcache", "--outputdirectory"])
+        self.assertIn("--zipfilename", args)
+        self.assertNotIn("--domaincontroller", args)
+        self.assertTrue(any("Collection archive saved locally:" in item for item in result.findings))
+
+
 class ProTierCatalogTests(unittest.TestCase):
     def test_new_tools_are_pro_and_local_only(self):
         expected = {"adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan"}
         self.assertTrue(expected.issubset(registry._REGISTRY))
         self.assertTrue(all(registry.tier_for(tool) == "pro" for tool in expected))
-        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 5)
+        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 6)
         from engine.adapters.base import LOCAL_ONLY_BINARIES
-        self.assertTrue({"certipy", "bloodyAD", "cloudfox"}.issubset(LOCAL_ONLY_BINARIES))
+        self.assertTrue({"certipy", "bloodyAD", "cloudfox", "SharpHound.exe"}.issubset(LOCAL_ONLY_BINARIES))
 
     def test_installer_metadata_uses_official_upstream_sources(self):
         self.assertIn("certipy-ad", installer._INSTALL_COMMANDS["certipy"]["winget"])
         self.assertIn("bloodyAD", installer._INSTALL_COMMANDS["bloodyAD"]["winget"])
         self.assertIn("https://github.com/BishopFox/cloudfox/releases", installer._MANUAL_DOWNLOAD_URLS["cloudfox"])
+        self.assertIn("https://github.com/SpecterOps/SharpHound/releases", installer._MANUAL_DOWNLOAD_URLS["SharpHound.exe"])
 
     def test_credential_bound_tools_never_route_to_remote_workers(self):
-        for binary in ("certipy", "bloodyAD", "cloudfox"):
+        for binary in ("certipy", "bloodyAD", "cloudfox", "SharpHound.exe"):
             with self.subTest(binary=binary):
                 self.assertEqual(adapter_base._service_url_for_binary(binary), "")
 
