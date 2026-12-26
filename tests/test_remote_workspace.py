@@ -65,8 +65,8 @@ class RemoteWorkspaceTests(unittest.TestCase):
             adapter_base._LEGACY_TOOLS_SERVICE_URL = ""
             adapter_base._ZAP_TOOLS_SERVICE_URL = ""
             self.assertEqual(adapter_base._service_url_for_binary("nmap"), "http://standard.internal")
-            self.assertEqual(adapter_base._service_url_for_binary("sherlock"), "http://pro.internal")
-            self.assertEqual(adapter_base._service_url_for_binary("paramspider-isolated"), "http://pro.internal")
+            self.assertEqual(adapter_base._service_url_for_binary("sherlock"), "http://standard.internal")
+            self.assertEqual(adapter_base._service_url_for_binary("paramspider-isolated"), "http://standard.internal")
             self.assertEqual(adapter_base._service_url_for_binary("prowler"), "")
         finally:
             adapter_base._TOOLS_SERVICE_URLS.clear()
@@ -95,7 +95,7 @@ class RemoteWorkspaceTests(unittest.TestCase):
             adapter_base._LEGACY_TOOLS_SERVICE_URL = ""
             adapter_base._ZAP_TOOLS_SERVICE_URL = ""
             self.assertEqual(adapter_base._service_url_for_binary("zap-baseline.py"), "http://standard.internal")
-            self.assertEqual(adapter_base._service_url_for_binary("zap-full-scan.py"), "http://pro.internal")
+            self.assertEqual(adapter_base._service_url_for_binary("zap-full-scan.py"), "http://standard.internal")
         finally:
             adapter_base._TOOLS_SERVICE_URLS.clear()
             adapter_base._TOOLS_SERVICE_URLS.update(original)
