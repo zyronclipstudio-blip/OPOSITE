@@ -13,7 +13,7 @@ class CloudFoxProModuleTests(unittest.TestCase):
             with self.subTest(module=module), patch.object(cloudfox_adapter, "_scan_module") as runner:
                 result = function("audit-readonly")
                 runner.assert_called_once_with("audit-readonly", module, ANY)
-                self.assertIsNone(result)
+                self.assertIs(result, runner.return_value)
 
     def test_invalid_profile_is_rejected_before_process_launch(self):
         with patch.object(cloudfox_adapter, "check_binary") as binary, patch.object(cloudfox_adapter, "run") as process:
