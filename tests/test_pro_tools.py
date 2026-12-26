@@ -3,7 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 from engine import registry, installer
-from engine.adapters import bloodyad_adapter, certipy_adapter, cloudfox_adapter, sharphound_adapter, winpeas_adapter, snaffler_adapter, ad_delegation_adapter
+from engine.adapters import bloodyad_adapter, certipy_adapter, cloudfox_adapter, sharphound_adapter, winpeas_adapter, snaffler_adapter, ad_delegation_adapter, sqlrecon_adapter
 from engine.adapters import base as adapter_base
 from parser.dictionary import parse
 from parser.explanations import get_explanation
@@ -27,6 +27,9 @@ class ProToolParserTests(unittest.TestCase):
             "run local windows system and user enumeration with winpeas": ("winpeas_local_enum_scan", None),
             "hunt for interesting files on smb shares on files01.example.internal with snaffler": ("snaffler_share_hunt_scan", "files01.example.internal"),
             "find active directory delegation paths on example.internal": ("ad_delegation_scan", "example.internal"),
+            "enumerate microsoft sql server info on sql01.example.internal": ("mssql_info_scan", "sql01.example.internal"),
+            "enumerate linked sql servers on sql01.example.internal": ("mssql_linked_servers_scan", "sql01.example.internal"),
+            "find sql server impersonation permissions on sql01.example.internal": ("mssql_impersonation_enum_scan", "sql01.example.internal"),
         }
         for phrase, expected in cases.items():
             with self.subTest(phrase=phrase):
@@ -113,9 +116,9 @@ class ProTierCatalogTests(unittest.TestCase):
         expected = {"adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan"}
         self.assertTrue(expected.issubset(registry._REGISTRY))
         self.assertTrue(all(registry.tier_for(tool) == "pro" for tool in expected))
-        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 16)
+        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 19)
         from engine.adapters.base import LOCAL_ONLY_BINARIES
-        self.assertTrue({"certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py"}.issubset(LOCAL_ONLY_BINARIES))
+        self.assertTrue({"certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py", "SQLRecon.exe"}.issubset(LOCAL_ONLY_BINARIES))
 
     def test_installer_metadata_uses_official_upstream_sources(self):
         self.assertIn("certipy-ad", installer._INSTALL_COMMANDS["certipy"]["winget"])
@@ -125,9 +128,10 @@ class ProTierCatalogTests(unittest.TestCase):
         self.assertIn("https://github.com/peass-ng/PEASS-ng/releases", installer._MANUAL_DOWNLOAD_URLS["winPEASany.exe"])
         self.assertIn("https://github.com/SnaffCon/Snaffler/releases", installer._MANUAL_DOWNLOAD_URLS["Snaffler.exe"])
         self.assertIn("impacket", installer._INSTALL_COMMANDS["findDelegation.py"]["winget"])
+        self.assertIn("https://github.com/skahwah/SQLRecon/releases", installer._MANUAL_DOWNLOAD_URLS["SQLRecon.exe"])
 
     def test_credential_bound_tools_never_route_to_remote_workers(self):
-        for binary in ("certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py"):
+        for binary in ("certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py", "SQLRecon.exe"):
             with self.subTest(binary=binary):
                 self.assertEqual(adapter_base._service_url_for_binary(binary), "")
 
@@ -217,6 +221,32 @@ class ADDelegationAdapterTests(unittest.TestCase):
             self.assertFalse(result.ok)
             self.assertIn("KRB5CCNAME", result.error)
             binary.assert_not_called()
+
+
+class SQLReconAdapterTests(unittest.TestCase):
+    @patch.object(sqlrecon_adapter, "run")
+    @patch.object(sqlrecon_adapter, "check_binary", return_value=True)
+    def test_info_uses_unauthenticated_read_only_enumeration(self, _binary, run_tool):
+        run_tool.return_value = SimpleNamespace(returncode=0, stdout="SQL Server version", stderr="")
+        result = sqlrecon_adapter.scan_info("sql01.example.internal")
+        self.assertTrue(result.ok)
+        self.assertEqual(run_tool.call_args.args[0], ["SQLRecon.exe", "/e:Info", "/h:sql01.example.internal"])
+
+    @patch.object(sqlrecon_adapter, "run")
+    @patch.object(sqlrecon_adapter, "check_binary", return_value=True)
+    def test_link_enumeration_uses_windows_token_only(self, _binary, run_tool):
+        run_tool.return_value = SimpleNamespace(returncode=0, stdout="Linked server: SQL02", stderr="")
+        result = sqlrecon_adapter.scan_links("sql01.example.internal")
+        self.assertTrue(result.ok)
+        self.assertEqual(run_tool.call_args.args[0], ["SQLRecon.exe", "/a:WinToken", "/h:sql01.example.internal", "/m:Links"])
+
+    @patch.object(sqlrecon_adapter, "run")
+    @patch.object(sqlrecon_adapter, "check_binary", return_value=True)
+    def test_impersonation_module_only_enumerates_grants(self, _binary, run_tool):
+        run_tool.return_value = SimpleNamespace(returncode=0, stdout="Can impersonate: user", stderr="")
+        result = sqlrecon_adapter.scan_impersonation("sql01.example.internal")
+        self.assertTrue(result.ok)
+        self.assertEqual(run_tool.call_args.args[0], ["SQLRecon.exe", "/a:WinToken", "/h:sql01.example.internal", "/m:Impersonate"])
 
 
 class WinPEASAdapterTests(unittest.TestCase):
