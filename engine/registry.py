@@ -37,7 +37,7 @@ from engine.adapters import (
     ikescan_adapter, sshaudit_adapter, rdpseccheck_adapter, rustscan_adapter,
     gau_adapter, gospider_adapter, dnsx_adapter, whatwaf_adapter,
     ppmap_adapter, getuserspns_adapter, wshawk_adapter,
-    certipy_adapter, bloodyad_adapter, cloudfox_adapter,
+    certipy_adapter, bloodyad_adapter, cloudfox_adapter, sharphound_adapter,
 )
 from engine.adapters.base import ToolResult
 from guardian.protected_assets import (
@@ -158,6 +158,7 @@ _REGISTRY = {
     "ad_writable_scan": bloodyad_adapter.scan_writable,
     "ad_trusts_scan": bloodyad_adapter.scan_trusts,
     "aws_iam_map_scan": cloudfox_adapter.scan_permissions,
+    "ad_bloodhound_collect_scan": sharphound_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -273,6 +274,7 @@ _BINARY_NAMES = {
     "ad_writable_scan": "bloodyAD",
     "ad_trusts_scan": "bloodyAD",
     "aws_iam_map_scan": "cloudfox",
+    "ad_bloodhound_collect_scan": "SharpHound.exe",
 }
 
 
@@ -281,7 +283,7 @@ _BINARY_NAMES = {
 # for separately audited, genuinely integrated Red Team additions.
 _TIERS = {tool: "standard" for tool in _REGISTRY}
 _TIERS["websocket_scan"] = "pro"
-for _pro_tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan"):
+for _pro_tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "ad_bloodhound_collect_scan"):
     _TIERS[_pro_tool] = "pro"
 
 def tier_for(tool: str) -> str:
