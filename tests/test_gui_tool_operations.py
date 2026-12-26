@@ -7,6 +7,7 @@ from gui.tool_operations import (
     TOOL_OPERATION_COMMANDS,
     build_operation_intent,
     operation_labels,
+    LOCAL_NO_TARGET_TOOLS,
 )
 
 
@@ -42,7 +43,7 @@ class DesktopToolOperationTests(unittest.TestCase):
                 explicit = build_operation_intent(tool, "owned.example", label)
                 for intent in (default, explicit):
                     self.assertEqual(intent.tool, tool)
-                    self.assertEqual(intent.target, "owned.example")
+                    self.assertEqual(intent.target, None if tool in LOCAL_NO_TARGET_TOOLS else "owned.example")
                     self.assertEqual(intent.extra, {})
                 self.assertEqual(default.risk, explicit.risk)
 
