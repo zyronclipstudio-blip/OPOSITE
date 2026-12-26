@@ -377,6 +377,11 @@ SINGLE_MODE_OPERATION_LABELS: dict[str, str] = {
     "mssql_info_scan": "Read SQL Server instance information (read-only)",
     "mssql_linked_servers_scan": "List linked SQL Server instances (read-only)",
     "mssql_impersonation_enum_scan": "List SQL Server impersonation grants (read-only)",
+    "mssql_databases_scan": "List SQL Server databases (read-only)",
+    "mssql_users_scan": "List SQL Server users and groups (read-only)",
+    "mssql_audit_status_scan": "Check SQL Server audit status (read-only)",
+    "mssql_rpc_status_scan": "Check linked SQL Server RPC status (read-only)",
+    "mssql_whoami_scan": "Show current SQL Server privileges (read-only)",
 }
 
 
