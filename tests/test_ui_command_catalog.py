@@ -33,18 +33,13 @@ def _catalog(source: str) -> dict[str, set[str]]:
 
 
 class WindowsDesktopExperienceTests(unittest.TestCase):
-    def test_homepage_advertises_the_existing_tool_catalogue(self):
-        catalog = _catalog(HOME_SOURCE)
-        self.assertEqual(set(catalog), {"standard", "pro", "pro_max"})
-        self.assertEqual(sum(len(names) for names in catalog.values()), 106)
-        self.assertEqual(
-            {tier: len(names) for tier, names in catalog.items()},
-            {"standard": 50, "pro": 35, "pro_max": 21},
-        )
-        for tier, names in catalog.items():
-            with self.subTest(tier=tier):
-                self.assertTrue(names)
-                self.assertEqual(len(names), len(set(names)))
+    def test_homepage_uses_the_live_registry_catalogue(self):
+        self.assertNotIn("const CATALOG =", HOME_SOURCE)
+        self.assertIn('fetch("/api/catalog"', HOME_SOURCE)
+        self.assertIn("catalog.standard.length", HOME_SOURCE)
+        self.assertIn("catalog.pro.length", HOME_SOURCE)
+        self.assertIn("catalog.pro_max.length", HOME_SOURCE)
+        self.assertIn("Temporarily paused", HOME_SOURCE)
 
     def test_homepage_primary_action_downloads_desktop_app(self):
         self.assertIn('<Link href="/download" className="btn">', HOME_SOURCE)
@@ -68,9 +63,9 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
             'https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE-Portable.zip',
             DOWNLOAD_SOURCE,
         )
-        self.assertIn("Download Windows installer", DOWNLOAD_SOURCE)
+        self.assertIn("Download installer", DOWNLOAD_SOURCE)
         self.assertIn("Download portable ZIP", DOWNLOAD_SOURCE)
-        self.assertIn("extract the complete ZIP folder", DOWNLOAD_SOURCE)
+        self.assertIn("Extract the folder, then run OPOSITE.exe", DOWNLOAD_SOURCE)
 
     def test_desktop_gui_uses_the_local_cli_engine(self):
         self.assertIn("from cli import handle_input", DESKTOP_SOURCE)

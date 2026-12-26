@@ -2,12 +2,6 @@ import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-const CATALOG = {
-  standard: ["API Endpoint Discovery (kiterunner)", "Certificate Chain Analysis (SSLyze)", "Cloud Storage Bucket Check (S3Scanner)", "CMS Detection (CMSeeK)", "Command Injection Testing (commix)", "CORS Misconfiguration Check (Corsy)", "Cross-Site Scripting Test (dalfox)", "Deep OSINT Crawl (Photon)", "Deep Subdomain Discovery (amass)", "Default Credential Scanning (Changeme)", "Directory & File Discovery (ffuf)", "DNS Reconnaissance (dnsrecon)", "Document Metadata Harvesting (metagoofil)", "Drupal Security Scan (droopescan)", "Email Account Discovery (holehe)", "Exposed .git Folder Check (git-dumper)", "Fast Port Scan (naabu)", "Hidden Parameter Discovery (arjun)", "Historical URL Discovery (waybackurls)", "Joomla Security Scan (JoomScan)", "JWT Security Testing (jwt_tool)", "Live Host Probing (httpx)", "NoSQL Injection Testing (NoSQLMap)", "Open Redirect Testing (Oralyzer)", "Origin IP Discovery (CloudFail)", "Port & Service Scan (Nmap)", "Public Info Gathering (theHarvester)", "Quick TLS Check (sslscan)", "robots.txt Analysis (Parsero)", "Secret & Credential Scanning (gitleaks)", "Security Headers Check (shcheck)", "Server-Side Template Injection Testing (tplmap)", "Site Crawling (katana)", "SMB Network Enumeration (enum4linux-ng)", "SQL Injection Testing (sqlmap)", "Subdomain Discovery (Amass / subfinder)", "Subdomain Takeover Check (subzy)", "Technology Fingerprinting (whatweb)", "Templated Vulnerability Scan (Nuclei)", "TLS/SSL Configuration Check (testssl.sh)", "Typosquatting Domain Detection (dnstwist)", "Verified Secret Scanning (TruffleHog)", "Virtual Host Discovery (gobuster)", "Vulnerable JS Library Detection (retire.js)", "WAF Detection (wafw00f)", "Web Server Vulnerability Scan (nikto)", "Website Screenshotting (gowitness)", "WordPress Security Scan (wpscan)", "XXE Testing (XXExploiter)", "ZAP Baseline Scan (OWASP ZAP)"],
-  pro: ["Certificate Transparency Lookup (crt.sh)","Dependency Vulnerability Scan (OSV-Scanner)","DNSSEC Check (dig)","Full Active Web App Scan (OWASP ZAP)","Domain Registration Lookup (whois)","Exposed Sensitive File Check (Snallygaster)","Firebase Database Exposure Check (Firebase Scanner)","Full Active Web App Scan (Wapiti)","GitHub Leak Search (GitGraber)","Go Code Security Scan (gosec)","JavaScript Endpoint Discovery (LinkFinder)","Live JavaScript Secret Scan (SecretFinder)","Mail Server User Enumeration (smtp-user-enum)","Node.js Code Security Scan (njsscan)","Passive Parameter Discovery (ParamSpider)","Phone Number OSINT (PhoneInfoga)","Public Exposure Lookup (Shodan InternetDB)","Python Code Security Scan (Bandit)","Rails Code Security Scan (Brakeman)","RDP Configuration Check (rdp-sec-check)","Reflected Parameter Discovery (kxss)","Smart Directory Discovery (Dirhunt)","SSH Configuration Check (ssh-audit)","SSL Labs Grade (ssllabs-scan)","Subdomain Permutation Discovery (altdns)","Ultra-Fast Port Scan (RustScan)","Username OSINT (Sherlock)","VPN/IPSec Endpoint Check (ike-scan)","Web Security Grade (Mozilla Observatory)", "Archived URL Collection (gau)", "Independent Spider Crawl (GoSpider)", "DNS Toolkit Lookup (dnsx)", "WAF Bypass Assessment (WhatWaf)", "Prototype Pollution Check (PPMap)", "Kerberoasting Audit (GetUserSPNs.py)"],
-  pro_max: ["API Schema Fuzz Testing (Schemathesis)","AWS IAM Privilege-Escalation Risk Scan (Cloudsplaining)","Cloud Security Audit (Prowler)","Container Image Scanning (Trivy)","Credential Audit (Impacket secretsdump)","Docker Host Compliance Check (Docker Bench)","Domain Relationship Mapping (BloodHound collector)","GraphQL Security Check (graphql-cop)","Infrastructure-as-Code Scan (Checkov)","Kubernetes CIS Compliance Check (kube-bench)","Kubernetes Security Scan (kube-hunter)","LDAP Directory Dump (ldapdomaindump)","Login Brute-Forcing (Hydra)","Mobile App Static Scan (mobsfscan)","Multi-Cloud Config Audit (ScoutSuite)","Multi-Cloud Storage Discovery (CloudBrute)","Network Share Enumeration (CrackMapExec)","Out-of-Band Interaction Testing (interactsh)","Password Hash Strength Check (hashcat)","SSRF Testing (SSRFmap)","Static Code Security Scan (Semgrep)"],
-};
-
 const EXAMPLES = [
   "check example.com for open ports",
   "look for leaked api keys on example.com",
@@ -31,53 +25,35 @@ function categorize(name) {
 
 function groupByCategory(list) {
   const groups = {};
-  for (const name of list) {
-    const cat = categorize(name);
-    (groups[cat] = groups[cat] || []).push(name);
+  for (const tool of list) {
+    const cat = categorize(tool.name);
+    (groups[cat] = groups[cat] || []).push(tool);
   }
-  return CATEGORY_ORDER.filter((cat) => groups[cat]).map((cat) => [cat, groups[cat].slice().sort((a, b) => a.localeCompare(b))]);
-}
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
-
-function RingMark({ size = 18 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
-      <line x1="6.2" y1="17.8" x2="17.8" y2="6.2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function useSession() {
-  const [sessionId, setSessionId] = useState(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const existing = typeof window !== "undefined" ? localStorage.getItem("oposite_session") : null;
-    if (existing) {
-      setSessionId(existing);
-      return;
-    }
-    if (!API_BASE) return;
-    fetch(`${API_BASE}/api/session`, { method: "POST" })
-      .then((r) => r.json())
-      .then((data) => {
-        if (cancelled || !data.ok) return;
-        localStorage.setItem("oposite_session", data.session_id);
-        setSessionId(data.session_id);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return sessionId;
+  return CATEGORY_ORDER.filter((cat) => groups[cat]).map((cat) => [cat, groups[cat].slice().sort((a, b) => a.name.localeCompare(b.name))]);
 }
 
 export default function Home() {
   const [tab, setTab] = useState("standard");
+  const [catalog, setCatalog] = useState({ standard: [], pro: [], pro_max: [] });
+  const [catalogState, setCatalogState] = useState("loading");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/catalog", { cache: "no-store" })
+      .then((response) => {
+        if (!response.ok) throw new Error("Catalogue request failed");
+        return response.json();
+      })
+      .then((data) => {
+        if (!active || !data.ok || !data.tiers) return;
+        setCatalog(data.tiers);
+        setCatalogState("ready");
+      })
+      .catch(() => {
+        if (active) setCatalogState("error");
+      });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const retireLegacyPwa = () => {
@@ -207,7 +183,7 @@ export default function Home() {
           <aside className="sidebar">
             <div className="card sidebar-card">
               <div className="card-head">
-                <h2>Every tool it can run</h2>
+                <h2>Integrated tool catalogue</h2>
                 <p className="note">
                   Type what you want checked in the terminal — OPOSITE picks the right one from
                   this list.
@@ -219,46 +195,67 @@ export default function Home() {
               </div>
               <div className="tool-tabs">
                 <button className={"tool-tab" + (tab === "standard" ? " active" : "")} onClick={() => setTab("standard")}>
-                  Standard, free
+                  Standard ({catalog.standard.length})
                 </button>
                 <button className={"tool-tab" + (tab === "pro" ? " active" : "")} onClick={() => setTab("pro")}>
-                  Pro
+                  Pro ({catalog.pro.length})
                 </button>
-                <button className={"tool-tab" + (tab === "pro_max" ? " active" : "")} onClick={() => setTab("pro_max")}>
-                  Pro Max
+                <button className={"tool-tab" + (tab === "pro_max" ? " active" : "")} onClick={() => setTab("pro_max")} disabled={catalog.pro_max.length === 0}>
+                  Pro Max ({catalog.pro_max.length})
                 </button>
               </div>
               <div className={"tool-pane" + (tab === "standard" ? " active" : "")}>
-                {groupByCategory(CATALOG.standard).map(([cat, names]) => (
+                {catalogState === "loading" ? <p className="note">Loading the current tool catalogue…</p> : null}
+                {catalogState === "error" ? <p className="note">The tool catalogue could not be loaded. Refresh the page to try again.</p> : null}
+                
+                {groupByCategory(catalog.standard).map(([cat, tools]) => (
                   <div key={cat} className="tool-category">
                     <h3>{cat}</h3>
                     <div className="tool-grid">
-                      {names.map((name) => (
-                        <div key={name}>{name}</div>
+                      {tools.map((tool) => (
+                        <div key={tool.id}>
+                          <strong>{tool.name}</strong>
+                          {tool.paused ? <small className="tool-status">Temporarily paused</small> : null}
+                          {tool.summary ? <p>{tool.summary}</p> : null}
+                        </div>
                       ))}
                     </div>
                   </div>
                 ))}
               </div>
               <div className={"tool-pane" + (tab === "pro" ? " active" : "")}>
-                {groupByCategory(CATALOG.pro).map(([cat, names]) => (
+                {catalogState === "loading" ? <p className="note">Loading the current tool catalogue…</p> : null}
+                {catalogState === "error" ? <p className="note">The tool catalogue could not be loaded. Refresh the page to try again.</p> : null}
+                
+                {groupByCategory(catalog.pro).map(([cat, tools]) => (
                   <div key={cat} className="tool-category">
                     <h3>{cat}</h3>
                     <div className="tool-grid">
-                      {names.map((name) => (
-                        <div key={name}>{name}</div>
+                      {tools.map((tool) => (
+                        <div key={tool.id}>
+                          <strong>{tool.name}</strong>
+                          {tool.paused ? <small className="tool-status">Temporarily paused</small> : null}
+                          {tool.summary ? <p>{tool.summary}</p> : null}
+                        </div>
                       ))}
                     </div>
                   </div>
                 ))}
               </div>
               <div className={"tool-pane" + (tab === "pro_max" ? " active" : "")}>
-                {groupByCategory(CATALOG.pro_max).map(([cat, names]) => (
+                {catalogState === "loading" ? <p className="note">Loading the current tool catalogue…</p> : null}
+                {catalogState === "error" ? <p className="note">The tool catalogue could not be loaded. Refresh the page to try again.</p> : null}
+                {catalogState === "ready" && catalog.pro_max.length === 0 ? <p className="note">Pro Max tools have not been released yet.</p> : null}
+                {groupByCategory(catalog.pro_max).map(([cat, tools]) => (
                   <div key={cat} className="tool-category">
                     <h3>{cat}</h3>
                     <div className="tool-grid">
-                      {names.map((name) => (
-                        <div key={name}>{name}</div>
+                      {tools.map((tool) => (
+                        <div key={tool.id}>
+                          <strong>{tool.name}</strong>
+                          {tool.paused ? <small className="tool-status">Temporarily paused</small> : null}
+                          {tool.summary ? <p>{tool.summary}</p> : null}
+                        </div>
                       ))}
                     </div>
                   </div>
@@ -620,12 +617,15 @@ export default function Home() {
             padding-right: 6px;
           }
         }
-        .tool-grid div {
+         .tool-grid div {
           color: var(--text);
           font-size: 0.86rem;
           padding: 7px 0;
           border-bottom: 1px solid var(--panel-border);
         }
+        .tool-grid p { color: var(--muted); font-size: 0.76rem; line-height: 1.45; margin: 5px 0 2px; }
+        .tool-status { display: inline-block; margin-left: 8px; color: var(--gold-bright); font-size: 0.7rem; }
+        .tool-tab:disabled { opacity: 0.45; cursor: not-allowed; }
         .tool-pane {
           display: none;
         }

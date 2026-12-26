@@ -54,6 +54,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from parser.dictionary import parse
+from parser.explanations import get_explanation
 from guardian.protected_assets import (
     is_protected_target, protected_target_message, record_blocked_attempt,
     is_non_public_ip_target, non_public_target_message,
@@ -454,6 +455,30 @@ def _auto_confirm_install(prompt_text: str) -> bool:
 def health():
     return {"ok": True, "supabase_configured": _supabase_configured}
 
+@app.get("/api/catalog")
+def api_catalog():
+    """Return the live tool catalogue from the same registry used by the desktop app."""
+    tiers = {"standard": [], "pro": [], "pro_max": []}
+    for tool in registry.list_registered():
+        explanation = get_explanation(tool)
+        name = explanation.name if explanation else (registry.binary_for(tool) or tool.replace("_", " ").title())
+        name = name.removesuffix(" - Pro Max").removesuffix(" - Pro").strip()
+        tiers[registry.tier_for(tool)].append({
+            "id": tool,
+            "name": name,
+            "summary": explanation.plain_summary if explanation else "",
+            "example": explanation.example_phrase if explanation else "",
+            "paused": registry.is_paused(tool),
+        })
+    for tools in tiers.values():
+        tools.sort(key=lambda item: item["name"].casefold())
+    return {
+        "ok": True,
+        "counts": {tier: len(tools) for tier, tools in tiers.items()},
+        "tiers": tiers,
+    }
+
+
 
 @app.get("/api/mcp/status")
 def api_mcp_status():
@@ -766,6 +791,17 @@ def api_parse(body: RequestIn, request: Request):
 @app.post("/api/run")
 def api_run(body: RunIn, request: Request):
     """Execute a registered tool only for a real session and within its rate limit."""
+    # Hosted OPOSITE is a website and account/licensing service, not a scanner.
+    # Security tools must execute on the user's own Windows computer.
+    if _is_hosted_runtime():
+        return JSONResponse(
+            status_code=410,
+            content={
+                "ok": False,
+                "local_only": True,
+                "message": "Security tools run locally in the OPOSITE Windows app. Download the desktop app to execute scans on your computer.",
+            },
+        )
     limited = _rate_limit_response(request, "run-ip", limit=30, window_seconds=60)
     if limited:
         return limited

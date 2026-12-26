@@ -31,6 +31,21 @@ def make_request():
 
 
 class BackendSafetyTests(unittest.TestCase):
+    def test_catalog_api_matches_the_live_registry_and_tiers(self):
+        result = api.api_catalog()
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["counts"], {"standard": 106, "pro": 50, "pro_max": 0})
+        ids = {tool["id"] for tier_tools in result["tiers"].values() for tool in tier_tools}
+        self.assertEqual(ids, set(api.registry.list_registered()))
+        self.assertTrue(all("name" in tool and "paused" in tool for tools in result["tiers"].values() for tool in tools))
+
+    def test_hosted_run_endpoint_refuses_cloud_tool_execution(self):
+        body = api.RunIn(text="scan example.com for open ports", session_id="12345678-1234-1234-1234-123456789012")
+        with patch.object(api, "_is_hosted_runtime", return_value=True):
+            response = api.api_run(body, make_request())
+        self.assertEqual(response.status_code, 410)
+        self.assertIn(b"local_only", response.body)
+
     def test_target_scope_removes_credentials_from_network_target(self):
         self.assertEqual(
             api._target_scope("auditor:Secret123@192.0.2.10"),
