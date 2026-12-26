@@ -4,7 +4,7 @@ import Link from "next/link";
 const INSTALLER_URL =
   "https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE-Setup.exe";
 const PORTABLE_URL =
-  "https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE-Portable.zip";
+  "https://github.com/zyronclipstudio-blip/OPOSITE/releases/download/v1.368/OPOSITE-Portable.zip";
 
 const highlights = [
   {
