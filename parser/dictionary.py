@@ -2122,6 +2122,7 @@ _COMMAND_ALIAS_EXAMPLES = [
     ("check sql server audit status on <target>", "mssql_audit_status_scan", "Read SQL Server audit configuration status on {target}", "active"),
     ("check linked sql server rpc status on <target>", "mssql_rpc_status_scan", "Read linked SQL Server RPC settings on {target}", "active"),
     ("show my sql server privileges on <target>", "mssql_whoami_scan", "Show the current Windows identity SQL Server privileges on {target}", "active"),
+    ("enumerate sql server spns in domain <target>", "mssql_spn_enum_scan", "Enumerate MSSQL service principal names in the authorized Active Directory domain {target}", "active"),
 ]
 for _phrase, _tool, _description, _risk in _COMMAND_ALIAS_EXAMPLES:
     _pattern = r"(?P<target>\S+)".join(re.escape(part) for part in _phrase.split("<target>"))
