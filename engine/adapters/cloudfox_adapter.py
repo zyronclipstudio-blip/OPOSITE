@@ -37,3 +37,13 @@ def scan_endpoints(target: str) -> ToolResult:
 
 def scan_network_ports(target: str) -> ToolResult:
     return _scan_module(target, "network-ports", "cloud network-port enumeration")
+
+
+def scan_eks(target: str) -> ToolResult:
+    return _scan_module(target, "eks", "EKS cluster inventory")
+
+def scan_ecr(target: str) -> ToolResult:
+    return _scan_module(target, "ecr", "ECR repository inventory")
+
+def scan_principals(target: str) -> ToolResult:
+    return _scan_module(target, "principals", "IAM principal inventory")
