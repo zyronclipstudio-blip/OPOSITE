@@ -8,7 +8,7 @@ from engine import registry
 class RegistryCatalogTests(unittest.TestCase):
     def test_every_registered_tool_has_a_binary(self):
         self.assertEqual(set(registry._REGISTRY), set(registry._BINARY_NAMES))
-        self.assertEqual(len(registry._REGISTRY), 118)
+        self.assertEqual(len(registry._REGISTRY), 121)
 
     def test_every_registered_tool_has_a_callable_adapter(self):
         for name, handler in registry._REGISTRY.items():
@@ -40,7 +40,7 @@ class RegistryCatalogTests(unittest.TestCase):
             tier: sum(1 for name in registry._REGISTRY if registry.tier_for(name) == tier)
             for tier in ("standard", "pro", "pro_max")
         }
-        self.assertEqual(counts, {"standard": 106, "pro": 12, "pro_max": 0})
+        self.assertEqual(counts, {"standard": 106, "pro": 15, "pro_max": 0})
 
 
 if __name__ == "__main__":
