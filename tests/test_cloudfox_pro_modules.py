@@ -1,6 +1,6 @@
 """Contract tests for the 20 additional read-only CloudFox Pro modules."""
 import unittest
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
 from engine.adapters import cloudfox_adapter
 
@@ -12,7 +12,7 @@ class CloudFoxProModuleTests(unittest.TestCase):
             function = getattr(cloudfox_adapter, "scan_" + module.replace("-", "_"))
             with self.subTest(module=module), patch.object(cloudfox_adapter, "_scan_module") as runner:
                 result = function("audit-readonly")
-                runner.assert_called_once_with("audit-readonly", module, unittest.mock.ANY)
+                runner.assert_called_once_with("audit-readonly", module, ANY)
                 self.assertIsNone(result)
 
     def test_invalid_profile_is_rejected_before_process_launch(self):
