@@ -7,7 +7,7 @@ from engine.adapters import bloodyad_adapter, certipy_adapter, cloudfox_adapter,
 from engine.adapters import base as adapter_base
 from parser.dictionary import parse
 from parser.explanations import get_explanation
-from gui.tool_operations import SINGLE_MODE_OPERATION_LABELS, build_operation_intent
+from gui.tool_operations import SINGLE_MODE_OPERATION_LABELS, build_operation_intent, operation_labels
 
 class ProToolParserTests(unittest.TestCase):
     def test_new_pro_phrases_resolve_to_exact_tools_and_targets(self):
@@ -30,6 +30,8 @@ class ProToolParserTests(unittest.TestCase):
             with self.subTest(tool=tool):
                 self.assertIsNotNone(get_explanation(tool))
                 self.assertIn(tool, SINGLE_MODE_OPERATION_LABELS)
+                if tool == "winpeas_local_enum_scan":
+                    self.assertEqual(len(operation_labels(tool)), 1)
                 target = "audit-readonly" if tool == "aws_iam_map_scan" else "example.internal" if tool == "ad_bloodhound_collect_scan" else None if tool == "winpeas_local_enum_scan" else "dc01.example.internal"
                 self.assertEqual(build_operation_intent(tool, target, "").tool, tool)
 
