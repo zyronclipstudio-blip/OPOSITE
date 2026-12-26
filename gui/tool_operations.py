@@ -407,6 +407,7 @@ SINGLE_MODE_OPERATION_LABELS: dict[str, str] = {
     "mssql_spn_enum_scan": "List SQL Server SPNs in an authorized domain (read-only)",
     "android_runtime_enum_scan": "List Android app activities on the connected USB device (read-only)",
     "crassus_local_privesc_scan": "Analyze a local Process Monitor trace for DLL-hijacking escalation paths",
+    "sccm_attack_path_scan": "Discover SCCM attack paths in the authorized AD domain (DC-only LDAP/DNS)",
 }
 
 

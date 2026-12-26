@@ -2148,6 +2148,7 @@ _COMMAND_ALIAS_EXAMPLES = [
     ("run objection activity listing for <target>", "android_runtime_enum_scan", "List registered Android activities for package {target} on the locally connected device", "active"),
     ("enumerate runtime activities with objection for <target>", "android_runtime_enum_scan", "List registered Android activities for package {target} on the locally connected device", "active"),
     ("analyze procmon trace <target>", "crassus_local_privesc_scan", "Analyze the local Windows trace for privilege-escalation opportunities", "passive"),
+    ("collect sccm attack paths for <target>", "sccm_attack_path_scan", "Collect SCCM attack-path relationships for the authorized Active Directory domain {target} using DC-only LDAP and DNS discovery", "passive"),
 ]
 for _phrase, _tool, _description, _risk in _COMMAND_ALIAS_EXAMPLES:
     _target_pattern = (r"(?P<target>.+?\.pml)" if _tool == "crassus_local_privesc_scan" else r"(?P<target>\S+)")
@@ -2959,6 +2960,7 @@ def list_supported_phrases() -> list[str]:
     they're just not what's shown here.
     """
     return [
+        "collect sccm attack paths for example.internal",
         "find subdomains for example.com",
         "scan example.com for open ports",
         "find exposed directories on example.com",

@@ -3,7 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 from engine import registry, installer
-from engine.adapters import bloodyad_adapter, certipy_adapter, cloudfox_adapter, sharphound_adapter, winpeas_adapter, snaffler_adapter, ad_delegation_adapter, sqlrecon_adapter, crassus_adapter
+from engine.adapters import bloodyad_adapter, certipy_adapter, cloudfox_adapter, sharphound_adapter, winpeas_adapter, snaffler_adapter, ad_delegation_adapter, sqlrecon_adapter, crassus_adapter, configmanbearpig_adapter
 from engine.adapters import base as adapter_base
 from parser.dictionary import parse
 from parser.explanations import get_explanation
@@ -27,6 +27,7 @@ class ProToolParserTests(unittest.TestCase):
             "enumerate aws organization accounts using profile audit-readonly": ("aws_org_accounts_scan", "audit-readonly"),
             "run sharphound dc only collection for example.internal": ("ad_bloodhound_collect_scan", "example.internal"),
             "analyze procmon trace C:/security/ProcMon Boot Log.PML": ("crassus_local_privesc_scan", "C:/security/ProcMon Boot Log.PML"),
+            "collect sccm attack paths for example.internal": ("sccm_attack_path_scan", "example.internal"),
             "run local windows system and user enumeration with winpeas": ("winpeas_local_enum_scan", None),
             "hunt for interesting files on smb shares on files01.example.internal with snaffler": ("snaffler_share_hunt_scan", "files01.example.internal"),
             "find active directory delegation paths on example.internal": ("ad_delegation_scan", "example.internal"),
@@ -122,12 +123,12 @@ class SharpHoundAdapterTests(unittest.TestCase):
 
 class ProTierCatalogTests(unittest.TestCase):
     def test_new_tools_are_pro_and_local_only(self):
-        expected = {"adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "crassus_local_privesc_scan"}
+        expected = {"adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "crassus_local_privesc_scan", "sccm_attack_path_scan"}
         self.assertTrue(expected.issubset(registry._REGISTRY))
         self.assertTrue(all(registry.tier_for(tool) == "pro" for tool in expected))
-        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 49)
+        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 50)
         from engine.adapters.base import LOCAL_ONLY_BINARIES
-        self.assertTrue({"certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py", "SQLRecon.exe", "Crassus.exe"}.issubset(LOCAL_ONLY_BINARIES))
+        self.assertTrue({"certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py", "SQLRecon.exe", "Crassus.exe", "openhound"}.issubset(LOCAL_ONLY_BINARIES))
 
     def test_installer_metadata_uses_official_upstream_sources(self):
         self.assertIn("certipy-ad", installer._INSTALL_COMMANDS["certipy"]["winget"])
@@ -139,9 +140,10 @@ class ProTierCatalogTests(unittest.TestCase):
         self.assertIn("impacket", installer._INSTALL_COMMANDS["findDelegation.py"]["winget"])
         self.assertIn("https://github.com/skahwah/SQLRecon/releases", installer._MANUAL_DOWNLOAD_URLS["SQLRecon.exe"])
         self.assertIn("https://github.com/vu-ls/Crassus/tree/main/binaries", installer._MANUAL_DOWNLOAD_URLS["Crassus.exe"])
+        self.assertIn("https://github.com/SpecterOps/ConfigManBearPig", installer._MANUAL_DOWNLOAD_URLS["openhound"])
 
     def test_credential_bound_tools_never_route_to_remote_workers(self):
-        for binary in ("certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py", "SQLRecon.exe", "Crassus.exe"):
+        for binary in ("certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py", "SQLRecon.exe", "Crassus.exe", "openhound"):
             with self.subTest(binary=binary):
                 self.assertEqual(adapter_base._service_url_for_binary(binary), "")
 

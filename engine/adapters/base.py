@@ -52,6 +52,9 @@ LOCAL_ONLY_BINARIES = frozenset({
     "Snaffler.exe",
     # Crassus reads user-selected local ProcMon traces and writes reports locally.
     "Crassus.exe",
+    # ConfigManBearPig runs through OpenHound locally; it queries only the
+    # explicitly authorized AD domain and keeps graph output on this machine.
+    "openhound",
     "findDelegation.py",
     "SQLRecon.exe",
     "objection",

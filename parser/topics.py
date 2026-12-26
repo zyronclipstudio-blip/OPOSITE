@@ -165,6 +165,7 @@ TOPIC_TO_TOOL = {
     "aws secrets": "aws_secrets_scan", "cloudfox secrets": "aws_secrets_scan",
     "aws cape": "aws_cape_scan", "cloudfox cape": "aws_cape_scan",
     "aws pmapper": "aws_pmapper_scan", "cloudfox pmapper": "aws_pmapper_scan",
+    "configmanbearpig": "sccm_attack_path_scan", "sccm attack paths": "sccm_attack_path_scan", "sccm attack surface": "sccm_attack_path_scan",
     "crassus": "crassus_local_privesc_scan", "procmon trace": "crassus_local_privesc_scan", "dll hijacking trace": "crassus_local_privesc_scan",
     "sharphound": "ad_bloodhound_collect_scan", "bloodhound collector": "ad_bloodhound_collect_scan", "dc only bloodhound": "ad_bloodhound_collect_scan",
     "objection": "android_runtime_enum_scan", "android runtime activities": "android_runtime_enum_scan", "app activity enumeration": "android_runtime_enum_scan",

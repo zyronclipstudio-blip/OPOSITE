@@ -169,6 +169,7 @@ _MANUAL_DOWNLOAD_URLS = {
     "winPEASany.exe": "https://github.com/peass-ng/PEASS-ng/releases",
     "Snaffler.exe": "https://github.com/SnaffCon/Snaffler/releases",
     "Crassus.exe": "https://github.com/vu-ls/Crassus/tree/main/binaries",
+    "openhound": "https://github.com/SpecterOps/ConfigManBearPig",
 }
 
 _INSTALL_COMMANDS = {
