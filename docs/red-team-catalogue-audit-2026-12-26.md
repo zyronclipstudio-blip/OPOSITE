@@ -31,15 +31,9 @@ The following current entries are primarily defensive posture, hygiene, or code-
 
 This is a preliminary classification based on the registry's adapter names and tool purpose. Each adapter's actual behavior must be inspected before any removal or replacement. No existing entry should be deleted as part of this audit.
 
-## Existing adapter modules not currently registered
+## Adapter-module inventory correction
 
-A repository-tree comparison found 107 adapter module files, of which 21 are not referenced by the current registry imports. These are candidates for review, not automatically approved additions:
-
-- Potential Red Team/recon candidates: `arachni`, `crtsh`, `getuserspns`, `git_dumper`, `gobuster_vhost`, `graphql_cop`, `ikescan`, `kiterunner`, `smtpuserenum`, `theharvester`
-- Defensive/compliance or otherwise non-catalogue candidates: `dnssec`, `dockerbench`, `internetdb`, `kubebench`, `kubehunter`, `osvscanner`, `rdpseccheck`, `scoutsuite`, `sshaudit`, `zap_full_scan`
-- Requires purpose/behavior review: `phoneinfoga`
-
-These 21 module files are not referenced anywhere in the current `registry.py` source (including its import list). Their actual command behavior and installer coverage still require inspection.
+The earlier 21-module candidate list was generated from a repository-tree snapshot and is not reliable as a current unreferenced-module list. A direct fetch of the current working-branch `engine/registry.py` confirms that several names previously listed as candidates are already imported and registered, including `theharvester`, `getuserspns`, `git_dumper`, `gobuster_vhost`, `graphql_cop`, `ikescan`, `kiterunner`, and `smtpuserenum`. Do not use the earlier 21-module list to plan additions. Rebuild the inventory from the exact branch tree before selecting any unregistered adapters.
 
 ## Known integration requirements
 
@@ -66,7 +60,7 @@ Do not merge or deploy from this branch. Do not delete existing catalogue entrie
 
 ## Current status
 
-- Audit baseline: verified from the repository's current `main` registry and tree.
+- Audit baseline: current working-branch registry fetched and reviewed; baseline counts remain 50 Standard, 35 Pro, 21 Pro Max.
 - Source-code changes: none in this audit commit.
 - Runtime tests: not run in this environment.
-- Next engineering step: inspect each candidate adapter and installer path, then implement one coherent catalogue tranche with parser, Studio, MCP and tests together.
+- Next engineering step: rebuild the adapter inventory from the exact branch tree, inspect adapter behavior and installer paths, then implement one coherent tranche with parser, Studio, MCP and tests together.
