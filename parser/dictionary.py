@@ -2103,6 +2103,7 @@ _COMMAND_ALIAS_EXAMPLES = [
     ("find writable active directory objects on <target>", "ad_writable_scan", "Enumerate directory objects writable by the current authorized identity on {target}", "active"),
     ("enumerate active directory trusts on <target>", "ad_trusts_scan", "Enumerate Active Directory trust relationships on {target}", "active"),
     ("map aws iam permissions using profile <target>", "aws_iam_map_scan", "Map AWS IAM permissions using the local profile {target}", "active"),
+    ("run sharphound dc only collection for <target>", "ad_bloodhound_collect_scan", "Collect domain-controller-only Active Directory data for {target} with SharpHound", "active"),
 ]
 for _phrase, _tool, _description, _risk in _COMMAND_ALIAS_EXAMPLES:
     _pattern = r"(?P<target>\S+)".join(re.escape(part) for part in _phrase.split("<target>"))
