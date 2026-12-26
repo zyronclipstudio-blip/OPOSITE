@@ -158,6 +158,7 @@ _MANUAL_DOWNLOAD_URLS = {
     "whatwaf": "https://github.com/Ekultek/WhatWaf",
     "ppmap": "https://github.com/kleiton0x00/ppmap",
     "GetUserSPNs.py": "https://github.com/fortra/impacket",
+    "findDelegation.py": "https://github.com/fortra/impacket",
     "wshawk": "https://github.com/regaan/wshawk/releases",
     "certipy": "https://github.com/ly4k/Certipy/releases",
     "bloodyAD": "https://github.com/CravateRouge/bloodyAD/releases",
@@ -558,6 +559,11 @@ _INSTALL_COMMANDS = {
     # picked up by the normal release-download path below instead.)
     # GetUserSPNs ships inside the impacket package, same as secretsdump.py.
     "GetUserSPNs.py": {
+        "apt": ["pip", "install", "--break-system-packages", "impacket"],
+        "brew": ["pip3", "install", "impacket"],
+        "winget": ["pip", "install", "impacket"],
+    },
+    "findDelegation.py": {
         "apt": ["pip", "install", "--break-system-packages", "impacket"],
         "brew": ["pip3", "install", "impacket"],
         "winget": ["pip", "install", "impacket"],
