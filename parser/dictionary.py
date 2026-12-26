@@ -2114,6 +2114,9 @@ _COMMAND_ALIAS_EXAMPLES = [
     ("run local windows system and user enumeration with winpeas", "winpeas_local_enum_scan", "Run bounded local Windows system and user enumeration with WinPEAS", "active"),
     ("hunt for interesting files on smb shares on <target> with snaffler", "snaffler_share_hunt_scan", "Search readable SMB shares on the single host {target} for interesting files using Snaffler", "active"),
     ("find active directory delegation paths on <target>", "ad_delegation_scan", "Find Kerberos delegation relationships in the authorized Active Directory domain {target}", "active"),
+    ("enumerate microsoft sql server info on <target>", "mssql_info_scan", "Read SQL Server instance information from {target} using SQLRecon", "active"),
+    ("enumerate linked sql servers on <target>", "mssql_linked_servers_scan", "List linked SQL Server instances visible to the current Windows identity on {target}", "active"),
+    ("find sql server impersonation permissions on <target>", "mssql_impersonation_enum_scan", "List SQL Server principals that the current Windows identity can impersonate on {target}", "active"),
 ]
 for _phrase, _tool, _description, _risk in _COMMAND_ALIAS_EXAMPLES:
     _pattern = r"(?P<target>\S+)".join(re.escape(part) for part in _phrase.split("<target>"))
