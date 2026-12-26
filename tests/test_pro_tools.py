@@ -16,6 +16,7 @@ class ProToolParserTests(unittest.TestCase):
             "find writable active directory objects on dc01.example.internal": ("ad_writable_scan", "dc01.example.internal"),
             "enumerate active directory trusts on dc01.example.internal": ("ad_trusts_scan", "dc01.example.internal"),
             "map aws iam permissions using profile audit-readonly": ("aws_iam_map_scan", "audit-readonly"),
+            "enumerate aws iam role trusts using profile audit-readonly": ("aws_role_trusts_scan", "audit-readonly"),
             "run sharphound dc only collection for example.internal": ("ad_bloodhound_collect_scan", "example.internal"),
             "run local windows system and user enumeration with winpeas": ("winpeas_local_enum_scan", None),
         }
@@ -26,13 +27,13 @@ class ProToolParserTests(unittest.TestCase):
                 self.assertEqual((intent.tool, intent.target), expected)
 
     def test_new_pro_tools_have_help_and_studio_labels(self):
-        for tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan"):
+        for tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan"):
             with self.subTest(tool=tool):
                 self.assertIsNotNone(get_explanation(tool))
                 self.assertIn(tool, SINGLE_MODE_OPERATION_LABELS)
                 if tool == "winpeas_local_enum_scan":
                     self.assertEqual(len(operation_labels(tool)), 1)
-                target = "audit-readonly" if tool == "aws_iam_map_scan" else "example.internal" if tool == "ad_bloodhound_collect_scan" else None if tool == "winpeas_local_enum_scan" else "dc01.example.internal"
+                target = "audit-readonly" if tool in {"aws_iam_map_scan", "aws_role_trusts_scan"} else "example.internal" if tool == "ad_bloodhound_collect_scan" else None if tool == "winpeas_local_enum_scan" else "dc01.example.internal"
                 self.assertEqual(build_operation_intent(tool, target, "").tool, tool)
 
 class CertipyAdapterTests(unittest.TestCase):
@@ -104,7 +105,7 @@ class ProTierCatalogTests(unittest.TestCase):
         expected = {"adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan"}
         self.assertTrue(expected.issubset(registry._REGISTRY))
         self.assertTrue(all(registry.tier_for(tool) == "pro" for tool in expected))
-        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 7)
+        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 8)
         from engine.adapters.base import LOCAL_ONLY_BINARIES
         self.assertTrue({"certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe"}.issubset(LOCAL_ONLY_BINARIES))
 
@@ -119,6 +120,16 @@ class ProTierCatalogTests(unittest.TestCase):
         for binary in ("certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe"):
             with self.subTest(binary=binary):
                 self.assertEqual(adapter_base._service_url_for_binary(binary), "")
+
+class CloudFoxRoleTrustAdapterTests(unittest.TestCase):
+    @patch.object(cloudfox_adapter, "run")
+    @patch.object(cloudfox_adapter, "check_binary", return_value=True)
+    def test_maps_role_trusts_without_assuming_roles(self, _binary, run_tool):
+        run_tool.return_value = SimpleNamespace(returncode=0, stdout="Role trust: account", stderr="")
+        result = cloudfox_adapter.scan_role_trusts("audit-readonly")
+        self.assertTrue(result.ok)
+        self.assertEqual(run_tool.call_args.args[0], ["cloudfox", "aws", "role-trusts", "--profile", "audit-readonly"])
+
 
 class WinPEASAdapterTests(unittest.TestCase):
     @patch.object(winpeas_adapter, "run")
