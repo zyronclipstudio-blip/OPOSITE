@@ -9,6 +9,9 @@ from parser.dictionary import Intent, parse, risk_for
 
 
 TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
+    "phone_scan": (
+        ("Scan the only connected Android device", "scan connected android device {target}"),
+    ),
     "port_scan": (
         ("Quick TCP scan", "scan {target} for open ports"),
         ("All TCP ports", "scan {target} for all ports"),
@@ -432,7 +435,7 @@ def build_operation_intent(tool: str, target: str, label: str) -> Intent:
         local_path_tools = {
             "hash_crack_scan", "code_scan", "dependency_scan", "python_code_scan",
             "go_code_scan", "node_code_scan", "ruby_code_scan", "iac_scan",
-            "mobile_scan", "secret_scan",
+            "mobile_scan", "secret_scan", "phone_scan",
         }
         parser_target = "__OPOSITE_LOCAL_WORKSPACE__" if tool in local_path_tools else target
         phrase = choices[label].format(target=parser_target)

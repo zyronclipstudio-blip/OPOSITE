@@ -34,6 +34,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Windows installer coverage and archive-safety tests failed." }
           python -m unittest discover -s tests -p "test_installer_windows_bootstrap.py" -v
           if ($LASTEXITCODE -ne 0) { throw "Windows pip bootstrap and Docker installer tests failed." }
+          python -m unittest discover -s tests -p "test_phone_device_scan.py" -v
+          if ($LASTEXITCODE -ne 0) { throw "Windows Android device scanner tests failed." }
+          python -m unittest discover -s tests -p "test_public_lookup_adapters.py" -v
+          if ($LASTEXITCODE -ne 0) { throw "Windows public lookup adapter tests failed." }
 
       - name: Test local MCP pairing and approvals on Windows
         shell: pwsh

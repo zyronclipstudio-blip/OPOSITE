@@ -1399,10 +1399,22 @@ _PATTERNS = [
 
     # --- phone_scan ---
     (
-        r"^(check|look\s+up)\s+(the\s+)?phone\s+number\s+(?P<target>\S+)$",
+        r"^scan\s+my\s+connected\s+android\s+(?:phone|device)$",
         "phone_scan",
-        "Look up public information for {target}",
-        "passive",
+        "Read security-relevant settings from my connected Android device",
+        "active",
+    ),
+    (
+        r"^scan\s+connected\s+android\s+device\s+(?P<target>\S+)$",
+        "phone_scan",
+        "Read security-relevant settings from the connected Android device",
+        "active",
+    ),
+    (
+        r"^check\s+my\s+android\s+phone\s+security$",
+        "phone_scan",
+        "Read security-relevant settings from my connected Android device",
+        "active",
     ),
 
     # --- cloud_bucket_scan operation profiles ---
@@ -2052,9 +2064,9 @@ _COMMAND_ALIAS_EXAMPLES = [
     ("look up accounts for username <target>", "username_scan", "Run Username OSINT (Sherlock) for {target}", "passive"),
     ("search public sites for username <target>", "username_scan", "Run Username OSINT (Sherlock) for {target}", "passive"),
     ("find public profiles for username <target>", "username_scan", "Run Username OSINT (Sherlock) for {target}", "passive"),
-    ("look up public information for phone number <target>", "phone_scan", "Run Phone Number OSINT (PhoneInfoga) for {target}", "passive"),
-    ("search public sources for phone number <target>", "phone_scan", "Run Phone Number OSINT (PhoneInfoga) for {target}", "passive"),
-    ("check phone number details for <target>", "phone_scan", "Run Phone Number OSINT (PhoneInfoga) for {target}", "passive"),
+    ("scan my connected android phone", "phone_scan", "Run a local read-only Android device security check", "active"),
+    ("scan connected android device <target>", "phone_scan", "Run a local read-only Android device security check", "active"),
+    ("check my android phone security", "phone_scan", "Run a local read-only Android device security check", "active"),
     ("review kubernetes cis compliance for <target>", "k8s_compliance_scan", "Run Kubernetes CIS Compliance Check (kube-bench) for {target}", "passive"),
     ("assess cis benchmark compliance for kubernetes <target>", "k8s_compliance_scan", "Run Kubernetes CIS Compliance Check (kube-bench) for {target}", "passive"),
     ("run a kubernetes compliance audit for <target>", "k8s_compliance_scan", "Run Kubernetes CIS Compliance Check (kube-bench) for {target}", "passive"),
@@ -2763,6 +2775,8 @@ def parse(raw_input: str) -> Optional[Intent]:
                 target = _clean_target(raw_stripped[match.start("target"):match.end("target")])
             else:
                 target = None
+            if tool == "phone_scan" and target is None:
+                target = "auto"
             description = desc_template.format(target=target) if target else desc_template
             extra = _operation_options(tool, raw_input)
             if extra is None:

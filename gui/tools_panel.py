@@ -22,6 +22,7 @@ from contextlib import redirect_stdout, redirect_stderr
 from tkinter import filedialog, messagebox, scrolledtext
 
 from engine import registry
+from engine.adapters import phoneinfoga_adapter
 from engine.adapters.base import check_binary
 from engine.installer import offer_install
 from guardian import guardian
@@ -356,13 +357,13 @@ class ToolsPanel(tk.Toplevel):
         if binary is None:
             row["install_btn"].pack_forget()
             if tool_key == "phone_scan":
-                row["status_var"].set("paused")
-                row["status_label"].configure(fg=_MUTED)
-                row["run_btn"].configure(state=tk.DISABLED)
+                ready = phoneinfoga_adapter.find_adb() is not None
+                row["status_var"].set("ADB ready" if ready else "ADB required")
+                row["status_label"].configure(fg=_GREEN if ready else _MUTED)
             else:
                 row["status_var"].set("built in")
                 row["status_label"].configure(fg=_MUTED)
-                row["run_btn"].configure(state=tk.NORMAL)
+            row["run_btn"].configure(state=tk.NORMAL)
             return
 
         # check_binary() (not a raw shutil.which) because a fair number
@@ -505,7 +506,8 @@ class ToolsPanel(tk.Toplevel):
                 bg=_PANEL, fg=_GOLD_SOFT, font=_FONT_BOLD,
             ).pack(anchor="w", padx=16, pady=(12, 4))
             sample_target = (
-                "./project" if tool_key in {"python_code_scan", "iac_scan", "code_scan", "go_code_scan"}
+                "auto" if tool_key == "phone_scan"
+                else "./project" if tool_key in {"python_code_scan", "iac_scan", "code_scan", "go_code_scan"}
                 else "nginx:latest" if tool_key == "container_scan"
                 else "example.com"
             )

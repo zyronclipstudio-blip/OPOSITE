@@ -1009,22 +1009,25 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
     ),
 
     "phone_scan": ToolExplanation(
-        name="Phone Number OSINT (PhoneInfoga) - Pro",
+        name="Local Android Device Security Check - Pro",
         plain_summary=(
-            "Looks up publicly available information about a phone "
-            "number: carrier, country, line type, and whether it shows "
-            "up in public sources."
+            "Reads a small allowlist of Android system properties through "
+            "ADB, including the Android version, security patch level, "
+            "build flags, Verified Boot state, and bootloader lock state."
         ),
         why_it_matters=(
-            "Useful for verifying a target organization's published "
-            "contact numbers are genuinely theirs, as part of a wider "
-            "OSINT picture."
+            "Helps you review basic security configuration on an Android "
+            "device you own or are explicitly allowed to administer."
         ),
-        example_phrase="check the phone number +15551234567",
+        example_phrase="scan my connected android phone",
         good_to_know=(
-            "Use this only for an organization's own published contact "
-            "numbers within your authorized scope, never to look up a "
-            "private individual."
+            "Requires Google's Android Platform Tools (ADB) and USB "
+            "debugging. Unlock the phone and approve the Android trust "
+            "prompt yourself. Connect only one device. OPOSITE reads "
+            "system properties only; it does not read messages, contacts, "
+            "photos, personal files, or app data. Use only with the "
+            "device owner's permission. No cloud scan or data upload is "
+            "performed."
         ),
     ),
 

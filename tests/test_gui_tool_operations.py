@@ -12,11 +12,12 @@ from gui.tool_operations import (
 
 class DesktopToolOperationTests(unittest.TestCase):
     def test_every_operation_choice_parses_to_its_registered_tool(self):
-        local_paths = {"python_code_scan", "iac_scan", "code_scan", "go_code_scan"}
+        local_paths = {"python_code_scan", "iac_scan", "code_scan", "go_code_scan", "phone_scan"}
         image_targets = {"container_scan"}
         for tool, choices in TOOL_OPERATION_COMMANDS.items():
             target = (
-                "./project" if tool in local_paths
+                "auto" if tool == "phone_scan"
+                else "./project" if tool in local_paths
                 else "nginx:latest" if tool in image_targets
                 else "example.com"
             )

@@ -26,12 +26,18 @@ class RegistryCatalogTests(unittest.TestCase):
                 self.assertTrue(callable(handler), f"{name} has no callable adapter")
 
     def test_binary_backed_and_pure_python_tools_are_explicit(self):
-        pure_python = {"exposure_scan", "cert_transparency_scan", "phone_scan"}
-        actual_pure_python = {
+        no_installer = {
             name for name, binary in registry._BINARY_NAMES.items()
             if binary is None
         }
-        self.assertEqual(actual_pure_python, pure_python)
+        self.assertEqual(no_installer, {"exposure_scan", "cert_transparency_scan", "phone_scan"})
+        self.assertEqual(
+            {name for name in no_installer if name != "phone_scan"},
+            {"exposure_scan", "cert_transparency_scan"},
+        )
+        self.assertIsNone(registry.binary_for("phone_scan"))
+        self.assertTrue(registry.is_local_workspace_tool("phone_scan"))
+        self.assertFalse(registry.is_paused("phone_scan"))
 
         for name, binary in registry._BINARY_NAMES.items():
             with self.subTest(tool=name):

@@ -15,7 +15,7 @@ The other 67 tools retain one default adapter action. Their shared 10/25/50/100 
 
 ## Studio command expansion for the remaining 67
 
-The Studio operation picker now exposes one named, tool-specific default action for each of the 67 adapters that do not have a custom operation-options contract. Each selection resolves to that exact registered adapter and preserves its existing target handling and risk classification. These are real default operations, not invented scanner flags or new scan modes. The existing paused, local-only, Guardian, and authorization restrictions remain unchanged.
+The Studio operation picker now exposes one named, tool-specific default action for each of the 67 adapters that do not have a custom operation-options contract. Each selection resolves to that exact registered adapter and preserves its existing target handling and risk classification. These are real default operations, not invented scanner flags or new scan modes. The remaining deferred credential tool stays paused. The former phone-number OSINT entry is now a local, read-only Android configuration check that requires explicit device-side ADB authorization and a human confirmation.
 
 A regression test checks that all 67 non-option tools have exactly one mapped Studio action, that each action routes to the selected adapter, and that made-up operation names are rejected.
 
@@ -63,7 +63,7 @@ These were not given extra aggressive modes, payload controls, credential attack
 
 `default_creds_scan`, `cloud_scan`, `hash_crack_scan`, `cloud_config_scan`, `ldap_dump_scan`, `secrets_dump_scan`, `ad_map_scan`, `username_scan`, `phone_scan`, `k8s_compliance_scan`, `iam_risk_scan`, `docker_host_scan`, `kerberoast_scan`, `email_scan`.
 
-Some require local host state or customer-owned cloud/identity credentials; others perform sensitive identity lookups or credential operations. `default_creds_scan` remains deferred pending its isolation/maintenance review, and `phone_scan` remains paused. They were not silently enabled or given broader access.
+Some require local host state or customer-owned cloud/identity credentials; others perform sensitive identity lookups or credential operations. `default_creds_scan` remains deferred pending its isolation/maintenance review. `phone_scan` now inspects only a connected Android device explicitly authorized through ADB, using read-only system-property queries.
 
 ## Reliability and data-handling fixes in this pass
 
