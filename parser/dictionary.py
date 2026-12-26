@@ -2099,6 +2099,7 @@ _COMMAND_ALIAS_EXAMPLES = [
     ("run a prototype pollution check on <target>", "proto_pollution_scan", "Run Prototype Pollution Check (PPMap) for {target}", "active"),
     ("check for javascript prototype pollution on <target>", "proto_pollution_scan", "Run Prototype Pollution Check (PPMap) for {target}", "active"),
     ("check websocket endpoint <target> for security issues", "websocket_scan", "Run a bounded WSHawk WebSocket security assessment against {target}", "active"),
+    ("check <target> for websocket security issues", "websocket_scan", "Run a bounded WSHawk WebSocket security assessment against {target}", "active"),
     ("find vulnerable certificate templates on <target>", "adcs_scan", "Find enabled vulnerable AD CS certificate templates on {target} using the existing Kerberos ticket", "active"),
     ("find writable active directory objects on <target>", "ad_writable_scan", "Enumerate directory objects writable by the current authorized identity on {target}", "active"),
     ("enumerate active directory trusts on <target>", "ad_trusts_scan", "Enumerate Active Directory trust relationships on {target}", "active"),

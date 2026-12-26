@@ -518,11 +518,44 @@ def execute_approved_oposite_action(approval_id: str) -> str:
 
 
 
+LOCAL_PROFILE_TOOLS = {
+    "aws_iam_map_scan",
+    "aws_role_trusts_scan",
+    "aws_resource_trusts_scan",
+    "aws_public_endpoints_scan",
+    "aws_network_ports_scan",
+    "aws_eks_inventory_scan",
+    "aws_ecr_inventory_scan",
+    "aws_iam_principals_scan",
+    "aws_access_key_inventory_scan",
+    "aws_org_accounts_scan",
+    "aws_buckets_scan",
+    "aws_codebuild_scan",
+    "aws_databases_scan",
+    "aws_ecs_tasks_scan",
+    "aws_elastic_network_interfaces_scan",
+    "aws_filesystems_scan",
+    "aws_instances_scan",
+    "aws_inventory_scan",
+    "aws_lambda_scan",
+    "aws_outbound_assumed_roles_scan",
+    "aws_ram_scan",
+    "aws_route53_scan",
+    "aws_tags_scan",
+    "aws_workloads_scan",
+    "aws_ds_scan",
+    "aws_sns_scan",
+    "aws_sqs_scan",
+    "aws_secrets_scan",
+    "aws_cape_scan",
+    "aws_pmapper_scan",
+}
+
 def _mcp_tool_request_specs() -> dict[str, str]:
     """Find one parser-verified, unambiguous topic phrase for every target-based tool."""
     from parser.topics import find_tool_in_text
 
-    excluded = set(FILE_WORKSPACE_TOOLS) | (set(REPO_FILE_TOOLS) - set(REMOTE_REPO_TOOLS))
+    excluded = set(FILE_WORKSPACE_TOOLS) | (set(REPO_FILE_TOOLS) - set(REMOTE_REPO_TOOLS)) | LOCAL_PROFILE_TOOLS
     specs: dict[str, str] = {}
     probe_target = "oposite-mcp-test.example"
     # Prefer the shortest usable phrase, but keep the parser as the authority:

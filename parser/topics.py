@@ -205,6 +205,7 @@ TOPIC_TO_TOOL = {
     "aws network ports": "aws_network_ports_scan",
     "aws organization accounts": "aws_org_accounts_scan",
     "websocket endpoint": "websocket_scan",
+    "websocket security issues": "websocket_scan",
 }
 
 
