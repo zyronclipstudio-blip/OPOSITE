@@ -10,7 +10,8 @@ from pathlib import Path
 from engine import registry
 from engine.installer import (
     _DOCKER_IMAGE_TOOLS, _GIT_SCRIPT_TOOLS, _INSTALL_COMMANDS,
-    _MANUAL_DOWNLOAD_URLS, _UNSUPPORTED_RUNTIME_TOOLS, _ARCHIVED_UPSTREAM_TOOLS, _safe_extract_zip,
+    _MANUAL_DOWNLOAD_URLS, _UNSUPPORTED_RUNTIME_TOOLS, _ARCHIVED_UPSTREAM_TOOLS,
+    _MANUAL_INSTALL_NOTES, _tool_is_available, _safe_extract_zip,
 )
 
 
@@ -36,6 +37,8 @@ class InstallerArchiveSafetyTests(unittest.TestCase):
         self.assertNotIn("xxexploiter.py", _GIT_SCRIPT_TOOLS)
 
     def test_every_registered_binary_has_an_install_or_explicit_fallback_route(self):
+        from engine.adapters.advanced_local import ADVANCED_TOOL_CONFIGS
+
         routed = (
             set(_INSTALL_COMMANDS)
             | set(_GIT_SCRIPT_TOOLS)
@@ -44,11 +47,81 @@ class InstallerArchiveSafetyTests(unittest.TestCase):
             | set(_ARCHIVED_UPSTREAM_TOOLS)
             | set(_DOCKER_IMAGE_TOOLS)
         )
-        missing = {
+        registered = {
             binary for binary in registry._BINARY_NAMES.values()
-            if binary is not None and binary not in routed
-        }
+            if binary is not None
+        } | set(ADVANCED_TOOL_CONFIGS.values())
+        missing = registered - routed
         self.assertEqual(missing, set())
+        # One verified official source entry for every binary-backed tool.
+        self.assertEqual(set(_MANUAL_DOWNLOAD_URLS), registered)
+        self.assertEqual(len(registered), 147)
+
+
+    def test_official_sources_use_canonical_moved_repositories(self):
+        self.assertEqual(_MANUAL_DOWNLOAD_URLS["droopescan"], "https://github.com/SamJoan/droopescan")
+        self.assertEqual(_MANUAL_DOWNLOAD_URLS["rdp-sec-check"], "https://github.com/CiscoCXSecurity/rdp-sec-check")
+        self.assertEqual(_MANUAL_DOWNLOAD_URLS["rustscan"], "https://github.com/bee-san/RustScan/releases")
+        self.assertEqual(_MANUAL_DOWNLOAD_URLS["cdxgen"], "https://github.com/cdxgen/cdxgen/releases")
+        self.assertEqual(_MANUAL_DOWNLOAD_URLS["checkmake"], "https://github.com/checkmake/checkmake/releases")
+
+    def test_non_registered_placeholder_sources_are_not_advertised(self):
+        self.assertNotIn("phoneinfoga", _MANUAL_DOWNLOAD_URLS)
+        self.assertNotIn("arachni", _MANUAL_DOWNLOAD_URLS)
+
+    def test_theharvester_never_installs_the_unrelated_pypi_package(self):
+        self.assertNotIn("theHarvester", _INSTALL_COMMANDS)
+        self.assertIn("theHarvester", _MANUAL_INSTALL_NOTES)
+        note, source = _MANUAL_INSTALL_NOTES["theHarvester"]
+        self.assertIn("Python 3.14", note)
+        self.assertIn("uv sync", note)
+        self.assertEqual(source, "https://github.com/laramies/theHarvester")
+
+    def test_archived_projects_are_warned_about(self):
+        self.assertIn("hydra", _ARCHIVED_UPSTREAM_TOOLS)
+        self.assertIn("2026-12-01", _ARCHIVED_UPSTREAM_TOOLS["hydra"])
+        self.assertIn("terrascan", _ARCHIVED_UPSTREAM_TOOLS)
+
+    def test_native_unsupported_and_obsolete_packages_are_not_misrouted(self):
+        self.assertNotIn("changeme", _INSTALL_COMMANDS)
+        self.assertNotIn("crackmapexec", _UNSUPPORTED_RUNTIME_TOOLS)
+        self.assertNotIn("winget", _INSTALL_COMMANDS["njsscan"])
+        self.assertEqual(_MANUAL_DOWNLOAD_URLS["crackmapexec"], "https://github.com/Pennyw0rth/NetExec")
+
+    def test_netexec_windows_install_requires_all_official_build_prerequisites(self):
+        from engine import installer
+
+        with (
+            patch.object(installer.platform, "system", return_value="Windows"),
+            patch.object(installer, "_detect_platform", return_value="unknown"),
+            patch.object(installer.shutil, "which", side_effect=lambda name: "C:\\\\tools\\\\pipx.exe" if name == "pipx" else None),
+        ):
+            self.assertIsNone(installer.get_install_plan("crackmapexec"))
+    def test_netexec_install_uses_the_maintained_upstream_and_alias_detection(self):
+        self.assertEqual(
+            _INSTALL_COMMANDS["crackmapexec"]["apt"],
+            ["pipx", "install", "git+https://github.com/Pennyw0rth/NetExec.git"],
+        )
+        self.assertNotIn("winget", _INSTALL_COMMANDS["crackmapexec"])
+        self.assertIn("Microsoft C++ Build Tools", _MANUAL_INSTALL_NOTES["crackmapexec"][0])
+        self.assertEqual(
+            _MANUAL_INSTALL_NOTES["crackmapexec"][1],
+            "https://www.netexec.wiki/getting-started/installation/installation-on-windows",
+        )
+        with patch("engine.installer.shutil.which", side_effect=lambda name: "nxc.exe" if name == "nxc" else None):
+            self.assertTrue(_tool_is_available("crackmapexec"))
+
+    def test_composer_routes_require_php_and_composer(self):
+        from engine import installer
+        with (
+            patch.object(installer.platform, "system", return_value="Windows"),
+            patch.object(installer, "_detect_platform", return_value="unknown"),
+            patch.object(installer.shutil, "which", side_effect=lambda name: f"C:\\\\tools\\\\{name}.exe" if name in {"composer", "php"} else None),
+        ):
+            self.assertEqual(
+                installer.get_install_plan("phpstan"),
+                ("composer", ["composer", "global", "require", "phpstan/phpstan"]),
+            )
 
     def test_zap_scan_wrappers_use_the_official_local_docker_image(self):
         expected_image = "ghcr.io/zaproxy/zaproxy:stable"
@@ -115,7 +188,8 @@ class InstallerArchiveSafetyTests(unittest.TestCase):
     def test_explicit_windows_unsupported_tools_do_not_get_pip_windows_routes(self):
         self.assertIn("njsscan", _UNSUPPORTED_RUNTIME_TOOLS)
         self.assertIn("changeme", _UNSUPPORTED_RUNTIME_TOOLS)
-        self.assertIn("crackmapexec", _UNSUPPORTED_RUNTIME_TOOLS)
+        self.assertNotIn("crackmapexec", _UNSUPPORTED_RUNTIME_TOOLS)
+        self.assertNotIn("changeme", _INSTALL_COMMANDS)
         self.assertNotIn("winget", _INSTALL_COMMANDS["njsscan"])
 
     def test_archive_rejects_symbolic_links(self):

@@ -47,6 +47,24 @@ class WindowsPipRoutingTests(unittest.TestCase):
             self.assertTrue(installer._needs_pip_bootstrap(command))
 
 
+
+    def test_composer_is_selected_only_when_php_and_composer_are_available(self):
+        with (
+            patch.object(installer.platform, "system", return_value="Windows"),
+            patch.object(installer, "_detect_platform", return_value="unknown"),
+            patch.object(installer.shutil, "which", side_effect=lambda name: r"C:\\tools\\composer.bat" if name == "composer" else None),
+        ):
+            self.assertIsNone(installer.get_install_plan("phpstan"))
+        with (
+            patch.object(installer.platform, "system", return_value="Windows"),
+            patch.object(installer, "_detect_platform", return_value="unknown"),
+            patch.object(installer.shutil, "which", side_effect=lambda name: r"C:\\tools\\composer.bat" if name in {"composer", "php"} else None),
+        ):
+            self.assertEqual(
+                installer.get_install_plan("phpstan"),
+                ("composer", ["composer", "global", "require", "phpstan/phpstan"]),
+            )
+
 class WindowsReleaseAssetSelectionTests(unittest.TestCase):
     def test_windows_never_selects_linux_or_macos_archives(self):
         assets = [

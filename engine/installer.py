@@ -115,7 +115,7 @@ _MANUAL_DOWNLOAD_URLS = {
     "metagoofil": "https://github.com/laramies/metagoofil",
     "joomscan": "https://github.com/OWASP/joomscan",
     "shcheck": "https://github.com/santoru/shcheck",
-    "droopescan": "https://github.com/droope/droopescan",
+    "droopescan": "https://github.com/SamJoan/droopescan",
     "retire": "https://github.com/RetireJS/retire.js",
     "sslscan": "https://github.com/rbsec/sslscan/releases",
     "nosqlmap": "https://github.com/codingo/NoSQLMap",
@@ -147,7 +147,6 @@ _MANUAL_DOWNLOAD_URLS = {
     "linkfinder": "https://github.com/GerbenJavado/LinkFinder",
     "secretfinder": "https://github.com/m4ll0k/SecretFinder",
     "sherlock": "https://github.com/sherlock-project/sherlock",
-    "phoneinfoga": "https://github.com/sundowndev/phoneinfoga",
     "cloudbrute": "https://github.com/0xsha/CloudBrute",
     "osv-scanner": "https://github.com/google/osv-scanner",
     "gosec": "https://github.com/securego/gosec",
@@ -164,10 +163,9 @@ _MANUAL_DOWNLOAD_URLS = {
     "smtp-user-enum": "https://github.com/pentestmonkey/smtp-user-enum",
     "dig": "https://www.isc.org/bind/",
     "observatory": "https://github.com/mdn/mdn-http-observatory",
-    "arachni": "https://github.com/Arachni/arachni",
     "ike-scan": "https://github.com/royhills/ike-scan",
-    "rdp-sec-check": "https://github.com/portcullislabs/rdp-sec-check",
-    "rustscan": "https://github.com/RustScan/RustScan",
+    "rdp-sec-check": "https://github.com/CiscoCXSecurity/rdp-sec-check",
+    "rustscan": "https://github.com/bee-san/RustScan/releases",
     "gau": "https://github.com/lc/gau",
     "gospider": "https://github.com/jaeles-project/gospider",
     "dnsx": "https://github.com/projectdiscovery/dnsx",
@@ -229,11 +227,6 @@ _INSTALL_COMMANDS = {
     "whatweb": {
         "apt": ["sudo", "apt", "install", "-y", "whatweb"],
         "brew": ["brew", "install", "whatweb"],
-    },
-    "theHarvester": {
-        "apt": ["pip", "install", "--break-system-packages", "theHarvester"],
-        "brew": ["pip3", "install", "theHarvester"],
-        "winget": ["pip", "install", "theHarvester"],
     },
     "wpscan": {
         "apt": ["sudo", "gem", "install", "wpscan"],
@@ -349,11 +342,6 @@ _INSTALL_COMMANDS = {
         "brew": ["pip3", "install", "parsero"],
         "winget": ["pip", "install", "parsero"],
     },
-    "changeme": {
-        "apt": ["pip", "install", "--break-system-packages", "changeme"],
-        "brew": ["pip3", "install", "changeme"],
-        "winget": ["pip", "install", "changeme"],
-    },
     "dnstwist": {
         "apt": ["pip", "install", "--break-system-packages", "dnstwist"],
         "brew": ["pip3", "install", "dnstwist"],
@@ -407,9 +395,9 @@ _INSTALL_COMMANDS = {
         "winget": ["pip", "install", "prowler"],
     },
     "crackmapexec": {
-        "apt": ["pip", "install", "--break-system-packages", "crackmapexec"],
-        "brew": ["pip3", "install", "crackmapexec"],
-        "winget": ["pip", "install", "crackmapexec"],
+        "apt": ["pipx", "install", "git+https://github.com/Pennyw0rth/NetExec.git"],
+        "brew": ["pipx", "install", "git+https://github.com/Pennyw0rth/NetExec.git"],
+        "winget": ["pipx", "install", "git+https://github.com/Pennyw0rth/NetExec.git"],
     },
     "hashcat": {
         "apt": ["apt", "install", "-y", "hashcat"],
@@ -627,6 +615,14 @@ def _pick_release_asset(assets: list) -> dict | None:
     return candidates[0] if score(candidates[0]) < 2 else None
 
 
+def _tool_is_available(tool: str) -> bool:
+    """Check the executable name plus documented aliases for maintained replacements."""
+    aliases = {
+        "crackmapexec": ("crackmapexec", "cme", "netexec", "nxc"),
+    }
+    return any(shutil.which(name) is not None for name in aliases.get(tool, (tool,)))
+
+
 def _download_github_release(tool: str, repo: tuple, url: str, confirm_callback) -> bool:
     """
     Fetches the right release asset for this machine straight from
@@ -714,7 +710,7 @@ def _download_github_release(tool: str, repo: tuple, url: str, confirm_callback)
                   f"double-click it in that folder to unzip it.")
             return False
 
-    if shutil.which(tool) is not None:
+    if _tool_is_available(tool):
         print(f"{tool} downloaded and ready to use.")
         return True
 
@@ -745,11 +741,25 @@ def get_install_plan(tool: str) -> tuple[str, list[str]] | None:
     if not options:
         return None
 
+    if tool == "crackmapexec":
+        # NetExec's Windows source build needs these tools before pipx can
+        # build its native dependencies. Refuse a doomed install attempt;
+        # offer the official prerequisites instead.
+        prerequisites = ("pipx", "git", "rustc")
+        if any(shutil.which(name) is None for name in prerequisites):
+            return None
+        if platform.system().lower() == "windows" and not any(
+            shutil.which(name) is not None for name in ("cl", "clang", "gcc")
+        ):
+            return None
+
     native = _detect_platform()
     if native in options:
         command = options[native]
         # A few Windows routes use pip/npm/cargo behind the historical
         # "winget" key. Verify the actual package manager before offering it.
+        if command and command[0] == "pipx" and shutil.which("pipx") is None:
+            return None
         if native == "winget" and command and command[0] != "winget":
             executable = command[0]
             if executable in ("pip", "pip3") and not _real_pip_path(executable):
@@ -770,9 +780,25 @@ def get_install_plan(tool: str) -> tuple[str, list[str]] | None:
             if executable not in ("pip", "pip3", "winget") and shutil.which(executable):
                 return ("windows", command)
 
-    # Go-based tools work cross-platform if Go itself is installed
+    # Go-based tools work cross-platform if Go itself is installed.
     if "go" in options and shutil.which("go"):
         return ("go", options["go"])
+
+    # PHP analyzers use upstream Composer packages. Do not bootstrap PHP/Composer automatically.
+    if "composer" in options and shutil.which("composer") and shutil.which("php"):
+        if tool == "phan":
+            try:
+                modules = subprocess.run(
+                    [shutil.which("php"), "-m"],
+                    capture_output=True, text=True, timeout=20,
+                )
+            except Exception:
+                return None
+            if modules.returncode != 0 or "ast" not in {
+                line.strip().lower() for line in modules.stdout.splitlines()
+            }:
+                return None
+        return ("composer", options["composer"])
 
     return None
 
@@ -823,6 +849,43 @@ _ARCHIVED_UPSTREAM_TOOLS = {
         "The official Tenable repository was archived on 2025-11-20. "
         "No future upstream security fixes or rule updates should be expected."
     ),
+    "hydra": (
+        "The official THC-Hydra repository was archived on 2026-12-01. "
+        "The final upstream release is v9.9; no future upstream security fixes or releases are expected."
+    ),
+}
+
+
+_MANUAL_INSTALL_NOTES = {
+    "theHarvester": (
+        "Use the official source checkout; the similarly named PyPI package is not the real tool. "
+        "Requires Python 3.14 or newer and uv. In PowerShell: "
+        "git clone https://github.com/laramies/theHarvester.git; "
+        "cd theHarvester; uv sync; uv run theHarvester -h.",
+        "https://github.com/laramies/theHarvester",
+    ),
+    "phpstan": (
+        "Requires PHP 7.4 or newer and Composer. Install with: "
+        "composer global require phpstan/phpstan. Ensure Composer's global bin directory is on PATH.",
+        "https://phpstan.org/",
+    ),
+    "phpcs": (
+        "Requires PHP and Composer. Install the official PHP_CodeSniffer package with: "
+        "composer global require squizlabs/php_codesniffer. Ensure Composer's global bin directory is on PATH.",
+        "https://github.com/PHPCSStandards/PHP_CodeSniffer",
+    ),
+    "phan": (
+        "Requires PHP 8.1 or newer, the php-ast extension, and Composer. Install with: "
+        "composer global require phan/phan. Ensure Composer's global bin directory is on PATH.",
+        "https://github.com/phan/phan",
+    ),
+    "crackmapexec": (
+        "NetExec's official Windows setup requires Python, pipx, Git, Rust, and Microsoft C++ Build Tools. "
+        "Install those prerequisites, run 'python -m pipx ensurepath', then install with "
+        "'python -m pipx install git+https://github.com/Pennyw0rth/NetExec'. "
+        "Some upstream releases may also include a standalone Windows binary.",
+        "https://www.netexec.wiki/getting-started/installation/installation-on-windows",
+    ),
 }
 
 
@@ -833,9 +896,8 @@ _UNSUPPORTED_RUNTIME_TOOLS = {
     "rdp-sec-check.pl": ("Perl", "https://github.com/portcullislabs/rdp-sec-check"),
     "smtp-user-enum": ("Perl", "https://github.com/pentestmonkey/smtp-user-enum"),
     "docker-bench-security.sh": ("Bash + Docker", "https://github.com/docker/docker-bench-security"),
-    "changeme": ("unsupported on native Windows (upstream recommends Docker)", "https://github.com/ztgrace/changeme"),
+    "changeme": ("unsupported on native Windows and macOS (upstream is Linux-focused; Docker is the recommended desktop workaround)", "https://github.com/ztgrace/changeme"),
     "njsscan": ("unsupported on native Windows (upstream supports Linux and macOS only)", "https://github.com/ajinabraham/njsscan"),
-    "crackmapexec": ("unsupported on native Windows (the maintained upstream NetExec installation guide documents Unix platforms)", "https://github.com/Pennyw0rth/NetExec"),
 }
 
 
@@ -1225,11 +1287,7 @@ def offer_install(tool: str, confirm_callback) -> bool:
     to approve installing it. Returns True if it's ready to use
     afterward (already installed, or just installed successfully).
     """
-    if shutil.which(tool) is not None:
-        return True
-    if tool == "crackmapexec" and any(
-        shutil.which(alias) is not None for alias in ("nxc", "netexec", "cme")
-    ):
+    if _tool_is_available(tool):
         return True
 
     if tool in _ARCHIVED_UPSTREAM_TOOLS:
@@ -1253,17 +1311,17 @@ def offer_install(tool: str, confirm_callback) -> bool:
 
     if tool in _UNSUPPORTED_RUNTIME_TOOLS:
         runtime, repo_url = _UNSUPPORTED_RUNTIME_TOOLS[tool]
-        if runtime.startswith("unsupported on native Windows"):
-            detail = runtime[len("unsupported on native Windows"):].strip(" ()")
-            if platform.system().lower() == "windows":
+        if runtime.startswith("unsupported on native"):
+            detail = runtime[len("unsupported on native"):].strip(" ()")
+            if platform.system().lower() in {"windows", "darwin"}:
                 print(
-                    f"\\n'{tool}' is not supported by OPOSITE's native Windows installer. "
+                    f"\\n'{tool}' is not supported by OPOSITE's native {platform.system()} installer. "
                     f"{detail}. No install was attempted. Official project: {repo_url}"
                 )
             else:
                 print(
-                    f"\\n'{tool}' has no automatic {platform.system()} install route in OPOSITE. "
-                    f"{detail}. Official project: {repo_url}"
+                    f"\\n'{tool}' has no automatic native Linux install route in OPOSITE. "
+                    f"{detail}. Use the upstream Docker workflow if required. Official project: {repo_url}"
                 )
         else:
             print(
@@ -1351,6 +1409,13 @@ def offer_install(tool: str, confirm_callback) -> bool:
             # don't ask again for the same thing.
             already_confirmed = True
         else:
+            if tool in _MANUAL_INSTALL_NOTES:
+                note, official_url = _MANUAL_INSTALL_NOTES[tool]
+                print(f"\\n'{tool}' needs its documented runtime prerequisites before OPOSITE can install it automatically.")
+                print(note)
+                print(f"Official upstream: {official_url}")
+                return False
+
             url = _MANUAL_DOWNLOAD_URLS.get(tool)
             repo = _parse_github_repo(url) if url else None
             if repo:
@@ -1361,7 +1426,7 @@ def offer_install(tool: str, confirm_callback) -> bool:
                 # themselves. They still approve it first, same as
                 # every other install.
                 if _download_github_release(tool, repo, url, confirm_callback):
-                    return shutil.which(tool) is not None
+                    return _tool_is_available(tool)
                 return False
             print(f"\n'{tool}' isn't installed, and I don't know how to install it "
                   f"automatically on this system.")
@@ -1504,6 +1569,19 @@ def offer_install(tool: str, confirm_callback) -> bool:
         print(f"You can also try it yourself from a terminal with:\n  {command_str}")
         return False
 
+    if runner == "composer":
+        try:
+            composer_bin = subprocess.run(
+                ["composer", "config", "--global", "bin-dir", "--absolute"],
+                capture_output=True, text=True, timeout=20,
+            )
+            candidate = composer_bin.stdout.strip().splitlines()[-1] if composer_bin.stdout.strip() else ""
+            if composer_bin.returncode == 0 and candidate and os.path.isdir(candidate):
+                if candidate not in os.environ.get("PATH", "").split(os.pathsep):
+                    os.environ["PATH"] = candidate + os.pathsep + os.environ.get("PATH", "")
+        except Exception:
+            pass
+
     scripts_dir = None
     if shutil.which(tool) is None and is_pip:
         # pip puts every console-script it installs (sqlmap.exe, jwt_tool.exe,
@@ -1528,7 +1606,7 @@ def offer_install(tool: str, confirm_callback) -> bool:
               f"no separate command file was needed).")
         return True
 
-    if shutil.which(tool) is None:
+    if not _tool_is_available(tool):
         # Real diagnostics instead of another guess: show exactly what
         # pip reported and exactly where we looked, so if this still
         # doesn't find the tool, the next report says precisely why.
@@ -1541,7 +1619,8 @@ def offer_install(tool: str, confirm_callback) -> bool:
                     listing = os.listdir(scripts_dir)
                 except OSError as e:
                     listing = [f"(couldn't list this folder: {e})"]
-                matches = [f for f in listing if tool.lower() in f.lower()]
+                aliases = ("crackmapexec", "cme", "netexec", "nxc") if tool == "crackmapexec" else (tool,)
+                matches = [f for f in listing if any(alias.lower() in f.lower() for alias in aliases)]
                 if matches:
                     print(f"  - found these related files there, but none matched "
                           f"'{tool}' exactly: {', '.join(matches)}")
@@ -1575,7 +1654,7 @@ _MANUAL_DOWNLOAD_URLS.update({
     "dockle": "https://github.com/goodwithtech/dockle/releases",
     "dive": "https://github.com/wagoodman/dive/releases",
     "cyclonedx": "https://github.com/CycloneDX/cyclonedx-cli/releases",
-    "cdxgen": "https://github.com/CycloneDX/cdxgen",
+    "cdxgen": "https://github.com/cdxgen/cdxgen/releases",
     "actionlint": "https://github.com/rhysd/actionlint/releases",
     "zizmor": "https://github.com/zizmorcore/zizmor/releases",
     "ruff": "https://github.com/astral-sh/ruff/releases",
@@ -1595,7 +1674,7 @@ _MANUAL_DOWNLOAD_URLS.update({
     "kube-score": "https://github.com/zegl/kube-score/releases",
     "helm": "https://github.com/helm/helm/releases",
     "kustomize": "https://github.com/kubernetes-sigs/kustomize/releases",
-    "checkmake": "https://github.com/mrtazz/checkmake/releases",
+    "checkmake": "https://github.com/checkmake/checkmake/releases",
     "devskim": "https://github.com/microsoft/DevSkim/releases",
     "cargo-audit": "https://github.com/RustSec/rustsec/releases",
     "cargo-deny": "https://github.com/EmbarkStudios/cargo-deny/releases",
@@ -1603,7 +1682,7 @@ _MANUAL_DOWNLOAD_URLS.update({
     "pip-audit": "https://github.com/pypa/pip-audit",
     "safety": "https://github.com/pyupio/safety",
     "phpstan": "https://github.com/phpstan/phpstan",
-    "phpcs": "https://github.com/PHPCSStandards/PHP_CodeSniffer",
+    "phpcs": "https://github.com/PHPCSStandards/PHP_CodeSniffer/releases",
     "phan": "https://github.com/phan/phan",
     "go-licenses": "https://github.com/google/go-licenses/releases",
     "kics": "https://github.com/Checkmarx/kics/releases"
@@ -1718,5 +1797,24 @@ _INSTALL_COMMANDS.update({
             "install",
             "github.com/google/go-licenses@latest"
         ]
+    },
+    "checkmake": {
+        "go": [
+            "go",
+            "install",
+            "github.com/checkmake/checkmake/cmd/checkmake@latest"
+        ]
+    },
+    "devskim": {
+        "winget": ["dotnet", "tool", "install", "--global", "Microsoft.CST.DevSkim.CLI"]
+    },
+    "phpstan": {
+        "composer": ["composer", "global", "require", "phpstan/phpstan"]
+    },
+    "phpcs": {
+        "composer": ["composer", "global", "require", "squizlabs/php_codesniffer"]
+    },
+    "phan": {
+        "composer": ["composer", "global", "require", "phan/phan"]
     }
 })
