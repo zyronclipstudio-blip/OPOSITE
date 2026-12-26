@@ -373,6 +373,7 @@ SINGLE_MODE_OPERATION_LABELS: dict[str, str] = {
     "ad_bloodhound_collect_scan": "Collect Active Directory domain-controller data (DC-only)",
     "winpeas_local_enum_scan": "Inspect this PC using bounded WinPEAS system and user checks",
     "snaffler_share_hunt_scan": "Hunt for interesting files on one authorized SMB host",
+    "ad_delegation_scan": "Find Kerberos delegation relationships (read-only)",
 }
 
 
