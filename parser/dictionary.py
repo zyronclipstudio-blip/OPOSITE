@@ -2104,6 +2104,9 @@ _COMMAND_ALIAS_EXAMPLES = [
     ("enumerate active directory trusts on <target>", "ad_trusts_scan", "Enumerate Active Directory trust relationships on {target}", "active"),
     ("map aws iam permissions using profile <target>", "aws_iam_map_scan", "Map AWS IAM permissions using the local profile {target}", "active"),
     ("enumerate aws iam role trusts using profile <target>", "aws_role_trusts_scan", "Enumerate AWS IAM role trust policies using the local profile {target}", "active"),
+    ("enumerate aws resource trusts using profile <target>", "aws_resource_trusts_scan", "Enumerate AWS resource-based trust policies using the local profile {target}", "active"),
+    ("enumerate aws public endpoints using profile <target>", "aws_public_endpoints_scan", "Enumerate public AWS service endpoints using the local profile {target}", "active"),
+    ("enumerate aws network ports using profile <target>", "aws_network_ports_scan", "Enumerate potentially accessible AWS network ports using the local profile {target}", "active"),
     ("run sharphound dc only collection for <target>", "ad_bloodhound_collect_scan", "Collect domain-controller-only Active Directory data for {target} with SharpHound", "active"),
     ("run local windows system and user enumeration with winpeas", "winpeas_local_enum_scan", "Run bounded local Windows system and user enumeration with WinPEAS", "active"),
 ]
