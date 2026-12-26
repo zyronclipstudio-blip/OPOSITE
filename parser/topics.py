@@ -150,6 +150,11 @@ TOPIC_TO_TOOL = {
     "sqlrecon": "mssql_info_scan", "sql server info": "mssql_info_scan", "mssql instance info": "mssql_info_scan",
     "linked sql servers": "mssql_linked_servers_scan", "sql server links": "mssql_linked_servers_scan",
     "sql impersonation permissions": "mssql_impersonation_enum_scan", "sql server impersonation": "mssql_impersonation_enum_scan",
+    "sql server databases": "mssql_databases_scan", "mssql databases": "mssql_databases_scan",
+    "sql server users": "mssql_users_scan", "mssql users": "mssql_users_scan",
+    "sql server audit status": "mssql_audit_status_scan", "mssql auditing": "mssql_audit_status_scan",
+    "sql server rpc status": "mssql_rpc_status_scan", "linked server rpc": "mssql_rpc_status_scan",
+    "sql server privileges": "mssql_whoami_scan", "mssql whoami": "mssql_whoami_scan",
 }
 
 
