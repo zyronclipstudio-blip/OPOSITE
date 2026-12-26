@@ -19,7 +19,7 @@ class TierAccessTests(unittest.TestCase):
 
     @patch("gui.theme.get_unlocked_tiers", return_value=["standard"])
     def test_every_pro_tool_is_blocked_without_pro_license(self, _tiers):
-        for tool in ("websocket_scan", "adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan"):
+        for tool in ("websocket_scan", "adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan"):
             with self.subTest(tool=tool):
                 self.assertIn("Pro license required", registry.tier_access_error(tool))
 
