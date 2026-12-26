@@ -37,7 +37,7 @@ from engine.adapters import (
     ikescan_adapter, sshaudit_adapter, rdpseccheck_adapter, rustscan_adapter,
     gau_adapter, gospider_adapter, dnsx_adapter, whatwaf_adapter,
     ppmap_adapter, getuserspns_adapter, wshawk_adapter,
-    certipy_adapter, bloodyad_adapter, cloudfox_adapter, sharphound_adapter, winpeas_adapter,
+    certipy_adapter, bloodyad_adapter, cloudfox_adapter, sharphound_adapter, winpeas_adapter, snaffler_adapter,
 )
 from engine.adapters.base import ToolResult
 from guardian.protected_assets import (
@@ -164,6 +164,7 @@ _REGISTRY = {
     "aws_network_ports_scan": cloudfox_adapter.scan_network_ports,
     "ad_bloodhound_collect_scan": sharphound_adapter.scan,
     "winpeas_local_enum_scan": winpeas_adapter.scan,
+    "snaffler_share_hunt_scan": snaffler_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -285,6 +286,7 @@ _BINARY_NAMES = {
     "aws_network_ports_scan": "cloudfox",
     "ad_bloodhound_collect_scan": "SharpHound.exe",
     "winpeas_local_enum_scan": "winPEASany.exe",
+    "snaffler_share_hunt_scan": "Snaffler.exe",
 }
 
 
@@ -293,7 +295,7 @@ _BINARY_NAMES = {
 # for separately audited, genuinely integrated Red Team additions.
 _TIERS = {tool: "standard" for tool in _REGISTRY}
 _TIERS["websocket_scan"] = "pro"
-for _pro_tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "aws_resource_trusts_scan", "aws_public_endpoints_scan", "aws_network_ports_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan"):
+for _pro_tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "aws_resource_trusts_scan", "aws_public_endpoints_scan", "aws_network_ports_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan", "snaffler_share_hunt_scan"):
     _TIERS[_pro_tool] = "pro"
 
 def tier_for(tool: str) -> str:
