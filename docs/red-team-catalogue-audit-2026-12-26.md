@@ -5,14 +5,14 @@ Working branch: `feat/150-red-team-catalogue-2026-12-26`
 
 ## Verified baseline
 
-The original branch baseline registered 106 Standard tools. The current working branch registers 111 logical tools:
+The original branch baseline registered 106 Standard tools. The current working branch now registers 153 logical tools:
 
 | Tier | Registered | Target |
 |---|---:|---:|
 | Standard | 106 | 106 |
-| Pro | 5 | 100 |
+| Pro | 47 | 100 |
 | Pro Max | 0 | 100 |
-| **Total** | **111** | **306** |
+| **Total** | **153** | **306** |
 
 All 106 tools from the previous catalogue remain in Standard. New paid-tier entries must be additional, distinct Red Team capabilities.
 
@@ -73,12 +73,12 @@ Do not merge or deploy from this branch. Do not delete existing catalogue entrie
 
 ## Current status
 
-- Verified tier assignment: 106 Standard, 27 Pro, 0 Pro Max (133 total).
+- Verified tier assignment: 106 Standard, 47 Pro, 0 Pro Max (153 total).
 - Pro entries: WSHawk WebSocket assessment; Certipy AD CS vulnerable-template discovery; BloodyAD writable-object discovery; BloodyAD trust enumeration; CloudFox IAM permissions, role trusts, resource trusts, public endpoints, network ports, EKS clusters, ECR repositories, IAM principals, access-key metadata and Organizations accounts; SharpHound DC-only Active Directory collection; bounded local WinPEAS system/user inventory; single-host Snaffler SMB file discovery; Impacket Kerberos delegation discovery; SQLRecon SQL Server instance, database, user, SPN, linked-server, audit, RPC, privilege and impersonation-permission enumeration.
-- The twenty-six new Pro entries have registry adapters, binary mappings, Windows-compatible installation paths, strict English phrases, topic/help text, Studio labels, MCP exposure through the dynamic registry, local-only credential handling, and regression tests.
+- The twenty-six previously integrated Pro entries have registry adapters, binary mappings, Windows-compatible installation paths, strict English phrases, topic/help text, Studio labels, MCP exposure through the dynamic registry, local-only credential handling, and regression tests. This batch adds 20 additional CloudFox AWS inventory and attack-path analysis modules: buckets, CodeBuild, databases, ECS tasks, network interfaces, filesystems, EC2 instances, account inventory, Lambda, outbound assumed roles, RAM shares, Route 53, resource tags, workloads, Directory Service, SNS, SQS, secret metadata, cross-account path analysis, and local PMapper graph analysis. Each uses the selected local AWS CLI profile, is read-only, and does not retrieve secret values or resource contents.
 - Certipy and BloodyAD require an existing local Kerberos ticket cache. CloudFox uses a named local AWS CLI profile. No passwords or bearer tokens are passed on command lines; no directory modifications, certificate requests, role assumption, or shared-worker execution are exposed. WinPEAS is restricted to local systeminfo/userinfo checks and does not run credential searches or remote/domain collection. Snaffler is restricted to one explicitly scoped host, uses no file-copy option, and can print sensitive matching snippets. Impacket delegation discovery uses an existing local Kerberos cache and only queries LDAP. SQLRecon exposes only Info, Links and Impersonate enumeration modules; it uses the current Windows token where authentication is needed and does not execute SQL commands or impersonate identities.
 - Upstream project metadata checked 2026-12-26: Certipy, BloodyAD, CloudFox, SharpHound, PEASS-ng, Snaffler, Impacket and SQLRecon are non-archived and have recent commits/releases. AzureHound was not integrated because its documented JWT option would expose a bearer token in the child-process argument list.
-- Focused Pro/catalogue/parser/Studio/tier tests passed: 82 passed, 861 subtests. A broader selected suite passed 88 tests, 864 subtests, with the known unrelated download-page test deselected; that test expects the latest portable ZIP URL while `site/pages/download.js` pins v1.368.
+- Focused Pro/catalogue/parser/Studio/tier tests previously passed: 82 passed, 861 subtests. The new 20-module batch has regression tests added but has not yet been executed in this environment. A broader selected suite passed 88 tests, 864 subtests, with the known unrelated download-page test deselected; that test expects the latest portable ZIP URL while `site/pages/download.js` pins v1.368.
 - Live scans were not run: the external binaries and authorized test environments are not installed/provisioned here. Adapter argument, parser, installer metadata, license-gate and failure-path tests were run.
 - Next: continue filling Pro to 100 before beginning Pro Max. Do not pad the catalogue with aliases, duplicates, abandoned projects, or unverified adapters.
 - No merge, main-branch change, or deployment was performed.
