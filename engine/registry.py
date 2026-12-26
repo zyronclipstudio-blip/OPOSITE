@@ -36,7 +36,7 @@ from engine.adapters import (
     observatory_adapter, altdns_adapter, zap_full_scan_adapter, dirhunt_adapter,
     ikescan_adapter, sshaudit_adapter, rdpseccheck_adapter, rustscan_adapter,
     gau_adapter, gospider_adapter, dnsx_adapter, whatwaf_adapter,
-    ppmap_adapter, getuserspns_adapter,
+    ppmap_adapter, getuserspns_adapter, wshawk_adapter,
 )
 from engine.adapters.base import ToolResult
 from guardian.protected_assets import (
@@ -152,6 +152,7 @@ _REGISTRY = {
     "waf_bypass_scan": whatwaf_adapter.scan,
     "proto_pollution_scan": ppmap_adapter.scan,
     "kerberoast_scan": getuserspns_adapter.scan,
+    "websocket_scan": wshawk_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -262,6 +263,7 @@ _BINARY_NAMES = {
     "waf_bypass_scan": "whatwaf",
     "proto_pollution_scan": "ppmap",
     "kerberoast_scan": "GetUserSPNs.py",
+    "websocket_scan": "wshawk",
 }
 
 
@@ -269,6 +271,7 @@ _BINARY_NAMES = {
 # Preserve all 106 existing tools in Standard. Pro and Pro Max are reserved
 # for separately audited, genuinely integrated Red Team additions.
 _TIERS = {tool: "standard" for tool in _REGISTRY}
+_TIERS["websocket_scan"] = "pro"
 
 def tier_for(tool: str) -> str:
     """Which pricing tier a tool belongs to. Defaults to 'standard' for

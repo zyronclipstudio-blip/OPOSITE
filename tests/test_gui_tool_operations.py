@@ -16,7 +16,8 @@ class DesktopToolOperationTests(unittest.TestCase):
         image_targets = {"container_scan"}
         for tool, choices in TOOL_OPERATION_COMMANDS.items():
             target = (
-                "./project" if tool in local_paths
+                "wss://owned.example/ws" if tool == "websocket_scan"
+                else "./project" if tool in local_paths
                 else "nginx:latest" if tool in image_targets
                 else "example.com"
             )

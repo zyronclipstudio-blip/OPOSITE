@@ -2054,6 +2054,24 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
             "it'll come back mostly empty against anything else."
         ),
     ),
+    "websocket_scan": ToolExplanation(
+        name="WebSocket Security Assessment (WSHawk)",
+        plain_summary=(
+            "Checks a WebSocket endpoint for security issues in its initial "
+            "connection and protocol behavior."
+        ),
+        why_it_matters=(
+            "Realtime apps often use WebSockets for chat, notifications, "
+            "and live data. Their persistent connections can expose risks "
+            "that ordinary page scans miss."
+        ),
+        example_phrase="check websocket endpoint wss://owned.example/ws for security issues",
+        good_to_know=(
+            "This sends active test traffic. Add the exact endpoint to "
+            "Guardian scope first and only test systems you are authorized to assess."
+        ),
+    ),
+
 }
 
 

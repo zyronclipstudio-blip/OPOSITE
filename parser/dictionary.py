@@ -2098,6 +2098,7 @@ _COMMAND_ALIAS_EXAMPLES = [
     ("identify prototype pollution on <target>", "proto_pollution_scan", "Run Prototype Pollution Check (PPMap) for {target}", "active"),
     ("run a prototype pollution check on <target>", "proto_pollution_scan", "Run Prototype Pollution Check (PPMap) for {target}", "active"),
     ("check for javascript prototype pollution on <target>", "proto_pollution_scan", "Run Prototype Pollution Check (PPMap) for {target}", "active"),
+    ("check websocket endpoint <target> for security issues", "websocket_scan", "Run a bounded WSHawk WebSocket security assessment against {target}", "active"),
 ]
 for _phrase, _tool, _description, _risk in _COMMAND_ALIAS_EXAMPLES:
     _pattern = r"(?P<target>\S+)".join(re.escape(part) for part in _phrase.split("<target>"))

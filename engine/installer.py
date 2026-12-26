@@ -158,9 +158,13 @@ _MANUAL_DOWNLOAD_URLS = {
     "whatwaf": "https://github.com/Ekultek/WhatWaf",
     "ppmap": "https://github.com/kleiton0x00/ppmap",
     "GetUserSPNs.py": "https://github.com/fortra/impacket",
+    "wshawk": "https://github.com/regaan/wshawk/releases",
 }
 
 _INSTALL_COMMANDS = {
+    "wshawk": {
+        "winget": ["pip", "install", "wshawk"],
+    },
     "nmap": {
         "apt": ["sudo", "apt", "install", "-y", "nmap"],
         "brew": ["brew", "install", "nmap"],

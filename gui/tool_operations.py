@@ -355,6 +355,7 @@ SINGLE_MODE_OPERATION_LABELS: dict[str, str] = {
     "waf_bypass_scan": "Run the configured WAF assessment",
     "proto_pollution_scan": "Check for prototype pollution",
     "kerberoast_scan": "Run an authorized Kerberoasting audit",
+    "websocket_scan": "Check an authorized WebSocket endpoint",
 }
 
 
