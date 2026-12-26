@@ -54,3 +54,63 @@ def scan_access_keys(target: str) -> ToolResult:
 
 def scan_orgs(target: str) -> ToolResult:
     return _scan_module(target, "orgs", "AWS Organizations account inventory")
+
+def scan_buckets(target: str) -> ToolResult:
+    return _scan_module(target, "buckets", "bucket inventory")
+
+def scan_codebuild(target: str) -> ToolResult:
+    return _scan_module(target, "codebuild", "CodeBuild project inventory")
+
+def scan_databases(target: str) -> ToolResult:
+    return _scan_module(target, "databases", "RDS database inventory")
+
+def scan_ecs_tasks(target: str) -> ToolResult:
+    return _scan_module(target, "ecs-tasks", "ECS task inventory")
+
+def scan_elastic_network_interfaces(target: str) -> ToolResult:
+    return _scan_module(target, "elastic-network-interfaces", "elastic network interface inventory")
+
+def scan_filesystems(target: str) -> ToolResult:
+    return _scan_module(target, "filesystems", "EFS and FSx filesystem inventory")
+
+def scan_instances(target: str) -> ToolResult:
+    return _scan_module(target, "instances", "EC2 instance inventory")
+
+def scan_inventory(target: str) -> ToolResult:
+    return _scan_module(target, "inventory", "AWS account inventory")
+
+def scan_lambda(target: str) -> ToolResult:
+    return _scan_module(target, "lambda", "Lambda function inventory")
+
+def scan_outbound_assumed_roles(target: str) -> ToolResult:
+    return _scan_module(target, "outbound-assumed-roles", "outbound assumed-role inventory")
+
+def scan_ram(target: str) -> ToolResult:
+    return _scan_module(target, "ram", "AWS RAM shared-resource inventory")
+
+def scan_route53(target: str) -> ToolResult:
+    return _scan_module(target, "route53", "Route 53 DNS record inventory")
+
+def scan_tags(target: str) -> ToolResult:
+    return _scan_module(target, "tags", "AWS resource tag inventory")
+
+def scan_workloads(target: str) -> ToolResult:
+    return _scan_module(target, "workloads", "AWS compute workload and role inventory")
+
+def scan_ds(target: str) -> ToolResult:
+    return _scan_module(target, "ds", "AWS Directory Service inventory")
+
+def scan_sns(target: str) -> ToolResult:
+    return _scan_module(target, "sns", "SNS topic and policy metadata")
+
+def scan_sqs(target: str) -> ToolResult:
+    return _scan_module(target, "sqs", "SQS queue and policy metadata")
+
+def scan_secrets(target: str) -> ToolResult:
+    return _scan_module(target, "secrets", "secret metadata inventory only")
+
+def scan_cape(target: str) -> ToolResult:
+    return _scan_module(target, "cape", "CloudFox cross-account privilege path analysis")
+
+def scan_pmapper(target: str) -> ToolResult:
+    return _scan_module(target, "pmapper", "local PMapper privilege graph analysis")
