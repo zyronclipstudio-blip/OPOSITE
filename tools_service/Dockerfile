@@ -156,10 +156,10 @@ RUN $TOOLSENV_PIP install --no-cache-dir --upgrade pip
 # WSHawk backs the registered WebSocket assessment adapter. Install the
 # official v4.0.4 wheel directly because the package index mirror lags the release.
 RUN set -eux; \
-    curl -fsSL "https://github.com/regaan/wshawk/releases/download/v4.0.4/wshawk-4.0.4-py3-none-any.whl" -o /tmp/wshawk.whl; \
-    echo "12a79c553170390f6f8f7012878b7d0d980e8fef545ca0a0c87d4a0f4e13aff2  /tmp/wshawk.whl" | sha256sum -c -; \
-    $TOOLSENV_PIP install --no-cache-dir /tmp/wshawk.whl; \
-    rm -f /tmp/wshawk.whl; \
+    curl -fsSL "https://github.com/regaan/wshawk/releases/download/v4.0.4/wshawk-4.0.4-py3-none-any.whl" -o /tmp/wshawk-4.0.4-py3-none-any.whl; \
+    echo "12a79c553170390f6f8f7012878b7d0d980e8fef545ca0a0c87d4a0f4e13aff2  /tmp/wshawk-4.0.4-py3-none-any.whl" | sha256sum -c -; \
+    $TOOLSENV_PIP install --no-cache-dir /tmp/wshawk-4.0.4-py3-none-any.whl; \
+    rm -f /tmp/wshawk-4.0.4-py3-none-any.whl; \
     ln -sf /opt/toolsenv/bin/wshawk /usr/local/bin/wshawk; \
     /usr/local/bin/wshawk --help >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir sqlmap \
