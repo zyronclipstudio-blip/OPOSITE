@@ -41,6 +41,38 @@ class TopicMatchingTests(unittest.TestCase):
         self.assertNotIn("API_BASE", source)
         self.assertNotIn("fetch(", source)
 
+
+    def test_all_new_cloudfox_pro_phrases_resolve(self):
+        from parser.dictionary import parse
+        cases = {
+            "enumerate aws buckets using profile audit-readonly": "aws_buckets_scan",
+            "enumerate aws codebuild using profile audit-readonly": "aws_codebuild_scan",
+            "enumerate aws databases using profile audit-readonly": "aws_databases_scan",
+            "enumerate aws ecs tasks using profile audit-readonly": "aws_ecs_tasks_scan",
+            "enumerate aws elastic network interfaces using profile audit-readonly": "aws_elastic_network_interfaces_scan",
+            "enumerate aws filesystems using profile audit-readonly": "aws_filesystems_scan",
+            "enumerate aws instances using profile audit-readonly": "aws_instances_scan",
+            "enumerate aws inventory using profile audit-readonly": "aws_inventory_scan",
+            "enumerate aws lambda using profile audit-readonly": "aws_lambda_scan",
+            "enumerate aws outbound assumed roles using profile audit-readonly": "aws_outbound_assumed_roles_scan",
+            "enumerate aws ram using profile audit-readonly": "aws_ram_scan",
+            "enumerate aws route53 using profile audit-readonly": "aws_route53_scan",
+            "enumerate aws tags using profile audit-readonly": "aws_tags_scan",
+            "enumerate aws workloads using profile audit-readonly": "aws_workloads_scan",
+            "enumerate aws ds using profile audit-readonly": "aws_ds_scan",
+            "enumerate aws sns using profile audit-readonly": "aws_sns_scan",
+            "enumerate aws sqs using profile audit-readonly": "aws_sqs_scan",
+            "enumerate aws secrets using profile audit-readonly": "aws_secrets_scan",
+            "enumerate aws cape using profile audit-readonly": "aws_cape_scan",
+            "enumerate aws pmapper using profile audit-readonly": "aws_pmapper_scan",
+        }
+        for phrase, expected in cases.items():
+            with self.subTest(phrase=phrase):
+                intent = parse(phrase)
+                self.assertIsNotNone(intent)
+                self.assertEqual(intent.tool, expected)
+                self.assertEqual(intent.target, "audit-readonly")
+
     def test_complete_topic_still_resolves(self):
         self.assertEqual(resolve_topic("sql injection"), "sqli_scan")
         self.assertEqual(find_tool_in_text("please check for sql injection"), "sqli_scan")
