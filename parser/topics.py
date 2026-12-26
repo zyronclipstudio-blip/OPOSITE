@@ -147,6 +147,9 @@ TOPIC_TO_TOOL = {
     "winpeas": "winpeas_local_enum_scan", "windows privilege enumeration": "winpeas_local_enum_scan", "local system enumeration": "winpeas_local_enum_scan",
     "snaffler": "snaffler_share_hunt_scan", "smb file hunting": "snaffler_share_hunt_scan", "interesting smb files": "snaffler_share_hunt_scan",
     "kerberos delegation": "ad_delegation_scan", "active directory delegation": "ad_delegation_scan", "finddelegation": "ad_delegation_scan",
+    "sqlrecon": "mssql_info_scan", "sql server info": "mssql_info_scan", "mssql instance info": "mssql_info_scan",
+    "linked sql servers": "mssql_linked_servers_scan", "sql server links": "mssql_linked_servers_scan",
+    "sql impersonation permissions": "mssql_impersonation_enum_scan", "sql server impersonation": "mssql_impersonation_enum_scan",
 }
 
 
