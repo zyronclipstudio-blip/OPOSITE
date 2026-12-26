@@ -155,6 +155,7 @@ TOPIC_TO_TOOL = {
     "sql server audit status": "mssql_audit_status_scan", "mssql auditing": "mssql_audit_status_scan",
     "sql server rpc status": "mssql_rpc_status_scan", "linked server rpc": "mssql_rpc_status_scan",
     "sql server privileges": "mssql_whoami_scan", "mssql whoami": "mssql_whoami_scan",
+    "sql server spns": "mssql_spn_enum_scan", "mssql spn enumeration": "mssql_spn_enum_scan",
 }
 
 
