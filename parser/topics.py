@@ -136,6 +136,7 @@ TOPIC_TO_TOOL = {
     "writable ad objects": "ad_writable_scan", "writable directory objects": "ad_writable_scan", "bloodyad writable": "ad_writable_scan",
     "active directory trusts": "ad_trusts_scan", "directory trusts": "ad_trusts_scan", "bloodyad trusts": "ad_trusts_scan",
     "aws iam permissions": "aws_iam_map_scan", "iam permission mapping": "aws_iam_map_scan", "cloudfox permissions": "aws_iam_map_scan",
+    "sharphound": "ad_bloodhound_collect_scan", "bloodhound collector": "ad_bloodhound_collect_scan", "dc only bloodhound": "ad_bloodhound_collect_scan",
 }
 
 
