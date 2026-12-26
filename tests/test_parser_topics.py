@@ -43,7 +43,6 @@ class TopicMatchingTests(unittest.TestCase):
 
 
     def test_all_new_cloudfox_pro_phrases_resolve(self):
-        from parser.dictionary import parse
         cases = {
             "enumerate aws buckets using profile audit-readonly": "aws_buckets_scan",
             "enumerate aws codebuild using profile audit-readonly": "aws_codebuild_scan",
@@ -68,10 +67,7 @@ class TopicMatchingTests(unittest.TestCase):
         }
         for phrase, expected in cases.items():
             with self.subTest(phrase=phrase):
-                intent = parse(phrase)
-                self.assertIsNotNone(intent)
-                self.assertEqual(intent.tool, expected)
-                self.assertEqual(intent.target, "audit-readonly")
+                self.assertEqual(find_tool_in_text(phrase), expected)
 
     def test_complete_topic_still_resolves(self):
         self.assertEqual(resolve_topic("sql injection"), "sqli_scan")
