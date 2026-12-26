@@ -35,6 +35,7 @@ class ProToolParserTests(unittest.TestCase):
             "check sql server audit status on sql01.example.internal": ("mssql_audit_status_scan", "sql01.example.internal"),
             "check linked sql server rpc status on sql01.example.internal": ("mssql_rpc_status_scan", "sql01.example.internal"),
             "show my sql server privileges on sql01.example.internal": ("mssql_whoami_scan", "sql01.example.internal"),
+            "enumerate sql server spns in domain example.internal": ("mssql_spn_enum_scan", "example.internal"),
         }
         for phrase, expected in cases.items():
             with self.subTest(phrase=phrase):
@@ -121,7 +122,7 @@ class ProTierCatalogTests(unittest.TestCase):
         expected = {"adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan"}
         self.assertTrue(expected.issubset(registry._REGISTRY))
         self.assertTrue(all(registry.tier_for(tool) == "pro" for tool in expected))
-        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 24)
+        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 25)
         from engine.adapters.base import LOCAL_ONLY_BINARIES
         self.assertTrue({"certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py", "SQLRecon.exe"}.issubset(LOCAL_ONLY_BINARIES))
 
@@ -229,6 +230,14 @@ class ADDelegationAdapterTests(unittest.TestCase):
 
 
 class SQLReconAdapterTests(unittest.TestCase):
+    @patch.object(sqlrecon_adapter, "run")
+    @patch.object(sqlrecon_adapter, "check_binary", return_value=True)
+    def test_sql_spn_enumeration_uses_current_windows_identity(self, _binary, run_tool):
+        run_tool.return_value = SimpleNamespace(returncode=0, stdout="MSSQLSvc/sql01.example.internal", stderr="")
+        result = sqlrecon_adapter.scan_spns("example.internal")
+        self.assertTrue(result.ok)
+        self.assertEqual(run_tool.call_args.args[0], ["SQLRecon.exe", "/e:SqlSpns", "/d:example.internal"])
+
     @patch.object(sqlrecon_adapter, "run")
     @patch.object(sqlrecon_adapter, "check_binary", return_value=True)
     def test_info_uses_unauthenticated_read_only_enumeration(self, _binary, run_tool):
