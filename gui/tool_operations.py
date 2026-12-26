@@ -364,6 +364,9 @@ SINGLE_MODE_OPERATION_LABELS: dict[str, str] = {
     "ad_trusts_scan": "Map Active Directory trusts (read-only)",
     "aws_iam_map_scan": "Map AWS IAM permissions for a local profile (read-only)",
     "aws_role_trusts_scan": "Map AWS IAM role trust policies (read-only)",
+    "aws_resource_trusts_scan": "Map AWS resource trust policies (read-only)",
+    "aws_public_endpoints_scan": "List AWS public service endpoints (metadata only)",
+    "aws_network_ports_scan": "Map AWS network port exposure (metadata only)",
     "ad_bloodhound_collect_scan": "Collect Active Directory domain-controller data (DC-only)",
     "winpeas_local_enum_scan": "Inspect this PC using bounded WinPEAS system and user checks",
 }
