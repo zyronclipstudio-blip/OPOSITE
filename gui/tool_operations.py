@@ -371,6 +371,8 @@ SINGLE_MODE_OPERATION_LABELS: dict[str, str] = {
 
 def operation_labels(tool: str) -> tuple[str, ...]:
     """Return scanner-specific choices plus safe result-display controls."""
+    if tool in LOCAL_NO_TARGET_TOOLS:
+        return (SINGLE_MODE_OPERATION_LABELS[tool],)
     labels = tuple(label for label, _phrase in TOOL_OPERATION_COMMANDS.get(tool, ()))
     if not labels and tool in SINGLE_MODE_OPERATION_LABELS:
         labels = (SINGLE_MODE_OPERATION_LABELS[tool],)
