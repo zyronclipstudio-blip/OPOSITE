@@ -3,6 +3,7 @@
 import unittest
 
 from engine import registry
+from tools_service.check_image_inventory import classify_inventory
 
 
 class RegistryCatalogTests(unittest.TestCase):
@@ -29,6 +30,26 @@ class RegistryCatalogTests(unittest.TestCase):
                     self.assertIsInstance(binary, str)
                     self.assertTrue(binary.strip())
                     self.assertNotIn(binary, {"standard", "pro", "pro_max"})
+
+
+    def test_trivy_and_wshawk_are_required_hosted_binaries(self):
+        expected = {
+            "container_scan": registry.binary_for("container_scan"),
+            "websocket_scan": registry.binary_for("websocket_scan"),
+        }
+        missing = [
+            {"tool": tool, "binary": binary}
+            for tool, binary in expected.items()
+        ]
+
+        classified = classify_inventory(
+            expected,
+            {"available": {}, "missing": missing},
+        )
+
+        self.assertEqual(classified["hosted_expected"], expected)
+        self.assertEqual(classified["local_only"], [])
+        self.assertEqual(classified["unexpected"], missing)
 
     def test_all_explicit_tiers_are_supported(self):
         for name, tier in registry._TIERS.items():

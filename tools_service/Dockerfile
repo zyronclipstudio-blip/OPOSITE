@@ -127,9 +127,15 @@ RUN set -eux; \
 RUN curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh | \
     sh -s -- -b /usr/local/bin
 
-# Trivy ships its own install script that fetches the right prebuilt binary.
-RUN curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | \
-    sh -s -- -b /usr/local/bin
+# Pin Trivy and verify the official release archive before installing it.
+RUN set -eux; \
+    curl -fsSL "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz" -o /tmp/trivy.tar.gz; \
+    echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  /tmp/trivy.tar.gz" | sha256sum -c -; \
+    mkdir -p /tmp/trivy; \
+    tar -xzf /tmp/trivy.tar.gz -C /tmp/trivy trivy; \
+    install -m 0755 /tmp/trivy/trivy /usr/local/bin/trivy; \
+    /usr/local/bin/trivy --version; \
+    rm -rf /tmp/trivy /tmp/trivy.tar.gz
 
 WORKDIR /app
 
@@ -147,6 +153,10 @@ ENV TOOLSENV_PIP=/opt/toolsenv/bin/pip
 ENV TOOLSENV_BIN=/opt/toolsenv/bin
 
 RUN $TOOLSENV_PIP install --no-cache-dir --upgrade pip
+# WSHawk backs the registered WebSocket assessment adapter; pin the CLI release.
+RUN $TOOLSENV_PIP install --no-cache-dir "wshawk==4.0.4" \
+    && ln -sf /opt/toolsenv/bin/wshawk /usr/local/bin/wshawk \
+    && /usr/local/bin/wshawk --help >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir sqlmap \
     && ln -sf /opt/toolsenv/bin/sqlmap /usr/local/bin/sqlmap
 # Install the real upstream theHarvester project. The similarly named PyPI
@@ -437,6 +447,8 @@ RUN /usr/local/bin/nxc smb -h >/dev/null \
     && /usr/local/bin/theHarvester -h >/dev/null \
     && /usr/local/bin/observatory --help >/dev/null \
     && /usr/local/bin/rustscan --version >/dev/null \
+    && /usr/local/bin/trivy --version >/dev/null \
+    && /usr/local/bin/wshawk --help >/dev/null \
     && /usr/local/bin/paramspider-isolated --help >/dev/null \
     && test -s /opt/cloudbrute/data/storage_small.txt \
     && test -f /opt/cloudbrute/config/config.yaml
