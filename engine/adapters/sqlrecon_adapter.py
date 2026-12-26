@@ -51,3 +51,19 @@ def scan_rpc_status(target: str) -> ToolResult:
 
 def scan_whoami(target: str) -> ToolResult:
     return _run_readonly(target, lambda host: ["/a:WinToken", f"/h:{host}", "/m:Whoami"], "current SQL privileges")
+
+
+def scan_spns(target: str) -> ToolResult:
+    domain = str(target or "").strip().rstrip(".")
+    if not _valid_host(domain):
+        return ToolResult(tool="SQLRecon", target=domain, ok=False, raw_output="", error="Enter the fully qualified Active Directory domain, such as example.internal.")
+    if not check_binary("SQLRecon.exe"):
+        return ToolResult(tool="SQLRecon", target=domain, ok=False, raw_output="", error="SQLRecon is not installed. Use Install to download the official Windows release.")
+    try:
+        proc = run(["SQLRecon.exe", "/e:SqlSpns", f"/d:{domain}"], timeout=120)
+    except subprocess.TimeoutExpired:
+        return ToolResult(tool="SQLRecon", target=domain, ok=False, raw_output="", error="SQL SPN enumeration exceeded 120 seconds and was stopped.")
+    except Exception:
+        return ToolResult(tool="SQLRecon", target=domain, ok=False, raw_output="", error="SQLRecon could not be started. Check the local Windows installation.")
+    output = proc.stdout or ""
+    return ToolResult(tool="SQLRecon", target=domain, ok=proc.returncode == 0, raw_output=output, findings=[x.strip() for x in output.splitlines() if x.strip()], error=(proc.stderr.strip() or f"SQLRecon exited with code {proc.returncode}.") if proc.returncode else "")
