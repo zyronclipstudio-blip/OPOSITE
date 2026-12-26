@@ -74,8 +74,8 @@ Do not merge or deploy from this branch. Do not delete existing catalogue entrie
 ## Current status
 
 - Tier structure committed on the existing feature branch: 106 Standard, 1 Pro, 0 Pro Max.
-- WSHawk is the first fully wired Pro catalogue entry: adapter, binary mapping, Windows installer path, English parser phrase, Studio label, help text, Guardian active-scope gate and tests.
-- Targeted tests passed locally: 18 tests and 655 subtests.
+- WSHawk is the first fully wired Pro catalogue entry: adapter, binary mapping, Windows installer path, English parser phrase, Studio label, help text, Guardian active-scope gate, Pro license enforcement at runtime (including CLI and MCP), and tests.
+- Targeted tests passed locally: 23 tests and 655 subtests, including fail-closed Pro licensing checks across registry execution, CLI, desktop, and MCP.
 - Live WSHawk execution is not verified because the executable was not installed in the test environment.
 - Remaining: 99 Pro tools and 100 Pro Max tools. Do not fill these slots with aliases, duplicate capabilities, stale projects, or entries that are not fully integrated and tested.
 - No merge, main-branch change, or deployment was performed.
