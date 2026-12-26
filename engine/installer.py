@@ -162,6 +162,7 @@ _MANUAL_DOWNLOAD_URLS = {
     "certipy": "https://github.com/ly4k/Certipy/releases",
     "bloodyAD": "https://github.com/CravateRouge/bloodyAD/releases",
     "cloudfox": "https://github.com/BishopFox/cloudfox/releases",
+    "SharpHound.exe": "https://github.com/SpecterOps/SharpHound/releases",
 }
 
 _INSTALL_COMMANDS = {
