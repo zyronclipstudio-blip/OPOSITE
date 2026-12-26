@@ -1,0 +1,37 @@
+import unittest
+from unittest.mock import patch
+
+from engine import registry
+
+
+class TierAccessTests(unittest.TestCase):
+    @patch("gui.theme.get_unlocked_tiers", return_value=["standard"])
+    def test_standard_is_always_available(self, _tiers):
+        self.assertEqual(registry.tier_access_error("port_scan"), "")
+
+    @patch("gui.theme.get_unlocked_tiers", return_value=["standard"])
+    def test_pro_is_blocked_without_license(self, _tiers):
+        self.assertIn("Pro license required", registry.tier_access_error("websocket_scan"))
+
+    @patch("gui.theme.get_unlocked_tiers", return_value=["standard", "pro"])
+    def test_pro_is_available_when_unlocked(self, _tiers):
+        self.assertEqual(registry.tier_access_error("websocket_scan"), "")
+
+    @patch("gui.theme.get_unlocked_tiers", side_effect=RuntimeError("settings unavailable"))
+    def test_paid_tier_fails_closed_if_license_state_cannot_be_read(self, _tiers):
+        self.assertIn("Execution is blocked", registry.tier_access_error("websocket_scan"))
+
+    @patch("engine.registry._REGISTRY")
+    @patch("gui.theme.get_unlocked_tiers", return_value=["standard"])
+    def test_registry_run_blocks_before_adapter_execution(self, _tiers, handlers):
+        from unittest.mock import Mock
+        handler = Mock()
+        handlers.get.return_value = handler
+        result = registry.run("websocket_scan", "wss://owned.example/ws")
+        self.assertFalse(result.ok)
+        self.assertIn("Pro license required", result.error)
+        handler.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

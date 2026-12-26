@@ -219,6 +219,11 @@ def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback
         print(f"\n'{intent.description}' is recognized, but not wired up to a tool yet.")
         return
 
+    tier_error = registry.tier_access_error(intent.tool)
+    if tier_error:
+        print(f"\n{tier_error}")
+        return
+
     allowed = guardian.gate(intent, confirm_callback=confirm_callback)
     if not allowed:
         history.record(intent.tool, intent.target or "n/a", raw_input, "blocked")

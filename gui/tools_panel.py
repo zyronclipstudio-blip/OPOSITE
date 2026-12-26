@@ -687,6 +687,10 @@ class ToolsPanel(tk.Toplevel):
             except ValueError as exc:
                 return str(exc)
 
+        tier_error = registry.tier_access_error(tool_key)
+        if tier_error:
+            return tier_error
+
         if not guardian.check_scope(target):
             added = self._confirm_intent_for_scope(target)
             if not added:

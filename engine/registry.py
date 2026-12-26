@@ -284,6 +284,22 @@ def binary_for(tool: str) -> str | None:
     return _BINARY_NAMES.get(tool)
 
 
+def tier_access_error(tool: str) -> str:
+    """Return a fail-closed message when a paid tier is not unlocked."""
+    tier = tier_for(tool)
+    if tier == "standard":
+        return ""
+    try:
+        from gui import theme
+        unlocked = set(theme.get_unlocked_tiers())
+    except Exception:
+        return "OPOSITE could not verify this tool's license tier. Execution is blocked."
+    if tier not in unlocked:
+        label = "Pro Max" if tier == "pro_max" else "Pro"
+        return f"{label} license required. Verify a valid {label} license in OPOSITE Settings to use this tool."
+    return ""
+
+
 # Only these adapters have a documented, typed operation-options contract.
 _OPTION_CAPABLE_TOOLS = frozenset({
     "port_scan", "vuln_scan", "tech_scan", "probe_scan", "directory_scan", "param_scan", "deep_subdomain_scan", "deep_crawl_scan", "smart_directory_scan", "archive_url_scan", "ultra_fast_port_scan", "dns_scan", "wordpress_scan", "web_scan", "drupal_scan", "joomla_scan",
@@ -308,6 +324,10 @@ def run(tool: str, target: str, options: dict | None = None) -> ToolResult:
             raw_output="",
             error=f"No adapter registered for '{tool}' yet.",
         )
+
+    access_error = tier_access_error(tool)
+    if access_error:
+        return ToolResult(tool=tool, target=target, ok=False, raw_output="", error=access_error)
 
     if is_protected_target(target):
         record_blocked_attempt(target, "registry")
