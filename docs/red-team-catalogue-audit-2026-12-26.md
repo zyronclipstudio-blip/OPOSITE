@@ -5,14 +5,14 @@ Working branch: `feat/150-red-team-catalogue-2026-12-26`
 
 ## Verified baseline
 
-The current `engine/registry.py` registers 107 logical tools:
+The original branch baseline registered 106 Standard tools. The current working branch registers 111 logical tools:
 
 | Tier | Registered | Target |
 |---|---:|---:|
 | Standard | 106 | 106 |
-| Pro | 1 | 100 |
+| Pro | 5 | 100 |
 | Pro Max | 0 | 100 |
-| **Total** | **107** | **306** |
+| **Total** | **111** | **306** |
 
 All 106 tools from the previous catalogue remain in Standard. New paid-tier entries must be additional, distinct Red Team capabilities.
 
@@ -73,9 +73,12 @@ Do not merge or deploy from this branch. Do not delete existing catalogue entrie
 
 ## Current status
 
-- Tier structure committed on the existing feature branch: 106 Standard, 1 Pro, 0 Pro Max.
-- WSHawk is the first fully wired Pro catalogue entry: adapter, binary mapping, Windows installer path, English parser phrase, Studio label, help text, Guardian active-scope gate, Pro license enforcement at runtime (including CLI and MCP), and tests.
-- Focused integration tests passed locally: 49 tests and 791 subtests. The broader available suite reported 341 passed, 1 failed, and 1,476 subtests passed. The lone failure is the existing portable-download URL assertion in `tests/test_ui_command_catalog.py`; it expects the latest-release URL while the page pins v1.368. Twelve other test modules could not be collected because this environment lacks `mcp` and `httpx2`.
-- Live WSHawk execution is not verified because the executable was not installed in the test environment.
-- Remaining: 99 Pro tools and 100 Pro Max tools. Do not fill these slots with aliases, duplicate capabilities, stale projects, or entries that are not fully integrated and tested.
+- Verified tier assignment: 106 Standard, 5 Pro, 0 Pro Max (111 total).
+- Pro entries: WSHawk WebSocket assessment; Certipy AD CS vulnerable-template discovery; BloodyAD writable-object discovery; BloodyAD trust enumeration; CloudFox AWS IAM permission mapping.
+- The four new Pro entries have registry adapters, binary mappings, Windows-compatible installation paths, strict English phrases, topic/help text, Studio labels, MCP exposure through the dynamic registry, local-only credential handling, and regression tests.
+- Certipy and BloodyAD require an existing local Kerberos ticket cache. CloudFox uses a named local AWS CLI profile. No passwords or bearer tokens are passed on command lines; no directory modifications, certificate requests, role assumption, or shared-worker execution are exposed.
+- Upstream project metadata checked 2026-12-26: Certipy, BloodyAD and CloudFox are non-archived and have recent commits/releases. AzureHound was not integrated because its documented JWT option would expose a bearer token in the child-process argument list.
+- Focused Pro/catalogue/parser/Studio/tier tests passed: 57 passed, 702 subtests. A broader selected suite had one known unrelated failure in `tests/test_ui_command_catalog.py`: it expects the latest portable ZIP URL while `site/pages/download.js` pins v1.368.
+- Live scans were not run: the external binaries and authorized test environments are not installed/provisioned here. Adapter argument, parser, installer metadata, license-gate and failure-path tests were run.
+- Next: continue filling Pro to 100 before beginning Pro Max. Do not pad the catalogue with aliases, duplicates, abandoned projects, or unverified adapters.
 - No merge, main-branch change, or deployment was performed.
