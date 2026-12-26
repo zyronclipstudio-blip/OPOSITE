@@ -73,12 +73,12 @@ Do not merge or deploy from this branch. Do not delete existing catalogue entrie
 
 ## Current status
 
-- Verified tier assignment: 106 Standard, 5 Pro, 0 Pro Max (111 total).
-- Pro entries: WSHawk WebSocket assessment; Certipy AD CS vulnerable-template discovery; BloodyAD writable-object discovery; BloodyAD trust enumeration; CloudFox AWS IAM permission mapping.
-- The four new Pro entries have registry adapters, binary mappings, Windows-compatible installation paths, strict English phrases, topic/help text, Studio labels, MCP exposure through the dynamic registry, local-only credential handling, and regression tests.
+- Verified tier assignment: 106 Standard, 6 Pro, 0 Pro Max (112 total).
+- Pro entries: WSHawk WebSocket assessment; Certipy AD CS vulnerable-template discovery; BloodyAD writable-object discovery; BloodyAD trust enumeration; CloudFox AWS IAM permission mapping; SharpHound DC-only Active Directory collection.
+- The five new Pro entries have registry adapters, binary mappings, Windows-compatible installation paths, strict English phrases, topic/help text, Studio labels, MCP exposure through the dynamic registry, local-only credential handling, and regression tests.
 - Certipy and BloodyAD require an existing local Kerberos ticket cache. CloudFox uses a named local AWS CLI profile. No passwords or bearer tokens are passed on command lines; no directory modifications, certificate requests, role assumption, or shared-worker execution are exposed.
 - Upstream project metadata checked 2026-12-26: Certipy, BloodyAD and CloudFox are non-archived and have recent commits/releases. AzureHound was not integrated because its documented JWT option would expose a bearer token in the child-process argument list.
-- Focused Pro/catalogue/parser/Studio/tier tests passed: 57 passed, 702 subtests. A broader selected suite had one known unrelated failure in `tests/test_ui_command_catalog.py`: it expects the latest portable ZIP URL while `site/pages/download.js` pins v1.368.
+- Focused Pro/catalogue/parser/Studio/tier tests passed: 58 passed, 710 subtests. A broader selected suite had one known unrelated failure in `tests/test_ui_command_catalog.py`: it expects the latest portable ZIP URL while `site/pages/download.js` pins v1.368.
 - Live scans were not run: the external binaries and authorized test environments are not installed/provisioned here. Adapter argument, parser, installer metadata, license-gate and failure-path tests were run.
 - Next: continue filling Pro to 100 before beginning Pro Max. Do not pad the catalogue with aliases, duplicates, abandoned projects, or unverified adapters.
 - No merge, main-branch change, or deployment was performed.
