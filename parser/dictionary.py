@@ -2117,6 +2117,11 @@ _COMMAND_ALIAS_EXAMPLES = [
     ("enumerate microsoft sql server info on <target>", "mssql_info_scan", "Read SQL Server instance information from {target} using SQLRecon", "active"),
     ("enumerate linked sql servers on <target>", "mssql_linked_servers_scan", "List linked SQL Server instances visible to the current Windows identity on {target}", "active"),
     ("find sql server impersonation permissions on <target>", "mssql_impersonation_enum_scan", "List SQL Server principals that the current Windows identity can impersonate on {target}", "active"),
+    ("enumerate databases on sql server <target>", "mssql_databases_scan", "List databases visible to the current Windows identity on {target}", "active"),
+    ("enumerate sql server users on <target>", "mssql_users_scan", "List SQL Server users and groups visible to the current Windows identity on {target}", "active"),
+    ("check sql server audit status on <target>", "mssql_audit_status_scan", "Read SQL Server audit configuration status on {target}", "active"),
+    ("check linked sql server rpc status on <target>", "mssql_rpc_status_scan", "Read linked SQL Server RPC settings on {target}", "active"),
+    ("show my sql server privileges on <target>", "mssql_whoami_scan", "Show the current Windows identity SQL Server privileges on {target}", "active"),
 ]
 for _phrase, _tool, _description, _risk in _COMMAND_ALIAS_EXAMPLES:
     _pattern = r"(?P<target>\S+)".join(re.escape(part) for part in _phrase.split("<target>"))
