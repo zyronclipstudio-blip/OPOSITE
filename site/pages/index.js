@@ -2,6 +2,8 @@ import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
+
 const EXAMPLES = [
   "check example.com for open ports",
   "look for leaked api keys on example.com",
@@ -49,7 +51,7 @@ export default function Home() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/catalog", { cache: "no-store" })
+    fetch(`${API_BASE}/api/catalog`, { cache: "no-store" })
       .then((response) => {
         if (!response.ok) throw new Error("Catalogue request failed");
         return response.json();
