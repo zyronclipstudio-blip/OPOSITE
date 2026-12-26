@@ -360,6 +360,7 @@ SINGLE_MODE_OPERATION_LABELS: dict[str, str] = {
     "ad_writable_scan": "List writable Active Directory objects (read-only)",
     "ad_trusts_scan": "Map Active Directory trusts (read-only)",
     "aws_iam_map_scan": "Map AWS IAM permissions for a local profile (read-only)",
+    "ad_bloodhound_collect_scan": "Collect Active Directory domain-controller data (DC-only)",
 }
 
 
