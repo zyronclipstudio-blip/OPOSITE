@@ -374,6 +374,9 @@ SINGLE_MODE_OPERATION_LABELS: dict[str, str] = {
     "winpeas_local_enum_scan": "Inspect this PC using bounded WinPEAS system and user checks",
     "snaffler_share_hunt_scan": "Hunt for interesting files on one authorized SMB host",
     "ad_delegation_scan": "Find Kerberos delegation relationships (read-only)",
+    "mssql_info_scan": "Read SQL Server instance information (read-only)",
+    "mssql_linked_servers_scan": "List linked SQL Server instances (read-only)",
+    "mssql_impersonation_enum_scan": "List SQL Server impersonation grants (read-only)",
 }
 
 
