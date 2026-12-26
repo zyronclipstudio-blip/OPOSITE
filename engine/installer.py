@@ -159,11 +159,24 @@ _MANUAL_DOWNLOAD_URLS = {
     "ppmap": "https://github.com/kleiton0x00/ppmap",
     "GetUserSPNs.py": "https://github.com/fortra/impacket",
     "wshawk": "https://github.com/regaan/wshawk/releases",
+    "certipy": "https://github.com/ly4k/Certipy/releases",
+    "bloodyAD": "https://github.com/CravateRouge/bloodyAD/releases",
+    "cloudfox": "https://github.com/BishopFox/cloudfox/releases",
 }
 
 _INSTALL_COMMANDS = {
     "wshawk": {
         "winget": ["pip", "install", "wshawk"],
+    },
+    "certipy": {
+        "apt": ["pip", "install", "--break-system-packages", "certipy-ad"],
+        "brew": ["pip3", "install", "certipy-ad"],
+        "winget": ["pip", "install", "certipy-ad"],
+    },
+    "bloodyAD": {
+        "apt": ["pip", "install", "--break-system-packages", "bloodyAD"],
+        "brew": ["pip3", "install", "bloodyAD"],
+        "winget": ["pip", "install", "bloodyAD"],
     },
     "nmap": {
         "apt": ["sudo", "apt", "install", "-y", "nmap"],
