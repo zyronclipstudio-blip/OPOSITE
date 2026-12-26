@@ -405,6 +405,7 @@ SINGLE_MODE_OPERATION_LABELS: dict[str, str] = {
     "mssql_rpc_status_scan": "Check linked SQL Server RPC status (read-only)",
     "mssql_whoami_scan": "Show current SQL Server privileges (read-only)",
     "mssql_spn_enum_scan": "List SQL Server SPNs in an authorized domain (read-only)",
+    "android_runtime_enum_scan": "List Android app activities on the connected USB device (read-only)",
 }
 
 

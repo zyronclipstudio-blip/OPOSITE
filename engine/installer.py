@@ -162,6 +162,7 @@ _MANUAL_DOWNLOAD_URLS = {
     "SQLRecon.exe": "https://github.com/skahwah/SQLRecon/releases",
     "wshawk": "https://github.com/regaan/wshawk/releases",
     "certipy": "https://github.com/ly4k/Certipy/releases",
+    "objection": "https://github.com/sensepost/objection/releases",
     "bloodyAD": "https://github.com/CravateRouge/bloodyAD/releases",
     "cloudfox": "https://github.com/BishopFox/cloudfox/releases",
     "SharpHound.exe": "https://github.com/SpecterOps/SharpHound/releases",
@@ -172,6 +173,11 @@ _MANUAL_DOWNLOAD_URLS = {
 _INSTALL_COMMANDS = {
     "wshawk": {
         "winget": ["pip", "install", "wshawk"],
+    },
+    "objection": {
+        "apt": ["pip", "install", "--break-system-packages", "objection"],
+        "brew": ["pip3", "install", "objection"],
+        "winget": ["pip", "install", "objection"],
     },
     "certipy": {
         "apt": ["pip", "install", "--break-system-packages", "certipy-ad"],

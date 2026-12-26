@@ -69,6 +69,10 @@ class TopicMatchingTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertEqual(find_tool_in_text(phrase), expected)
 
+    def test_objection_android_runtime_phrase_resolves(self):
+        self.assertEqual(find_tool_in_text("list Android app activities for com.example.app"), "android_runtime_enum_scan")
+        self.assertEqual(find_tool_in_text("enumerate runtime activities in Android package com.example.app"), "android_runtime_enum_scan")
+
     def test_complete_topic_still_resolves(self):
         self.assertEqual(resolve_topic("sql injection"), "sqli_scan")
         self.assertEqual(find_tool_in_text("please check for sql injection"), "sqli_scan")

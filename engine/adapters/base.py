@@ -52,6 +52,7 @@ LOCAL_ONLY_BINARIES = frozenset({
     "Snaffler.exe",
     "findDelegation.py",
     "SQLRecon.exe",
+    "objection",
 })
 _ZAP_BINARIES = frozenset({"zap-baseline.py", "zap-full-scan.py"})
 # The Python package dependency also installs an executable named "httpx"

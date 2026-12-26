@@ -15,13 +15,13 @@ class StudioSingleModeExpansionTests(unittest.TestCase):
     def test_every_non_option_tool_has_one_explicit_studio_operation(self):
         expected = set(registry._REGISTRY) - set(registry._OPTION_CAPABLE_TOOLS)
         self.assertEqual(set(SINGLE_MODE_OPERATION_LABELS), expected)
-        self.assertEqual(len(SINGLE_MODE_OPERATION_LABELS), 68)
+        self.assertEqual(len(SINGLE_MODE_OPERATION_LABELS), 69)
 
     def test_every_operation_maps_to_the_selected_registered_adapter(self):
         for tool, label in SINGLE_MODE_OPERATION_LABELS.items():
             with self.subTest(tool=tool):
                 self.assertIn(label, operation_labels(tool))
-                target = "wss://owned.example/ws" if tool == "websocket_scan" else "owned.example"
+                target = "wss://owned.example/ws" if tool == "websocket_scan" else ("com.example.owned" if tool == "android_runtime_enum_scan" else "owned.example")
                 intent = build_operation_intent(tool, target, label)
                 self.assertEqual(intent.tool, tool)
                 self.assertEqual(intent.target, target)
