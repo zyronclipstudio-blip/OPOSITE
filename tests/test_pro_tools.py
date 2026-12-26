@@ -3,7 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 from engine import registry, installer
-from engine.adapters import bloodyad_adapter, certipy_adapter, cloudfox_adapter, sharphound_adapter, winpeas_adapter, snaffler_adapter
+from engine.adapters import bloodyad_adapter, certipy_adapter, cloudfox_adapter, sharphound_adapter, winpeas_adapter, snaffler_adapter, ad_delegation_adapter
 from engine.adapters import base as adapter_base
 from parser.dictionary import parse
 from parser.explanations import get_explanation
@@ -26,6 +26,7 @@ class ProToolParserTests(unittest.TestCase):
             "run sharphound dc only collection for example.internal": ("ad_bloodhound_collect_scan", "example.internal"),
             "run local windows system and user enumeration with winpeas": ("winpeas_local_enum_scan", None),
             "hunt for interesting files on smb shares on files01.example.internal with snaffler": ("snaffler_share_hunt_scan", "files01.example.internal"),
+            "find active directory delegation paths on example.internal": ("ad_delegation_scan", "example.internal"),
         }
         for phrase, expected in cases.items():
             with self.subTest(phrase=phrase):
@@ -112,9 +113,9 @@ class ProTierCatalogTests(unittest.TestCase):
         expected = {"adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan"}
         self.assertTrue(expected.issubset(registry._REGISTRY))
         self.assertTrue(all(registry.tier_for(tool) == "pro" for tool in expected))
-        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 15)
+        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 16)
         from engine.adapters.base import LOCAL_ONLY_BINARIES
-        self.assertTrue({"certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe"}.issubset(LOCAL_ONLY_BINARIES))
+        self.assertTrue({"certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py"}.issubset(LOCAL_ONLY_BINARIES))
 
     def test_installer_metadata_uses_official_upstream_sources(self):
         self.assertIn("certipy-ad", installer._INSTALL_COMMANDS["certipy"]["winget"])
@@ -123,9 +124,10 @@ class ProTierCatalogTests(unittest.TestCase):
         self.assertIn("https://github.com/SpecterOps/SharpHound/releases", installer._MANUAL_DOWNLOAD_URLS["SharpHound.exe"])
         self.assertIn("https://github.com/peass-ng/PEASS-ng/releases", installer._MANUAL_DOWNLOAD_URLS["winPEASany.exe"])
         self.assertIn("https://github.com/SnaffCon/Snaffler/releases", installer._MANUAL_DOWNLOAD_URLS["Snaffler.exe"])
+        self.assertIn("impacket", installer._INSTALL_COMMANDS["findDelegation.py"]["winget"])
 
     def test_credential_bound_tools_never_route_to_remote_workers(self):
-        for binary in ("certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe"):
+        for binary in ("certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py"):
             with self.subTest(binary=binary):
                 self.assertEqual(adapter_base._service_url_for_binary(binary), "")
 
@@ -196,6 +198,25 @@ class CloudFoxCloudInventoryTests(unittest.TestCase):
 
     def test_iam_principal_inventory(self):
         self._assert_module(cloudfox_adapter.scan_principals, "principals")
+
+
+class ADDelegationAdapterTests(unittest.TestCase):
+    @patch.dict(os.environ, {"KRB5CCNAME": "FILE:C:/tickets/user.ccache"})
+    @patch.object(ad_delegation_adapter, "run")
+    @patch.object(ad_delegation_adapter, "check_binary", return_value=True)
+    def test_uses_existing_ticket_and_read_only_finddelegation(self, _binary, run_tool):
+        run_tool.return_value = SimpleNamespace(returncode=0, stdout="Unconstrained delegation: host01$", stderr="")
+        result = ad_delegation_adapter.scan("example.internal")
+        self.assertTrue(result.ok)
+        self.assertEqual(run_tool.call_args.args[0], ["findDelegation.py", "example.internal/", "-k", "-no-pass", "-target-domain", "example.internal"])
+
+    def test_requires_ticket_cache_and_rejects_url_target(self):
+        with patch.dict(os.environ, {}, clear=True), patch.object(ad_delegation_adapter, "check_binary") as binary:
+            self.assertFalse(ad_delegation_adapter.scan("https://example.com").ok)
+            result = ad_delegation_adapter.scan("example.internal")
+            self.assertFalse(result.ok)
+            self.assertIn("KRB5CCNAME", result.error)
+            binary.assert_not_called()
 
 
 class WinPEASAdapterTests(unittest.TestCase):
