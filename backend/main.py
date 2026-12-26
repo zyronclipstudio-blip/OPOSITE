@@ -794,14 +794,11 @@ def api_run(body: RunIn, request: Request):
     # Hosted OPOSITE is a website and account/licensing service, not a scanner.
     # Security tools must execute on the user's own Windows computer.
     if _is_hosted_runtime():
-        return JSONResponse(
-            status_code=410,
-            content={
-                "ok": False,
-                "local_only": True,
-                "message": "Security tools run locally in the OPOSITE Windows app. Download the desktop app to execute scans on your computer.",
-            },
-        )
+        return {
+            "ok": False,
+            "local_only": True,
+            "message": "Security tools run locally in the OPOSITE Windows app. Download the desktop app to execute scans on your computer.",
+        }
     limited = _rate_limit_response(request, "run-ip", limit=30, window_seconds=60)
     if limited:
         return limited
