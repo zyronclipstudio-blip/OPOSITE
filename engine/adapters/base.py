@@ -50,6 +50,8 @@ LOCAL_ONLY_BINARIES = frozenset({
     "SharpHound.exe",
     "winPEASany.exe",
     "Snaffler.exe",
+    # Crassus reads user-selected local ProcMon traces and writes reports locally.
+    "Crassus.exe",
     "findDelegation.py",
     "SQLRecon.exe",
     "objection",

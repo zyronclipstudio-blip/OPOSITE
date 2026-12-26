@@ -20,6 +20,7 @@ class ToolAvailabilityTests(unittest.TestCase):
             "prowler",
             "scout",
             "changeme",
+            "Crassus.exe",
         }
         self.assertTrue(expected.issubset(LOCAL_ONLY_BINARIES))
         for binary in expected:

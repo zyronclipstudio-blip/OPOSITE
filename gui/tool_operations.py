@@ -406,6 +406,7 @@ SINGLE_MODE_OPERATION_LABELS: dict[str, str] = {
     "mssql_whoami_scan": "Show current SQL Server privileges (read-only)",
     "mssql_spn_enum_scan": "List SQL Server SPNs in an authorized domain (read-only)",
     "android_runtime_enum_scan": "List Android app activities on the connected USB device (read-only)",
+    "crassus_local_privesc_scan": "Analyze a local Process Monitor trace for DLL-hijacking escalation paths",
 }
 
 

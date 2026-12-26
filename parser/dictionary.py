@@ -2147,9 +2147,11 @@ _COMMAND_ALIAS_EXAMPLES = [
     ("enumerate sql server spns in domain <target>", "mssql_spn_enum_scan", "Enumerate MSSQL service principal names in the authorized Active Directory domain {target}", "active"),
     ("run objection activity listing for <target>", "android_runtime_enum_scan", "List registered Android activities for package {target} on the locally connected device", "active"),
     ("enumerate runtime activities with objection for <target>", "android_runtime_enum_scan", "List registered Android activities for package {target} on the locally connected device", "active"),
+    ("analyze procmon trace <target>", "crassus_local_privesc_scan", "Analyze the local Windows trace for privilege-escalation opportunities", "passive"),
 ]
 for _phrase, _tool, _description, _risk in _COMMAND_ALIAS_EXAMPLES:
-    _pattern = r"(?P<target>\S+)".join(re.escape(part) for part in _phrase.split("<target>"))
+    _target_pattern = (r"(?P<target>.+?\.pml)" if _tool == "crassus_local_privesc_scan" else r"(?P<target>\S+)")
+    _pattern = _target_pattern.join(re.escape(part) for part in _phrase.split("<target>"))
     _PATTERNS.append((rf"^{_pattern}$", _tool, _description, _risk))
 
 

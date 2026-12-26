@@ -3,7 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 from engine import registry, installer
-from engine.adapters import bloodyad_adapter, certipy_adapter, cloudfox_adapter, sharphound_adapter, winpeas_adapter, snaffler_adapter, ad_delegation_adapter, sqlrecon_adapter
+from engine.adapters import bloodyad_adapter, certipy_adapter, cloudfox_adapter, sharphound_adapter, winpeas_adapter, snaffler_adapter, ad_delegation_adapter, sqlrecon_adapter, crassus_adapter
 from engine.adapters import base as adapter_base
 from parser.dictionary import parse
 from parser.explanations import get_explanation
@@ -26,6 +26,7 @@ class ProToolParserTests(unittest.TestCase):
             "enumerate aws access key metadata using profile audit-readonly": ("aws_access_key_inventory_scan", "audit-readonly"),
             "enumerate aws organization accounts using profile audit-readonly": ("aws_org_accounts_scan", "audit-readonly"),
             "run sharphound dc only collection for example.internal": ("ad_bloodhound_collect_scan", "example.internal"),
+            "analyze procmon trace C:/security/ProcMon Boot Log.PML": ("crassus_local_privesc_scan", "C:/security/ProcMon Boot Log.PML"),
             "run local windows system and user enumeration with winpeas": ("winpeas_local_enum_scan", None),
             "hunt for interesting files on smb shares on files01.example.internal with snaffler": ("snaffler_share_hunt_scan", "files01.example.internal"),
             "find active directory delegation paths on example.internal": ("ad_delegation_scan", "example.internal"),
@@ -46,13 +47,13 @@ class ProToolParserTests(unittest.TestCase):
                 self.assertEqual((intent.tool, intent.target), expected)
 
     def test_new_pro_tools_have_help_and_studio_labels(self):
-        for tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "aws_resource_trusts_scan", "aws_public_endpoints_scan", "aws_network_ports_scan", "aws_eks_inventory_scan", "aws_ecr_inventory_scan", "aws_iam_principals_scan", "aws_access_key_inventory_scan", "aws_org_accounts_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan", "snaffler_share_hunt_scan"):
+        for tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "aws_resource_trusts_scan", "aws_public_endpoints_scan", "aws_network_ports_scan", "aws_eks_inventory_scan", "aws_ecr_inventory_scan", "aws_iam_principals_scan", "aws_access_key_inventory_scan", "aws_org_accounts_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan", "snaffler_share_hunt_scan", "crassus_local_privesc_scan"):
             with self.subTest(tool=tool):
                 self.assertIsNotNone(get_explanation(tool))
                 self.assertIn(tool, SINGLE_MODE_OPERATION_LABELS)
                 if tool == "winpeas_local_enum_scan":
                     self.assertEqual(len(operation_labels(tool)), 1)
-                target = "audit-readonly" if tool in {"aws_iam_map_scan", "aws_role_trusts_scan"} else "example.internal" if tool == "ad_bloodhound_collect_scan" else None if tool == "winpeas_local_enum_scan" else "dc01.example.internal"
+                target = "C:/security/ProcMon Boot Log.PML" if tool == "crassus_local_privesc_scan" else "audit-readonly" if tool in {"aws_iam_map_scan", "aws_role_trusts_scan"} else "example.internal" if tool == "ad_bloodhound_collect_scan" else None if tool == "winpeas_local_enum_scan" else "dc01.example.internal"
                 self.assertEqual(build_operation_intent(tool, target, "").tool, tool)
 
 class CertipyAdapterTests(unittest.TestCase):
@@ -121,12 +122,12 @@ class SharpHoundAdapterTests(unittest.TestCase):
 
 class ProTierCatalogTests(unittest.TestCase):
     def test_new_tools_are_pro_and_local_only(self):
-        expected = {"adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan"}
+        expected = {"adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "crassus_local_privesc_scan"}
         self.assertTrue(expected.issubset(registry._REGISTRY))
         self.assertTrue(all(registry.tier_for(tool) == "pro" for tool in expected))
-        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 27)
+        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 49)
         from engine.adapters.base import LOCAL_ONLY_BINARIES
-        self.assertTrue({"certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py", "SQLRecon.exe"}.issubset(LOCAL_ONLY_BINARIES))
+        self.assertTrue({"certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py", "SQLRecon.exe", "Crassus.exe"}.issubset(LOCAL_ONLY_BINARIES))
 
     def test_installer_metadata_uses_official_upstream_sources(self):
         self.assertIn("certipy-ad", installer._INSTALL_COMMANDS["certipy"]["winget"])
@@ -137,9 +138,10 @@ class ProTierCatalogTests(unittest.TestCase):
         self.assertIn("https://github.com/SnaffCon/Snaffler/releases", installer._MANUAL_DOWNLOAD_URLS["Snaffler.exe"])
         self.assertIn("impacket", installer._INSTALL_COMMANDS["findDelegation.py"]["winget"])
         self.assertIn("https://github.com/skahwah/SQLRecon/releases", installer._MANUAL_DOWNLOAD_URLS["SQLRecon.exe"])
+        self.assertIn("https://github.com/vu-ls/Crassus/tree/main/binaries", installer._MANUAL_DOWNLOAD_URLS["Crassus.exe"])
 
     def test_credential_bound_tools_never_route_to_remote_workers(self):
-        for binary in ("certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py", "SQLRecon.exe"):
+        for binary in ("certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py", "SQLRecon.exe", "Crassus.exe"):
             with self.subTest(binary=binary):
                 self.assertEqual(adapter_base._service_url_for_binary(binary), "")
 
