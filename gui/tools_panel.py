@@ -49,7 +49,7 @@ from parser.explanations import get_explanation, annotate_jargon, EXPLANATIONS
 from reporting import history
 from reporting.formatter import format_result
 from gui import theme
-from gui.tool_operations import TOOL_OPERATION_COMMANDS, operation_labels, build_operation_intent
+from gui.tool_operations import TOOL_OPERATION_COMMANDS, LOCAL_NO_TARGET_TOOLS, operation_labels, build_operation_intent
 
 _BG = "#0a0a08"
 _PANEL = "#161512"
@@ -612,7 +612,9 @@ class ToolsPanel(tk.Toplevel):
             )
 
         target_hint = (
-            "Local project folder you're authorized to scan:"
+            "Runs only on this Windows PC. No network target is used:"
+            if tool_key in LOCAL_NO_TARGET_TOOLS
+            else "Local project folder you're authorized to scan:"
             if tool_key in {"python_code_scan", "iac_scan", "code_scan", "go_code_scan"}
             else "Container image reference or tag:"
             if tool_key == "container_scan"
@@ -624,12 +626,14 @@ class ToolsPanel(tk.Toplevel):
         ).pack(anchor="w", padx=16)
 
         recents = theme.get_recent_targets()
-        target_var = tk.StringVar(value=recents[0] if recents else "")
+        target_var = tk.StringVar(value="" if tool_key in LOCAL_NO_TARGET_TOOLS else recents[0] if recents else "")
         entry = tk.Entry(
             dialog, textvariable=target_var, font=_FONT, bg=_BG, fg=_FG,
             insertbackground=_FG, relief=tk.FLAT,
         )
         entry.pack(fill=tk.X, padx=16, pady=(6, 14), ipady=6)
+        if tool_key in LOCAL_NO_TARGET_TOOLS:
+            entry.configure(state=tk.DISABLED)
         _add_paste_menu(entry)
         entry.focus_set()
         entry.select_range(0, tk.END)
@@ -642,9 +646,11 @@ class ToolsPanel(tk.Toplevel):
 
         def submit():
             target = target_var.get().strip()
-            if not target:
+            if not target and tool_key not in LOCAL_NO_TARGET_TOOLS:
                 status_var.set("Enter a target first.")
                 return
+            if tool_key in LOCAL_NO_TARGET_TOOLS:
+                target = None
             try:
                 intent = build_operation_intent(
                     tool_key, target, operation_var.get() if choices else ""
@@ -655,13 +661,14 @@ class ToolsPanel(tk.Toplevel):
 
             run_btn.configure(state=tk.DISABLED, text="Running...")
             entry.configure(state=tk.DISABLED)
-            theme.add_recent_target(target)
+            if target:
+                theme.add_recent_target(target)
 
             def work():
                 self._log(f"oposite> [Tools] {display_name} -> {intent.description}")
                 output = self._run_tool(tool_key, target, intent=intent)
                 self._log(output)
-                self.after(0, lambda: self._show_result(display_name, target, output, dialog))
+                self.after(0, lambda: self._show_result(display_name, target or "This PC", output, dialog))
 
             threading.Thread(target=work, daemon=True).start()
 
@@ -673,7 +680,7 @@ class ToolsPanel(tk.Toplevel):
         run_btn.pack(anchor="e", padx=16, pady=(0, 16))
         dialog.bind("<Return>", lambda _e: submit())
 
-    def _run_tool(self, tool_key: str, target: str, intent: Intent | None = None) -> str:
+    def _run_tool(self, tool_key: str, target: str | None, intent: Intent | None = None) -> str:
         """
         Same safety sequence as the typed-phrase path: scope gate first,
         then the confirm-before-run gate, then install if missing, then
@@ -694,7 +701,7 @@ class ToolsPanel(tk.Toplevel):
         if not guardian.check_scope(target):
             added = self._confirm_intent_for_scope(target)
             if not added:
-                history.record(tool_key, target, intent.raw_phrase, "blocked")
+                history.record(tool_key, target or "This PC", intent.raw_phrase, "blocked")
                 return (
                     f"'{target}' isn't in your authorized-testing scope, and "
                     "you chose not to add it - nothing was run."
@@ -708,7 +715,7 @@ class ToolsPanel(tk.Toplevel):
 
         binary = registry.binary_for(tool_key)
         if binary and not offer_install(binary, confirm_callback=self._confirm_install):
-            history.record(tool_key, target, intent.raw_phrase, "error",
+            history.record(tool_key, target or "This PC", intent.raw_phrase, "error",
                             f"{binary} not available")
             return f"'{binary}' isn't installed, and you chose not to install it."
 
