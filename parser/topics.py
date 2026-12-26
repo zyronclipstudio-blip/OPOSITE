@@ -143,6 +143,8 @@ TOPIC_TO_TOOL = {
     "aws eks": "aws_eks_inventory_scan", "eks cluster inventory": "aws_eks_inventory_scan",
     "aws ecr": "aws_ecr_inventory_scan", "ecr repository inventory": "aws_ecr_inventory_scan",
     "aws iam principals": "aws_iam_principals_scan", "iam users and roles": "aws_iam_principals_scan",
+    "aws access keys": "aws_access_key_inventory_scan", "access key inventory": "aws_access_key_inventory_scan",
+    "aws organization accounts": "aws_org_accounts_scan", "aws organizations": "aws_org_accounts_scan",
     "sharphound": "ad_bloodhound_collect_scan", "bloodhound collector": "ad_bloodhound_collect_scan", "dc only bloodhound": "ad_bloodhound_collect_scan",
     "winpeas": "winpeas_local_enum_scan", "windows privilege enumeration": "winpeas_local_enum_scan", "local system enumeration": "winpeas_local_enum_scan",
     "snaffler": "snaffler_share_hunt_scan", "smb file hunting": "snaffler_share_hunt_scan", "interesting smb files": "snaffler_share_hunt_scan",
