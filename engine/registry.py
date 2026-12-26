@@ -227,7 +227,7 @@ _BINARY_NAMES = {
     "js_endpoint_scan": "linkfinder",
     "js_secret_scan": "secretfinder",
     "username_scan": "sherlock",
-    "phone_scan": None,  # paused pending number-specific consent; no installer should offer it
+    "phone_scan": None,  # Uses local ADB; detect Platform Tools separately and never auto-install them.
     "cloud_bucket_scan": "cloudbrute",
     "dependency_scan": "osv-scanner",
     "python_code_scan": "bandit",

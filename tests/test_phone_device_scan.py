@@ -136,6 +136,9 @@ class AndroidDeviceScanTests(unittest.TestCase):
         self.assertFalse(result.ok)
         find_adb.assert_not_called()
 
+    def test_old_phone_number_lookup_phrase_is_not_a_device_scan(self):
+        self.assertIsNone(parse("check the phone number +15551234567"))
+
     def test_english_commands_are_active_and_default_to_the_only_connected_device(self):
         intent = parse("scan my connected android phone")
         self.assertIsNotNone(intent)

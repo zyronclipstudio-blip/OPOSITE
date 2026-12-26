@@ -1021,9 +1021,10 @@ EXPLANATIONS: dict[str, ToolExplanation] = {
         ),
         example_phrase="scan my connected android phone",
         good_to_know=(
-            "Requires Google's Android Platform Tools (ADB) and USB "
-            "debugging. Unlock the phone and approve the Android trust "
-            "prompt yourself. Connect only one device. OPOSITE reads "
+            "Requires Google's Android Platform Tools (ADB), available "
+            "from https://developer.android.com/tools/releases/platform-tools, "
+            "and USB debugging. Unlock the phone and approve the Android "
+            "trust prompt yourself. Connect only one device. OPOSITE reads "
             "system properties only; it does not read messages, contacts, "
             "photos, personal files, or app data. Use only with the "
             "device owner's permission. No cloud scan or data upload is "
