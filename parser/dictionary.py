@@ -2110,6 +2110,8 @@ _COMMAND_ALIAS_EXAMPLES = [
     ("enumerate aws eks clusters using profile <target>", "aws_eks_inventory_scan", "Enumerate AWS EKS clusters using the local profile {target}", "active"),
     ("enumerate aws ecr repositories using profile <target>", "aws_ecr_inventory_scan", "Enumerate AWS ECR repositories using the local profile {target}", "active"),
     ("enumerate aws iam principals using profile <target>", "aws_iam_principals_scan", "Enumerate AWS IAM users and roles using the local profile {target}", "active"),
+    ("enumerate aws access key metadata using profile <target>", "aws_access_key_inventory_scan", "Enumerate AWS IAM access-key metadata using the local profile {target} without retrieving secret keys", "active"),
+    ("enumerate aws organization accounts using profile <target>", "aws_org_accounts_scan", "Enumerate AWS Organizations accounts using the local profile {target}", "active"),
     ("run sharphound dc only collection for <target>", "ad_bloodhound_collect_scan", "Collect domain-controller-only Active Directory data for {target} with SharpHound", "active"),
     ("run local windows system and user enumeration with winpeas", "winpeas_local_enum_scan", "Run bounded local Windows system and user enumeration with WinPEAS", "active"),
     ("hunt for interesting files on smb shares on <target> with snaffler", "snaffler_share_hunt_scan", "Search readable SMB shares on the single host {target} for interesting files using Snaffler", "active"),
