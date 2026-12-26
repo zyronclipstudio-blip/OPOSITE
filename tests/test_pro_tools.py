@@ -17,6 +17,9 @@ class ProToolParserTests(unittest.TestCase):
             "enumerate active directory trusts on dc01.example.internal": ("ad_trusts_scan", "dc01.example.internal"),
             "map aws iam permissions using profile audit-readonly": ("aws_iam_map_scan", "audit-readonly"),
             "enumerate aws iam role trusts using profile audit-readonly": ("aws_role_trusts_scan", "audit-readonly"),
+            "enumerate aws resource trusts using profile audit-readonly": ("aws_resource_trusts_scan", "audit-readonly"),
+            "enumerate aws public endpoints using profile audit-readonly": ("aws_public_endpoints_scan", "audit-readonly"),
+            "enumerate aws network ports using profile audit-readonly": ("aws_network_ports_scan", "audit-readonly"),
             "run sharphound dc only collection for example.internal": ("ad_bloodhound_collect_scan", "example.internal"),
             "run local windows system and user enumeration with winpeas": ("winpeas_local_enum_scan", None),
         }
@@ -27,7 +30,7 @@ class ProToolParserTests(unittest.TestCase):
                 self.assertEqual((intent.tool, intent.target), expected)
 
     def test_new_pro_tools_have_help_and_studio_labels(self):
-        for tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan"):
+        for tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "aws_resource_trusts_scan", "aws_public_endpoints_scan", "aws_network_ports_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan"):
             with self.subTest(tool=tool):
                 self.assertIsNotNone(get_explanation(tool))
                 self.assertIn(tool, SINGLE_MODE_OPERATION_LABELS)
@@ -105,7 +108,7 @@ class ProTierCatalogTests(unittest.TestCase):
         expected = {"adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan"}
         self.assertTrue(expected.issubset(registry._REGISTRY))
         self.assertTrue(all(registry.tier_for(tool) == "pro" for tool in expected))
-        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 8)
+        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 11)
         from engine.adapters.base import LOCAL_ONLY_BINARIES
         self.assertTrue({"certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe"}.issubset(LOCAL_ONLY_BINARIES))
 
@@ -129,6 +132,29 @@ class CloudFoxRoleTrustAdapterTests(unittest.TestCase):
         result = cloudfox_adapter.scan_role_trusts("audit-readonly")
         self.assertTrue(result.ok)
         self.assertEqual(run_tool.call_args.args[0], ["cloudfox", "aws", "role-trusts", "--profile", "audit-readonly"])
+
+
+class CloudFoxAdditionalReadOnlyModuleTests(unittest.TestCase):
+    @patch.object(cloudfox_adapter, "run")
+    @patch.object(cloudfox_adapter, "check_binary", return_value=True)
+    def test_resource_trusts_module(self, _binary, run_tool):
+        run_tool.return_value = SimpleNamespace(returncode=0, stdout="Resource trust", stderr="")
+        self.assertTrue(cloudfox_adapter.scan_resource_trusts("audit-readonly").ok)
+        self.assertEqual(run_tool.call_args.args[0], ["cloudfox", "aws", "resource-trusts", "--profile", "audit-readonly"])
+
+    @patch.object(cloudfox_adapter, "run")
+    @patch.object(cloudfox_adapter, "check_binary", return_value=True)
+    def test_endpoints_module_does_not_probe_discovered_hosts(self, _binary, run_tool):
+        run_tool.return_value = SimpleNamespace(returncode=0, stdout="https://api.example.test", stderr="")
+        self.assertTrue(cloudfox_adapter.scan_endpoints("audit-readonly").ok)
+        self.assertEqual(run_tool.call_args.args[0], ["cloudfox", "aws", "endpoints", "--profile", "audit-readonly"])
+
+    @patch.object(cloudfox_adapter, "run")
+    @patch.object(cloudfox_adapter, "check_binary", return_value=True)
+    def test_network_ports_module_uses_cloud_metadata_only(self, _binary, run_tool):
+        run_tool.return_value = SimpleNamespace(returncode=0, stdout="tcp/443", stderr="")
+        self.assertTrue(cloudfox_adapter.scan_network_ports("audit-readonly").ok)
+        self.assertEqual(run_tool.call_args.args[0], ["cloudfox", "aws", "network-ports", "--profile", "audit-readonly"])
 
 
 class WinPEASAdapterTests(unittest.TestCase):
