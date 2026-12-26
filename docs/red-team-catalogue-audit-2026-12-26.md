@@ -39,7 +39,7 @@ A repository-tree comparison found 107 adapter module files, of which 21 are not
 - Defensive/compliance or otherwise non-catalogue candidates: `dnssec`, `dockerbench`, `internetdb`, `kubebench`, `kubehunter`, `osvscanner`, `rdpseccheck`, `scoutsuite`, `sshaudit`, `zap_full_scan`
 - Requires purpose/behavior review: `phoneinfoga`
 
-Some names in this list may already be imported by `registry.py` but not mapped to a logical registry key; the implementation audit must distinguish unused modules from unused imports.
+These 21 module files are not referenced anywhere in the current `registry.py` source (including its import list). Their actual command behavior and installer coverage still require inspection.
 
 ## Known integration requirements
 
