@@ -146,6 +146,7 @@ TOPIC_TO_TOOL = {
     "sharphound": "ad_bloodhound_collect_scan", "bloodhound collector": "ad_bloodhound_collect_scan", "dc only bloodhound": "ad_bloodhound_collect_scan",
     "winpeas": "winpeas_local_enum_scan", "windows privilege enumeration": "winpeas_local_enum_scan", "local system enumeration": "winpeas_local_enum_scan",
     "snaffler": "snaffler_share_hunt_scan", "smb file hunting": "snaffler_share_hunt_scan", "interesting smb files": "snaffler_share_hunt_scan",
+    "kerberos delegation": "ad_delegation_scan", "active directory delegation": "ad_delegation_scan", "finddelegation": "ad_delegation_scan",
 }
 
 
