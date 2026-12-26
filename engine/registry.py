@@ -37,6 +37,7 @@ from engine.adapters import (
     ikescan_adapter, sshaudit_adapter, rdpseccheck_adapter, rustscan_adapter,
     gau_adapter, gospider_adapter, dnsx_adapter, whatwaf_adapter,
     ppmap_adapter, getuserspns_adapter, wshawk_adapter,
+    certipy_adapter, bloodyad_adapter, cloudfox_adapter,
 )
 from engine.adapters.base import ToolResult
 from guardian.protected_assets import (
@@ -153,6 +154,10 @@ _REGISTRY = {
     "proto_pollution_scan": ppmap_adapter.scan,
     "kerberoast_scan": getuserspns_adapter.scan,
     "websocket_scan": wshawk_adapter.scan,
+    "adcs_scan": certipy_adapter.scan,
+    "ad_writable_scan": bloodyad_adapter.scan_writable,
+    "ad_trusts_scan": bloodyad_adapter.scan_trusts,
+    "aws_iam_map_scan": cloudfox_adapter.scan_permissions,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -264,6 +269,10 @@ _BINARY_NAMES = {
     "proto_pollution_scan": "ppmap",
     "kerberoast_scan": "GetUserSPNs.py",
     "websocket_scan": "wshawk",
+    "adcs_scan": "certipy",
+    "ad_writable_scan": "bloodyAD",
+    "ad_trusts_scan": "bloodyAD",
+    "aws_iam_map_scan": "cloudfox",
 }
 
 
@@ -272,6 +281,8 @@ _BINARY_NAMES = {
 # for separately audited, genuinely integrated Red Team additions.
 _TIERS = {tool: "standard" for tool in _REGISTRY}
 _TIERS["websocket_scan"] = "pro"
+for _pro_tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan"):
+    _TIERS[_pro_tool] = "pro"
 
 def tier_for(tool: str) -> str:
     """Which pricing tier a tool belongs to. Defaults to 'standard' for
