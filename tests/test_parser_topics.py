@@ -3,6 +3,7 @@
 import unittest
 from pathlib import Path
 
+from parser.dictionary import parse
 from parser.topics import find_tool_in_text, resolve_topic
 
 
@@ -70,8 +71,10 @@ class TopicMatchingTests(unittest.TestCase):
                 self.assertEqual(find_tool_in_text(phrase), expected)
 
     def test_objection_android_runtime_phrase_resolves(self):
-        self.assertEqual(find_tool_in_text("list Android app activities for com.example.app"), "android_runtime_enum_scan")
-        self.assertEqual(find_tool_in_text("enumerate runtime activities in Android package com.example.app"), "android_runtime_enum_scan")
+        self.assertEqual(find_tool_in_text("run Objection activity listing for com.example.app"), "android_runtime_enum_scan")
+        intent = parse("run Objection activity listing for com.example.app")
+        self.assertEqual((intent.tool, intent.target, intent.risk), ("android_runtime_enum_scan", "com.example.app", "active"))
+        self.assertEqual(find_tool_in_text("enumerate runtime activities with Objection for com.example.app"), "android_runtime_enum_scan")
 
     def test_complete_topic_still_resolves(self):
         self.assertEqual(resolve_topic("sql injection"), "sqli_scan")
