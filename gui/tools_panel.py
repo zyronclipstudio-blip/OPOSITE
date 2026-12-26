@@ -50,11 +50,12 @@ from reporting import history
 from reporting.formatter import format_result
 from gui import theme
 from gui.tool_operations import TOOL_OPERATION_COMMANDS, LOCAL_NO_TARGET_TOOLS, operation_labels, build_operation_intent
+from engine.workflows import recommend_next_steps
 
-_BG = "#0a0a08"
-_PANEL = "#161512"
-_FG = "#f3f1ea"
-_MUTED = "#9a9484"
+_BG = "#090a08"
+_PANEL = "#14140f"
+_FG = "#f5f2e8"
+_MUTED = "#aaa38f"
 _GOLD = theme.get_accent()
 _GOLD_SOFT = "#ebcd78"
 _GREEN = "#3ec28f"
@@ -109,7 +110,7 @@ def _add_exit_controls(win: tk.Toplevel):
 
 
 class ToolsPanel(tk.Toplevel):
-    def __init__(self, master, confirm_install_fn, confirm_intent_fn, log_fn=None):
+    def __init__(self, master, confirm_install_fn, confirm_intent_fn, log_fn=None, run_command_fn=None):
         super().__init__(master)
         self.title("OPOSITE - Tools")
         self.configure(bg=_BG)
@@ -128,6 +129,7 @@ class ToolsPanel(tk.Toplevel):
         # it - typed phrase or Tools panel button - instead of a run
         # from here only ever showing up in its own separate popup.
         self._log = log_fn or (lambda _text: None)
+        self._run_command_fn = run_command_fn
         self._rows: dict[str, dict] = {}
         # Section header widgets and the tool_keys that belong under each,
         # so search can hide/show a whole section at once.
@@ -666,9 +668,21 @@ class ToolsPanel(tk.Toplevel):
 
             def work():
                 self._log(f"oposite> [Tools] {display_name} -> {intent.description}")
-                output = self._run_tool(tool_key, target, intent=intent)
+                recommendations = []
+                output = self._run_tool(
+                    tool_key, target, intent=intent,
+                    result_callback=lambda completed_intent, result: recommendations.extend(
+                        recommend_next_steps(completed_intent.tool, completed_intent.target, result)
+                    ),
+                )
                 self._log(output)
-                self.after(0, lambda: self._show_result(display_name, target or "This PC", output, dialog))
+                self.after(
+                    0,
+                    lambda: self._show_result(
+                        display_name, target or "This PC", output, dialog,
+                        tuple(recommendations),
+                    ),
+                )
 
             threading.Thread(target=work, daemon=True).start()
 
@@ -680,7 +694,7 @@ class ToolsPanel(tk.Toplevel):
         run_btn.pack(anchor="e", padx=16, pady=(0, 16))
         dialog.bind("<Return>", lambda _e: submit())
 
-    def _run_tool(self, tool_key: str, target: str | None, intent: Intent | None = None) -> str:
+    def _run_tool(self, tool_key: str, target: str | None, intent: Intent | None = None, result_callback=None) -> str:
         """
         Same safety sequence as the typed-phrase path: scope gate first,
         then the confirm-before-run gate, then install if missing, then
@@ -725,6 +739,11 @@ class ToolsPanel(tk.Toplevel):
             if options else registry.run(tool_key, target)
         )
         self.after(0, lambda: self._refresh_row(tool_key, binary))
+        if result_callback is not None:
+            try:
+                result_callback(intent, result)
+            except Exception:
+                pass  # recommendations must never affect the completed scan
         return format_result(result)
 
     def _confirm_intent_for_scope(self, target: str) -> bool:
@@ -739,14 +758,48 @@ class ToolsPanel(tk.Toplevel):
             )
         return self._confirm_intent(_ScopeIntent())
 
-    def _show_result(self, display_name: str, target: str, output: str, parent_dialog: tk.Toplevel):
+    def _show_result(
+        self, display_name: str, target: str, output: str,
+        parent_dialog: tk.Toplevel, recommended_steps=(),
+    ):
         parent_dialog.destroy()
 
         win = tk.Toplevel(self)
         win.title(f"{display_name} - {target}")
         win.configure(bg=_BG)
-        win.geometry("640x480")
+        win.geometry("700x560" if recommended_steps else "640x480")
         _add_exit_controls(win)
+
+        if recommended_steps:
+            next_frame = tk.Frame(
+                win, bg=_PANEL, highlightthickness=1,
+                highlightbackground="#29271f",
+            )
+            next_frame.pack(fill=tk.X, padx=10, pady=(10, 6))
+            tk.Label(
+                next_frame, text="SUGGESTED NEXT STEPS", bg=_PANEL, fg=_GOLD,
+                font=("Segoe UI", 9, "bold"), anchor="w",
+            ).pack(fill=tk.X, padx=10, pady=(8, 3))
+            for action in recommended_steps[:3]:
+                card = tk.Frame(next_frame, bg="#1a1913", padx=9, pady=6)
+                card.pack(fill=tk.X, padx=7, pady=3)
+                tk.Label(
+                    card, text=action.title, bg="#1a1913", fg=_FG,
+                    font=("Segoe UI", 10, "bold"), anchor="w",
+                ).pack(fill=tk.X)
+                row = tk.Frame(card, bg="#1a1913")
+                row.pack(fill=tk.X, pady=(2, 0))
+                tk.Label(
+                    row, text=action.reason, bg="#1a1913", fg=_MUTED,
+                    font=("Segoe UI", 9), justify=tk.LEFT, anchor="w",
+                    wraplength=430,
+                ).pack(side=tk.LEFT, fill=tk.X, expand=True)
+                tk.Button(
+                    row, text="Run next step  ›", font=("Segoe UI", 9, "bold"),
+                    bg=_GOLD, fg="#171308", activebackground=_GOLD_SOFT,
+                    relief=tk.FLAT, cursor="hand2", padx=9,
+                    command=lambda command=action.command: self._launch_recommended_step(win, command),
+                ).pack(side=tk.RIGHT, padx=(8, 0))
 
         text = scrolledtext.ScrolledText(
             win, bg=_PANEL, fg=_FG, insertbackground=_FG, font=("Consolas", 10),
@@ -755,3 +808,16 @@ class ToolsPanel(tk.Toplevel):
         text.pack(fill=tk.BOTH, expand=True)
         text.insert(tk.END, output)
         text.configure(state=tk.DISABLED)
+
+    def _launch_recommended_step(self, result_window: tk.Toplevel, command: str):
+        """Hand the selected step back to the main command pipeline."""
+        result_window.destroy()
+        if callable(self._run_command_fn):
+            self._run_command_fn(command)
+            return
+        entry = getattr(self.master, "entry", None)
+        submit = getattr(self.master, "_on_submit", None)
+        if entry is not None and callable(submit):
+            entry.delete(0, tk.END)
+            entry.insert(0, command)
+            submit()

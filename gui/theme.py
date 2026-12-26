@@ -13,9 +13,8 @@ _CONFIG_FILE = os.path.join(_CONFIG_DIR, "settings.json")
 
 PRESETS = {
     "Gold (default)": "#d4af37",
-    "Emerald": "#3ec28f",
-    "Crimson": "#e06060",
-    "Azure": "#4fa8e0",
+    "Champagne": "#e4c77a",
+    "Antique gold": "#a87938",
 }
 
 # Flip this to False once Pro / Pro Max are actually ready to sell -
@@ -40,6 +39,9 @@ def _load() -> dict:
             data = json.load(fh)
         merged = dict(_DEFAULTS)
         merged.update(data)
+        # Migrate the retired blue preset from older installs to signature gold.
+        if str(merged.get("accent", "")).lower() == "#4fa8e0":
+            merged["accent"] = _DEFAULTS["accent"]
         # Old test installs may have cached every tier before paid access
         # was enabled. Do not retain premium access without a verified key.
         if not merged.get("license_key"):

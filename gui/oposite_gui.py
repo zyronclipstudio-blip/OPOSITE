@@ -50,6 +50,7 @@ from tkinter import colorchooser, filedialog, messagebox, scrolledtext
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from cli import handle_input  # noqa: E402
+from engine.workflows import recommend_next_steps  # noqa: E402
 from gui.tools_panel import ToolsPanel, _add_paste_menu  # noqa: E402
 from gui import theme  # noqa: E402
 from reporting.audit import run_audit  # noqa: E402
@@ -74,9 +75,9 @@ _ASSETS = os.path.join(_APP_ROOT, "assets")
 
 # --- Theme: black, white and gold (matches the website), terminal-flavored
 # but clearly its own app ---
-_BG = "#0a0a08"
-_PANEL = "#161512"
-_FG = "#f3f1ea"
+_BG = "#090a08"
+_PANEL = "#14140f"
+_FG = "#f5f2e8"
 _GOLD = theme.get_accent()  # brand accent - title, prompt; user-pickable
 _ACCENT = _GOLD           # kept as an alias so older references still work
 _ACCENT_WARN = "#e0a63e"  # amber - warnings, prompts
@@ -99,8 +100,8 @@ class OpositeApp:
         self.root = root
         self.root.title("OPOSITE")
         self.root.configure(bg=_BG)
-        self.root.geometry("1060x640")
-        self.root.minsize(760, 400)
+        self.root.geometry("1120x720")
+        self.root.minsize(860, 540)
         self._set_window_icon()
 
         self._build_layout()
@@ -398,17 +399,31 @@ class OpositeApp:
             if os.path.exists(icon_path):
                 self._icon_img = tk.PhotoImage(file=icon_path)
                 self.root.iconphoto(True, self._icon_img)
+            ico_path = os.path.join(_ASSETS, "icon.ico")
+            if os.name == "nt" and os.path.exists(ico_path):
+                self.root.iconbitmap(default=ico_path)
         except Exception:
             pass  # cosmetic only - never block the app over a missing icon
 
     def _build_layout(self):
-        header = tk.Frame(self.root, bg=_PANEL, height=44)
+        header = tk.Frame(
+            self.root, bg=_PANEL, height=50, highlightthickness=1,
+            highlightbackground="#29271f",
+        )
         header.pack(fill=tk.X, side=tk.TOP)
         header.pack_propagate(False)
         self._header = header
+        try:
+            if hasattr(self, "_icon_img"):
+                self._brand_mark = self._icon_img.subsample(7, 7)
+                tk.Label(header, image=self._brand_mark, bg=_PANEL).pack(
+                    side=tk.LEFT, padx=(14, 7), pady=6
+                )
+        except Exception:
+            pass
         tk.Label(
-            header, text="</> OPOSITE", bg=_PANEL, fg=_GOLD,
-            font=("Segoe UI", 14, "bold"), padx=14,
+            header, text="OPOSITE", bg=_PANEL, fg=_GOLD,
+            font=("Segoe UI", 14, "bold"), padx=4,
         ).pack(side=tk.LEFT)
         tk.Label(
             header, text="plain-English security testing", bg=_PANEL, fg="#7a8699",
@@ -496,16 +511,21 @@ class OpositeApp:
         # so it never adds clutter when idle.
 
         self.output = scrolledtext.ScrolledText(
-            self.root, bg=_BG, fg=_FG, insertbackground=_FG,
+            self.root, bg=_PANEL, fg=_FG, insertbackground=_FG,
             font=_MONO_FONT, wrap=tk.WORD, state=tk.DISABLED, borderwidth=0,
-            padx=12, pady=10,
+            highlightthickness=1, highlightbackground="#29271f",
+            padx=16, pady=14,
         )
-        self.output.pack(fill=tk.BOTH, expand=True, padx=2, pady=(2, 0))
+        self.output.pack(fill=tk.BOTH, expand=True, padx=10, pady=(8, 8))
 
         self.output.tag_config("banner", foreground=_ACCENT, font=_MONO_FONT_BOLD)
         self.output.tag_config("error", foreground=_ACCENT_ERR)
         self.output.tag_config("warn", foreground=_ACCENT_WARN)
-        self.output.tag_config("prompt_echo", foreground="#7a8699")
+        self.output.tag_config("prompt_echo", foreground="#8c877a")
+        self._recommendation_frame = tk.Frame(
+            self.root, bg=_PANEL, highlightthickness=1,
+            highlightbackground="#29271f",
+        )
 
     def _write(self, text: str, tag: str = None):
         self.output.configure(state=tk.NORMAL)
@@ -515,6 +535,52 @@ class OpositeApp:
             self.output.insert(tk.END, text + "\n")
         self.output.see(tk.END)
         self.output.configure(state=tk.DISABLED)
+
+    def _show_recommendations(self, recommendations):
+        """Render result-aware next steps as one-click desktop actions."""
+        frame = getattr(self, "_recommendation_frame", None)
+        if frame is None:
+            return
+        for child in frame.winfo_children():
+            child.destroy()
+        frame.pack_forget()
+        if not recommendations:
+            return
+
+        tk.Label(
+            frame, text="SUGGESTED NEXT STEPS", bg=_PANEL, fg=_GOLD,
+            font=("Segoe UI", 9, "bold"), anchor="w",
+        ).pack(fill=tk.X, padx=12, pady=(9, 3))
+
+        for action in recommendations[:3]:
+            card = tk.Frame(frame, bg="#1a1913", padx=10, pady=7)
+            card.pack(fill=tk.X, padx=8, pady=3)
+            tk.Label(
+                card, text=action.title, bg="#1a1913", fg=_FG,
+                font=("Segoe UI", 10, "bold"), anchor="w",
+            ).pack(fill=tk.X)
+            row = tk.Frame(card, bg="#1a1913")
+            row.pack(fill=tk.X, pady=(2, 0))
+            tk.Label(
+                row, text=action.reason, bg="#1a1913", fg="#aaa38f",
+                font=("Segoe UI", 9), justify=tk.LEFT, anchor="w",
+                wraplength=650,
+            ).pack(side=tk.LEFT, fill=tk.X, expand=True)
+            tk.Button(
+                row, text="Run next step  ›", font=("Segoe UI", 9, "bold"),
+                bg=_GOLD, fg="#171308", activebackground="#ecd18a",
+                relief=tk.FLAT, cursor="hand2", padx=10,
+                command=lambda command=action.command: self._run_suggested_command(command),
+            ).pack(side=tk.RIGHT, padx=(10, 0))
+        frame.pack(side=tk.BOTTOM, fill=tk.X, padx=10, pady=(0, 10))
+
+    def _run_suggested_command(self, command: str):
+        """Launch a recommendation through the normal parser and Guardian gates."""
+        if getattr(self, "_busy", False):
+            return
+        self.entry.delete(0, tk.END)
+        self.entry.insert(0, command)
+        self._on_submit()
 
     # --- confirm callbacks, run on the worker thread, answered via a
     # real dialog box on the Tk main thread, blocking the worker until
@@ -588,6 +654,7 @@ class OpositeApp:
         self._tools_panel = ToolsPanel(
             self.root, self._confirm_install_callback, self._confirm_callback,
             log_fn=self._log_from_tools_panel,
+            run_command_fn=self._run_suggested_command,
         )
 
     def _log_from_tools_panel(self, text: str):
@@ -1161,6 +1228,8 @@ class OpositeApp:
             self.root.quit()
             return
 
+        # Remove stale next steps before starting a different operation.
+        self._show_recommendations(())
         # Run the real engine on a worker thread so a slow tool (nmap,
         # amass, anything hitting the network) never freezes the window.
         self._set_busy(True, "Running")
@@ -1176,25 +1245,35 @@ class OpositeApp:
         buf = io.StringIO()
         old_stdout = sys.stdout
         sys.stdout = buf
+        recommendations = []
+
+        def collect_recommendations(intent, result):
+            recommendations.extend(
+                recommend_next_steps(intent.tool, intent.target, result)
+            )
+
         try:
             handle_input(
                 text,
                 confirm_callback=self._confirm_callback,
                 confirm_install_callback=self._confirm_install_callback,
+                result_callback=collect_recommendations,
             )
         except Exception as e:
             buf.write(f"\nSomething went wrong running that: {e}\n")
         finally:
             sys.stdout = old_stdout
 
-        self._work_queue.put(("output", buf.getvalue()))
+        self._work_queue.put(("output", (buf.getvalue(), tuple(recommendations))))
 
     def _drain_queue(self):
         try:
             while True:
                 kind, payload = self._work_queue.get_nowait()
                 if kind == "output":
-                    self._write(payload)
+                    output_text, recommendations = payload
+                    self._write(output_text)
+                    self._show_recommendations(recommendations)
                     self._set_busy(False)
         except queue.Empty:
             pass
