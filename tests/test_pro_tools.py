@@ -1,0 +1,102 @@
+import os
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+from engine import registry, installer
+from engine.adapters import bloodyad_adapter, certipy_adapter, cloudfox_adapter
+from engine.adapters import base as adapter_base
+from parser.dictionary import parse
+from parser.explanations import get_explanation
+from gui.tool_operations import SINGLE_MODE_OPERATION_LABELS, build_operation_intent
+
+class ProToolParserTests(unittest.TestCase):
+    def test_new_pro_phrases_resolve_to_exact_tools_and_targets(self):
+        cases = {
+            "find vulnerable certificate templates on dc01.example.internal": ("adcs_scan", "dc01.example.internal"),
+            "find writable active directory objects on dc01.example.internal": ("ad_writable_scan", "dc01.example.internal"),
+            "enumerate active directory trusts on dc01.example.internal": ("ad_trusts_scan", "dc01.example.internal"),
+            "map aws iam permissions using profile audit-readonly": ("aws_iam_map_scan", "audit-readonly"),
+        }
+        for phrase, expected in cases.items():
+            with self.subTest(phrase=phrase):
+                intent = parse(phrase)
+                self.assertIsNotNone(intent)
+                self.assertEqual((intent.tool, intent.target), expected)
+
+    def test_new_pro_tools_have_help_and_studio_labels(self):
+        for tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan"):
+            with self.subTest(tool=tool):
+                self.assertIsNotNone(get_explanation(tool))
+                self.assertIn(tool, SINGLE_MODE_OPERATION_LABELS)
+                target = "audit-readonly" if tool == "aws_iam_map_scan" else "dc01.example.internal"
+                self.assertEqual(build_operation_intent(tool, target, "").tool, tool)
+
+class CertipyAdapterTests(unittest.TestCase):
+    def test_requires_fqdn_and_ticket_cache_before_execution(self):
+        with patch.dict(os.environ, {}, clear=True), patch.object(certipy_adapter, "check_binary") as binary:
+            self.assertFalse(certipy_adapter.scan("https://example.com").ok)
+            result = certipy_adapter.scan("dc01.example.internal")
+            self.assertFalse(result.ok)
+            self.assertIn("KRB5CCNAME", result.error)
+            binary.assert_not_called()
+
+    @patch.dict(os.environ, {"KRB5CCNAME": "FILE:C:/tickets/user.ccache"})
+    @patch.object(certipy_adapter, "run")
+    @patch.object(certipy_adapter, "check_binary", return_value=True)
+    def test_only_runs_read_only_dc_only_discovery(self, _binary, run_tool):
+        run_tool.return_value = SimpleNamespace(returncode=0, stdout="Template: Example\n", stderr="")
+        result = certipy_adapter.scan("dc01.example.internal")
+        self.assertTrue(result.ok)
+        self.assertEqual(run_tool.call_args.args[0], ["certipy", "find", "-target", "dc01.example.internal", "-k", "-no-pass", "-dc-only", "-enabled", "-vulnerable", "-stdout"])
+
+class BloodyADAdapterTests(unittest.TestCase):
+    @patch.dict(os.environ, {"KRB5CCNAME": "FILE:C:/tickets/user.ccache"})
+    @patch.object(bloodyad_adapter, "run")
+    @patch.object(bloodyad_adapter, "check_binary", return_value=True)
+    def test_writable_objects_uses_read_only_get_command(self, _binary, run_tool):
+        run_tool.return_value = SimpleNamespace(returncode=0, stdout='["CN=Example"]', stderr="")
+        self.assertTrue(bloodyad_adapter.scan_writable("dc01.example.internal").ok)
+        self.assertEqual(run_tool.call_args.args[0], ["bloodyAD", "-k", "--json", "--host", "dc01.example.internal", "get", "writable"])
+
+    @patch.dict(os.environ, {"KRB5CCNAME": "FILE:C:/tickets/user.ccache"})
+    @patch.object(bloodyad_adapter, "run")
+    @patch.object(bloodyad_adapter, "check_binary", return_value=True)
+    def test_trusts_uses_read_only_get_command(self, _binary, run_tool):
+        run_tool.return_value = SimpleNamespace(returncode=0, stdout="Trust: example.internal", stderr="")
+        self.assertTrue(bloodyad_adapter.scan_trusts("dc01.example.internal").ok)
+        self.assertEqual(run_tool.call_args.args[0], ["bloodyAD", "-k", "--json", "--host", "dc01.example.internal", "get", "trusts"])
+
+class CloudFoxAdapterTests(unittest.TestCase):
+    @patch.object(cloudfox_adapter, "run")
+    @patch.object(cloudfox_adapter, "check_binary", return_value=True)
+    def test_maps_iam_permissions_for_named_local_profile(self, _binary, run_tool):
+        run_tool.return_value = SimpleNamespace(returncode=0, stdout="iam:ListRoles", stderr="")
+        self.assertTrue(cloudfox_adapter.scan_permissions("audit-readonly").ok)
+        self.assertEqual(run_tool.call_args.args[0], ["cloudfox", "aws", "permissions", "--profile", "audit-readonly"])
+
+    def test_rejects_profile_text_that_could_become_extra_arguments(self):
+        with patch.object(cloudfox_adapter, "check_binary") as binary:
+            self.assertFalse(cloudfox_adapter.scan_permissions("audit --all-profiles").ok)
+            binary.assert_not_called()
+
+class ProTierCatalogTests(unittest.TestCase):
+    def test_new_tools_are_pro_and_local_only(self):
+        expected = {"adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan"}
+        self.assertTrue(expected.issubset(registry._REGISTRY))
+        self.assertTrue(all(registry.tier_for(tool) == "pro" for tool in expected))
+        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 5)
+        from engine.adapters.base import LOCAL_ONLY_BINARIES
+        self.assertTrue({"certipy", "bloodyAD", "cloudfox"}.issubset(LOCAL_ONLY_BINARIES))
+
+    def test_installer_metadata_uses_official_upstream_sources(self):
+        self.assertIn("certipy-ad", installer._INSTALL_COMMANDS["certipy"]["winget"])
+        self.assertIn("bloodyAD", installer._INSTALL_COMMANDS["bloodyAD"]["winget"])
+        self.assertIn("https://github.com/BishopFox/cloudfox/releases", installer._MANUAL_DOWNLOAD_URLS["cloudfox"])
+
+    def test_credential_bound_tools_never_route_to_remote_workers(self):
+        for binary in ("certipy", "bloodyAD", "cloudfox"):
+            with self.subTest(binary=binary):
+                self.assertEqual(adapter_base._service_url_for_binary(binary), "")
+
+if __name__ == "__main__":
+    unittest.main()
