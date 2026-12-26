@@ -370,7 +370,6 @@ _OPTION_CAPABLE_TOOLS = frozenset({
 })
 
 
-_OPTION_CAPABLE_TOOLS = _OPTION_CAPABLE_TOOLS | frozenset(ADVANCED_TOOL_CONFIGS)
 
 
 def run(tool: str, target: str, options: dict | None = None) -> ToolResult:

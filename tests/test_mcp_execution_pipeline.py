@@ -1,75 +1,36 @@
-import unittest
-from types import SimpleNamespace
-from unittest.mock import patch
+"""Regression checks that hosted MCP action execution stays disabled."""
 
-from backend import main
+import json
+import unittest
+
+from backend import main, mcp_server
 
 
 class MCPGuardedExecutionBridgeTests(unittest.TestCase):
-    def test_passive_approved_action_uses_normal_api_run_pipeline(self):
-        approval = {
-            "execution_session_id": "00000000-0000-4000-8000-000000000002",
-            "request_text": "check example.com for security headers",
-            "user_id": "00000000-0000-4000-8000-000000000001",
-            "tool": "headers_scan",
-            "target": "example.com",
-            "risk": "passive",
-        }
-        run_result = SimpleNamespace(ok=True, findings=[{"title": "Headers checked"}], error=None)
-        with (
-            patch.object(main, "_rate_limit_response", return_value=None),
-            patch.object(main, "_session_exists", return_value=True),
-            patch.object(main.registry, "is_registered", return_value=True),
-            patch.object(main.registry, "is_paused", return_value=False),
-            patch.object(main.registry, "binary_for", return_value=None),
-            patch.object(main.registry, "run", return_value=run_result) as registry_run,
-            patch.object(main, "format_result", return_value="formatted"),
-        ):
-            result = main._run_mcp_approved_action(approval)
+    def test_backend_has_no_remote_execution_callback(self):
+        self.assertFalse(hasattr(main, "_run_mcp_approved_action"))
+        self.assertFalse(hasattr(mcp_server, "configure_execution_handler"))
 
-        self.assertTrue(result["ok"])
-        self.assertEqual(result["tool"], "headers_scan")
-        self.assertEqual(result["target"], "example.com")
-        registry_run.assert_called_once_with("headers_scan", "example.com")
+    def test_remote_mcp_action_endpoints_are_disabled(self):
+        request = json.loads(mcp_server.request_oposite_action_approval("scan example.com"))
+        execute = json.loads(
+            mcp_server.execute_approved_oposite_action("not-a-real-approval")
+        )
+        self.assertTrue(request["remote_execution_disabled"])
+        self.assertTrue(execute["remote_execution_disabled"])
+        self.assertFalse(execute["executed"])
 
-    def test_active_approved_action_still_requires_session_target_authorization(self):
-        approval = {
-            "execution_session_id": "00000000-0000-4000-8000-000000000002",
-            "request_text": "scan example.com for open ports",
-            "user_id": "00000000-0000-4000-8000-000000000001",
-            "tool": "port_scan",
-            "target": "example.com",
-            "risk": "active",
-        }
-        with (
-            patch.object(main, "_rate_limit_response", return_value=None),
-            patch.object(main, "_session_exists", return_value=True),
-            patch.object(main, "_is_authorized", return_value=False),
-            patch.object(main.registry, "is_registered", return_value=True),
-            patch.object(main.registry, "is_paused", return_value=False),
-            patch.object(main.registry, "binary_for", return_value=None),
-            patch.object(main.registry, "run") as registry_run,
-        ):
-            result = main._run_mcp_approved_action(approval)
+    def test_hosted_api_rejects_tool_execution(self):
+        from unittest.mock import patch
+        from backend import main as api
 
-        self.assertFalse(result["ok"])
-        self.assertIn("authorization", result["message"].lower())
-        registry_run.assert_not_called()
-
-    def test_approval_mismatch_is_rejected_before_api_run(self):
-        approval = {
-            "execution_session_id": "00000000-0000-4000-8000-000000000002",
-            "request_text": "scan example.com for open ports",
-            "user_id": "00000000-0000-4000-8000-000000000001",
-            "tool": "headers_scan",
-            "target": "example.com",
-            "risk": "active",
-        }
-        with patch.object(main.registry, "run") as registry_run:
-            result = main._run_mcp_approved_action(approval)
-        self.assertFalse(result["ok"])
-        self.assertIn("no longer matches", result["message"].lower())
-        registry_run.assert_not_called()
+        body = api.RunIn(text="scan example.com", session_id="local-first-test")
+        with patch.object(api, "_is_hosted_runtime", return_value=True), patch.object(
+            api.registry, "run"
+        ) as run:
+            response = api.api_run(body, None)
+        self.assertEqual(response.status_code, 403)
+        run.assert_not_called()
 
 
 if __name__ == "__main__":

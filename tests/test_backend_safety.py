@@ -1,5 +1,6 @@
 """Regression tests for OPOSITE's web-backend safety helpers."""
 
+import json
 import os
 import unittest
 from unittest.mock import Mock, patch
@@ -316,7 +317,7 @@ class BackendSafetyTests(unittest.TestCase):
         self.assertEqual(intent.tool, "port_scan")
         self.assertEqual(intent.target, "hydra.example")
 
-    def test_project_vercel_preview_origin_is_allowed_by_cors(self):
+    def test_vercel_preview_origin_is_not_allowed_by_cors(self):
         from fastapi.testclient import TestClient
 
         origin = "https://oposite-site-kbomrf00o-zyronclipstudio-blip.vercel.app"
@@ -328,8 +329,8 @@ class BackendSafetyTests(unittest.TestCase):
                 "Access-Control-Request-Headers": "content-type",
             },
         )
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.headers.get("access-control-allow-origin"), origin)
+        self.assertEqual(response.status_code, 400)
+        self.assertNotEqual(response.headers.get("access-control-allow-origin"), origin)
 
     def test_unrelated_vercel_preview_origin_is_rejected_by_cors(self):
         from fastapi.testclient import TestClient
@@ -436,8 +437,9 @@ class BackendSafetyTests(unittest.TestCase):
             patch.object(api.registry, "run") as run,
         ):
             result = api.api_run(body, make_request())
-        self.assertFalse(result["ok"])
-        self.assertTrue(result["local_only"])
+        payload = json.loads(result.body)
+        self.assertFalse(payload["ok"])
+        self.assertTrue(payload["local_only"])
         install.assert_not_called()
         run.assert_not_called()
 

@@ -94,6 +94,7 @@ class McpServerTests(unittest.TestCase):
             patch.object(server.registry, "run", return_value=fake_result) as run,
         ):
             approval = pairing.issue_approval(self.client["client_id"], "sbom_scan", local_path)
+            check_scope.reset_mock()
             result = server._run_tool(
                 "sbom_scan", local_path, approval_token=approval, client_token=self.token
             )
