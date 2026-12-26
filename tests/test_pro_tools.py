@@ -3,7 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 from engine import registry, installer
-from engine.adapters import bloodyad_adapter, certipy_adapter, cloudfox_adapter, sharphound_adapter
+from engine.adapters import bloodyad_adapter, certipy_adapter, cloudfox_adapter, sharphound_adapter, winpeas_adapter
 from engine.adapters import base as adapter_base
 from parser.dictionary import parse
 from parser.explanations import get_explanation
@@ -17,6 +17,7 @@ class ProToolParserTests(unittest.TestCase):
             "enumerate active directory trusts on dc01.example.internal": ("ad_trusts_scan", "dc01.example.internal"),
             "map aws iam permissions using profile audit-readonly": ("aws_iam_map_scan", "audit-readonly"),
             "run sharphound dc only collection for example.internal": ("ad_bloodhound_collect_scan", "example.internal"),
+            "run local windows system and user enumeration with winpeas": ("winpeas_local_enum_scan", None),
         }
         for phrase, expected in cases.items():
             with self.subTest(phrase=phrase):
@@ -25,11 +26,11 @@ class ProToolParserTests(unittest.TestCase):
                 self.assertEqual((intent.tool, intent.target), expected)
 
     def test_new_pro_tools_have_help_and_studio_labels(self):
-        for tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "ad_bloodhound_collect_scan"):
+        for tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan"):
             with self.subTest(tool=tool):
                 self.assertIsNotNone(get_explanation(tool))
                 self.assertIn(tool, SINGLE_MODE_OPERATION_LABELS)
-                target = "audit-readonly" if tool == "aws_iam_map_scan" else "example.internal" if tool == "ad_bloodhound_collect_scan" else "dc01.example.internal"
+                target = "audit-readonly" if tool == "aws_iam_map_scan" else "example.internal" if tool == "ad_bloodhound_collect_scan" else None if tool == "winpeas_local_enum_scan" else "dc01.example.internal"
                 self.assertEqual(build_operation_intent(tool, target, "").tool, tool)
 
 class CertipyAdapterTests(unittest.TestCase):
@@ -101,20 +102,38 @@ class ProTierCatalogTests(unittest.TestCase):
         expected = {"adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan"}
         self.assertTrue(expected.issubset(registry._REGISTRY))
         self.assertTrue(all(registry.tier_for(tool) == "pro" for tool in expected))
-        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 6)
+        self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 7)
         from engine.adapters.base import LOCAL_ONLY_BINARIES
-        self.assertTrue({"certipy", "bloodyAD", "cloudfox", "SharpHound.exe"}.issubset(LOCAL_ONLY_BINARIES))
+        self.assertTrue({"certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe"}.issubset(LOCAL_ONLY_BINARIES))
 
     def test_installer_metadata_uses_official_upstream_sources(self):
         self.assertIn("certipy-ad", installer._INSTALL_COMMANDS["certipy"]["winget"])
         self.assertIn("bloodyAD", installer._INSTALL_COMMANDS["bloodyAD"]["winget"])
         self.assertIn("https://github.com/BishopFox/cloudfox/releases", installer._MANUAL_DOWNLOAD_URLS["cloudfox"])
         self.assertIn("https://github.com/SpecterOps/SharpHound/releases", installer._MANUAL_DOWNLOAD_URLS["SharpHound.exe"])
+        self.assertIn("https://github.com/peass-ng/PEASS-ng/releases", installer._MANUAL_DOWNLOAD_URLS["winPEASany.exe"])
 
     def test_credential_bound_tools_never_route_to_remote_workers(self):
-        for binary in ("certipy", "bloodyAD", "cloudfox", "SharpHound.exe"):
+        for binary in ("certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe"):
             with self.subTest(binary=binary):
                 self.assertEqual(adapter_base._service_url_for_binary(binary), "")
+
+class WinPEASAdapterTests(unittest.TestCase):
+    @patch.object(winpeas_adapter, "run")
+    @patch.object(winpeas_adapter, "check_binary", return_value=True)
+    def test_runs_only_bounded_local_system_and_user_checks(self, _binary, run_tool):
+        run_tool.return_value = SimpleNamespace(returncode=0, stdout="Windows version\\nUser context\\n", stderr="")
+        result = winpeas_adapter.scan()
+        self.assertTrue(result.ok)
+        self.assertEqual(run_tool.call_args.args[0], ["winPEASany.exe", "systeminfo", "userinfo"])
+        self.assertEqual(result.target, "This PC")
+
+    def test_missing_binary_fails_without_execution(self):
+        with patch.object(winpeas_adapter, "check_binary", return_value=False), patch.object(winpeas_adapter, "run") as run_tool:
+            result = winpeas_adapter.scan()
+            self.assertFalse(result.ok)
+            run_tool.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
