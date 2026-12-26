@@ -172,6 +172,11 @@ _REGISTRY = {
     "mssql_info_scan": sqlrecon_adapter.scan_info,
     "mssql_linked_servers_scan": sqlrecon_adapter.scan_links,
     "mssql_impersonation_enum_scan": sqlrecon_adapter.scan_impersonation,
+    "mssql_databases_scan": sqlrecon_adapter.scan_databases,
+    "mssql_users_scan": sqlrecon_adapter.scan_users,
+    "mssql_audit_status_scan": sqlrecon_adapter.scan_audit_status,
+    "mssql_rpc_status_scan": sqlrecon_adapter.scan_rpc_status,
+    "mssql_whoami_scan": sqlrecon_adapter.scan_whoami,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -301,6 +306,11 @@ _BINARY_NAMES = {
     "mssql_info_scan": "SQLRecon.exe",
     "mssql_linked_servers_scan": "SQLRecon.exe",
     "mssql_impersonation_enum_scan": "SQLRecon.exe",
+    "mssql_databases_scan": "SQLRecon.exe",
+    "mssql_users_scan": "SQLRecon.exe",
+    "mssql_audit_status_scan": "SQLRecon.exe",
+    "mssql_rpc_status_scan": "SQLRecon.exe",
+    "mssql_whoami_scan": "SQLRecon.exe",
 }
 
 
@@ -309,7 +319,7 @@ _BINARY_NAMES = {
 # for separately audited, genuinely integrated Red Team additions.
 _TIERS = {tool: "standard" for tool in _REGISTRY}
 _TIERS["websocket_scan"] = "pro"
-for _pro_tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "aws_resource_trusts_scan", "aws_public_endpoints_scan", "aws_network_ports_scan", "aws_eks_inventory_scan", "aws_ecr_inventory_scan", "aws_iam_principals_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan", "snaffler_share_hunt_scan", "ad_delegation_scan", "mssql_info_scan", "mssql_linked_servers_scan", "mssql_impersonation_enum_scan"):
+for _pro_tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "aws_resource_trusts_scan", "aws_public_endpoints_scan", "aws_network_ports_scan", "aws_eks_inventory_scan", "aws_ecr_inventory_scan", "aws_iam_principals_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan", "snaffler_share_hunt_scan", "ad_delegation_scan", "mssql_info_scan", "mssql_linked_servers_scan", "mssql_impersonation_enum_scan", "mssql_databases_scan", "mssql_users_scan", "mssql_audit_status_scan", "mssql_rpc_status_scan", "mssql_whoami_scan"):
     _TIERS[_pro_tool] = "pro"
 
 def tier_for(tool: str) -> str:
