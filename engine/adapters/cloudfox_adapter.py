@@ -47,3 +47,10 @@ def scan_ecr(target: str) -> ToolResult:
 
 def scan_principals(target: str) -> ToolResult:
     return _scan_module(target, "principals", "IAM principal inventory")
+
+
+def scan_access_keys(target: str) -> ToolResult:
+    return _scan_module(target, "access-keys", "IAM access-key metadata inventory")
+
+def scan_orgs(target: str) -> ToolResult:
+    return _scan_module(target, "orgs", "AWS Organizations account inventory")
