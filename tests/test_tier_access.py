@@ -17,6 +17,12 @@ class TierAccessTests(unittest.TestCase):
     def test_pro_is_available_when_unlocked(self, _tiers):
         self.assertEqual(registry.tier_access_error("websocket_scan"), "")
 
+    @patch("gui.theme.get_unlocked_tiers", return_value=["standard"])
+    def test_every_pro_tool_is_blocked_without_pro_license(self, _tiers):
+        for tool in ("websocket_scan", "adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan"):
+            with self.subTest(tool=tool):
+                self.assertIn("Pro license required", registry.tier_access_error(tool))
+
     @patch("gui.theme.get_unlocked_tiers", side_effect=RuntimeError("settings unavailable"))
     def test_paid_tier_fails_closed_if_license_state_cannot_be_read(self, _tiers):
         self.assertIn("Execution is blocked", registry.tier_access_error("websocket_scan"))
