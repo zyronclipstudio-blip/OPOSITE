@@ -409,14 +409,26 @@ RUN set -eux; \
     upgrade_if_installed /opt/toolsenv/bin/python "asteval==1.0.9"; \
     upgrade_if_installed /opt/toolsenv/bin/python "mcp==1.30.0"; \
     upgrade_if_installed /opt/toolsenv/bin/python "opentelemetry-api==1.46.2"; \
+    if /opt/toolsenv/bin/python -c 'import importlib.metadata; importlib.metadata.version("semgrep")' >/dev/null 2>&1; then \
+      uv pip uninstall --python /opt/toolsenv/bin/python semgrep; \
+    fi; \
+    uv pip install --python /opt/toolsenv/bin/python --no-cache --upgrade "opentelemetry-api==1.46.2" "opentelemetry-sdk==1.46.2"; \
     upgrade_if_installed /opt/semgrep-venv/bin/python "asteval==1.0.9"; \
     semgrep_metadata="$("/opt/semgrep-venv/bin/python" -c 'import importlib.metadata; print(importlib.metadata.distribution("semgrep")._path / "METADATA")')"; \
     grep -F "Requires-Dist: mcp==1.29.0" "$semgrep_metadata"; \
     grep -F "Requires-Dist: wcmatch~=8.3" "$semgrep_metadata"; \
+    grep -F "Requires-Dist: click~=8.4.2" "$semgrep_metadata"; \
+    grep -F "Requires-Dist: jsonschema~=4.25.1" "$semgrep_metadata"; \
+    grep -F "Requires-Dist: opentelemetry-api~=1.37.0" "$semgrep_metadata"; \
+    grep -F "Requires-Dist: opentelemetry-sdk~=1.37.0" "$semgrep_metadata"; \
     sed -i 's/^Requires-Dist: mcp==1\.29\.0$/Requires-Dist: mcp==1.30.0/' "$semgrep_metadata"; \
     sed -i 's/^Requires-Dist: wcmatch~=8\.3$/Requires-Dist: wcmatch>=13.0.0,<14/' "$semgrep_metadata"; \
+    sed -i 's/^Requires-Dist: click~=8\.4\.2$/Requires-Dist: click>=8.4.2,<9/' "$semgrep_metadata"; \
+    sed -i 's/^Requires-Dist: jsonschema~=4\.25\.1$/Requires-Dist: jsonschema>=4.25.1,<5/' "$semgrep_metadata"; \
+    sed -i 's/^Requires-Dist: opentelemetry-api~=1\.37\.0$/Requires-Dist: opentelemetry-api>=1.45.2,<2/' "$semgrep_metadata"; \
+    sed -i 's/^Requires-Dist: opentelemetry-sdk~=1\.37\.0$/Requires-Dist: opentelemetry-sdk>=1.45.2,<2/' "$semgrep_metadata"; \
     uv pip install --python /opt/semgrep-venv/bin/python --no-cache --upgrade \
-      "mcp==1.30.0" "opentelemetry-api==1.45.2" "wcmatch==13.0.0"; \
+      "click==8.5.1" "jsonschema==4.26.0" "mcp==1.30.0" "opentelemetry-api==1.45.2" "opentelemetry-sdk==1.45.2" "opentelemetry-exporter-otlp-proto-http==1.45.2" "wcmatch==13.0.0"; \
     uv pip check --python /opt/toolsenv/bin/python; \
     uv pip check --python /opt/semgrep-venv/bin/python; \
     /usr/local/bin/semgrep mcp --help >/dev/null; \
