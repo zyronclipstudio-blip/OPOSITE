@@ -7,6 +7,26 @@ from unittest.mock import patch
 from engine import installer
 
 
+class WindowsInstallScriptTests(unittest.TestCase):
+    def test_install_script_creates_venv_installs_requirements_and_uses_venv(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        script = (root / "install.ps1").read_text(encoding="utf-8")
+        self.assertIn("& python -m venv .venv", script)
+        self.assertIn('& $venvPython -m pip install --disable-pip-version-check -r requirements.txt', script)
+        self.assertIn("& $venvPython cli.py", script)
+        self.assertNotIn("python cli.py", script)
+
+    def test_backend_requirements_match_the_shared_project_manifest(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        shared = (root / "requirements.txt").read_text(encoding="utf-8")
+        backend = (root / "backend" / "requirements.txt").read_text(encoding="utf-8")
+        self.assertEqual(backend, shared)
+
+
 class WindowsPipRoutingTests(unittest.TestCase):
     def test_python_tool_can_install_without_winget_when_real_pip_exists(self):
         with (

@@ -78,10 +78,35 @@ if (Test-Path $targetDir) {
     git clone https://github.com/zyronclipstudio-blip/OPOSITE.git $targetDir
 }
 
-# --- Step 4: Launch it ---
+# --- Step 4: Prepare the project environment and launch it ---
 Write-Host ""
-Write-Host "Starting OPOSITE..."
+Write-Host "Preparing OPOSITE's isolated Python environment..."
 Write-Host ""
 Push-Location $targetDir
-python cli.py
-Pop-Location
+try {
+    & python -m venv .venv
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not create OPOSITE's Python environment."
+    }
+
+    $venvPython = Join-Path (Get-Location).Path ".venv\Scripts\python.exe"
+    if (-not (Test-Path -LiteralPath $venvPython -PathType Leaf)) {
+        throw "The OPOSITE Python environment was not created correctly."
+    }
+
+    & $venvPython -m pip install --disable-pip-version-check -r requirements.txt
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not install OPOSITE's Python dependencies."
+    }
+
+    Write-Host ""
+    Write-Host "Starting OPOSITE..."
+    Write-Host ""
+    & $venvPython cli.py
+    if ($LASTEXITCODE -ne 0) {
+        throw "OPOSITE exited with an error."
+    }
+}
+finally {
+    Pop-Location
+}
