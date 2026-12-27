@@ -22,9 +22,14 @@ RUN git clone --depth 1 https://github.com/sullo/nikto /opt/nikto \
     && chmod +x /usr/local/bin/nikto
 
 WORKDIR /app
+# The Python slim image ships an older packaging toolchain. Upgrade it before
+# installing runtime dependencies so the final image does not retain vulnerable
+# pip, setuptools, wheel, or setuptools-vendored jaraco.context metadata.
+RUN python -m pip install --no-cache-dir --upgrade \
+    "pip==26.3.1" "setuptools==84.2.1" "wheel==0.48.0"
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-RUN pip install --no-cache-dir sqlmap theHarvester wafw00f dnsrecon arjun sslyze
+RUN python -m pip install --no-cache-dir -r requirements.txt
+RUN python -m pip install --no-cache-dir sqlmap theHarvester wafw00f dnsrecon arjun sslyze
 
 COPY . .
 COPY --from=site-build /app/site/out /app/site-out
