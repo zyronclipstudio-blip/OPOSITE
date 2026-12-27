@@ -91,9 +91,16 @@ class ProtectedAssetsTests(unittest.TestCase):
             resolve.assert_not_called()
 
     def test_cloud_guard_preserves_local_file_targets(self):
-        for target in ("main.py", "./src/main.py", r"C:\repo\src\main.py"):
+        for target in ("main.py", "./src/main.py", "../src/main.py", r"C:\repo\src\main.py"):
             with self.subTest(target=target):
                 self.assertFalse(is_non_public_ip_target(target))
+
+    def test_cloud_guard_blocks_path_shaped_internal_hostnames(self):
+        with patch("guardian.protected_assets.socket.getaddrinfo") as resolve:
+            for target in ("metadata/path", "metadata.py/path", "redis/config"):
+                with self.subTest(target=target):
+                    self.assertTrue(is_non_public_ip_target(target))
+            resolve.assert_not_called()
 
     def test_worker_rejects_single_label_internal_hostname_before_process(self):
         body = worker.ExecuteIn(cmd=["nmap", "redis"], target="redis")

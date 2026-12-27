@@ -29,6 +29,13 @@ def scan(target: str) -> ToolResult:
     except Exception as e:
         return ToolResult(tool="dig-dnssec", target=target, ok=False, raw_output="", error=str(e))
 
+    if proc.returncode != 0:
+        detail = (proc.stderr or "").strip() or f"'dig' exited with status {proc.returncode}."
+        return ToolResult(
+            tool="dig-dnssec", target=target, ok=False,
+            raw_output=proc.stdout, error=detail,
+        )
+
     has_dnskey = bool(proc.stdout.strip())
     findings = (
         [f"{target} has DNSSEC records (DNSKEY) published."]

@@ -176,6 +176,14 @@ RUN python3 -m venv /opt/netexec-venv \
     && ln -sf /opt/netexec-venv/bin/nxc /usr/local/bin/nxc \
     && ln -sf /opt/netexec-venv/bin/nxc /usr/local/bin/crackmapexec \
     && /usr/local/bin/nxc smb -h >/dev/null
+
+# NetExec's bundled Certipy fork previously constrained cryptography, dnspython,
+# and requests below the versions required by the security-upgrade phase.
+# Upgrade the forked package first, then keep the environment in the normal
+# security-upgrade loop and verify its full dependency graph.
+RUN uv pip install --python /opt/netexec-venv/bin/python --no-cache --upgrade "certipy-nxc==5.1.0.post1" \
+    && uv pip check --python /opt/netexec-venv/bin/python
+
 # ScoutSuite is deferred to a dedicated cloud-audit worker image. Its dependency
 # installation currently exceeds the Railway tools-image build budget.
 

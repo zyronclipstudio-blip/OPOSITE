@@ -123,6 +123,16 @@ def _is_dns_hostname(host: str) -> bool:
     return bool(_HOSTNAME_RE.fullmatch(host))
 
 
+def _is_explicit_local_path(value: str) -> bool:
+    """Recognize unambiguous local path syntax, not arbitrary host/path strings."""
+    if "://" in value or value.startswith("//") or value.startswith("\\\\"):
+        return False
+    return (
+        value.startswith(("/", "./", "../", "~/"))
+        or bool(re.match(r"^[A-Za-z]:[\\/]", value))
+    )
+
+
 def _resolves_to_non_public_ip(host: str) -> bool:
     """Resolve immediately before execution and reject any private/reserved answer.
 
@@ -158,6 +168,8 @@ def is_non_public_ip_target(target: str | None) -> bool:
     value = str(target or "").strip()
     if not value:
         return False
+    if _is_explicit_local_path(value):
+        return False
 
     address = _parse_ip_address(value)
     if address is not None:
@@ -174,14 +186,12 @@ def is_non_public_ip_target(target: str | None) -> bool:
         return not address.is_global
 
     if not _is_dns_hostname(host):
-        # Single-label names such as "redis" and "metadata" are commonly
-        # resolved by private Docker/cloud DNS. They are not safe scan targets.
-        # Preserve obvious local file paths and bare filenames used by file tools.
-        explicit_url = "://" in value or value.startswith("//")
-        if not explicit_url and ("/" in value or chr(92) in value):
-            return False
+        # Single-label names and malformed host/path strings can refer to
+        # private Docker/cloud DNS. Only explicit paths (handled above) and
+        # bare filenames are exempt from hostname validation.
         suffix = "." + host.rsplit(".", 1)[-1].lower() if "." in host else ""
-        if not explicit_url and suffix in _FILE_SUFFIXES:
+        is_bare_filename = "/" not in value and chr(92) not in value
+        if is_bare_filename and suffix in _FILE_SUFFIXES:
             return False
         return True
     return _resolves_to_non_public_ip(host)
