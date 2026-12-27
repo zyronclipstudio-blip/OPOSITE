@@ -29,6 +29,7 @@ from parser.topics import TOPIC_TO_TOOL
 from backend.workspace_uploads import FILE_WORKSPACE_TOOLS, REPO_FILE_TOOLS, REMOTE_REPO_TOOLS
 from guardian.protected_assets import is_protected_target, record_blocked_attempt, is_non_public_ip_target
 from backend.mcp_token_verifier import OpositeTokenVerifier
+from security_redaction import redact_sensitive_text
 
 _ISSUER_URL = os.environ.get("OPOSITE_MCP_ISSUER_URL", "").strip()
 _RESOURCE_URL = os.environ.get("OPOSITE_MCP_RESOURCE_URL", "").strip()
@@ -280,21 +281,14 @@ def _safe_untrusted_value(value, depth: int = 0):
     if depth > 6:
         return "[truncated nested output]"
     if isinstance(value, str):
-        value = re.sub(
-            r"(?i)(\b(?:password|passwd|(?:access|refresh|id)?[_-]?token|api[_-]?key|secret(?:[_-]?key)?|client[_-]?secret|authorization|set-cookie|cookie)\b\s*[=:]\s*)([^\s,;&]+)",
-            r"\1[REDACTED]",
-            value,
-        )
-        value = re.sub(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]+=*", "Bearer [REDACTED]", value)
-        value = re.sub(r"(?i)(https?://)[^/\s:@]+:[^/\s@]+@", r"\1[REDACTED]@", value)
-        return value[:4000]
+        return redact_sensitive_text(value)[:4000]
     if isinstance(value, list):
         return [_safe_untrusted_value(item, depth + 1) for item in value[:100]]
     if isinstance(value, dict):
         safe = {}
         sensitive_key = re.compile(
             r"(?i)(password|passwd|secret|api[_-]?key|authorization|cookie|"
-            r"(?:access|refresh|id)?[_-]?token|private[_-]?key)"
+            r"(?:access|refresh|id)?[_-]?token|private[_-]?key|service[_-]?role[_-]?key)"
         )
         for key, item in list(value.items())[:50]:
             safe_key = str(key)[:100]
@@ -307,7 +301,6 @@ def _safe_untrusted_value(value, depth: int = 0):
     if value is None or isinstance(value, (bool, int, float)):
         return value
     return str(value)[:1000]
-
 
 def _record_execution_audit(db_url: str, db_key: str, approval: dict, status: str) -> None:
     """Persist a minimal execution event without storing raw findings or secrets."""

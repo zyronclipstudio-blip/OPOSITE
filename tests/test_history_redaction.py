@@ -17,12 +17,13 @@ class HistoryRedactionTests(unittest.TestCase):
                 history.record(
                     "demo", "https://alice:supersecret@example.test",
                     "scan with api_key=abc123 password=hunter2", "completed",
-                    summary="token=private-token",
+                    summary='token=private-token and {"access_token": "history-json-token", "password": "history secret with spaces"}',
                 )
                 stored = json.loads(history_path.read_text(encoding="utf-8"))[0]
 
         serialized = json.dumps(stored)
-        for secret in ("supersecret", "abc123", "hunter2", "private-token"):
+        for secret in ("supersecret", "abc123", "hunter2", "private-token",
+                       "history-json-token", "history secret with spaces"):
             self.assertNotIn(secret, serialized)
         self.assertIn("[REDACTED]", serialized)
 

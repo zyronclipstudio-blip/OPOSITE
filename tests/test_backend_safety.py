@@ -59,12 +59,15 @@ class BackendSafetyTests(unittest.TestCase):
     def test_redaction_removes_userinfo_and_sensitive_parameters(self):
         value = (
             "scan https://auditor:Secret123@example.test "
-            "with api_key=abc123 and password=hunter2"
+            'with api_key=abc123 and password=hunter2 and '
+            '{"access_token":"backend-json-token","password":"backend secret spaces"}'
         )
         redacted = api._redact_sensitive(value)
         self.assertNotIn("Secret123", redacted)
         self.assertNotIn("abc123", redacted)
         self.assertNotIn("hunter2", redacted)
+        self.assertNotIn("backend-json-token", redacted)
+        self.assertNotIn("backend secret spaces", redacted)
         self.assertIn("[REDACTED]", redacted)
 
     def test_active_authorization_requires_permission_attestation(self):

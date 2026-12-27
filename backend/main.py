@@ -64,6 +64,7 @@ from backend.mcp_server import mcp_server, mcp_http_app, configure_execution_han
 from backend.mcp_oauth_server import router as mcp_oauth_router
 from engine.adapters.base import LOCAL_ONLY_BINARIES
 from reporting.formatter import format_result
+from security_redaction import redact_sensitive_text
 from .workspace_uploads import (
     FILE_WORKSPACE_TOOLS,
     REPO_FILE_TOOLS,
@@ -344,11 +345,7 @@ def _target_scope(target: str) -> str:
 
 def _redact_sensitive(value: str) -> str:
     """Redact credentials and common secret-valued fields from persisted text."""
-    value = _CREDENTIAL_PAIR_RE.sub(
-        lambda m: (m.group("scheme") or "") + m.group("user") + ":[REDACTED]@" + m.group("host"),
-        value,
-    )
-    return _SENSITIVE_VALUE_RE.sub(r"\1[REDACTED]", value)
+    return redact_sensitive_text(value)
 
 
 def _is_authorized(session_id: str, target: str) -> bool:

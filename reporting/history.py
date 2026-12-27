@@ -12,9 +12,10 @@ trail.
 """
 
 import json
-import re
 from datetime import datetime, timezone
 from pathlib import Path
+
+from security_redaction import redact_sensitive_text
 
 HISTORY_FILE = Path.home() / ".oposite" / "history.json"
 
@@ -30,12 +31,7 @@ _SENSITIVE_VALUE_RE = re.compile(
 
 def _redact_sensitive(value: str) -> str:
     """Remove common credentials before persisting user-facing history."""
-    value = _CREDENTIAL_PAIR_RE.sub(
-        lambda match: (match.group("scheme") or "") + match.group("user")
-        + ":[REDACTED]@" + match.group("host"),
-        str(value),
-    )
-    return _SENSITIVE_VALUE_RE.sub(r"\1[REDACTED]", value)
+    return redact_sensitive_text(value)
 
 
 def _ensure_storage():

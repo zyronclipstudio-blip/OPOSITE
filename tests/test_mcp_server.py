@@ -163,7 +163,16 @@ class MCPApprovedExecutionTests(unittest.TestCase):
 
     def test_untrusted_output_redacts_common_credentials(self):
         value = mcp_module._safe_untrusted_value({
-            "evidence": "password=hunter2 Bearer abc.def.ghi api_key=secret-value access_token=tok123 client_secret=oauth-secret https://user:pass@example.com/path",
+            "evidence": (
+                "password=hunter2 Bearer abc.def.ghi api_key=secret-value "
+                "access_token=tok123 client_secret=oauth-secret "
+                "https://user:pass@example.com/path "
+                '{"access_token": "json-token-secret", '
+                '"password": "secret with spaces", '
+                '"client_secret": "oauth-json-secret", '
+                '"authorization": "Bearer bearer-json.secret"} '
+                r'{\"refresh_token\":\"escaped-json-secret\"}'
+            ),
             "password": "dict-password",
             "api_key": "dict-api-key",
             "access_token": "dict-access-token",
@@ -175,6 +184,9 @@ class MCPApprovedExecutionTests(unittest.TestCase):
         self.assertNotIn("tok123", value["evidence"])
         self.assertNotIn("oauth-secret", value["evidence"])
         self.assertNotIn("user:pass", value["evidence"])
+        for secret in ("json-token-secret", "secret with spaces", "oauth-json-secret",
+                       "bearer-json.secret", "escaped-json-secret"):
+            self.assertNotIn(secret, value["evidence"])
         self.assertEqual(value["password"], "[REDACTED]")
         self.assertEqual(value["api_key"], "[REDACTED]")
         self.assertEqual(value["access_token"], "[REDACTED]")
