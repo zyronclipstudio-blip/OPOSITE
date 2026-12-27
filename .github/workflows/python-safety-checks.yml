@@ -82,6 +82,13 @@ jobs:
       - name: Audit every registered tool executable in the cloud image
         run: python tools_service/check_image_inventory.py oposite-tools-service:ci
 
+      - name: Scan repository source for exposed secrets with Gitleaks
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" --entrypoint /usr/local/bin/gitleaks oposite-tools-service:ci detect --source /repo --no-git --redact --exit-code 1
+      - name: Scan repository dependencies and configuration with Trivy
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" --entrypoint /usr/local/bin/trivy oposite-tools-service:ci fs --scanners vuln,misconfig,secret --ignore-unfixed --no-progress --skip-dirs /repo/.git /repo
+
   backend-image-build:
     runs-on: ubuntu-latest
     steps:
@@ -129,3 +136,21 @@ jobs:
           curl -fsS -H 'x-internal-token: ci-only' 'http://127.0.0.1:18080/has-tool?name=zap-full-scan.py' |
             python -c 'import json,sys; assert json.load(sys.stdin)["available"] is True'
 
+
+  malware-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install ClamAV
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y clamav clamav-freshclam
+      - name: Update antivirus signatures
+        run: sudo freshclam --stdout
+      - name: Scan repository for known malware
+        run: |
+          clamscan --recursive --infected --max-filesize=50M --max-scansize=100M \
+            --exclude-dir='(^|/)(\.git|node_modules|\.venv|venv|build|dist)(/|$)' .
