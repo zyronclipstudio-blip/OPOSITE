@@ -26,65 +26,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libffi-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Keep Go only for the two tools without published Linux release binaries.
-# All other Go-based tools are installed from upstream, versioned release assets.
-# This removes 22 source builds from the Railway image build.
-ARG TARGETARCH
-RUN set -eux; \
-    case "${TARGETARCH:-amd64}" in amd64) NODE_ARCH=x64 ;; arm64) NODE_ARCH=arm64 ;; *) echo "Unsupported Node architecture: ${TARGETARCH}" >&2; exit 1 ;; esac; \
-    NODE_VERSION="$(curl -fsSL https://nodejs.org/dist/index.json | python3 -c 'import json,sys; print(next(x["version"][1:] for x in json.load(sys.stdin) if x["version"].startswith("v24.")))')"; \
-    mkdir -p /opt/node24; \
-    curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.xz" | tar -xJ -C /opt/node24 --strip-components=1; \
-    /opt/node24/bin/node --version
-RUN curl -fsSL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz | tar -C /usr/local -xz
-ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh
-ENV PATH="/root/.local/bin:${PATH}"
-ENV GOBIN=/usr/local/bin
-ENV GOFLAGS="-buildvcs=false"
+# Build Go tools from versioned upstream source with the patched Go toolchain and
+# explicit fixed dependency versions. Avoid shipping release binaries compiled
+# against old Go standard libraries or vulnerable transitive modules.
+COPY tools_service/build_go_tools.sh /tmp/build_go_tools.sh
+RUN chmod +x /tmp/build_go_tools.sh \
+    && /tmp/build_go_tools.sh \
+    && rm -f /tmp/build_go_tools.sh
 
-RUN set -eux; \
-    install_archive_tool() { \
-      tool="$1"; url="$2"; kind="$3"; dir="$(mktemp -d)"; \
-      curl -fsSL "$url" -o "$dir/archive"; \
-      mkdir "$dir/out"; \
-      if [ "$kind" = "zip" ]; then unzip -q "$dir/archive" -d "$dir/out"; \
-      else tar -xzf "$dir/archive" -C "$dir/out"; fi; \
-      binary="$(find "$dir/out" -type f -iname "$tool" | head -n 1)"; \
-      if [ -z "$binary" ]; then binary="$(find "$dir/out" -type f -perm /111 | head -n 1)"; fi; \
-      test -n "$binary"; \
-      install -m 0755 "$binary" "/usr/local/bin/$tool"; \
-      rm -rf "$dir"; \
-    }; \
-    install_binary_tool() { \
-      tool="$1"; url="$2"; \
-      curl -fsSL "$url" -o "/usr/local/bin/$tool"; \
-      chmod 0755 "/usr/local/bin/$tool"; \
-    }; \
-    install_archive_tool subfinder "https://github.com/projectdiscovery/subfinder/releases/download/v2.17.0/subfinder_2.17.0_linux_amd64.zip" zip; \
-    install_archive_tool nuclei "https://github.com/projectdiscovery/nuclei/releases/download/v3.11.1/nuclei_3.11.1_linux_amd64.zip" zip; \
-    install_archive_tool naabu "https://github.com/projectdiscovery/naabu/releases/download/v2.8.0/naabu_2.8.0_linux_amd64.zip" zip; \
-    install_archive_tool httpx "https://github.com/projectdiscovery/httpx/releases/download/v1.13.1/httpx_1.13.1_linux_amd64.zip" zip; \
-    install_archive_tool katana "https://github.com/projectdiscovery/katana/releases/download/v1.9.0/katana_1.9.0_linux_amd64.zip" zip; \
-    install_archive_tool interactsh-client "https://github.com/projectdiscovery/interactsh/releases/download/v1.4.1/interactsh-client_1.4.1_linux_amd64.zip" zip; \
-    install_archive_tool dnsx "https://github.com/projectdiscovery/dnsx/releases/download/v1.3.1/dnsx_1.3.1_linux_amd64.zip" zip; \
-    install_archive_tool ffuf "https://github.com/ffuf/ffuf/releases/download/v2.3.0/ffuf_2.3.0_linux_amd64.tar.gz" tar; \
-    install_archive_tool waybackurls "https://github.com/tomnomnom/waybackurls/releases/download/v0.1.0/waybackurls-linux-amd64-0.1.0.tgz" tar; \
-    install_binary_tool gowitness "https://github.com/sensepost/gowitness/releases/download/3.2.2/gowitness-3.2.2-linux-amd64"; \
-    install_archive_tool gau "https://github.com/lc/gau/releases/download/v2.2.4/gau_2.2.4_linux_amd64.tar.gz" tar; \
-    install_archive_tool gospider "https://github.com/jaeles-project/gospider/releases/download/v1.1.6/gospider_v1.1.6_linux_x86_64.zip" zip; \
-    install_archive_tool gosec "https://github.com/securego/gosec/releases/download/v2.30.0/gosec_2.30.0_linux_amd64.tar.gz" tar; \
-    install_binary_tool osv-scanner "https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64"; \
-    install_archive_tool dalfox "https://github.com/hahwul/dalfox/releases/download/v3.3.0/dalfox-v3.3.0-linux-x86_64.tar.gz" tar; \
-    install_archive_tool gitleaks "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz" tar; \
-    install_archive_tool cloudbrute "https://github.com/0xsha/CloudBrute/releases/download/v1.0.7/cloudbrute_1.0.7_Linux_x86_64.tar.gz" tar; \
-    install_archive_tool kube-bench "https://github.com/aquasecurity/kube-bench/releases/download/v0.17.0/kube-bench_0.17.0_linux_amd64.tar.gz" tar; \
-    install_archive_tool ssllabs-scan "https://github.com/ssllabs/ssllabs-scan/releases/download/v1.4.0/ssllabs-scan_1.4.0-linux64.tgz" tar; \
-    install_archive_tool gobuster "https://github.com/OJ/gobuster/releases/download/v3.8.2/gobuster_Linux_x86_64.tar.gz" tar; \
-    install_archive_tool amass "https://github.com/owasp-amass/amass/releases/download/v4.2.0/amass_Linux_amd64.zip" zip; \
-    install_archive_tool s3scanner "https://github.com/sa7mon/S3Scanner/releases/download/v3.1.1/S3Scanner_Linux_x86_64.tar.gz" tar; \
-    go install -v github.com/PentestPad/subzy@latest; \
-    go install -v github.com/Emoe/kxss@latest
 
 # CloudBrute's release archive contains only the binary in this image.
 # Its runtime also needs the matching provider configuration and wordlists.
@@ -105,37 +54,15 @@ RUN git clone --depth 1 --branch v1.0.7 https://github.com/0xsha/CloudBrute.git 
 
 
 
-# Kiterunner ships versioned Linux release archives. Use the upstream
-# release instead of the invalid "go install .../cmd/kr" module path.
-ARG TARGETARCH
-RUN set -eux; \
-    case "${TARGETARCH:-amd64}" in \
-      amd64) KR_ARCH="amd64" ;; \
-      arm64) KR_ARCH="arm64" ;; \
-      *) echo "Unsupported Kiterunner architecture: ${TARGETARCH}" >&2; exit 1 ;; \
-    esac; \
-    mkdir -p /tmp/kiterunner; \
-    curl -fsSL "https://github.com/assetnote/kiterunner/releases/download/v1.0.2/kiterunner_1.0.2_linux_${KR_ARCH}.tar.gz" -o /tmp/kiterunner.tar.gz; \
-    tar -xzf /tmp/kiterunner.tar.gz -C /tmp/kiterunner; \
-    KR_BIN="$(find /tmp/kiterunner -type f -name kr -perm /111 | head -n 1)"; \
-    test -n "$KR_BIN"; \
-    install -m 0755 "$KR_BIN" /usr/local/bin/kr; \
-    rm -rf /tmp/kiterunner /tmp/kiterunner.tar.gz
+
 # trufflehog's go.mod has "replace" directives, which "go install pkg@ver"
 # refuses to honor (same category of issue as Trivy below) - it ships its
 # own official install script instead.
 RUN curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh | \
     sh -s -- -b /usr/local/bin
 
-# Pin Trivy and verify the official release archive before installing it.
-RUN set -eux; \
-    curl -fsSL "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz" -o /tmp/trivy.tar.gz; \
-    echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  /tmp/trivy.tar.gz" | sha256sum -c -; \
-    mkdir -p /tmp/trivy; \
-    tar -xzf /tmp/trivy.tar.gz -C /tmp/trivy trivy; \
-    install -m 0755 /tmp/trivy/trivy /usr/local/bin/trivy; \
-    /usr/local/bin/trivy --version; \
-    rm -rf /tmp/trivy /tmp/trivy.tar.gz
+# Trivy is rebuilt from its pinned source tag in build_go_tools.sh.
+
 
 WORKDIR /app
 
