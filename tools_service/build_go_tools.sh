@@ -77,5 +77,15 @@ build_go_tool projectdiscovery/subfinder v2.17.0 ./cmd/subfinder subfinder
 build_go_tool aquasecurity/trivy v0.77.0 ./cmd/trivy trivy
 build_go_tool tomnomnom/waybackurls v0.1.0 . waybackurls
 
+# SSL Labs CLI uses only the Go standard library; compile its latest upstream
+# source tag with the pinned security-patched Go standard library.
+git clone --quiet --depth 1 --branch v1.5.0 https://github.com/ssllabs/ssllabs-scan.git "$BUILD_ROOT/ssllabs-scan"
+cd "$BUILD_ROOT/ssllabs-scan"
+go mod init github.com/ssllabs/ssllabs-scan
+go build -trimpath -ldflags="-s -w" -o /usr/local/bin/ssllabs-scan ./ssllabs-scan-v3.go
+test -x /usr/local/bin/ssllabs-scan
+cd /
+rm -rf "$BUILD_ROOT/ssllabs-scan"
+
 go install github.com/PentestPad/subzy@latest
 go install github.com/Emoe/kxss@latest
