@@ -116,6 +116,15 @@ jobs:
       - name: Scan repository dependencies and configuration with Trivy
         run: |
           docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" --entrypoint /usr/local/bin/trivy oposite-tools-service:ci fs --scanners vuln,misconfig,secret --ignore-unfixed --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 --no-progress --skip-dirs /repo/.git /repo
+      - name: Extract Trivy for container-image scanning
+        run: |
+          docker create --name oposite-trivy-extract oposite-tools-service:ci
+          docker cp oposite-trivy-extract:/usr/local/bin/trivy "$RUNNER_TEMP/trivy"
+          docker rm oposite-trivy-extract
+          chmod 0755 "$RUNNER_TEMP/trivy"
+      - name: Scan built tools image for operating-system and bundled-library vulnerabilities
+        run: |
+          TRIVY_CACHE_DIR="$RUNNER_TEMP/trivy-cache" "$RUNNER_TEMP/trivy" image --scanners vuln --ignore-unfixed --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 --no-progress oposite-tools-service:ci
 
   backend-image-build:
     runs-on: ubuntu-latest
@@ -149,6 +158,15 @@ jobs:
           test "$healthy" = "1"
           test "$(docker exec oposite-backend-ci id -u)" != "0"
           docker exec oposite-backend-ci getcap /usr/bin/nmap | grep -q cap_net_raw
+      - name: Download pinned Trivy scanner for backend image audit
+        run: |
+          curl -fsSL "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz" -o "$RUNNER_TEMP/trivy.tar.gz"
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  $RUNNER_TEMP/trivy.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP" trivy
+          chmod 0755 "$RUNNER_TEMP/trivy"
+      - name: Scan built backend image for operating-system and bundled-library vulnerabilities
+        run: |
+          TRIVY_CACHE_DIR="$RUNNER_TEMP/trivy-cache" "$RUNNER_TEMP/trivy" image --scanners vuln --ignore-unfixed --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 --no-progress oposite-backend:ci
 
   zap-tools-image-build:
     runs-on: ubuntu-latest
