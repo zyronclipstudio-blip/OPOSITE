@@ -157,8 +157,12 @@ RUN $TOOLSENV_PIP install --no-cache-dir dnstwist \
     && ln -sf /opt/toolsenv/bin/dnstwist /usr/local/bin/dnstwist
 RUN $TOOLSENV_PIP install --no-cache-dir holehe \
     && ln -sf /opt/toolsenv/bin/holehe /usr/local/bin/holehe
-RUN $TOOLSENV_PIP install --no-cache-dir semgrep \
-    && ln -sf /opt/toolsenv/bin/semgrep /usr/local/bin/semgrep
+# Semgrep is isolated because its older dependency pins must not constrain the shared tool environment.
+# Use the current upstream release; its MCP dependency was updated after the 1.23.3 security issue.
+RUN uv venv --python /usr/local/bin/python3 /opt/semgrep-venv \
+    && uv pip install --python /opt/semgrep-venv/bin/python --no-cache "semgrep==1.190.0" \
+    && ln -sf /opt/semgrep-venv/bin/semgrep /usr/local/bin/semgrep \
+    && /usr/local/bin/semgrep --version
 RUN $TOOLSENV_PIP install --no-cache-dir kube-hunter \
     && ln -sf /opt/toolsenv/bin/kube-hunter /usr/local/bin/kube-hunter
 # Prowler is intentionally excluded from this base image: its cloud-provider SDK
@@ -175,8 +179,21 @@ RUN python3 -m venv /opt/netexec-venv \
 # ScoutSuite is deferred to a dedicated cloud-audit worker image. Its dependency
 # installation currently exceeds the Railway tools-image build budget.
 
-RUN $TOOLSENV_PIP install --no-cache-dir checkov \
-    && ln -sf /opt/toolsenv/bin/checkov /usr/local/bin/checkov
+# Checkov 3.4.3 pins asteval 1.0.6, which has CVE-2026-55244.
+# Build the verified upstream source with only that dependency pin updated to 1.0.9.
+RUN set -eux; \
+    git init /tmp/checkov-src; \
+    git -C /tmp/checkov-src remote add origin https://github.com/bridgecrewio/checkov.git; \
+    git -C /tmp/checkov-src fetch --depth 1 origin dd3d9cd799c60b87cfad38793353f09bd93282ea; \
+    git -C /tmp/checkov-src checkout --detach FETCH_HEAD; \
+    grep -F '"asteval==1.0.6"' /tmp/checkov-src/setup.py; \
+    sed -i 's/"asteval==1\.0\.6"/"asteval==1.0.9"/' /tmp/checkov-src/setup.py; \
+    uv venv --python /usr/local/bin/python3 /opt/checkov-venv; \
+    uv pip install --python /opt/checkov-venv/bin/python --no-cache /tmp/checkov-src; \
+    uv pip check --python /opt/checkov-venv/bin/python; \
+    ln -sf /opt/checkov-venv/bin/checkov /usr/local/bin/checkov; \
+    /usr/local/bin/checkov --version; \
+    rm -rf /tmp/checkov-src
 RUN $TOOLSENV_PIP install --no-cache-dir schemathesis \
     && ln -sf /opt/toolsenv/bin/schemathesis /usr/local/bin/schemathesis
 RUN $TOOLSENV_PIP install --no-cache-dir mobsfscan \
@@ -201,8 +218,12 @@ RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
     && ln -sf /opt/toolsenv/bin/snallygaster /usr/local/bin/snallygaster
 RUN $TOOLSENV_PIP install --no-cache-dir py-altdns \
     && ln -sf /opt/toolsenv/bin/altdns /usr/local/bin/altdns
-RUN $TOOLSENV_PIP install --no-cache-dir dirhunt \
-    && ln -sf /opt/toolsenv/bin/dirhunt /usr/local/bin/dirhunt
+# Dirhunt is old and requires Click <8. Keep its legacy dependency isolated.
+RUN uv venv --python /usr/local/bin/python3 /opt/dirhunt-venv \
+    && uv pip install --python /opt/dirhunt-venv/bin/python --no-cache "dirhunt==1.0.0" \
+    && uv pip check --python /opt/dirhunt-venv/bin/python \
+    && ln -sf /opt/dirhunt-venv/bin/dirhunt /usr/local/bin/dirhunt \
+    && /usr/local/bin/dirhunt --help >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir ssh-audit \
     && ln -sf /opt/toolsenv/bin/ssh-audit /usr/local/bin/ssh-audit
 RUN $TOOLSENV_PIP install --no-cache-dir wapiti3 \
@@ -357,34 +378,56 @@ RUN set -eux; \
     rm -rf /tmp/rustscan /tmp/rustscan.zip /tmp/rustscan.tar.gz
 
 
-# Upgrade vulnerable Python packages only in environments that actually use them.
-# Keep these updates explicit so scanners inspect the same packages the tools execute.
+# Upgrade vulnerable dependencies after removing tools with incompatible legacy pins.
+# Each isolated environment is checked independently so no tool silently inherits another tool's constraints.
 RUN set -eux; \
-    upgrade_python_env() { \
+    upgrade_if_installed() { \
       interpreter="$1"; \
-      test -x "$interpreter"; \
-      uv pip install --python "$interpreter" --no-cache --upgrade "pip==26.3.1" "setuptools==84.2.1" "wheel==0.48.0"; \
-      for spec in \
-        "PyJWT==2.15.1" \
-        "asteval==1.0.9" \
-        "cryptography==51.0.1" \
-        "dnspython==2.9.2" \
-        "mcp==1.30.0" \
-        "opentelemetry-api==1.46.2" \
-        "pyOpenSSL==26.5.1" \
-        "requests==2.33.0" \
-        "wcmatch==13.0.0"; do \
-        package="${spec%%==*}"; \
-        if "$interpreter" -c 'import importlib.metadata,sys; importlib.metadata.version(sys.argv[1])' "$package" >/dev/null 2>&1; then \
-          uv pip install --python "$interpreter" --no-cache --upgrade "$spec"; \
-        fi; \
-      done; \
-      uv pip check --python "$interpreter"; \
+      spec="$2"; \
+      package="${spec%%==*}"; \
+      if "$interpreter" -c 'import importlib.metadata,sys; importlib.metadata.version(sys.argv[1])' "$package" >/dev/null 2>&1; then \
+        uv pip install --python "$interpreter" --no-cache --upgrade "$spec"; \
+      fi; \
     }; \
-    upgrade_python_env /usr/local/bin/python3; \
-    upgrade_python_env /opt/toolsenv/bin/python3; \
-    upgrade_python_env /opt/theharvester-venv/bin/python; \
-    upgrade_python_env /opt/netexec-venv/bin/python
+    for spec in \
+      "PyJWT==2.15.1" \
+      "cryptography==51.0.1" \
+      "dnspython==2.9.2" \
+      "pyOpenSSL==26.5.1" \
+      "requests==2.33.0" \
+      "wcmatch==13.0.0"; do \
+      upgrade_if_installed /opt/toolsenv/bin/python "$spec"; \
+      upgrade_if_installed /opt/semgrep-venv/bin/python "$spec"; \
+      upgrade_if_installed /opt/checkov-venv/bin/python "$spec"; \
+      upgrade_if_installed /opt/dirhunt-venv/bin/python "$spec"; \
+      upgrade_if_installed /opt/theharvester-venv/bin/python "$spec"; \
+      upgrade_if_installed /opt/netexec-venv/bin/python "$spec"; \
+    done; \
+    upgrade_if_installed /opt/toolsenv/bin/python "asteval==1.0.9"; \
+    upgrade_if_installed /opt/toolsenv/bin/python "mcp==1.30.0"; \
+    upgrade_if_installed /opt/toolsenv/bin/python "opentelemetry-api==1.46.2"; \
+    upgrade_if_installed /opt/semgrep-venv/bin/python "asteval==1.0.9"; \
+    upgrade_if_installed /opt/semgrep-venv/bin/python "mcp==1.30.0"; \
+    upgrade_if_installed /opt/semgrep-venv/bin/python "opentelemetry-api==1.46.2"; \
+    uv pip check --python /opt/toolsenv/bin/python; \
+    uv pip check --python /opt/semgrep-venv/bin/python; \
+    uv pip check --python /opt/checkov-venv/bin/python; \
+    uv pip check --python /opt/dirhunt-venv/bin/python; \
+    uv pip check --python /opt/theharvester-venv/bin/python; \
+    uv pip check --python /opt/netexec-venv/bin/python
+
+# pip is build-only. Remove its vendored SBOM and launchers from every runtime
+# virtualenv, and remove the builder's global pip before copying executables.
+RUN set -eux; \
+    for env in /opt/toolsenv /opt/semgrep-venv /opt/checkov-venv /opt/dirhunt-venv /opt/theharvester-venv /opt/netexec-venv; do \
+      test -x "$env/bin/python"; \
+      site="$("$env/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"; \
+      rm -rf "$site/pip" "$site"/pip-*.dist-info "$site"/pip-*.egg-info; \
+      rm -f "$env/bin/pip" "$env/bin/pip3" "$env/bin/pip3.14"; \
+    done; \
+    python3 -m pip uninstall -y pip; \
+    rm -rf /usr/local/lib/python3.14/ensurepip /usr/local/lib/python3.14/site-packages/pip /usr/local/lib/python3.14/site-packages/pip-*.dist-info; \
+    rm -f /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.14
 
 # Trim everything in this stage that the FINAL stage won't bother copying
 # anyway (this only shrinks builder-stage layers/cache, not the final
@@ -429,12 +472,18 @@ WORKDIR /app
 # none of the public backend's own requirements.txt.
 RUN python3 -m pip install --no-cache-dir fastapi "uvicorn[standard]" \
     && python3 -m pip install --no-cache-dir --upgrade "pip==26.3.1" "setuptools==84.2.1" "wheel==0.48.0" \
-    && python3 -m pip check
+    && python3 -m pip check \
+    && python3 -m pip uninstall -y pip \
+    && rm -rf /usr/local/lib/python3.14/ensurepip /usr/local/lib/python3.14/site-packages/pip /usr/local/lib/python3.14/site-packages/pip-*.dist-info \
+    && rm -f /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.14
 
 COPY --from=builder /usr/local/bin /usr/local/bin
 COPY --from=builder /opt/cloudbrute /opt/cloudbrute
 COPY --from=builder /opt/node24 /opt/node24
 COPY --from=builder /opt/toolsenv /opt/toolsenv
+COPY --from=builder /opt/semgrep-venv /opt/semgrep-venv
+COPY --from=builder /opt/checkov-venv /opt/checkov-venv
+COPY --from=builder /opt/dirhunt-venv /opt/dirhunt-venv
 COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
 COPY --from=builder /opt/netexec-venv /opt/netexec-venv
 COPY --from=builder /opt/tools /opt/tools
@@ -455,6 +504,9 @@ RUN /usr/local/bin/nxc smb -h >/dev/null \
     && /usr/local/bin/rustscan --version >/dev/null \
     && /usr/local/bin/trivy --version >/dev/null \
     && /usr/local/bin/wshawk --help >/dev/null \
+    && /usr/local/bin/semgrep --version >/dev/null \
+    && /usr/local/bin/checkov --version >/dev/null \
+    && /usr/local/bin/dirhunt --help >/dev/null \
     && /usr/local/bin/paramspider-isolated --help >/dev/null \
     && /usr/local/bin/dalfox --help >/dev/null \
     && /usr/local/bin/ssllabs-scan -h >/dev/null \
