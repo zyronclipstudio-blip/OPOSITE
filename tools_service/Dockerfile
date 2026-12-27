@@ -424,7 +424,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libwww-perl \
     libconvert-asn1-perl \
     libcap2-bin \
-    && setcap cap_net_raw+eip /usr/bin/nmap /usr/bin/ike-scan \
+    && setcap cap_net_raw+eip /usr/bin/nmap \
     && useradd --system --create-home --home-dir /home/oposite --shell /usr/sbin/nologin oposite \
     && rm -rf /var/lib/apt/lists/*
 
