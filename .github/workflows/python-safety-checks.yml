@@ -151,7 +151,9 @@ jobs:
       - name: Stop background antivirus updater
         run: sudo systemctl stop clamav-freshclam.service || true
       - name: Update antivirus signatures
-        run: sudo freshclam --stdout --log=/dev/stdout
+        run: |
+          sudo freshclam --log=/tmp/oposite-freshclam.log
+          cat /tmp/oposite-freshclam.log
       - name: Scan repository for known malware
         run: |
           clamscan --recursive --infected --max-filesize=50M --max-scansize=100M \
