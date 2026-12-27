@@ -21,7 +21,7 @@ _QUOTED_SECRET_FIELD_RE = re.compile(
     r"""(?P<quote>\\?["'])(?P<value>(?:\\.|(?!(?P=quote)).)*)(?P=quote)"""
 )
 _UNQUOTED_SECRET_FIELD_RE = re.compile(
-    rf"""(?i)({_SECRET_FIELD_NAME}\s*[=:]\s*)([^\s,;&}"']+)"""
+    r"(?i)(" + _SECRET_FIELD_NAME + r"""\s*[=:]\s*)([^\s,;&}"']+)"""
 )
 _PRIVATE_KEY_BLOCK_RE = re.compile(
     r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"
