@@ -397,7 +397,7 @@ RUN set -eux; \
       "requests==2.33.0" \
       "wcmatch==13.0.0"; do \
       upgrade_if_installed /opt/toolsenv/bin/python "$spec"; \
-      upgrade_if_installed /opt/semgrep-venv/bin/python "$spec"; \
+      if [ "$spec" != "wcmatch==13.0.0" ]; then upgrade_if_installed /opt/semgrep-venv/bin/python "$spec"; fi; \
       upgrade_if_installed /opt/checkov-venv/bin/python "$spec"; \
       upgrade_if_installed /opt/dirhunt-venv/bin/python "$spec"; \
       upgrade_if_installed /opt/theharvester-venv/bin/python "$spec"; \
@@ -407,10 +407,22 @@ RUN set -eux; \
     upgrade_if_installed /opt/toolsenv/bin/python "mcp==1.30.0"; \
     upgrade_if_installed /opt/toolsenv/bin/python "opentelemetry-api==1.46.2"; \
     upgrade_if_installed /opt/semgrep-venv/bin/python "asteval==1.0.9"; \
-    upgrade_if_installed /opt/semgrep-venv/bin/python "mcp==1.30.0"; \
-    upgrade_if_installed /opt/semgrep-venv/bin/python "opentelemetry-api==1.46.2"; \
+    # Semgrep 1.190.0 declares mcp 1.29.0 and wcmatch 8.3; patch its installed
+    # metadata to the tested security-fixed versions before resolving dependencies.
+    semgrep_metadata="$("/opt/semgrep-venv/bin/python" -c 'import importlib.metadata; print(importlib.metadata.distribution("semgrep")._path / "METADATA")')"; \
+    grep -F "Requires-Dist: mcp==1.29.0" "$semgrep_metadata"; \
+    grep -F "Requires-Dist: wcmatch~=8.3" "$semgrep_metadata"; \
+    sed -i 's/^Requires-Dist: mcp==1\.29\.0$/Requires-Dist: mcp==1.30.0/' "$semgrep_metadata"; \
+    sed -i 's/^Requires-Dist: wcmatch~=8\.3$/Requires-Dist: wcmatch>=13.0.0,<14/' "$semgrep_metadata"; \
+    uv pip install --python /opt/semgrep-venv/bin/python --no-cache --upgrade \
+      "mcp==1.30.0" "opentelemetry-api==1.45.2" "wcmatch==13.0.0"; \
     uv pip check --python /opt/toolsenv/bin/python; \
     uv pip check --python /opt/semgrep-venv/bin/python; \
+    /usr/local/bin/semgrep mcp --help >/dev/null; \
+    printf 'rules:\n  - id: oposite-smoke-eval\n    pattern: eval($X)\n    message: smoke test\n    languages: [python]\n    severity: WARNING\n' > /tmp/oposite-semgrep-smoke.yml; \
+    printf 'eval("1 + 1")\n' > /tmp/oposite-semgrep-smoke.py; \
+    /usr/local/bin/semgrep scan --config /tmp/oposite-semgrep-smoke.yml --quiet /tmp/oposite-semgrep-smoke.py; \
+    /opt/checkov-venv/bin/python -c 'from asteval import Interpreter; assert Interpreter().eval("1 + 1") == 2'; \
     uv pip check --python /opt/checkov-venv/bin/python; \
     uv pip check --python /opt/dirhunt-venv/bin/python; \
     uv pip check --python /opt/theharvester-venv/bin/python; \
