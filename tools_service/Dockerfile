@@ -414,12 +414,13 @@ RUN set -eux; \
       "click==8.4.2" "jsonschema==4.26.0" "mcp==1.30.0" \
       "opentelemetry-api==1.45.2" "opentelemetry-sdk==1.45.2" \
       "opentelemetry-exporter-otlp-proto-http==1.45.2" \
+      "opentelemetry-instrumentation==0.66b1" \
       "opentelemetry-instrumentation-logging==0.66b1" \
       "opentelemetry-instrumentation-requests==0.66b1" \
       "opentelemetry-instrumentation-threading==0.66b1" \
       "wcmatch==13.0.0"; \
     uv pip check --python /opt/toolsenv/bin/python; \
-    /opt/semgrep-venv/bin/python -c 'import click, jsonschema, mcp, opentelemetry.api, opentelemetry.sdk, wcmatch; print("Semgrep dependency imports passed")'; \
+    /opt/semgrep-venv/bin/python -c 'import click, jsonschema, mcp, wcmatch; from opentelemetry import trace; from opentelemetry.sdk.trace import TracerProvider; print("Semgrep dependency imports passed")'; \
     /usr/local/bin/semgrep --version; \
     /usr/local/bin/semgrep mcp --help >/dev/null; \
     printf 'rules:\n  - id: oposite-smoke-eval\n    pattern: eval($X)\n    message: smoke test\n    languages: [python]\n    severity: WARNING\n' > /tmp/oposite-semgrep-smoke.yml; \
