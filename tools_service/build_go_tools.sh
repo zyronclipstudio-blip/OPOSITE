@@ -23,6 +23,7 @@ upgrade_go_dependencies() {
     -require=github.com/sirupsen/logrus@v1.9.3 \
     -require=github.com/ulikunitz/xz@v0.5.15 \
     -require=github.com/valyala/fasthttp@v1.34.0 \
+    -require=gopkg.in/yaml.v3@v3.0.1 \
     -require=go.opentelemetry.io/otel/trace@v1.47.0 \
     -require=golang.org/x/crypto@v0.62.0 \
     -require=golang.org/x/mod@v0.42.0 \
