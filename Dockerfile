@@ -32,7 +32,10 @@ RUN python -m pip install --no-cache-dir -r requirements.txt
 RUN python -m pip install --no-cache-dir sqlmap wafw00f dnsrecon arjun sslyze
 RUN python -m pip install --no-cache-dir --upgrade \
     "pip==26.3.1" "setuptools==84.2.1" "wheel==0.48.0" \
-    && python -m pip check
+    && python -m pip check \
+    && python -m pip uninstall -y pip \
+    && rm -rf /usr/local/lib/python3.11/ensurepip /usr/local/lib/python3.11/site-packages/pip /usr/local/lib/python3.11/site-packages/pip-*.dist-info \
+    && rm -f /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.11
 
 COPY . .
 COPY --from=site-build /app/site/out /app/site-out
