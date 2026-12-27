@@ -26,25 +26,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libffi-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Build Go tools from versioned upstream source with the patched Go toolchain and
-# explicit fixed dependency versions. Avoid shipping release binaries compiled
-# against old Go standard libraries or vulnerable transitive modules.
-ARG TARGETARCH
-RUN set -eux; \
-    case "${TARGETARCH:-amd64}" in amd64) NODE_ARCH=x64 ;; arm64) NODE_ARCH=arm64 ;; *) echo "Unsupported Node architecture: ${TARGETARCH}" >&2; exit 1 ;; esac; \
-    NODE_VERSION="$(curl -fsSL https://nodejs.org/dist/index.json | python3 -c 'import json,sys; print(next(x["version"][1:] for x in json.load(sys.stdin) if x["version"].startswith("v24.")))')"; \
-    mkdir -p /opt/node24; \
-    curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.xz" | tar -xJ -C /opt/node24 --strip-components=1; \
-    /opt/node24/bin/node --version
-
-# Pin the Go compiler used for all source-built tool binaries.
-RUN curl -fsSL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz | tar -C /usr/local -xz
-ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh
-ENV PATH="/root/.local/bin:${PATH}"
-ENV GOBIN=/usr/local/bin
-ENV GOFLAGS="-buildvcs=false"
-
 # Install Node 24 for the two Node-based registered tools.
 ARG TARGETARCH
 RUN set -eux; \
@@ -475,6 +456,8 @@ RUN /usr/local/bin/nxc smb -h >/dev/null \
     && /usr/local/bin/trivy --version >/dev/null \
     && /usr/local/bin/wshawk --help >/dev/null \
     && /usr/local/bin/paramspider-isolated --help >/dev/null \
+    && /usr/local/bin/dalfox --help >/dev/null \
+    && /usr/local/bin/ssllabs-scan -h >/dev/null \
     && /usr/local/bin/amass -h >/dev/null \
     && /usr/local/bin/cloudbrute -h >/dev/null \
     && /usr/local/bin/dnsx -h >/dev/null \
