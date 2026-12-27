@@ -11,7 +11,7 @@ from tools_service import app as worker
 
 class ToolWorkerCommandAllowlistTests(unittest.TestCase):
     def test_allowlist_matches_registered_tool_binaries(self):
-        expected = set(registry._BINARY_NAMES.values()) | {"paramspider-isolated"}
+        expected = {binary for binary in registry._BINARY_NAMES.values() if binary} | {"paramspider-isolated"}
         self.assertEqual(worker._ALLOWED_EXECUTABLES, expected)
 
     def test_shells_and_general_purpose_interpreters_are_not_allowed(self):

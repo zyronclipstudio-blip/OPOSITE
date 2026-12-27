@@ -11,6 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3-venv \
 WORKDIR /app
 COPY --chown=zap:zap guardian/ /app/guardian/
 COPY --chown=zap:zap tools_service/app.py /app/app.py
+COPY --chown=zap:zap tools_service/allowed_commands.json /app/allowed_commands.json
 
 ENV PATH="/zap:${PATH}" \
     PORT=8080 \
