@@ -380,9 +380,8 @@ RUN set -eux; \
     rm -rf /tmp/rustscan /tmp/rustscan.zip /tmp/rustscan.tar.gz
 
 
-# Upgrade vulnerable dependencies after removing tools with incompatible legacy pins.
-# Semgrep has stale upstream bounds for several dependencies with known advisories.
-# Keep its installed METADATA intact; apply explicit overrides and verify runtime behavior.
+# Upgrade vulnerable dependencies without overriding another tool's dependency contract.
+# Semgrep has its own virtualenv and is resolved independently from the shared tools environment.
 RUN set -eux; \
     upgrade_if_installed() { \
       interpreter="$1"; \
@@ -400,7 +399,6 @@ RUN set -eux; \
       "requests==2.33.0" \
       "wcmatch==13.0.0"; do \
       upgrade_if_installed /opt/toolsenv/bin/python "$spec"; \
-      if [ "$spec" != "wcmatch==13.0.0" ]; then upgrade_if_installed /opt/semgrep-venv/bin/python "$spec"; fi; \
       upgrade_if_installed /opt/checkov-venv/bin/python "$spec"; \
       upgrade_if_installed /opt/dirhunt-venv/bin/python "$spec"; \
       upgrade_if_installed /opt/theharvester-venv/bin/python "$spec"; \
@@ -408,23 +406,22 @@ RUN set -eux; \
     done; \
     upgrade_if_installed /opt/toolsenv/bin/python "asteval==1.0.9"; \
     upgrade_if_installed /opt/toolsenv/bin/python "mcp==1.30.0"; \
-    uv pip install --python /opt/toolsenv/bin/python --no-cache --upgrade "opentelemetry-api==1.46.2" "opentelemetry-sdk==1.46.2"; \
-    upgrade_if_installed /opt/semgrep-venv/bin/python "asteval==1.0.9"; \
-    uv pip install --python /opt/semgrep-venv/bin/python --no-cache --no-deps --upgrade \
-      "click==8.4.2" "jsonschema==4.26.0" "mcp==1.30.0" \
-      "opentelemetry-api==1.45.2" "opentelemetry-sdk==1.45.2" \
-      "opentelemetry-exporter-otlp-proto-http==1.45.2" \
-      "opentelemetry-instrumentation==0.66b1" \
-      "opentelemetry-instrumentation-logging==0.66b1" \
-      "opentelemetry-instrumentation-requests==0.66b1" \
-      "opentelemetry-instrumentation-threading==0.66b1" \
-      "wcmatch==13.0.0"; \
+    uv pip install --python /opt/toolsenv/bin/python --no-cache --upgrade \
+      "opentelemetry-api==1.46.2" \
+      "opentelemetry-sdk==1.46.2" \
+      "opentelemetry-exporter-otlp-proto-http==1.46.2" \
+      "opentelemetry-instrumentation==0.67b2" \
+      "opentelemetry-instrumentation-logging==0.67b2" \
+      "opentelemetry-instrumentation-requests==0.67b2" \
+      "opentelemetry-instrumentation-threading==0.67b2" \
+      "opentelemetry-semantic-conventions==0.67b2"; \
     uv pip check --python /opt/toolsenv/bin/python; \
     /opt/semgrep-venv/bin/python -c 'import click, jsonschema, mcp, wcmatch; from opentelemetry import trace; from opentelemetry.sdk.trace import TracerProvider; print("Semgrep dependency imports passed")'; \
+    uv pip check --python /opt/semgrep-venv/bin/python; \
     /usr/local/bin/semgrep --version; \
     /usr/local/bin/semgrep mcp --help >/dev/null; \
-    printf 'rules:\n  - id: oposite-smoke-eval\n    pattern: eval($X)\n    message: smoke test\n    languages: [python]\n    severity: WARNING\n' > /tmp/oposite-semgrep-smoke.yml; \
-    printf 'eval("1 + 1")\n' > /tmp/oposite-semgrep-smoke.py; \
+    printf 'rules:\\n  - id: oposite-smoke-eval\\n    pattern: eval($X)\\n    message: smoke test\\n    languages: [python]\\n    severity: WARNING\\n' > /tmp/oposite-semgrep-smoke.yml; \
+    printf 'eval("1 + 1")\\n' > /tmp/oposite-semgrep-smoke.py; \
     /usr/local/bin/semgrep scan --config /tmp/oposite-semgrep-smoke.yml --quiet /tmp/oposite-semgrep-smoke.py; \
     /opt/checkov-venv/bin/python -c 'from asteval import Interpreter; assert Interpreter().eval("1 + 1") == 2'; \
     uv pip check --python /opt/checkov-venv/bin/python; \
