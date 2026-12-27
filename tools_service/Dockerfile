@@ -216,8 +216,13 @@ RUN $TOOLSENV_PIP install --no-cache-dir bandit \
     && ln -sf /opt/toolsenv/bin/bandit /usr/local/bin/bandit
 RUN $TOOLSENV_PIP install --no-cache-dir cloudsplaining \
     && ln -sf /opt/toolsenv/bin/cloudsplaining /usr/local/bin/cloudsplaining
-RUN $TOOLSENV_PIP install --no-cache-dir njsscan \
-    && ln -sf /opt/toolsenv/bin/njsscan /usr/local/bin/njsscan
+# njsscan pins Semgrep 1.172.0. Keep that dependency set isolated from \
+# the shared tools environment and its security upgrades. \
+RUN uv venv --python /usr/local/bin/python3 /opt/njsscan-venv \
+    && uv pip install --python /opt/njsscan-venv/bin/python --no-cache njsscan \
+    && uv pip check --python /opt/njsscan-venv/bin/python \
+    && ln -sf /opt/njsscan-venv/bin/njsscan /usr/local/bin/njsscan \
+    && /usr/local/bin/njsscan --help >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
     && ln -sf /opt/toolsenv/bin/snallygaster /usr/local/bin/snallygaster
 RUN $TOOLSENV_PIP install --no-cache-dir py-altdns \
@@ -407,7 +412,6 @@ RUN set -eux; \
       upgrade_if_installed /opt/dirhunt-venv/bin/python "$spec"; \
       upgrade_if_installed /opt/theharvester-venv/bin/python "$spec"; \
       upgrade_if_installed /opt/netexec-venv/bin/python "$spec"; \
-      upgrade_if_installed /opt/mobsfscan-venv/bin/python "$spec"; \
     done; \
     upgrade_if_installed /opt/toolsenv/bin/python "asteval==1.0.9"; \
     upgrade_if_installed /opt/toolsenv/bin/python "mcp==1.30.0"; \
@@ -433,12 +437,15 @@ RUN set -eux; \
     uv pip check --python /opt/dirhunt-venv/bin/python; \
     uv pip check --python /opt/theharvester-venv/bin/python; \
     uv pip check --python /opt/netexec-venv/bin/python; \
-    uv pip check --python /opt/mobsfscan-venv/bin/python
+    uv pip check --python /opt/njsscan-venv/bin/python; \
+    uv pip check --python /opt/mobsfscan-venv/bin/python; \
+    /usr/local/bin/njsscan --help >/dev/null; \
+    /usr/local/bin/mobsfscan --help >/dev/null
 
 # pip is build-only. Remove its vendored SBOM and launchers from every runtime
 # virtualenv, and remove the builder's global pip before copying executables.
 RUN set -eux; \
-    for env in /opt/toolsenv /opt/semgrep-venv /opt/checkov-venv /opt/dirhunt-venv /opt/theharvester-venv /opt/netexec-venv /opt/mobsfscan-venv; do \
+    for env in /opt/toolsenv /opt/semgrep-venv /opt/checkov-venv /opt/dirhunt-venv /opt/theharvester-venv /opt/netexec-venv /opt/mobsfscan-venv /opt/njsscan-venv; do \
       test -x "$env/bin/python"; \
       site="$("$env/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"; \
       rm -rf "$site/pip" "$site"/pip-*.dist-info "$site"/pip-*.egg-info; \
@@ -506,6 +513,7 @@ COPY --from=builder /opt/dirhunt-venv /opt/dirhunt-venv
 COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
 COPY --from=builder /opt/netexec-venv /opt/netexec-venv
 COPY --from=builder /opt/mobsfscan-venv /opt/mobsfscan-venv
+COPY --from=builder /opt/njsscan-venv /opt/njsscan-venv
 COPY --from=builder /opt/tools /opt/tools
 COPY --from=builder /var/lib/gems /var/lib/gems
 
@@ -525,6 +533,8 @@ RUN /usr/local/bin/nxc smb -h >/dev/null \
     && /usr/local/bin/trivy --version >/dev/null \
     && /usr/local/bin/wshawk --help >/dev/null \
     && /usr/local/bin/semgrep --version >/dev/null \
+    && /usr/local/bin/njsscan --help >/dev/null \
+    && /usr/local/bin/mobsfscan --help >/dev/null \
     && /usr/local/bin/checkov --version >/dev/null \
     && /usr/local/bin/dirhunt --help >/dev/null \
     && /usr/local/bin/paramspider-isolated --help >/dev/null \
