@@ -29,7 +29,7 @@ RUN python -m pip install --no-cache-dir --upgrade \
     "pip==26.3.1" "setuptools==84.2.1" "wheel==0.48.0"
 COPY requirements.txt .
 RUN python -m pip install --no-cache-dir -r requirements.txt
-RUN python -m pip install --no-cache-dir sqlmap theHarvester wafw00f dnsrecon arjun sslyze
+RUN python -m pip install --no-cache-dir sqlmap wafw00f dnsrecon arjun sslyze
 
 COPY . .
 COPY --from=site-build /app/site/out /app/site-out
