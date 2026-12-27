@@ -148,8 +148,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y clamav clamav-freshclam
+      - name: Stop background antivirus updater
+        run: sudo systemctl stop clamav-freshclam.service || true
       - name: Update antivirus signatures
-        run: sudo freshclam --stdout
+        run: sudo freshclam --stdout --log=/dev/stdout
       - name: Scan repository for known malware
         run: |
           clamscan --recursive --infected --max-filesize=50M --max-scansize=100M \
