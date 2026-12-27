@@ -152,7 +152,7 @@ RUN python3 -m venv /opt/toolsenv
 ENV TOOLSENV_PIP=/opt/toolsenv/bin/pip
 ENV TOOLSENV_BIN=/opt/toolsenv/bin
 
-RUN $TOOLSENV_PIP install --no-cache-dir --upgrade pip
+RUN $TOOLSENV_PIP install --no-cache-dir --upgrade "pip==26.3.1" "setuptools==84.2.1" "wheel==0.48.0"
 # WSHawk backs the registered WebSocket assessment adapter. Install the
 # official v4.0.4 wheel directly because the package index mirror lags the release.
 RUN set -eux; \
@@ -274,7 +274,9 @@ RUN npm install -g retire \
 RUN npm install -g @mdn/mdn-http-observatory \
     && test -x /opt/node24/bin/mdn-http-observatory-scan \
     && ln -sf /opt/node24/bin/mdn-http-observatory-scan /usr/local/bin/observatory \
-    && /usr/local/bin/observatory --help >/dev/null
+    && /usr/local/bin/observatory --help >/dev/null \
+    && rm -rf /opt/node24/lib/node_modules/npm \
+    && rm -f /opt/node24/bin/npm /opt/node24/bin/npx
 
 # ---------------------------------------------------------------------------
 # Tools that are a plain script repo (no PyPI package, no compiled
@@ -390,6 +392,36 @@ RUN set -eux; \
     install -m 0755 "$binary" /usr/local/bin/rustscan; \
     /usr/local/bin/rustscan --version; \
     rm -rf /tmp/rustscan /tmp/rustscan.zip /tmp/rustscan.tar.gz
+
+
+# Upgrade vulnerable Python packages only in environments that actually use them.
+# Keep these updates explicit so scanners inspect the same packages the tools execute.
+RUN set -eux; \
+    upgrade_python_env() { \
+      interpreter="$1"; \
+      test -x "$interpreter"; \
+      uv pip install --python "$interpreter" --no-cache --upgrade "pip==26.3.1" "setuptools==84.2.1" "wheel==0.48.0"; \
+      for spec in \
+        "PyJWT==2.15.1" \
+        "asteval==1.0.9" \
+        "cryptography==51.0.1" \
+        "dnspython==2.9.2" \
+        "mcp==1.30.0" \
+        "opentelemetry-api==1.46.2" \
+        "pyOpenSSL==26.5.1" \
+        "requests==2.33.0" \
+        "wcmatch==13.0.0"; do \
+        package="${spec%%==*}"; \
+        if "$interpreter" -c 'import importlib.metadata,sys; importlib.metadata.version(sys.argv[1])' "$package" >/dev/null 2>&1; then \
+          uv pip install --python "$interpreter" --no-cache --upgrade "$spec"; \
+        fi; \
+      done; \
+      uv pip check --python "$interpreter"; \
+    }; \
+    upgrade_python_env /usr/local/bin/python3; \
+    upgrade_python_env /opt/toolsenv/bin/python3; \
+    upgrade_python_env /opt/theharvester-venv/bin/python; \
+    upgrade_python_env /opt/netexec-venv/bin/python
 
 # Trim everything in this stage that the FINAL stage won't bother copying
 # anyway (this only shrinks builder-stage layers/cache, not the final
