@@ -45,6 +45,24 @@ ENV PATH="/root/.local/bin:${PATH}"
 ENV GOBIN=/usr/local/bin
 ENV GOFLAGS="-buildvcs=false"
 
+# Install Node 24 for the two Node-based registered tools.
+ARG TARGETARCH
+RUN set -eux; \
+    case "${TARGETARCH:-amd64}" in amd64) NODE_ARCH=x64 ;; arm64) NODE_ARCH=arm64 ;; *) echo "Unsupported Node architecture: ${TARGETARCH}" >&2; exit 1 ;; esac; \
+    NODE_VERSION="$(curl -fsSL https://nodejs.org/dist/index.json | python3 -c 'import json,sys; print(next(x["version"][1:] for x in json.load(sys.stdin) if x["version"].startswith("v24.")))')"; \
+    mkdir -p /opt/node24; \
+    curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.xz" | tar -xJ -C /opt/node24 --strip-components=1; \
+    /opt/node24/bin/node --version
+
+# Pinned Go compiler and uv are required by the reproducible source builds
+# and the isolated Python tool environments below.
+RUN curl -fsSL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz | tar -C /usr/local -xz
+ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+ENV PATH="/root/.local/bin:${PATH}"
+ENV GOBIN=/usr/local/bin
+ENV GOFLAGS="-buildvcs=false"
+
 COPY tools_service/build_go_tools.sh /tmp/build_go_tools.sh
 RUN chmod +x /tmp/build_go_tools.sh \
     && /tmp/build_go_tools.sh \
@@ -76,6 +94,27 @@ RUN git clone --depth 1 --branch v1.0.7 https://github.com/0xsha/CloudBrute.git 
 # own official install script instead.
 RUN curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh | \
     sh -s -- -b /usr/local/bin
+
+# Dalfox 3 is Rust-based; use the upstream release asset with its published
+# SHA-256 digest rather than the legacy Go-based v2 line.
+ARG TARGETARCH
+RUN set -eux; \
+    case "${TARGETARCH:-amd64}" in \
+      amd64) DALFOX_ARCH=x86_64; DALFOX_SHA=7b6deb400cda5a100b7a8978e46ef974133df61e9ad1df5ed014c37093037a1c ;; \
+      arm64) DALFOX_ARCH=aarch64; DALFOX_SHA=2af849a6fbeb28326d6e52d0f3e3684e5afd0b789302d84717aa64fe50d752e5 ;; \
+      *) echo "Unsupported Dalfox architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac; \
+    archive="/tmp/dalfox.tar.gz"; \
+    curl -fsSL "https://github.com/hahwul/dalfox/releases/download/v3.3.0/dalfox-v3.3.0-linux-${DALFOX_ARCH}.tar.gz" -o "$archive"; \
+    echo "${DALFOX_SHA}  $archive" | sha256sum -c -; \
+    mkdir -p /tmp/dalfox; \
+    tar -xzf "$archive" -C /tmp/dalfox; \
+    binary="$(find /tmp/dalfox -type f -name dalfox -perm /111 | head -n 1)"; \
+    test -n "$binary"; \
+    install -m 0755 "$binary" /usr/local/bin/dalfox; \
+    /usr/local/bin/dalfox --help >/dev/null; \
+    rm -rf /tmp/dalfox "$archive"
+
 
 # Trivy is rebuilt from its pinned source tag in build_go_tools.sh.
 
