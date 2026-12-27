@@ -419,7 +419,6 @@ RUN set -eux; \
       upgrade_if_installed /opt/checkov-venv/bin/python "$spec"; \
       upgrade_if_installed /opt/dirhunt-venv/bin/python "$spec"; \
       upgrade_if_installed /opt/theharvester-venv/bin/python "$spec"; \
-      upgrade_if_installed /opt/netexec-venv/bin/python "$spec"; \
     done; \
     upgrade_if_installed /opt/toolsenv/bin/python "asteval==1.0.9"; \
     upgrade_if_installed /opt/toolsenv/bin/python "mcp==1.30.0"; \
