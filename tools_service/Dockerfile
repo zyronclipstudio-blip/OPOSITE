@@ -420,8 +420,8 @@ RUN set -eux; \
     uv pip check --python /opt/semgrep-venv/bin/python; \
     /usr/local/bin/semgrep --version; \
     /usr/local/bin/semgrep mcp --help >/dev/null; \
-    printf 'rules:\\n  - id: oposite-smoke-eval\\n    pattern: eval($X)\\n    message: smoke test\\n    languages: [python]\\n    severity: WARNING\\n' > /tmp/oposite-semgrep-smoke.yml; \
-    printf 'eval("1 + 1")\\n' > /tmp/oposite-semgrep-smoke.py; \
+    printf 'rules:\n  - id: oposite-smoke-eval\n    pattern: eval($X)\n    message: smoke test\n    languages: [python]\n    severity: WARNING\n' > /tmp/oposite-semgrep-smoke.yml; \
+    printf 'eval("1 + 1")\n' > /tmp/oposite-semgrep-smoke.py; \
     /usr/local/bin/semgrep scan --config /tmp/oposite-semgrep-smoke.yml --quiet /tmp/oposite-semgrep-smoke.py; \
     /opt/checkov-venv/bin/python -c 'from asteval import Interpreter; assert Interpreter().eval("1 + 1") == 2'; \
     uv pip check --python /opt/checkov-venv/bin/python; \
