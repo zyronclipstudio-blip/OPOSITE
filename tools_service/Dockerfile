@@ -442,6 +442,7 @@ COPY --from=builder /var/lib/gems /var/lib/gems
 
 COPY guardian /app/guardian
 COPY tools_service/app.py .
+COPY tools_service/allowed_commands.json /app/allowed_commands.json
 COPY tools_service/paramspider_wrapper.py /usr/local/bin/paramspider-isolated
 RUN chmod +x /usr/local/bin/paramspider-isolated
 

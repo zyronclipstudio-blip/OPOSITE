@@ -22,6 +22,7 @@ from __future__ import annotations
 import base64
 import io
 import hmac
+import json
 import os
 import signal
 import shutil
@@ -46,6 +47,41 @@ from pydantic import BaseModel, Field, field_validator
 app = FastAPI(title="OPOSITE tools-service (internal)")
 
 _TOKEN = os.environ.get("TOOLS_SERVICE_TOKEN", "")
+
+# A leaked internal token must not turn this worker into a general-purpose shell.
+# Only executable names declared by OPOSITE's tool registry are accepted.
+try:
+    with open(os.path.join(os.path.dirname(__file__), "allowed_commands.json"), encoding="utf-8") as manifest_file:
+        _allowed_commands = json.load(manifest_file)
+except (OSError, ValueError, TypeError) as exc:
+    raise RuntimeError("The OPOSITE executable allowlist is missing or invalid.") from exc
+
+if (
+    not isinstance(_allowed_commands, list)
+    or not _allowed_commands
+    or any(
+        not isinstance(name, str)
+        or not name
+        or "/" in name
+        or chr(92) in name
+        for name in _allowed_commands
+    )
+):
+    raise RuntimeError("The OPOSITE executable allowlist is malformed.")
+
+_ALLOWED_EXECUTABLES = frozenset(_allowed_commands)
+
+
+def _require_allowed_executable(name: str) -> None:
+    """Reject shell, interpreter, and non-catalog executables at the worker boundary."""
+    if (
+        not isinstance(name, str)
+        or "/" in name
+        or chr(92) in name
+        or name not in _ALLOWED_EXECUTABLES
+    ):
+        raise HTTPException(403, "This executable is not part of the OPOSITE tool catalogue.")
+
 
 # Hard ceiling regardless of what a caller asks for - this service has
 # no human watching it, so a runaway/hung tool must not tie it up
@@ -287,6 +323,7 @@ def has_tool(name: str, x_internal_token: str = Header(default="")):
         raise HTTPException(401, "Invalid or missing internal token.")
     if not name or name in {".", ".."} or os.path.basename(name) != name:
         raise HTTPException(400, "Provide a bare executable name, not a path.")
+    _require_allowed_executable(name)
 
     return {"name": name, "available": shutil.which(name) is not None}
 
@@ -299,6 +336,7 @@ def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
         raise HTTPException(401, "Invalid or missing internal token.")
     if not body.cmd:
         raise HTTPException(400, "Empty command.")
+    _require_allowed_executable(body.cmd[0])
     if not body.target:
         raise HTTPException(400, "Missing target context. Requests must come through the OPOSITE registry.")
     # Workspace placeholders are transport paths, not network targets.
