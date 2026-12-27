@@ -219,9 +219,11 @@ RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
 RUN $TOOLSENV_PIP install --no-cache-dir py-altdns \
     && ln -sf /opt/toolsenv/bin/altdns /usr/local/bin/altdns
 # Dirhunt is old and requires Click <8. Keep its legacy dependency isolated.
+# Python 3.13+ removed cgi; legacy-cgi restores that import for this tool only.
 RUN uv venv --python /usr/local/bin/python3 /opt/dirhunt-venv \
-    && uv pip install --python /opt/dirhunt-venv/bin/python --no-cache "dirhunt==1.0.0" \
+    && uv pip install --python /opt/dirhunt-venv/bin/python --no-cache "dirhunt==1.0.0" "legacy-cgi==2.6.4" \
     && uv pip check --python /opt/dirhunt-venv/bin/python \
+    && /opt/dirhunt-venv/bin/python -c "import cgi" \
     && ln -sf /opt/dirhunt-venv/bin/dirhunt /usr/local/bin/dirhunt \
     && /usr/local/bin/dirhunt --help >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir ssh-audit \
