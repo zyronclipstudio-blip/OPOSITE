@@ -423,6 +423,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     bsdextrautils \
     libwww-perl \
     libconvert-asn1-perl \
+    libcap2-bin \
+    && setcap cap_net_raw+eip /usr/bin/nmap /usr/bin/ike-scan \
+    && useradd --system --create-home --home-dir /home/oposite --shell /usr/sbin/nologin oposite \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -459,7 +462,13 @@ RUN /usr/local/bin/nxc smb -h >/dev/null \
     && test -s /opt/cloudbrute/data/storage_small.txt \
     && test -f /opt/cloudbrute/config/config.yaml
 
+RUN chown -R oposite:oposite /app /home/oposite
+
 ENV PORT=8080
+ENV HOME=/home/oposite
 EXPOSE 8080
+USER oposite
+HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
+    CMD ["python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"]
 
 CMD ["python", "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8080"]

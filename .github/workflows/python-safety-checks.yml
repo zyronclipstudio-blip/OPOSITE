@@ -57,6 +57,8 @@ jobs:
           cache-dependency-path: site/package-lock.json
       - name: Install web dependencies
         run: npm ci
+      - name: Audit web dependencies
+        run: npm audit --audit-level=high
       - name: Build responsive web app
         run: npm run build
 
@@ -83,10 +85,14 @@ jobs:
       - name: Audit every registered tool executable in the cloud image
         run: python tools_service/check_image_inventory.py oposite-tools-service:ci
 
-      - name: Scan repository source for exposed secrets with Gitleaks
+      - name: Scan repository files and Git history for exposed secrets with Gitleaks
         run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" --entrypoint /usr/local/bin/gitleaks oposite-tools-service:ci dir --redact --exit-code 1 /repo
-          docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" --entrypoint /usr/local/bin/gitleaks oposite-tools-service:ci git --redact --exit-code 1 /repo
+          docker create --name oposite-gitleaks-extract oposite-tools-service:ci
+          docker cp oposite-gitleaks-extract:/usr/local/bin/gitleaks "$RUNNER_TEMP/gitleaks"
+          docker rm oposite-gitleaks-extract
+          chmod 0755 "$RUNNER_TEMP/gitleaks"
+          "$RUNNER_TEMP/gitleaks" dir --redact --exit-code 1 "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/gitleaks" git --redact --exit-code 1 --log-opts="--all" "$GITHUB_WORKSPACE"
       - name: Scan repository dependencies and configuration with Trivy
         run: |
           docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" --entrypoint /usr/local/bin/trivy oposite-tools-service:ci fs --scanners vuln,misconfig,secret --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 --no-progress --skip-dirs /repo/.git /repo
@@ -154,7 +160,9 @@ jobs:
         run: sudo systemctl stop clamav-freshclam.service || true
       - name: Update antivirus signatures
         run: |
-          sudo freshclam --log=/tmp/oposite-freshclam.log
+          # The CI image has no clamd daemon, so disable FreshClam's optional notify hook.
+          sudo sed -i '/^[[:space:]]*NotifyClamd[[:space:]]/d' /etc/clamav/freshclam.conf
+          sudo freshclam --config-file=/etc/clamav/freshclam.conf --log=/tmp/oposite-freshclam.log
           cat /tmp/oposite-freshclam.log
       - name: Scan repository for known malware
         run: |

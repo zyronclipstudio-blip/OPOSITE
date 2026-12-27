@@ -1,0 +1,50 @@
+name: Refresh patched frontend dependency lock
+
+on:
+  push:
+    branches:
+      - feat/150-red-team-catalogue-2026-12-26
+    paths:
+      - site/package.json
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-lockfile:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Set up Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Regenerate the exact dependency lock
+        run: npm install --package-lock-only --no-audit --no-fund
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Run frontend production build
+        run: npm run build
+      - name: Verify no high or critical npm advisories remain
+        run: npm audit --audit-level=high
+      - name: Commit the generated lockfile
+        working-directory: .
+        run: |
+          if git diff --quiet -- site/package-lock.json; then
+            echo "The lockfile is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/package-lock.json
+          git commit -m "fix(site): refresh patched dependency lock"
+          git push

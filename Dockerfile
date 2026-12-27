@@ -9,8 +9,12 @@ RUN npm run build
 FROM python:3.11-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    nmap whois dnsutils sslscan perl git curl ca-certificates build-essential \
+    nmap whois dnsutils sslscan perl git curl ca-certificates build-essential libcap2-bin \
     && rm -rf /var/lib/apt/lists/*
+
+# Keep raw-socket port scans working after dropping root privileges.
+RUN setcap cap_net_raw+eip /usr/bin/nmap
+
 
 # Nikto is a Perl script; install it and expose a stable command.
 RUN git clone --depth 1 https://github.com/sullo/nikto /opt/nikto \
@@ -25,6 +29,13 @@ RUN pip install --no-cache-dir sqlmap theHarvester wafw00f dnsrecon arjun sslyze
 COPY . .
 COPY --from=site-build /app/site/out /app/site-out
 
+RUN useradd --system --create-home --home-dir /home/oposite --shell /usr/sbin/nologin oposite \
+    && chown -R oposite:oposite /app /home/oposite
+
 ENV PORT=8080
+ENV HOME=/home/oposite
 EXPOSE 8080
+USER oposite
+HEALTHCHECK --interval=30s --timeout=3s --start-period=15s --retries=3 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=2)"]
 CMD ["python", "-m", "uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8080"]
