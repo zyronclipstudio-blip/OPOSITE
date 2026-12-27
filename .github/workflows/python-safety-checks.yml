@@ -124,7 +124,26 @@ jobs:
           chmod 0755 "$RUNNER_TEMP/trivy"
       - name: Scan built tools image for operating-system and bundled-library vulnerabilities
         run: |
-          TRIVY_CACHE_DIR="$RUNNER_TEMP/trivy-cache" "$RUNNER_TEMP/trivy" image --scanners vuln --ignore-unfixed --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 --no-progress oposite-tools-service:ci
+          set +e
+          TRIVY_CACHE_DIR="$RUNNER_TEMP/trivy-cache" "$RUNNER_TEMP/trivy" image --scanners vuln --ignore-unfixed --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 --no-progress --format json --output "$RUNNER_TEMP/tools-trivy.json" oposite-tools-service:ci
+          status=$?
+          python3 - "$RUNNER_TEMP/tools-trivy.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          report = json.loads(Path(sys.argv[1]).read_text())
+          for result in report.get("Results") or []:
+              for item in result.get("Vulnerabilities") or []:
+                  print(
+                      "TRIVY_VULNERABILITY",
+                      result.get("Target"),
+                      item.get("PkgPath"),
+                      item.get("PkgName"),
+                      item.get("InstalledVersion"),
+                      item.get("VulnerabilityID"),
+                      item.get("FixedVersion"),
+                  )
+          PY
+          exit "$status"
 
   backend-image-build:
     runs-on: ubuntu-latest
@@ -158,6 +177,36 @@ jobs:
           test "$healthy" = "1"
           test "$(docker exec oposite-backend-ci id -u)" != "0"
           docker exec oposite-backend-ci getcap /usr/bin/nmap | grep -q cap_net_raw
+
+      - name: Locate Python packaging metadata in backend image
+        run: |
+          docker run --rm -i --entrypoint python oposite-backend:ci - <<'PY'
+          from email.parser import Parser
+          from pathlib import Path
+          import subprocess
+
+          roots = (
+              Path("/usr/local/lib/python3.11/site-packages"),
+              Path("/usr/lib/python3/dist-packages"),
+              Path("/usr/lib/python3.11/site-packages"),
+          )
+          found = 0
+          for root in roots:
+              if not root.exists():
+                  continue
+              for pattern in ("setuptools-*.dist-info/METADATA", "setuptools.egg-info/PKG-INFO"):
+                  for metadata_path in root.glob(pattern):
+                      with metadata_path.open(encoding="utf-8", errors="replace") as stream:
+                          metadata = Parser().parse(stream)
+                      print(f"SETUPTOOLS_METADATA {metadata_path} {metadata.get('Version')}")
+                      found += 1
+          print(f"SETUPTOOLS_METADATA_COUNT {found}")
+          dpkg = subprocess.run(
+              ["dpkg-query", "-W", "-f=${binary:Package} ${Version} ${Status}\\n", "python3-setuptools"],
+              text=True, capture_output=True, check=False,
+          )
+          print("DPKG_SETUPTOOLS", dpkg.stdout.strip() or dpkg.stderr.strip() or "not-installed")
+          PY
       - name: Download pinned Trivy scanner for backend image audit
         run: |
           curl -fsSL "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz" -o "$RUNNER_TEMP/trivy.tar.gz"
@@ -166,7 +215,26 @@ jobs:
           chmod 0755 "$RUNNER_TEMP/trivy"
       - name: Scan built backend image for operating-system and bundled-library vulnerabilities
         run: |
-          TRIVY_CACHE_DIR="$RUNNER_TEMP/trivy-cache" "$RUNNER_TEMP/trivy" image --scanners vuln --ignore-unfixed --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 --no-progress oposite-backend:ci
+          set +e
+          TRIVY_CACHE_DIR="$RUNNER_TEMP/trivy-cache" "$RUNNER_TEMP/trivy" image --scanners vuln --ignore-unfixed --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 --no-progress --format json --output "$RUNNER_TEMP/backend-trivy.json" oposite-backend:ci
+          status=$?
+          python3 - "$RUNNER_TEMP/backend-trivy.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          report = json.loads(Path(sys.argv[1]).read_text())
+          for result in report.get("Results") or []:
+              for item in result.get("Vulnerabilities") or []:
+                  print(
+                      "TRIVY_VULNERABILITY",
+                      result.get("Target"),
+                      item.get("PkgPath"),
+                      item.get("PkgName"),
+                      item.get("InstalledVersion"),
+                      item.get("VulnerabilityID"),
+                      item.get("FixedVersion"),
+                  )
+          PY
+          exit "$status"
 
   zap-tools-image-build:
     runs-on: ubuntu-latest
