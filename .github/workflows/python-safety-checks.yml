@@ -89,7 +89,7 @@ jobs:
           docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" --entrypoint /usr/local/bin/gitleaks oposite-tools-service:ci git --redact --exit-code 1 /repo
       - name: Scan repository dependencies and configuration with Trivy
         run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" --entrypoint /usr/local/bin/trivy oposite-tools-service:ci fs --scanners vuln,misconfig,secret --ignore-unfixed --no-progress --skip-dirs /repo/.git /repo
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" --entrypoint /usr/local/bin/trivy oposite-tools-service:ci fs --scanners vuln,misconfig,secret --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 --no-progress --skip-dirs /repo/.git /repo
 
   backend-image-build:
     runs-on: ubuntu-latest
