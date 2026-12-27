@@ -60,7 +60,7 @@ jobs:
       - name: Install web dependencies
         run: npm ci
       - name: Audit web dependencies
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=low
       - name: Build responsive web app
         run: npm run build
 
@@ -115,7 +115,7 @@ jobs:
           "$RUNNER_TEMP/gitleaks" git --redact --exit-code 1 --log-opts="--all" "$GITHUB_WORKSPACE"
       - name: Scan repository dependencies and configuration with Trivy
         run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" --entrypoint /usr/local/bin/trivy oposite-tools-service:ci fs --scanners vuln,misconfig,secret --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 --no-progress --skip-dirs /repo/.git /repo
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" --entrypoint /usr/local/bin/trivy oposite-tools-service:ci fs --scanners vuln,misconfig,secret --ignore-unfixed --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 --no-progress --skip-dirs /repo/.git /repo
 
   backend-image-build:
     runs-on: ubuntu-latest
@@ -200,8 +200,8 @@ jobs:
           # The CI image has no clamd daemon, so disable FreshClam's optional notify hook.
           sudo sed -i '/^[[:space:]]*NotifyClamd[[:space:]]/d' /etc/clamav/freshclam.conf
           sudo freshclam --config-file=/etc/clamav/freshclam.conf --log=/tmp/oposite-freshclam.log
-          cat /tmp/oposite-freshclam.log
+          sudo cat /tmp/oposite-freshclam.log
       - name: Scan repository for known malware
         run: |
-          clamscan --recursive --infected --max-filesize=50M --max-scansize=100M \
+          sudo clamscan --recursive --infected --max-filesize=50M --max-scansize=100M \
             --exclude-dir='(^|/)(\.git|node_modules|\.venv|venv|build|dist)(/|$)' .
