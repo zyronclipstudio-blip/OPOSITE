@@ -13,6 +13,7 @@ upgrade_go_dependencies() {
     -require=github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream@v1.7.8 \
     -require=github.com/aws/aws-sdk-go-v2/service/s3@v1.97.3 \
     -require=github.com/getkin/kin-openapi@v0.149.0 \
+    -require=github.com/mholt/archives@v0.1.5 \
     -require=github.com/go-chi/chi/v5@v5.4.0 \
     -require=github.com/go-git/go-git/v5@v5.19.4 \
     -require=github.com/go-jose/go-jose/v4@v4.1.6 \
