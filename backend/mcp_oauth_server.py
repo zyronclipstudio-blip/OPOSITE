@@ -944,7 +944,11 @@ async def consent(request: Request):
         user, _csrf = _session(request)
         if not user:
             return _safe_json_error(401, "login_required", "Sign in to OPOSITE first.")
-        session_rows = _select("oposite_auth_sessions", "session_hash,csrf_hash", f"session_hash=eq.{token_digest(request.cookies.get(COOKIE_NAME,''))}")
+        session_rows = _select(
+            "oposite_auth_sessions", "session_hash,csrf_hash",
+            f"session_hash=eq.{token_digest(request.cookies.get(COOKIE_NAME,''))}",
+            "revoked_at=is.null",
+        )
         if len(session_rows) != 1 or not _require_csrf(request, form.get("csrf", "")) or not secrets.compare_digest(session_rows[0]["csrf_hash"], token_digest(form.get("csrf", ""))):
             return _safe_json_error(403, "invalid_request", "The consent form expired. Restart the connection.")
         if form.get("decision") != "approve":

@@ -196,8 +196,12 @@ RUN set -eux; \
     rm -rf /tmp/checkov-src
 RUN $TOOLSENV_PIP install --no-cache-dir schemathesis \
     && ln -sf /opt/toolsenv/bin/schemathesis /usr/local/bin/schemathesis
-RUN $TOOLSENV_PIP install --no-cache-dir mobsfscan \
-    && ln -sf /opt/toolsenv/bin/mobsfscan /usr/local/bin/mobsfscan
+# MobSFScan pins Semgrep 1.172.0; isolate it so it cannot downgrade the
+# OpenTelemetry packages required by WSHawk/FastAPI in /opt/toolsenv.
+RUN uv venv --python /usr/local/bin/python3 /opt/mobsfscan-venv \
+    && uv pip install --python /opt/mobsfscan-venv/bin/python --no-cache "mobsfscan==1.2.0" \
+    && uv pip check --python /opt/mobsfscan-venv/bin/python \
+    && ln -sf /opt/mobsfscan-venv/bin/mobsfscan /usr/local/bin/mobsfscan
 RUN $TOOLSENV_PIP install --no-cache-dir ldapdomaindump \
     && ln -sf /opt/toolsenv/bin/ldapdomaindump /usr/local/bin/ldapdomaindump
 RUN $TOOLSENV_PIP install --no-cache-dir impacket \
@@ -403,6 +407,7 @@ RUN set -eux; \
       upgrade_if_installed /opt/dirhunt-venv/bin/python "$spec"; \
       upgrade_if_installed /opt/theharvester-venv/bin/python "$spec"; \
       upgrade_if_installed /opt/netexec-venv/bin/python "$spec"; \
+      upgrade_if_installed /opt/mobsfscan-venv/bin/python "$spec"; \
     done; \
     upgrade_if_installed /opt/toolsenv/bin/python "asteval==1.0.9"; \
     upgrade_if_installed /opt/toolsenv/bin/python "mcp==1.30.0"; \
@@ -427,12 +432,13 @@ RUN set -eux; \
     uv pip check --python /opt/checkov-venv/bin/python; \
     uv pip check --python /opt/dirhunt-venv/bin/python; \
     uv pip check --python /opt/theharvester-venv/bin/python; \
-    uv pip check --python /opt/netexec-venv/bin/python
+    uv pip check --python /opt/netexec-venv/bin/python; \
+    uv pip check --python /opt/mobsfscan-venv/bin/python
 
 # pip is build-only. Remove its vendored SBOM and launchers from every runtime
 # virtualenv, and remove the builder's global pip before copying executables.
 RUN set -eux; \
-    for env in /opt/toolsenv /opt/semgrep-venv /opt/checkov-venv /opt/dirhunt-venv /opt/theharvester-venv /opt/netexec-venv; do \
+    for env in /opt/toolsenv /opt/semgrep-venv /opt/checkov-venv /opt/dirhunt-venv /opt/theharvester-venv /opt/netexec-venv /opt/mobsfscan-venv; do \
       test -x "$env/bin/python"; \
       site="$("$env/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"; \
       rm -rf "$site/pip" "$site"/pip-*.dist-info "$site"/pip-*.egg-info; \
@@ -499,6 +505,7 @@ COPY --from=builder /opt/checkov-venv /opt/checkov-venv
 COPY --from=builder /opt/dirhunt-venv /opt/dirhunt-venv
 COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
 COPY --from=builder /opt/netexec-venv /opt/netexec-venv
+COPY --from=builder /opt/mobsfscan-venv /opt/mobsfscan-venv
 COPY --from=builder /opt/tools /opt/tools
 COPY --from=builder /var/lib/gems /var/lib/gems
 

@@ -174,7 +174,16 @@ def is_non_public_ip_target(target: str | None) -> bool:
         return not address.is_global
 
     if not _is_dns_hostname(host):
-        return False
+        # Single-label names such as "redis" and "metadata" are commonly
+        # resolved by private Docker/cloud DNS. They are not safe scan targets.
+        # Preserve obvious local file paths and bare filenames used by file tools.
+        explicit_url = "://" in value or value.startswith("//")
+        if not explicit_url and ("/" in value or chr(92) in value):
+            return False
+        suffix = "." + host.rsplit(".", 1)[-1].lower() if "." in host else ""
+        if not explicit_url and suffix in _FILE_SUFFIXES:
+            return False
+        return True
     return _resolves_to_non_public_ip(host)
 
 

@@ -83,6 +83,28 @@ class ProtectedAssetsTests(unittest.TestCase):
             with self.subTest(target=target):
                 self.assertTrue(is_non_public_ip_target(target))
 
+    def test_cloud_guard_blocks_single_label_internal_hostnames_without_dns(self):
+        with patch("guardian.protected_assets.socket.getaddrinfo") as resolve:
+            for target in ("redis", "metadata", "http://metadata/latest", "postgres:5432"):
+                with self.subTest(target=target):
+                    self.assertTrue(is_non_public_ip_target(target))
+            resolve.assert_not_called()
+
+    def test_cloud_guard_preserves_local_file_targets(self):
+        for target in ("main.py", "./src/main.py", r"C:\repo\src\main.py"):
+            with self.subTest(target=target):
+                self.assertFalse(is_non_public_ip_target(target))
+
+    def test_worker_rejects_single_label_internal_hostname_before_process(self):
+        body = worker.ExecuteIn(cmd=["nmap", "redis"], target="redis")
+        with patch.object(worker, "_TOKEN", "internal-secret"), patch.object(
+            worker, "_run_process"
+        ) as run_process:
+            with self.assertRaises(HTTPException) as raised:
+                worker.execute(body, x_internal_token="internal-secret")
+        self.assertEqual(raised.exception.status_code, 403)
+        run_process.assert_not_called()
+
     def test_cloud_guard_checks_legacy_ipv4_inside_command_flags(self):
         self.assertTrue(command_targets_non_public_ip(["--url=http://2130706433/admin"]))
         self.assertTrue(command_targets_non_public_ip(["--target=0x7f000001"]))
