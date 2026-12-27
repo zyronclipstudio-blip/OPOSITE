@@ -391,7 +391,9 @@ WORKDIR /app
 
 # This service only needs FastAPI/uvicorn for its own tiny executor app -
 # none of the public backend's own requirements.txt.
-RUN pip install --no-cache-dir fastapi "uvicorn[standard]"
+RUN python3 -m pip install --no-cache-dir fastapi "uvicorn[standard]" \
+    && python3 -m pip install --no-cache-dir --upgrade "pip==26.3.1" "setuptools==84.2.1" "wheel==0.48.0" \
+    && python3 -m pip check
 
 COPY --from=builder /usr/local/bin /usr/local/bin
 COPY --from=builder /opt/cloudbrute /opt/cloudbrute
@@ -418,6 +420,26 @@ RUN /usr/local/bin/nxc smb -h >/dev/null \
     && /usr/local/bin/trivy --version >/dev/null \
     && /usr/local/bin/wshawk --help >/dev/null \
     && /usr/local/bin/paramspider-isolated --help >/dev/null \
+    && /usr/local/bin/amass -h >/dev/null \
+    && /usr/local/bin/cloudbrute -h >/dev/null \
+    && /usr/local/bin/dnsx -h >/dev/null \
+    && /usr/local/bin/ffuf -h >/dev/null \
+    && /usr/local/bin/gau -h >/dev/null \
+    && /usr/local/bin/gitleaks -h >/dev/null \
+    && /usr/local/bin/gobuster -h >/dev/null \
+    && /usr/local/bin/gosec -h >/dev/null \
+    && /usr/local/bin/gospider -h >/dev/null \
+    && /usr/local/bin/gowitness -h >/dev/null \
+    && /usr/local/bin/httpx -h >/dev/null \
+    && /usr/local/bin/interactsh-client -h >/dev/null \
+    && /usr/local/bin/katana -h >/dev/null \
+    && /usr/local/bin/kr -h >/dev/null \
+    && /usr/local/bin/kube-bench -h >/dev/null \
+    && /usr/local/bin/naabu -h >/dev/null \
+    && /usr/local/bin/nuclei -h >/dev/null \
+    && /usr/local/bin/osv-scanner -h >/dev/null \
+    && /usr/local/bin/s3scanner -h >/dev/null \
+    && /usr/local/bin/subfinder -h >/dev/null \
     && test -s /opt/cloudbrute/data/storage_small.txt \
     && test -f /opt/cloudbrute/config/config.yaml
 
