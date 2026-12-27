@@ -379,6 +379,7 @@ RUN set -eux; \
 
 
 # Upgrade vulnerable dependencies after removing tools with incompatible legacy pins.
+# Semgrep's pinned MCP/wcmatch bounds are downstream-patched and smoke-tested below.
 # Each isolated environment is checked independently so no tool silently inherits another tool's constraints.
 RUN set -eux; \
     upgrade_if_installed() { \
@@ -407,8 +408,6 @@ RUN set -eux; \
     upgrade_if_installed /opt/toolsenv/bin/python "mcp==1.30.0"; \
     upgrade_if_installed /opt/toolsenv/bin/python "opentelemetry-api==1.46.2"; \
     upgrade_if_installed /opt/semgrep-venv/bin/python "asteval==1.0.9"; \
-    # Semgrep 1.190.0 declares mcp 1.29.0 and wcmatch 8.3; patch its installed
-    # metadata to the tested security-fixed versions before resolving dependencies.
     semgrep_metadata="$("/opt/semgrep-venv/bin/python" -c 'import importlib.metadata; print(importlib.metadata.distribution("semgrep")._path / "METADATA")')"; \
     grep -F "Requires-Dist: mcp==1.29.0" "$semgrep_metadata"; \
     grep -F "Requires-Dist: wcmatch~=8.3" "$semgrep_metadata"; \
