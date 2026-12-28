@@ -66,7 +66,7 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
         )
         self.assertRegex(
             DOWNLOAD_SOURCE,
-            r'const PORTABLE_URL\\s*=\\s*"https://github\\.com/zyronclipstudio-blip/OPOSITE/releases/(?:latest/download|download/v[0-9.]+)/OPOSITE-Portable\\.zip";',
+            r'const PORTABLE_URL\s*=\s*"https://github\.com/zyronclipstudio-blip/OPOSITE/releases/(?:latest/download|download/v[0-9.]+)/OPOSITE-Portable\.zip";',
         )
         self.assertIn("Download installer", DOWNLOAD_SOURCE)
         self.assertIn("Download portable ZIP", DOWNLOAD_SOURCE)
