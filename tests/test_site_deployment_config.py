@@ -43,6 +43,17 @@ class SiteApiDeploymentConfigTests(unittest.TestCase):
         self.assertNotIn("process.env.NEXT_PUBLIC_API_URL", homepage + integrations)
         self.assertIn('new URL("/mcp/", window.location.origin).toString()', integrations)
 
+    def test_homepage_marks_malformed_catalogue_payloads_as_errors(self):
+        homepage = (ROOT / "site" / "pages" / "index.js").read_text(encoding="utf-8")
+        self.assertIn('const validTiers = ["standard", "pro", "pro_max"].every(', homepage)
+        self.assertIn("if (data?.ok !== true || !validTiers)", homepage)
+        self.assertIn('setCatalogState("error")', homepage)
+
+    def test_desktop_unlock_does_not_use_the_retired_vercel_route(self):
+        tools_panel = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
+        self.assertNotIn("oposite-site.vercel.app/upgrade", tools_panel)
+        self.assertIn("Upgrade page unavailable", tools_panel)
+
     def test_backend_requirements_match_the_root_runtime_lock_list(self):
         root_requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8").strip()
         backend_requirements = (ROOT / "backend" / "requirements.txt").read_text(encoding="utf-8").strip()
