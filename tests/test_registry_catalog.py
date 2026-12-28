@@ -30,6 +30,12 @@ class RegistryCatalogTests(unittest.TestCase):
                     self.assertTrue(binary.strip())
                     self.assertNotIn(binary, {"standard", "pro", "pro_max"})
 
+    def test_product_tiers_do_not_change_existing_worker_placement(self):
+        self.assertEqual(registry.tier_for("username_scan"), "standard")
+        self.assertEqual(registry.worker_tier_for("username_scan"), "pro")
+        self.assertEqual(registry.tier_for("dom_webapp_scan"), "standard")
+        self.assertEqual(registry.worker_tier_for("dom_webapp_scan"), "pro")
+
     def test_all_explicit_tiers_are_supported(self):
         for name, tier in registry._TIERS.items():
             with self.subTest(tool=name):
