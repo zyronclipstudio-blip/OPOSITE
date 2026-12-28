@@ -57,8 +57,16 @@ export default function Home() {
         return response.json();
       })
       .then((data) => {
-        if (!active || !data.ok || !data.tiers) return;
-        setCatalog(data.tiers);
+        if (!active) return;
+        const tiers = data?.tiers;
+        const validTiers = ["standard", "pro", "pro_max"].every(
+          (tier) => Array.isArray(tiers?.[tier])
+        );
+        if (data?.ok !== true || !validTiers) {
+          setCatalogState("error");
+          return;
+        }
+        setCatalog(tiers);
         setCatalogState("ready");
       })
       .catch(() => {
