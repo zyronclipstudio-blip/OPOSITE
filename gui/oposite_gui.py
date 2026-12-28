@@ -53,6 +53,7 @@ from cli import handle_input  # noqa: E402
 from engine.workflows import recommend_next_steps  # noqa: E402
 from gui.tools_panel import ToolsPanel, _add_paste_menu  # noqa: E402
 from gui import theme  # noqa: E402
+from gui import licensing  # noqa: E402
 from reporting.audit import run_audit  # noqa: E402
 from reporting import history as history_mod  # noqa: E402
 from reporting.health_score import compute_for_target  # noqa: E402
@@ -821,7 +822,7 @@ class OpositeApp:
         self._scope_win = win
         win.title("OPOSITE - authorized targets")
         win.configure(bg=_PANEL)
-        win.geometry("420x380")
+        win.geometry("440x540")
         win.transient(self.root)
         self._add_exit_controls(win)
 
@@ -1151,7 +1152,63 @@ class OpositeApp:
         tk.Button(
             win, text="Custom color...", font=_FONT, bg=_BG, fg=_FG,
             relief=tk.GROOVE, command=choose_custom,
-        ).pack(padx=16, pady=(10, 20), anchor="w")
+        ).pack(padx=16, pady=(10, 14), anchor="w")
+
+        tk.Label(
+            win, text="Pro license key", bg=_PANEL, fg=_FG,
+            font=_FONT_BOLD, anchor="w",
+        ).pack(fill=tk.X, padx=16, pady=(0, 5))
+        tk.Label(
+            win, text="Paste a Pro key issued by OPOSITE, then verify it.",
+            bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9),
+            wraplength=400, justify=tk.LEFT, anchor="w",
+        ).pack(fill=tk.X, padx=16, pady=(0, 7))
+
+        license_var = tk.StringVar(value=theme.get_license_key())
+        license_entry = tk.Entry(
+            win, textvariable=license_var, show="*", font=_FONT,
+            bg="#0d0d0a", fg=_FG, insertbackground=_FG, relief=tk.GROOVE,
+        )
+        license_entry.pack(fill=tk.X, padx=16, pady=(0, 8))
+
+        def verify_license():
+            license_key = license_var.get().strip()
+            if not license_key:
+                messagebox.showerror(
+                    "Pro license", "Enter your license key first.", parent=win,
+                )
+                return
+            verify_btn.configure(state=tk.DISABLED, text="Verifying...")
+
+            def check_key():
+                ok, message = licensing.verify_key(license_key)
+
+                def finish_check():
+                    if win.winfo_exists():
+                        verify_btn.configure(state=tk.NORMAL, text="Verify key")
+                    if ok:
+                        panel = getattr(self, "_tools_panel", None)
+                        if panel is not None:
+                            try:
+                                if panel.winfo_exists():
+                                    panel.destroy()
+                            except Exception:
+                                pass
+                            self._tools_panel = None
+                        messagebox.showinfo("Pro license", message, parent=self.root)
+                    else:
+                        messagebox.showerror("Pro license", message, parent=self.root)
+
+                self.root.after(0, finish_check)
+
+            threading.Thread(target=check_key, daemon=True).start()
+
+        verify_btn = tk.Button(
+            win, text="Verify key", font=_FONT_BOLD, bg=_GOLD, fg="#161200",
+            activebackground="#ebcd78", relief=tk.FLAT, padx=12, pady=5,
+            command=verify_license,
+        )
+        verify_btn.pack(padx=16, anchor="w", pady=(0, 16))
 
         tk.Label(
             win, text="Export a report", bg=_PANEL, fg=_FG, font=_FONT_BOLD, anchor="w",
