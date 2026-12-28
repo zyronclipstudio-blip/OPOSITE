@@ -118,7 +118,7 @@ export default function Home() {
 
   const features = [
     "Say what you want to check, in your own words — no commands to memorise",
-    "Every scan is shown to you and confirmed before anything runs",
+    "Active and intrusive checks require confirmation; every target must be in your authorized scope",
     "Results come back explained in plain language, never raw tool output",
   ];
 
