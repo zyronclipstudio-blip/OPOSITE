@@ -31,6 +31,50 @@ def make_request():
 
 
 class BackendSafetyTests(unittest.TestCase):
+    def test_active_pro_license_key_verifies_without_returning_private_fields(self):
+        body = api.LicenseVerifyIn(license_key="OPOSITE-TEST-PRO-KEY")
+        table = Mock()
+        table.select_match.return_value = [{"tier": "pro", "active": True, "email": "private@example.com"}]
+        with patch.object(api, "_supabase_configured", True), patch.object(
+            api, "_rate_limit_response", return_value=None
+        ), patch.object(api, "_table", return_value=table):
+            result = api.api_license_verify(body, make_request())
+
+        self.assertEqual(result, {"valid": True, "tier": "pro"})
+        table.select_match.assert_called_once_with(
+            select="tier,active",
+            license_key="OPOSITE-TEST-PRO-KEY",
+            active="true",
+        )
+
+    def test_unknown_or_inactive_pro_license_is_rejected(self):
+        body = api.LicenseVerifyIn(license_key="OPOSITE-UNKNOWN-KEY")
+        table = Mock()
+        table.select_match.return_value = []
+        with patch.object(api, "_supabase_configured", True), patch.object(
+            api, "_rate_limit_response", return_value=None
+        ), patch.object(api, "_table", return_value=table):
+            result = api.api_license_verify(body, make_request())
+
+        self.assertFalse(result["valid"])
+        self.assertNotIn("tier", result)
+
+    def test_license_verification_fails_closed_when_rate_limit_storage_is_unavailable(self):
+        from fastapi.responses import JSONResponse
+
+        body = api.LicenseVerifyIn(license_key="OPOSITE-TEST-PRO-KEY")
+        unavailable = JSONResponse(
+            status_code=503,
+            content={"ok": False, "message": "storage unavailable"},
+        )
+        with patch.object(api, "_rate_limit_response", return_value=unavailable), patch.object(
+            api, "_table"
+        ) as table:
+            result = api.api_license_verify(body, make_request())
+
+        self.assertEqual(result.status_code, 503)
+        table.assert_not_called()
+
     def test_catalog_api_matches_the_live_registry_and_tiers(self):
         result = api.api_catalog()
         self.assertTrue(result["ok"])
