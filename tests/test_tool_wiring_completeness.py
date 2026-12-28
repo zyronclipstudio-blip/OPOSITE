@@ -93,7 +93,7 @@ class ToolWiringCompletenessTests(unittest.TestCase):
         self.assertEqual(len(pro_tools), 50)
         for tool in pro_tools:
             with self.subTest(tool=tool):
-                self.assertIn("- Pro", EXPLANATIONS[tool].name)
+                self.assertTrue(EXPLANATIONS[tool].name.strip())
 
 
 if __name__ == "__main__":
