@@ -5,16 +5,16 @@ Working branch: `feat/150-red-team-catalogue-2026-12-26`
 
 ## Verified baseline
 
-The original branch baseline registered 106 Standard tools. The current working branch now registers 156 logical tools:
+The original branch baseline registered 106 Standard tools. The current working branch registers 156 logical tools:
 
-| Tier | Registered | Target |
-|---|---:|---:|
-| Standard | 106 | 106 |
-| Pro | 50 | 100 |
-| Pro Max | 0 | 100 |
-| **Total** | **156** | **306** |
+| Tier | Registered | Public-beta access |
+|---|---:|---|
+| Standard | 106 | Free |
+| Pro | 50 | Free |
+| Pro Max | 0 | Not released |
+| **Total** | **156** | **156 released tools** |
 
-All 106 tools from the previous catalogue remain in Standard. New paid-tier entries must be additional, distinct Red Team capabilities.
+All 106 tools from the previous catalogue remain in Standard. The public beta makes all 106 Standard and 50 Pro tools free for testing and feedback. Pro Max is deferred and must remain inaccessible. No catalogue growth target is active for this beta.
 
 The current registry already contains a meaningful offensive-testing core: network/service discovery, subdomain and DNS enumeration, web/API testing, injection testing, directory and endpoint discovery, exposure validation, SMB/AD enumeration, Kerberos auditing, and controlled password/hash auditing.
 
@@ -83,7 +83,7 @@ Do not merge or deploy from this branch. Do not delete existing catalogue entrie
 - Pro #48: Objection Android runtime Activity enumeration. Upstream: https://github.com/sensepost/objection. Latest checked release 1.12.5 (2026-06-02); latest upstream commit 2026-10-27; GPL-3.0. Installed separately through the upstream Python package (Python 3.11+), not bundled into OPOSITE. The adapter attaches only to a package already running on a locally USB-connected Android device and invokes the fixed read-only `android hooking list activities` command; it does not enable network mode, spawn an app, accept scripts, or expose arbitrary Objection commands. Live device execution was not run because no authorized Android device/Frida test target is provisioned.
 - Pro #49: Crassus Windows local privilege-escalation trace analysis. Upstream: https://github.com/vu-ls/Crassus (MIT; updated 2026-12-21). Windows-only precompiled `Crassus.exe`; accepts one user-selected local Process Monitor `.PML` file. It checks privileged-process DLL loading and writable-path opportunities, writes `results.csv` and generated source templates into an isolated local report folder, and never compiles or executes the generated source. The adapter is local-only and uses a 600-second timeout. Eight focused adapter tests passed against a local working snapshot; the upstream executable itself was not installed or run.
 - Pro #50: ConfigManBearPig 2.0 SCCM/MECM attack-path collection. Upstream: https://github.com/SpecterOps/ConfigManBearPig (Apache-2.0; official release v2.0.4; main commit 231575ae0c3ddab485f8aeae3d907c9e6af173be, committed 2026-10-07). Requires system Python 3.13/3.14 and OpenHound; Windows current-user Kerberos/SSPI authentication is supported. OPOSITE exposes only `collect sccm ... --run-all --dc-only`, forcing LDAP/DNS discovery against the authorized domain controller and skipping all per-host probing. It stores BloodHound OpenGraph output locally and never uploads it. The adapter is local-only, uses no credential arguments, and has a 1,800-second timeout. Adapter tests are added; runtime installation and live AD collection have not been run.
-- Next: continue filling Pro to 100 before beginning Pro Max. Do not pad the catalogue with aliases, duplicates, abandoned projects, or unverified adapters.
+- Public-beta decision (2026-12-28): release the existing 106 Standard and 50 Pro tools free for testing and user feedback. Pro Max remains deferred, with zero registered tools and no access. Do not add catalogue entries or begin paid-tier work as part of this beta.
 - No merge, main-branch change, or deployment was performed.
 
 
@@ -105,3 +105,14 @@ Do not merge or deploy from this branch. Do not delete existing catalogue entrie
 - Crassus remains a manual official-binary install from its upstream `binaries` directory; that URL is a repository folder, not a GitHub Releases endpoint. OPOSITE does not automatically execute or build its generated proxy-DLL templates.
 - Windows CI now also downloads pinned official CloudFox v2.0.5, SharpHound v2.18.0, Snaffler v1.0.244, SQLRecon v4.0 and WinPEAS releases and verifies their published SHA-256 digests. It runs only the documented help screens for CloudFox, SharpHound and Snaffler; SQLRecon and WinPEAS are hash-verified but not executed in CI.
 - These changes validate local installation metadata and CLI startup only. They do not claim live AD, AWS, SCCM, SMB, SQL Server, Android or ProcMon fixture execution. Those require user-owned lab resources and credentials that are not present in CI.
+
+
+## Free public beta release gate (2026-12-28)
+
+- Access policy: all 106 Standard and 50 Pro tools are free during the public beta; no license key or payment is required. Pro Max is not released and remains locked.
+- Automated verification on branch head `ad9a39571ea1cd3b51dfd269471ad99aa84f373c`: Python safety checks, Windows desktop build, MCP authentication tests, integrations UI build, migration security checks, website build, backend image build, tools image build, ZAP tools image build, and malware scan all completed successfully.
+- Windows workflow artifacts were produced for this exact commit: `OPOSITE-Setup.exe` and `OPOSITE-Portable.zip`. Artifact creation does not establish that the installer was manually launched or visually inspected.
+- Registry integrity tests assert 156 registered tools, 106 Standard, 50 Pro, and zero Pro Max. Free-beta tests assert Standard and Pro unlock without a license and Pro Max remains locked. Tool-wiring tests assert help/example/parser/Studio coverage and installer/prerequisite metadata for each Pro tool.
+- Runtime validation remains incomplete: external scanner binaries and the necessary authorized AD, AWS, SCCM, SMB, SQL Server, Android, and ProcMon fixtures are not provisioned in CI. Mocked adapter tests validate argument construction and failure handling, not successful live execution.
+- No external MCP client session or visual Windows UI inspection has been completed.
+- No merge, release publication, Railway/Vercel deployment, or production configuration change is authorized or included.
