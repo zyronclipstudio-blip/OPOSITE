@@ -35,7 +35,7 @@ def _catalog(source: str) -> dict[str, set[str]]:
 class WindowsDesktopExperienceTests(unittest.TestCase):
     def test_homepage_uses_the_live_registry_catalogue(self):
         self.assertNotIn("const CATALOG =", HOME_SOURCE)
-        self.assertIn('const API_BASE = process.env.NEXT_PUBLIC_API_URL', HOME_SOURCE)
+        self.assertIn('const API_BASE = ""', HOME_SOURCE)
         self.assertIn('fetch(`${API_BASE}/api/catalog`', HOME_SOURCE)
         self.assertIn("catalog.standard.length", HOME_SOURCE)
         self.assertIn("catalog.pro.length", HOME_SOURCE)
