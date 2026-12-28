@@ -49,6 +49,19 @@ app = FastAPI(title="OPOSITE tools-service (internal)")
 
 _TOKEN = os.environ.get("TOOLS_SERVICE_TOKEN", "")
 
+# Railway does not provide service-level destination egress filtering. Keep the
+# hosted command runner disabled unless the operator has verified an external
+# filter that covers every child process and blocks non-public IPv4/IPv6 targets.
+_REMOTE_EGRESS_FILTER_VERIFIED = (
+    os.environ.get("OPOSITE_REMOTE_EGRESS_FILTER_VERIFIED", "").strip().lower()
+    in {"1", "true", "yes"}
+)
+_REMOTE_EGRESS_DISABLED_MESSAGE = (
+    "Remote execution is disabled until this runtime has an independently "
+    "enforced outbound filter for private, loopback, link-local, metadata, "
+    "reserved, and other non-public IPv4/IPv6 destinations."
+)
+
 # A leaked internal token must not turn this worker into a general-purpose shell.
 # Only executable names declared by OPOSITE's tool registry are accepted.
 try:
@@ -406,7 +419,11 @@ def _archive_workspace(workspace: str) -> str:
 
 @app.get("/health")
 def health():
-    return {"ok": True, "configured": bool(_TOKEN)}
+    return {
+        "ok": True,
+        "configured": bool(_TOKEN),
+        "execution_enabled": _REMOTE_EGRESS_FILTER_VERIFIED,
+    }
 
 
 @app.get("/has-tool")
@@ -425,6 +442,8 @@ def has_tool(name: str, x_internal_token: str = Header(default="")):
     if not name or name in {".", ".."} or os.path.basename(name) != name:
         raise HTTPException(400, "Provide a bare executable name, not a path.")
     _require_allowed_executable(name)
+    if not _REMOTE_EGRESS_FILTER_VERIFIED:
+        return {"name": name, "available": False, "execution_disabled": True}
 
     return {"name": name, "available": shutil.which(name) is not None}
 
@@ -438,6 +457,8 @@ def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
     if not body.cmd:
         raise HTTPException(400, "Empty command.")
     _require_allowed_executable(body.cmd[0])
+    if not _REMOTE_EGRESS_FILTER_VERIFIED:
+        raise HTTPException(503, _REMOTE_EGRESS_DISABLED_MESSAGE)
     if not body.target:
         raise HTTPException(400, "Missing target context. Requests must come through the OPOSITE registry.")
     # Workspace placeholders are transport paths, not network targets.

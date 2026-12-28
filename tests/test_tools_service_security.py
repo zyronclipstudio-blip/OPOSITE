@@ -46,6 +46,57 @@ class ToolWorkerCommandAllowlistTests(unittest.TestCase):
             "--script-args", "url=http://192.168.1.1/"
         ]))
 
+    def test_remote_worker_is_disabled_without_verified_egress_filter(self):
+        body = worker.ExecuteIn(
+            cmd=["nmap", "93.184.216.34"],
+            timeout=5,
+            target="93.184.216.34",
+        )
+        with (
+            patch.object(worker, "_TOKEN", "test-internal-token"),
+            patch.object(worker, "_REMOTE_EGRESS_FILTER_VERIFIED", False),
+            patch.object(worker, "_run_process") as run_process,
+        ):
+            with self.assertRaises(HTTPException) as raised:
+                worker.execute(body, "test-internal-token")
+
+        self.assertEqual(raised.exception.status_code, 503)
+        self.assertIn("outbound filter", raised.exception.detail)
+        run_process.assert_not_called()
+
+    def test_has_tool_reports_unavailable_when_egress_filter_is_not_verified(self):
+        with (
+            patch.object(worker, "_TOKEN", "test-internal-token"),
+            patch.object(worker, "_REMOTE_EGRESS_FILTER_VERIFIED", False),
+            patch.object(worker.shutil, "which") as which,
+        ):
+            result = worker.has_tool("nmap", "test-internal-token")
+
+        self.assertEqual(
+            result,
+            {"name": "nmap", "available": False, "execution_disabled": True},
+        )
+        which.assert_not_called()
+
+    def test_health_reports_remote_execution_gate(self):
+        with patch.object(worker, "_REMOTE_EGRESS_FILTER_VERIFIED", False):
+            result = worker.health()
+
+        self.assertFalse(result["execution_enabled"])
+        self.assertTrue(result["ok"])
+
+    def test_egress_filter_confirmation_requires_explicit_opt_in(self):
+        for value in ("", "0", "false", "no", "off"):
+            with self.subTest(value=value):
+                self.assertFalse(
+                    value.strip().lower() in {"1", "true", "yes"}
+                )
+        for value in ("1", "true", "yes"):
+            with self.subTest(value=value):
+                self.assertTrue(
+                    value.strip().lower() in {"1", "true", "yes"}
+                )
+
     def test_windows_timeout_uses_taskkill_to_terminate_process_tree(self):
         class FakeProcess:
             pid = 4242

@@ -36,6 +36,32 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Windows verification failed: $testFile" }
           }
 
+      - name: Smoke-test real Windows Pro command-line runtimes
+        shell: pwsh
+        run: |
+          $venv = Join-Path $PWD "build\pro-runtime-smoke"
+          python -m venv $venv
+          if ($LASTEXITCODE -ne 0) { throw "Could not create the isolated Pro runtime test environment." }
+          $python = Join-Path $venv "Scripts\python.exe"
+          & $python -m pip install --disable-pip-version-check certipy-ad bloodyAD objection impacket
+          if ($LASTEXITCODE -ne 0) { throw "Could not install the Windows-compatible Pro CLI packages." }
+          $scripts = Join-Path $venv "Scripts"
+          $commands = @(
+            @{ Name = "Certipy"; Executable = "certipy.exe" },
+            @{ Name = "BloodyAD"; Executable = "bloodyAD.exe" },
+            @{ Name = "Objection"; Executable = "objection.exe" },
+            @{ Name = "Impacket findDelegation"; Executable = "findDelegation.py.exe" }
+          )
+          foreach ($entry in $commands) {
+            $executable = Join-Path $scripts $entry.Executable
+            if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
+              throw "$($entry.Name) did not install its expected Windows executable: $($entry.Executable)"
+            }
+            & $executable --help 2>&1 | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "$($entry.Name) failed its real --help startup smoke test." }
+            Write-Host "$($entry.Name): installed and --help passed."
+          }
+
       - name: Test Windows tool installer paths and archive safety
         run: |
           python -m unittest discover -s tests -p "test_installer_archive_safety.py" -v

@@ -101,8 +101,12 @@ jobs:
           test "$healthy" = "1"
           test "$(docker exec oposite-tools-ci id -u)" != "0"
           docker exec oposite-tools-ci getcap /usr/bin/nmap | grep -q cap_net_raw
+          curl -fsS http://127.0.0.1:18082/health |
+            python -c 'import json,sys; body=json.load(sys.stdin); assert body["ok"] is True and body["execution_enabled"] is False'
           curl -fsS -H 'x-internal-token: ci-only' 'http://127.0.0.1:18082/has-tool?name=nmap' |
-            python -c 'import json,sys; assert json.load(sys.stdin)["available"] is True'
+            python -c 'import json,sys; body=json.load(sys.stdin); assert body["available"] is False and body["execution_disabled"] is True'
+          status="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'x-internal-token: ci-only' -H 'content-type: application/json' --data '{"cmd":["nmap","93.184.216.34"],"timeout":5,"target":"93.184.216.34"}' 'http://127.0.0.1:18082/execute')"
+          test "$status" = "503"
           status="$(curl -sS -o /dev/null -w '%{http_code}' -H 'x-internal-token: ci-only' 'http://127.0.0.1:18082/has-tool?name=sh')"
           test "$status" = "403"
 
@@ -264,8 +268,10 @@ jobs:
           done
           test "$healthy" = "1"
           test "$(docker exec oposite-zap-tools id -u)" != "0"
+          curl -fsS http://127.0.0.1:18080/health |
+            python -c 'import json,sys; body=json.load(sys.stdin); assert body["ok"] is True and body["execution_enabled"] is False'
           curl -fsS -H 'x-internal-token: ci-only' 'http://127.0.0.1:18080/has-tool?name=zap-full-scan.py' |
-            python -c 'import json,sys; assert json.load(sys.stdin)["available"] is True'
+            python -c 'import json,sys; body=json.load(sys.stdin); assert body["available"] is False and body["execution_disabled"] is True'
 
 
   malware-scan:
