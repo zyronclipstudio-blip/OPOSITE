@@ -435,14 +435,7 @@ RUN set -eux; \
       upgrade_if_installed /opt/theharvester-venv/bin/python "$spec"; \
       upgrade_if_installed /opt/netexec-venv/bin/python "$spec"; \
     done; \
-    for env in /opt/mobsfscan-venv /opt/njsscan-venv; do \
-      upgrade_if_installed "$env/bin/python" "PyJWT==2.15.1"; \
-      upgrade_if_installed "$env/bin/python" "mcp==1.30.0"; \
-      upgrade_if_installed "$env/bin/python" "wcmatch==13.0.0"; \
-    done; \
-    for env in /opt/mobsfscan-venv /opt/njsscan-venv; do \
-      upgrade_if_installed "$env/bin/python" "opentelemetry-api==1.46.2"; \
-    done; \
+    # MobSFScan and njsscan bundle Semgrep 1.172.0; preserve its pinned dependencies. \
     upgrade_if_installed /opt/toolsenv/bin/python "asteval==1.0.9"; \
     upgrade_if_installed /opt/toolsenv/bin/python "mcp==1.30.0"; \
     uv pip install --python /opt/toolsenv/bin/python --no-cache --upgrade \
