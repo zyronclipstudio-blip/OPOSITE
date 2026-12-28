@@ -11,6 +11,7 @@ from gui.tool_operations import (
 from parser.dictionary import parse
 from parser.explanations import EXPLANATIONS, format_help
 from parser.topics import resolve_topic
+from pathlib import Path
 
 
 class ToolWiringCompletenessTests(unittest.TestCase):
@@ -49,6 +50,13 @@ class ToolWiringCompletenessTests(unittest.TestCase):
                 )
                 if intent.target is not None:
                     self.assertTrue(intent.target.strip())
+
+    def test_desktop_help_dialog_renders_each_tools_example_command(self):
+        source = (
+            Path(__file__).resolve().parents[1] / "gui" / "tools_panel.py"
+        ).read_text(encoding="utf-8")
+        self.assertIn('text=explanation.example_phrase', source)
+        self.assertIn('text="Example command"', source)
 
     def test_every_registered_tool_has_a_desktop_operation(self):
         configured = set(TOOL_OPERATION_COMMANDS) | set(SINGLE_MODE_OPERATION_LABELS)
