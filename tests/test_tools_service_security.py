@@ -87,15 +87,18 @@ class ToolWorkerCommandAllowlistTests(unittest.TestCase):
 
     def test_egress_filter_confirmation_requires_explicit_opt_in(self):
         for value in ("", "0", "false", "no", "off"):
-            with self.subTest(value=value):
-                self.assertFalse(
-                    value.strip().lower() in {"1", "true", "yes"}
-                )
+            with self.subTest(value=value), patch.dict(
+                worker.os.environ,
+                {"OPOSITE_REMOTE_EGRESS_FILTER_VERIFIED": value},
+            ):
+                self.assertFalse(worker._configured_remote_egress_filter_verified())
+
         for value in ("1", "true", "yes"):
-            with self.subTest(value=value):
-                self.assertTrue(
-                    value.strip().lower() in {"1", "true", "yes"}
-                )
+            with self.subTest(value=value), patch.dict(
+                worker.os.environ,
+                {"OPOSITE_REMOTE_EGRESS_FILTER_VERIFIED": value},
+            ):
+                self.assertTrue(worker._configured_remote_egress_filter_verified())
 
     def test_windows_timeout_uses_taskkill_to_terminate_process_tree(self):
         class FakeProcess:

@@ -49,13 +49,16 @@ app = FastAPI(title="OPOSITE tools-service (internal)")
 
 _TOKEN = os.environ.get("TOOLS_SERVICE_TOKEN", "")
 
+def _configured_remote_egress_filter_verified() -> bool:
+    """Read the operator acknowledgement for an independently enforced egress filter."""
+    value = os.environ.get("OPOSITE_REMOTE_EGRESS_FILTER_VERIFIED", "")
+    return value.strip().lower() in {"1", "true", "yes"}
+
+
 # Railway does not provide service-level destination egress filtering. Keep the
 # hosted command runner disabled unless the operator has verified an external
 # filter that covers every child process and blocks non-public IPv4/IPv6 targets.
-_REMOTE_EGRESS_FILTER_VERIFIED = (
-    os.environ.get("OPOSITE_REMOTE_EGRESS_FILTER_VERIFIED", "").strip().lower()
-    in {"1", "true", "yes"}
-)
+_REMOTE_EGRESS_FILTER_VERIFIED = _configured_remote_egress_filter_verified()
 _REMOTE_EGRESS_DISABLED_MESSAGE = (
     "Remote execution is disabled until this runtime has an independently "
     "enforced outbound filter for private, loopback, link-local, metadata, "
