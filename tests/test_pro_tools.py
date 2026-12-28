@@ -128,22 +128,24 @@ class ProTierCatalogTests(unittest.TestCase):
         self.assertTrue(all(registry.tier_for(tool) == "pro" for tool in expected))
         self.assertEqual(sum(registry.tier_for(tool) == "pro" for tool in registry._REGISTRY), 50)
         from engine.adapters.base import LOCAL_ONLY_BINARIES
-        self.assertTrue({"certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py", "SQLRecon.exe", "Crassus.exe", "openhound"}.issubset(LOCAL_ONLY_BINARIES))
+        self.assertTrue({"certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany_ofs.exe", "Snaffler.exe", "findDelegation.py", "SQLRecon.exe", "Crassus.exe", "openhound"}.issubset(LOCAL_ONLY_BINARIES))
 
     def test_installer_metadata_uses_official_upstream_sources(self):
         self.assertIn("certipy-ad", installer._INSTALL_COMMANDS["certipy"]["winget"])
         self.assertIn("bloodyAD", installer._INSTALL_COMMANDS["bloodyAD"]["winget"])
         self.assertIn("https://github.com/BishopFox/cloudfox/releases", installer._MANUAL_DOWNLOAD_URLS["cloudfox"])
         self.assertIn("https://github.com/SpecterOps/SharpHound/releases", installer._MANUAL_DOWNLOAD_URLS["SharpHound.exe"])
-        self.assertIn("https://github.com/peass-ng/PEASS-ng/releases", installer._MANUAL_DOWNLOAD_URLS["winPEASany.exe"])
+        self.assertIn("https://github.com/peass-ng/PEASS-ng/releases", installer._MANUAL_DOWNLOAD_URLS["winPEASany_ofs.exe"])
         self.assertIn("https://github.com/SnaffCon/Snaffler/releases", installer._MANUAL_DOWNLOAD_URLS["Snaffler.exe"])
         self.assertIn("impacket", installer._INSTALL_COMMANDS["findDelegation.py"]["winget"])
         self.assertIn("https://github.com/skahwah/SQLRecon/releases", installer._MANUAL_DOWNLOAD_URLS["SQLRecon.exe"])
         self.assertIn("https://github.com/vu-ls/Crassus/tree/main/binaries", installer._MANUAL_DOWNLOAD_URLS["Crassus.exe"])
         self.assertIn("https://github.com/SpecterOps/ConfigManBearPig", installer._MANUAL_DOWNLOAD_URLS["openhound"])
+        self.assertEqual(installer._UNSUPPORTED_RUNTIME_TOOLS["openhound"][0], "system Python 3.13 or 3.14 plus uv")
+        self.assertIsNone(installer.get_install_plan("openhound"))
 
     def test_credential_bound_tools_never_route_to_remote_workers(self):
-        for binary in ("certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany.exe", "Snaffler.exe", "findDelegation.py", "SQLRecon.exe", "Crassus.exe", "openhound"):
+        for binary in ("certipy", "bloodyAD", "cloudfox", "SharpHound.exe", "winPEASany_ofs.exe", "Snaffler.exe", "findDelegation.py", "SQLRecon.exe", "Crassus.exe", "openhound"):
             with self.subTest(binary=binary):
                 self.assertEqual(adapter_base._service_url_for_binary(binary), "")
 
@@ -291,7 +293,7 @@ class WinPEASAdapterTests(unittest.TestCase):
         run_tool.return_value = SimpleNamespace(returncode=0, stdout="Windows version\\nUser context\\n", stderr="")
         result = winpeas_adapter.scan()
         self.assertTrue(result.ok)
-        self.assertEqual(run_tool.call_args.args[0], ["winPEASany.exe", "systeminfo", "userinfo"])
+        self.assertEqual(run_tool.call_args.args[0], ["winPEASany_ofs.exe", "systeminfo", "userinfo"])
         self.assertEqual(result.target, "This PC")
 
     def test_missing_binary_fails_without_execution(self):
