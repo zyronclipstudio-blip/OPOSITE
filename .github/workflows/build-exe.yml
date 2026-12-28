@@ -44,6 +44,7 @@ jobs:
             @{ Name = "BloodyAD"; Package = "bloodyAD"; Executable = "bloodyAD.exe"; PythonScript = $false },
             @{ Name = "Objection"; Package = "objection"; Executable = "objection.exe"; PythonScript = $false },
             @{ Name = "Impacket findDelegation"; Package = "impacket"; Executable = "findDelegation.py"; PythonScript = $true }
+            @{ Name = "WSHawk"; Package = "wshawk"; Executable = "wshawk.exe"; PythonScript = $false }
           )
           foreach ($entry in $commands) {
             $venv = Join-Path $PWD ("build\pro-runtime-" + ($entry.Name -replace '[^A-Za-z0-9-]', '-'))
