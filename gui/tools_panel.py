@@ -6,8 +6,9 @@ button so using a tool is "pick it from the list, type the target,
 go," not "remember the right English phrase."
 
 Run still goes through every safety step the typed-phrase path in
-cli.py does, in the same order: Guardian's scope gate (confirmed every
-time, no override), the install-if-missing prompt, then the real scan.
+cli.py does, in the same order: Guardian's scope gate (checked for every
+target, no override), the install-if-missing prompt, then the real scan.
+Active and intrusive operations also require explicit confirmation.
 Picking a tool from a list is a different way to name what you want;
 it does not skip anything cli.py would have checked.
 """
