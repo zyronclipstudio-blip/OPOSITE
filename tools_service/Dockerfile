@@ -166,6 +166,13 @@ RUN uv venv --python /usr/local/bin/python3 /opt/semgrep-venv \
     && uv pip install --python /opt/semgrep-venv/bin/python --no-cache "semgrep==1.190.0" \
     && ln -sf /opt/semgrep-venv/bin/semgrep /usr/local/bin/semgrep \
     && /usr/local/bin/semgrep --version
+
+# Semgrep 1.190.0 still pins two dependencies below security-fixed releases.
+# Apply narrow compatibility overrides and validate the actual CLI afterwards.
+RUN set -eux; \
+    /opt/semgrep-venv/bin/python -c 'import importlib.metadata as md, re; from pathlib import Path; p = Path(md.distribution("semgrep")._path) / "METADATA"; text = p.read_text(); text, mcp_count = re.subn(r"(?m)^Requires-Dist: mcp\\s*==\\s*1\\.29\\.0\\s*$", "Requires-Dist: mcp==1.30.0", text); text, wcmatch_count = re.subn(r"(?m)^Requires-Dist: wcmatch\\s*~=\\s*8\\.3\\s*$", "Requires-Dist: wcmatch>=13.0.0,<14", text); assert mcp_count == 1 and wcmatch_count == 1, (mcp_count, wcmatch_count); p.write_text(text)'; \
+    uv pip install --python /opt/semgrep-venv/bin/python --no-cache --upgrade "mcp==1.30.0" "wcmatch==13.0.0"; \
+    uv pip check --python /opt/semgrep-venv/bin/python
 RUN $TOOLSENV_PIP install --no-cache-dir kube-hunter \
     && ln -sf /opt/toolsenv/bin/kube-hunter /usr/local/bin/kube-hunter
 # Prowler is intentionally excluded from this base image: its cloud-provider SDK
@@ -245,6 +252,18 @@ RUN uv venv --python /usr/local/bin/python3 /opt/njsscan-venv \
     && uv pip check --python /opt/njsscan-venv/bin/python \
     && ln -sf /opt/njsscan-venv/bin/njsscan /usr/local/bin/njsscan \
     && /usr/local/bin/njsscan --help >/dev/null
+# MobSFScan and njsscan use libsast to call the shared /usr/local/bin/semgrep CLI.
+# Remove only their bundled Semgrep Python dependency; the scanner venvs remain isolated.
+RUN set -eux; \
+    strip_bundled_semgrep() { \
+      interpreter="$1"; \
+      package="$2"; \
+      "$interpreter" -c 'import importlib.metadata as md, re, sys; from pathlib import Path; p = Path(md.distribution(sys.argv[1])._path) / "METADATA"; text = p.read_text(); text, count = re.subn(r"(?m)^Requires-Dist: semgrep\\s*==\\s*1\\.172\\.0\\s*$", "", text); assert count == 1, (p, count); p.write_text(text)' "$package"; \
+      uv pip uninstall --python "$interpreter" semgrep; \
+    }; \
+    strip_bundled_semgrep /opt/mobsfscan-venv/bin/python mobsfscan; \
+    strip_bundled_semgrep /opt/njsscan-venv/bin/python njsscan
+
 RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
     && ln -sf /opt/toolsenv/bin/snallygaster /usr/local/bin/snallygaster
 RUN $TOOLSENV_PIP install --no-cache-dir py-altdns \
@@ -435,7 +454,23 @@ RUN set -eux; \
       upgrade_if_installed /opt/theharvester-venv/bin/python "$spec"; \
       upgrade_if_installed /opt/netexec-venv/bin/python "$spec"; \
     done; \
-    # MobSFScan and njsscan bundle Semgrep 1.172.0; preserve its pinned dependencies. \
+    # These scanners use the shared Semgrep CLI, so their own venvs can receive patched dependencies. \
+    for env in /opt/mobsfscan-venv /opt/njsscan-venv; do \
+      for spec in \
+        "PyJWT==2.15.1" \
+        "mcp==1.30.0" \
+        "wcmatch==13.0.0" \
+        "opentelemetry-api==1.46.2" \
+        "opentelemetry-sdk==1.46.2" \
+        "opentelemetry-exporter-otlp-proto-http==1.46.2" \
+        "opentelemetry-instrumentation==0.67b2" \
+        "opentelemetry-instrumentation-logging==0.67b2" \
+        "opentelemetry-instrumentation-requests==0.67b2" \
+        "opentelemetry-instrumentation-threading==0.67b2" \
+        "opentelemetry-semantic-conventions==0.67b2"; do \
+        upgrade_if_installed "$env/bin/python" "$spec"; \
+      done; \
+    done; \
     upgrade_if_installed /opt/toolsenv/bin/python "asteval==1.0.9"; \
     upgrade_if_installed /opt/toolsenv/bin/python "mcp==1.30.0"; \
     uv pip install --python /opt/toolsenv/bin/python --no-cache --upgrade \
@@ -463,6 +498,8 @@ RUN set -eux; \
     /opt/netexec-venv/bin/python -c 'import certipy; print("Certipy import passed")'; \
     uv pip check --python /opt/njsscan-venv/bin/python; \
     uv pip check --python /opt/mobsfscan-venv/bin/python; \
+    /opt/mobsfscan-venv/bin/python -c 'import importlib.metadata as md; from pathlib import Path; from libsast.core_sgrep.helpers import invoke_semgrep; assert md.version("mobsfscan") == "1.2.0"; assert not any(d.metadata.get("Name", "").lower() == "semgrep" for d in md.distributions()); r = invoke_semgrep([Path("/tmp/oposite-semgrep-smoke.py")], "/tmp/oposite-semgrep-smoke.yml"); assert not r["errors"] and r["results"]; print("MobSFScan shared Semgrep CLI passed")'; \
+    /opt/njsscan-venv/bin/python -c 'import importlib.metadata as md; from pathlib import Path; from libsast.core_sgrep.helpers import invoke_semgrep; assert md.version("njsscan"); assert not any(d.metadata.get("Name", "").lower() == "semgrep" for d in md.distributions()); r = invoke_semgrep([Path("/tmp/oposite-semgrep-smoke.py")], "/tmp/oposite-semgrep-smoke.yml"); assert not r["errors"] and r["results"]; print("njsscan shared Semgrep CLI passed")'; \
     /usr/local/bin/njsscan --help >/dev/null; \
     /usr/local/bin/mobsfscan --help >/dev/null
 
