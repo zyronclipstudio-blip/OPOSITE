@@ -460,8 +460,6 @@ def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
     if not body.cmd:
         raise HTTPException(400, "Empty command.")
     _require_allowed_executable(body.cmd[0])
-    if not _REMOTE_EGRESS_FILTER_VERIFIED:
-        raise HTTPException(503, _REMOTE_EGRESS_DISABLED_MESSAGE)
     if not body.target:
         raise HTTPException(400, "Missing target context. Requests must come through the OPOSITE registry.")
     # Workspace placeholders are transport paths, not network targets.
@@ -491,6 +489,9 @@ def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
             or text_targets_protected_asset(body.input_text)):
         record_blocked_attempt(body.target, "internal_worker")
         raise HTTPException(403, protected_target_message())
+
+    if not _REMOTE_EGRESS_FILTER_VERIFIED:
+        raise HTTPException(503, _REMOTE_EGRESS_DISABLED_MESSAGE)
 
     if not _EXECUTION_SLOTS.acquire(timeout=_QUEUE_WAIT_SECONDS):
         raise HTTPException(429, "Worker is busy. Retry after an active job finishes.")
