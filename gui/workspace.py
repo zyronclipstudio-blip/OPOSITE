@@ -382,7 +382,7 @@ class DesktopWorkspace:
             return
         visible = 0
         for path in entries:
-            if path.name.startswith(".") or (path.is_dir() and path.name.lower() in _IGNORED_DIRS):
+            if path.is_symlink() or path.name.startswith(".") or (path.is_dir() and path.name.lower() in _IGNORED_DIRS):
                 continue
             child_id = str(path)
             self._paths[child_id] = path
@@ -461,6 +461,10 @@ class DesktopWorkspace:
         tk.Label(
             bar, text=f"  {key}", bg=_PANEL_ALT, fg=_MUTED, font=_UI,
         ).pack(side=tk.LEFT, fill=tk.Y)
+        tk.Label(
+            bar, text="READ-ONLY PREVIEW", bg=_PANEL_ALT, fg=_GOLD,
+            font=("Segoe UI", 8, "bold"),
+        ).pack(side=tk.RIGHT, padx=12)
         view = scrolledtext.ScrolledText(
             self.editor, bg=_BG, fg=_FG, insertbackground=_FG, font=_MONO,
             wrap=tk.NONE, state=tk.NORMAL, borderwidth=0, padx=16, pady=12,
