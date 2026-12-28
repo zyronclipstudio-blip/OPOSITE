@@ -48,7 +48,7 @@ LOCAL_ONLY_BINARIES = frozenset({
     "bloodyAD",
     "cloudfox",
     "SharpHound.exe",
-    "winPEASany.exe",
+    "winPEASany_ofs.exe",
     "Snaffler.exe",
     # Crassus reads user-selected local ProcMon traces and writes reports locally.
     "Crassus.exe",
