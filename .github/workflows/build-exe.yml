@@ -71,6 +71,93 @@ jobs:
             Write-Host "$($entry.Name): installed and --help passed."
           }
 
+      - name: Verify official standalone Pro Windows binaries
+        shell: pwsh
+        run: |
+          $root = Join-Path $PWD "build\pro-upstream"
+          New-Item -ItemType Directory -Force -Path $root | Out-Null
+
+          $assets = @(
+            @{
+              Name = "WinPEAS"
+              FileName = "winPEASany_ofs.exe"
+              Url = "https://github.com/peass-ng/PEASS-ng/releases/download/20261226-18476f70/winPEASany_ofs.exe"
+              Sha256 = "6cf1e16627eace297ac077d40c97e702690fa2345a4807c9ffa85c5016836fc7"
+            },
+            @{
+              Name = "Snaffler"
+              FileName = "Snaffler.exe"
+              Url = "https://github.com/SnaffCon/Snaffler/releases/download/1.0.244/Snaffler.exe"
+              Sha256 = "397b22a956545ba9cd5f03f0f61cb16e4760db21be97f979a5cfc059c2f854ca"
+            },
+            @{
+              Name = "SQLRecon"
+              FileName = "SQLRecon.exe"
+              Url = "https://github.com/skahwah/SQLRecon/releases/download/v4.0/SQLRecon.exe"
+              Sha256 = "3afce83fab12cdb4fa8439d8f1dfe2146a6a8c0e4b9761c6ee266f601027916b"
+            }
+          )
+
+          foreach ($asset in $assets) {
+            $path = Join-Path $root $asset.FileName
+            Invoke-WebRequest -Uri $asset.Url -OutFile $path
+            if ($LASTEXITCODE -ne 0) { throw "Could not download $($asset.Name)." }
+            $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLowerInvariant()
+            if ($actual -ne $asset.Sha256) {
+              throw "$($asset.Name) SHA-256 mismatch: expected $($asset.Sha256), received $actual."
+            }
+            Write-Host "$($asset.Name): official release binary SHA-256 verified."
+          }
+
+          foreach ($asset in @(
+            @{
+              Name = "CloudFox"
+              Archive = "cloudfox-windows-amd64.zip"
+              Url = "https://github.com/BishopFox/cloudfox/releases/download/v2.0.5/cloudfox-windows-amd64.zip"
+              Sha256 = "6c325e0697e5ba85b2cd321ca0fadf4fc926e31e0abab1d35771938ee88cf6e6"
+              Executable = "cloudfox.exe"
+            },
+            @{
+              Name = "SharpHound"
+              Archive = "SharpHound_v2.18.0_windows_x86.zip"
+              Url = "https://github.com/SpecterOps/SharpHound/releases/download/v2.18.0/SharpHound_v2.18.0_windows_x86.zip"
+              Sha256 = "e2338709ee9d4b11c17ae965dfec121a97927c4510b0a32f7a48e5b0a082c169"
+              Executable = "SharpHound.exe"
+            }
+          )) {
+            $archive = Join-Path $root $asset.Archive
+            Invoke-WebRequest -Uri $asset.Url -OutFile $archive
+            if ($LASTEXITCODE -ne 0) { throw "Could not download $($asset.Name)." }
+            $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
+            if ($actual -ne $asset.Sha256) {
+              throw "$($asset.Name) archive SHA-256 mismatch: expected $($asset.Sha256), received $actual."
+            }
+            $destination = Join-Path $root $asset.Name
+            Expand-Archive -LiteralPath $archive -DestinationPath $destination -Force
+            $binary = Get-ChildItem -LiteralPath $destination -Filter $asset.Executable -File -Recurse | Select-Object -First 1
+            if (-not $binary) { throw "$($asset.Name) release archive does not contain $($asset.Executable)." }
+            if ($asset.Name -in @("CloudFox", "SharpHound")) {
+              $output = & $binary.FullName --help 2>&1 | Out-String
+              $exitCode = $LASTEXITCODE
+              if ($exitCode -ne 0) {
+                Write-Host $output
+                throw "$($asset.Name) --help startup failed with exit $exitCode."
+              }
+              Write-Host "$($asset.Name): official release verified and --help passed."
+            }
+          }
+
+          $snaffler = Join-Path $root "Snaffler.exe"
+          $output = & $snaffler --help 2>&1 | Out-String
+          $exitCode = $LASTEXITCODE
+          if ($exitCode -ne 0) {
+            Write-Host $output
+            throw "Snaffler --help startup failed with exit $exitCode."
+          }
+          Write-Host "Snaffler: official release verified and --help passed."
+
+          Write-Host "WinPEAS and SQLRecon: official release binaries hash-verified; not executed in CI."
+
       - name: Test Windows tool installer paths and archive safety
         run: |
           python -m unittest discover -s tests -p "test_installer_archive_safety.py" -v
