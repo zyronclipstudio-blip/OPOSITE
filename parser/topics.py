@@ -222,11 +222,8 @@ def _topic_is_negated(text: str, start: int) -> bool:
 
 
 def _matching_topic_keys(text: str) -> list[tuple[str, str]]:
-    """Match complete topic phrases, ignoring negated mentions."""
+    """Strict matching for command parsing; overlapping tool intents stay ambiguous."""
     normalized = text.strip().lower()
-    # AWS profile names are user-supplied arguments. Names such as
-    # "audit-readonly" must not be mistaken for a second topic ("audit").
-    # Resolve the explicit profile-command prefix before scanning its argument.
     profile_topics = [
         (key, tool) for key, tool in TOPIC_TO_TOOL.items()
         if key.startswith("enumerate aws ") and key.endswith(" using profile")
@@ -234,6 +231,30 @@ def _matching_topic_keys(text: str) -> list[tuple[str, str]]:
     for key, tool in sorted(profile_topics, key=lambda item: len(item[0]), reverse=True):
         if normalized.startswith(key + " "):
             return [(key, tool)]
+
+    matches: list[tuple[str, str]] = []
+    for key, tool in TOPIC_TO_TOOL.items():
+        pattern = r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])"
+        for match in re.finditer(pattern, normalized):
+            if not _topic_is_negated(normalized, match.start()):
+                matches.append((key, tool))
+    matched_tools = {tool for _key, tool in matches}
+    if len(matched_tools) != 1:
+        return []
+    return sorted(matches, key=lambda item: len(item[0]), reverse=True)
+
+
+def _matching_help_topic_keys(text: str) -> list[tuple[str, str]]:
+    """Prefer a specific help topic over generic words nested inside it."""
+    normalized = text.strip().lower()
+    profile_topics = [
+        (key, tool) for key, tool in TOPIC_TO_TOOL.items()
+        if key.startswith("enumerate aws ") and key.endswith(" using profile")
+    ]
+    for key, tool in sorted(profile_topics, key=lambda item: len(item[0]), reverse=True):
+        if normalized.startswith(key + " "):
+            return [(key, tool)]
+
     matches: list[tuple[str, str, int, int]] = []
     for key, tool in TOPIC_TO_TOOL.items():
         pattern = r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])"
@@ -241,12 +262,9 @@ def _matching_topic_keys(text: str) -> list[tuple[str, str]]:
             if not _topic_is_negated(normalized, match.start()):
                 matches.append((key, tool, match.start(), match.end()))
 
-    # A specific topic naturally contains generic words. For example,
-    # "active directory trusts" also contains "active directory", and
-    # "SCCM attack paths" contains "attack paths". Ignore only the
-    # shorter match when it is fully contained in a longer match.
-    # Separate topics in the same sentence remain ambiguous and are
-    # never guessed.
+    # Help queries commonly contain a specific phrase plus its generic
+    # component (for example, "active directory trusts"). Ignore only
+    # fully-contained shorter matches. Separate topics remain ambiguous.
     specific = [
         candidate for candidate in matches
         if not any(
@@ -271,7 +289,7 @@ def resolve_topic(topic: str) -> str | None:
     topic = topic.strip().rstrip("?").lower()
     if topic in TOPIC_TO_TOOL:
         return TOPIC_TO_TOOL[topic]
-    matches = _matching_topic_keys(topic)
+    matches = _matching_help_topic_keys(topic)
     return matches[0][1] if matches else None
 
 
