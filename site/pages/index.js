@@ -177,8 +177,8 @@ export default function Home() {
               <div className="step-divider" aria-hidden="true" />
               <div className="step">
                 <span className="step-num">02</span>
-                <h3>Confirm before anything runs</h3>
-                <p>You see exactly what it&apos;s about to do and approve it first — every time.</p>
+                <h3>Review higher-risk actions</h3>
+                <p>Passive checks run after scope validation. Active and intrusive checks show the planned action and require your approval.</p>
               </div>
               <div className="step-divider" aria-hidden="true" />
               <div className="step">
