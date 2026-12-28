@@ -1,5 +1,6 @@
 """Security tests for the internal tools worker command boundary."""
 
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -44,6 +45,27 @@ class ToolWorkerCommandAllowlistTests(unittest.TestCase):
         self.assertTrue(command_targets_non_public_ip([
             "--script-args", "url=http://192.168.1.1/"
         ]))
+
+    def test_worker_process_streams_stdin_and_bounds_captured_output(self):
+        script = (
+            "import sys; data=sys.stdin.read(); print(data); "
+            "sys.stdout.write('x' * 2000000); "
+            "sys.stderr.write('y' * 2000000)"
+        )
+        returncode, stdout, stderr = worker._run_process(
+            [sys.executable, "-c", script],
+            timeout=15,
+            input_text="worker-input",
+            workspace=None,
+            child_env=worker._child_environment(),
+        )
+
+        self.assertEqual(returncode, 0)
+        self.assertTrue(stdout.startswith("worker-input"))
+        self.assertLessEqual(len(stdout), worker._MAX_OUTPUT_CHARS + 1)
+        self.assertLessEqual(len(stderr), worker._MAX_OUTPUT_CHARS + 1)
+        self.assertGreater(len(stdout), worker._MAX_OUTPUT_CHARS)
+        self.assertGreater(len(stderr), worker._MAX_OUTPUT_CHARS)
 
     def test_execute_rejects_shell_before_starting_a_process(self):
         body = worker.ExecuteIn(
