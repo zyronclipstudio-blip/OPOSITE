@@ -64,7 +64,7 @@ def _service_url_for_binary(name: str) -> str:
         from engine import registry
         for tool_name, binary_name in registry._BINARY_NAMES.items():
             if binary_name == name:
-                tier = registry.tier_for(tool_name)
+                tier = registry.worker_tier_for(tool_name)
                 tier_url = _TOOLS_SERVICE_URLS.get(tier, "")
                 break
     except Exception:
