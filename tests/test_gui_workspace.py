@@ -31,6 +31,43 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         read_text_preview(path)
 
+    def test_rejects_common_credential_stores_and_private_key_formats(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            denied = (
+                root / ".netrc",
+                root / ".npmrc",
+                root / ".pypirc",
+                root / ".git-credentials",
+                root / "service-account.json",
+                root / "client.ppk",
+                root / "state.tfstate",
+                root / ".aws" / "credentials",
+                root / ".ssh" / "config",
+                root / ".config" / "gcloud" / "application_default_credentials.json",
+            )
+            for path in denied:
+                with self.subTest(path=str(path)):
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text("sensitive", encoding="utf-8")
+                    self.assertFalse(is_safe_text_file(path))
+                    with self.assertRaises(ValueError):
+                        read_text_preview(path)
+
+    def test_rejects_symlinked_preview_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / "safe.txt"
+            target.write_text("safe", encoding="utf-8")
+            link = root / "linked.txt"
+            try:
+                link.symlink_to(target)
+            except (OSError, NotImplementedError):
+                self.skipTest("Symlink creation is not permitted in this environment.")
+            self.assertFalse(is_safe_text_file(link))
+            with self.assertRaises(ValueError):
+                read_text_preview(link)
+
     def test_rejects_files_larger_than_one_megabyte(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "large.txt"
