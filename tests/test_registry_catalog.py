@@ -1,6 +1,7 @@
 """Catalog integrity checks: every advertised tool must resolve to a real adapter and binary."""
 
 import unittest
+from unittest.mock import Mock, patch
 
 from engine import registry
 from tools_service.check_image_inventory import classify_inventory
@@ -50,6 +51,15 @@ class RegistryCatalogTests(unittest.TestCase):
         self.assertEqual(classified["hosted_expected"], expected)
         self.assertEqual(classified["local_only"], [])
         self.assertEqual(classified["unexpected"], missing)
+
+    def test_paused_tools_cannot_execute_through_the_registry(self):
+        for tool in ("phone_scan", "default_creds_scan"):
+            handler = Mock()
+            with self.subTest(tool=tool), patch.dict(registry._REGISTRY, {tool: handler}):
+                result = registry.run(tool, "owned.example")
+                self.assertFalse(result.ok)
+                self.assertIn("paused", result.error.lower())
+                handler.assert_not_called()
 
     def test_all_explicit_tiers_are_supported(self):
         for name, tier in registry._TIERS.items():
