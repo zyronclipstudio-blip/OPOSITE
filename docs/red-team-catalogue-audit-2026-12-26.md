@@ -5,14 +5,14 @@ Working branch: `feat/150-red-team-catalogue-2026-12-26`
 
 ## Verified baseline
 
-The original branch baseline registered 106 Standard tools. The current working branch now registers 154 logical tools:
+The original branch baseline registered 106 Standard tools. The current working branch now registers 156 logical tools:
 
 | Tier | Registered | Target |
 |---|---:|---:|
 | Standard | 106 | 106 |
-| Pro | 48 | 100 |
+| Pro | 50 | 100 |
 | Pro Max | 0 | 100 |
-| **Total** | **154** | **306** |
+| **Total** | **156** | **306** |
 
 All 106 tools from the previous catalogue remain in Standard. New paid-tier entries must be additional, distinct Red Team capabilities.
 
@@ -95,3 +95,12 @@ Do not merge or deploy from this branch. Do not delete existing catalogue entrie
 - A Windows CI step now installs the supported package-based Pro CLIs in an isolated virtual environment and runs only `--help` smoke tests for Certipy, BloodyAD, Objection and Impacket's `findDelegation.py`. It does not use credentials or contact targets. The remaining standalone Pro executables still require separately provisioned Windows binaries and authorised lab fixtures.
 
 - Impacket Windows packaging fix: v0.13.1 installs `findDelegation.py` as a plain script from its `examples/*.py` files; it does not guarantee a `.exe` launcher. OPOSITE now resolves that adjacent script through the same Python interpreter that owns pip. Windows CI validates its real `--help` startup independently of Certipy, BloodyAD and Objection.
+
+
+## Windows Pro runtime/install review (2026-12-28)
+
+- Corrected the WinPEAS binary identity to the exact official any-CPU release asset, `winPEASany_ofs.exe`. The adapter, local-only routing list and installer use the same name; the installer prefers an exact matching Windows release asset instead of arbitrarily selecting another executable from the release.
+- Added WSHawk to the isolated Windows CLI startup smoke tests. The smoke test invokes only `--help`; it does not connect to a WebSocket endpoint.
+- ConfigManBearPig/OpenHound requires system Python 3.13 or 3.14 plus `uv`. OPOSITE's bundled desktop interpreter is Python 3.11, so the generic pip/GitHub release installer must not claim it can install this tool. The Install flow now states the external runtime prerequisite; the adapter retains the documented `uv tool install openhound --with configmanbearpig --prerelease=allow` command.
+- Crassus remains a manual official-binary install from its upstream `binaries` directory; that URL is a repository folder, not a GitHub Releases endpoint. OPOSITE does not automatically execute or build its generated proxy-DLL templates.
+- These changes validate local installation metadata and CLI startup only. They do not claim live AD, AWS, SCCM, SMB, SQL Server, Android or ProcMon fixture execution. Those require user-owned lab resources and credentials that are not present in CI.
