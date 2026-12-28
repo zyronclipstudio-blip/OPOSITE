@@ -1,6 +1,7 @@
 """Free public-beta access policy: released Standard and Pro tools are unlocked."""
 
 import unittest
+from unittest.mock import patch
 
 from engine import registry
 from gui import theme
@@ -25,7 +26,7 @@ class FreeBetaAccessTests(unittest.TestCase):
                 self.assertEqual(registry.tier_access_error(tool), "")
 
     def test_pro_max_remains_locked_if_a_future_tool_is_assigned_to_it(self):
-        with unittest.mock.patch.dict(registry._TIERS, {"future_pro_max_tool": "pro_max"}):
+        with patch.dict(registry._TIERS, {"future_pro_max_tool": "pro_max"}):
             self.assertIn("Pro Max license required", registry.tier_access_error("future_pro_max_tool"))
 
 
