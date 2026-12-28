@@ -468,8 +468,8 @@ class ToolsPanel(tk.Toplevel):
         dialog.title(f"How it works - {display_name}")
         dialog.configure(bg=_PANEL)
         operations = TOOL_OPERATION_COMMANDS.get(tool_key, ())
-        dialog.geometry("520x640" if operations else "460x320")
-        dialog.resizable(True, bool(operations))
+        dialog.geometry("560x680" if operations else "520x520")
+        dialog.resizable(True, True)
         dialog.transient(self)
         _add_exit_controls(dialog)
 
@@ -508,8 +508,20 @@ class ToolsPanel(tk.Toplevel):
             ).pack(anchor="w", padx=16, pady=(8, 0))
             tk.Label(
                 dialog, text=body, bg=_PANEL, fg=_FG, font=_FONT,
-                wraplength=420, justify=tk.LEFT,
+                wraplength=500, justify=tk.LEFT,
             ).pack(anchor="w", padx=16, pady=(2, 0))
+
+        # Every tool, including single-mode Pro tools, must show a copyable
+        # plain-English example in the ? dialog. Previously this was only
+        # visible in the CLI help output.
+        tk.Label(
+            dialog, text="Example command", bg=_PANEL, fg=_GOLD_SOFT,
+            font=_FONT_BOLD,
+        ).pack(anchor="w", padx=16, pady=(10, 0))
+        tk.Label(
+            dialog, text=explanation.example_phrase, bg=_PANEL, fg=_FG,
+            font=("Consolas", 9), wraplength=500, justify=tk.LEFT,
+        ).pack(anchor="w", padx=16, pady=(2, 0))
 
         if operations:
             tk.Label(
