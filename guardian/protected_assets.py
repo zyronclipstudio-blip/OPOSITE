@@ -211,6 +211,11 @@ def _looks_like_network_target(value: str) -> bool:
         return False
     if "://" in candidate or candidate.startswith("["):
         return True
+    # A lone decimal value is commonly a port, count, or timeout. It is
+    # treated as a legacy integer-form IP only when supplied via an explicit
+    # target option above.
+    if candidate.isdecimal():
+        return False
     if _parse_ip_address(candidate) is not None:
         return True
     host = _extract_host(candidate)
