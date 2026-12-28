@@ -40,9 +40,15 @@ def verify_key(license_key: str) -> tuple[bool, str]:
         return False, "Enter a license key first."
 
     try:
+        payload = json.dumps({"license_key": license_key}).encode("utf-8")
         req = urllib.request.Request(
-            f"{_VERIFY_URL}?key={urllib.parse.quote(license_key, safe='')}",
-            headers={"User-Agent": "OPOSITE-desktop"},
+            _VERIFY_URL,
+            data=payload,
+            headers={
+                "User-Agent": "OPOSITE-desktop",
+                "Content-Type": "application/json",
+            },
+            method="POST",
         )
         with urllib.request.urlopen(req, timeout=10) as resp:
             data = json.loads(resp.read().decode("utf-8"))
