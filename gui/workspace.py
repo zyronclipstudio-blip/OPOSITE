@@ -430,7 +430,7 @@ class DesktopWorkspace:
             name = Path(key).name
             active = key == self._active_file
             button = tk.Button(
-                self.tab_strip, text=f"  {name}  ×", bg=_SURFACE if active else _PANEL,
+                self.tab_strip, text=f"  {name}", bg=_SURFACE if active else _PANEL,
                 fg=_FG if active else _MUTED, activebackground=_SURFACE,
                 activeforeground=_GOLD, relief=tk.FLAT, bd=0, padx=10, pady=9,
                 font=_UI, command=lambda k=key: self._select_file(k),
