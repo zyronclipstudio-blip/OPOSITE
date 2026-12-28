@@ -234,16 +234,36 @@ def _matching_topic_keys(text: str) -> list[tuple[str, str]]:
     for key, tool in sorted(profile_topics, key=lambda item: len(item[0]), reverse=True):
         if normalized.startswith(key + " "):
             return [(key, tool)]
-    matches: list[tuple[str, str]] = []
+    matches: list[tuple[str, str, int, int]] = []
     for key, tool in TOPIC_TO_TOOL.items():
         pattern = r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])"
         for match in re.finditer(pattern, normalized):
             if not _topic_is_negated(normalized, match.start()):
-                matches.append((key, tool))
-    matched_tools = {tool for _key, tool in matches}
+                matches.append((key, tool, match.start(), match.end()))
+
+    # A specific topic naturally contains generic words. For example,
+    # "active directory trusts" also contains "active directory", and
+    # "SCCM attack paths" contains "attack paths". Ignore only the
+    # shorter match when it is fully contained in a longer match.
+    # Separate topics in the same sentence remain ambiguous and are
+    # never guessed.
+    specific = [
+        candidate for candidate in matches
+        if not any(
+            other[2] <= candidate[2]
+            and other[3] >= candidate[3]
+            and (other[3] - other[2]) > (candidate[3] - candidate[2])
+            for other in matches
+        )
+    ]
+    matched_tools = {tool for _key, tool, _start, _end in specific}
     if len(matched_tools) != 1:
         return []
-    return sorted(matches, key=lambda item: len(item[0]), reverse=True)
+    return sorted(
+        [(key, tool) for key, tool, _start, _end in specific],
+        key=lambda item: len(item[0]),
+        reverse=True,
+    )
 
 
 def resolve_topic(topic: str) -> str | None:
