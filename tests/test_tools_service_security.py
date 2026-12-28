@@ -7,6 +7,7 @@ from fastapi import HTTPException
 
 from engine import registry
 from tools_service import app as worker
+from guardian.protected_assets import command_targets_non_public_ip
 
 
 class ToolWorkerCommandAllowlistTests(unittest.TestCase):
@@ -27,6 +28,22 @@ class ToolWorkerCommandAllowlistTests(unittest.TestCase):
     def test_registered_binary_is_allowed(self):
         worker._require_allowed_executable("nmap")
         worker._require_allowed_executable("paramspider-isolated")
+
+    def test_target_argument_guard_ignores_normal_cli_flags_and_ports(self):
+        self.assertFalse(command_targets_non_public_ip(["-sV", "-p", "443"]))
+        public_record = (2, 1, 6, "", ("93.184.216.34", 0))
+        with patch("guardian.protected_assets.socket.getaddrinfo", return_value=[public_record]):
+            self.assertFalse(command_targets_non_public_ip(["-sV", "-p", "443", "example.org"]))
+
+    def test_target_argument_guard_still_rejects_explicit_private_targets(self):
+        self.assertTrue(command_targets_non_public_ip(["--target", "redis"]))
+        self.assertTrue(command_targets_non_public_ip(["--url=https://127.0.0.1/admin"]))
+        self.assertTrue(command_targets_non_public_ip(["--target=2130706433"]))
+
+    def test_target_argument_guard_checks_nested_scanner_arguments(self):
+        self.assertTrue(command_targets_non_public_ip([
+            "--script-args", "url=http://192.168.1.1/"
+        ]))
 
     def test_execute_rejects_shell_before_starting_a_process(self):
         body = worker.ExecuteIn(
