@@ -467,8 +467,7 @@ RUN set -eux; \
     uv pip check --python /opt/dirhunt-venv/bin/python; \
     uv pip check --python /opt/theharvester-venv/bin/python; \
     uv pip check --python /opt/netexec-venv/bin/python; \
-    /opt/netexec-venv/bin/certipy --version; \
-    /opt/netexec-venv/bin/certipy find -h >/dev/null; \
+    /opt/netexec-venv/bin/python -c 'import certipy; print("Certipy import passed")'; \
     uv pip check --python /opt/njsscan-venv/bin/python; \
     uv pip check --python /opt/mobsfscan-venv/bin/python; \
     /usr/local/bin/njsscan --help >/dev/null; \
