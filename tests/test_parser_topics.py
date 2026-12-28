@@ -76,6 +76,17 @@ class TopicMatchingTests(unittest.TestCase):
         self.assertEqual((intent.tool, intent.target, intent.risk), ("android_runtime_enum_scan", "com.example.app", "active"))
         self.assertEqual(find_tool_in_text("enumerate runtime activities with Objection for com.example.app"), "android_runtime_enum_scan")
 
+    def test_specific_topic_wins_over_nested_generic_topic(self):
+        cases = {
+            "find writable Active Directory objects on dc01.example.internal": "ad_writable_scan",
+            "enumerate Active Directory trusts on dc01.example.internal": "ad_trusts_scan",
+            "find vulnerable certificate templates on dc01.example.internal": "adcs_scan",
+            "collect SCCM attack paths for example.internal": "sccm_attack_path_scan",
+        }
+        for phrase, expected in cases.items():
+            with self.subTest(phrase=phrase):
+                self.assertEqual(resolve_topic(phrase), expected)
+
     def test_complete_topic_still_resolves(self):
         self.assertEqual(resolve_topic("sql injection"), "sqli_scan")
         self.assertEqual(find_tool_in_text("please check for sql injection"), "sqli_scan")
