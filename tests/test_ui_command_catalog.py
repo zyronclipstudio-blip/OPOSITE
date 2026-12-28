@@ -64,13 +64,13 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
             'https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE-Setup.exe',
             DOWNLOAD_SOURCE,
         )
-        self.assertIn(
-            'https://github.com/zyronclipstudio-blip/OPOSITE/releases/latest/download/OPOSITE-Portable.zip',
+        self.assertRegex(
             DOWNLOAD_SOURCE,
+            r'const PORTABLE_URL\\s*=\\s*"https://github\\.com/zyronclipstudio-blip/OPOSITE/releases/(?:latest/download|download/v[0-9.]+)/OPOSITE-Portable\\.zip";',
         )
-        self.assertIn("Download Windows installer", DOWNLOAD_SOURCE)
+        self.assertIn("Download installer", DOWNLOAD_SOURCE)
         self.assertIn("Download portable ZIP", DOWNLOAD_SOURCE)
-        self.assertIn("extract the complete ZIP folder", DOWNLOAD_SOURCE)
+        self.assertIn("Extract the folder, then run OPOSITE.exe", DOWNLOAD_SOURCE)
 
     def test_desktop_gui_uses_the_local_cli_engine(self):
         self.assertIn("from cli import handle_input", DESKTOP_SOURCE)
