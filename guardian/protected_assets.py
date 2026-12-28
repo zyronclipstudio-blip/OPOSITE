@@ -197,19 +197,85 @@ def is_non_public_ip_target(target: str | None) -> bool:
     return _resolves_to_non_public_ip(host)
 
 
+_TARGET_ARGUMENT_NAMES = {
+    "-u", "--url", "--uri", "--target", "--targets", "--host",
+    "--hostname", "--domain", "--domain-name", "--ip", "--ip-address",
+    "--address", "--endpoint", "--server", "--site",
+}
+
+
+def _looks_like_network_target(value: str) -> bool:
+    """Avoid treating ordinary CLI flags, ports, and text values as hostnames."""
+    candidate = value.strip().strip(chr(34) + chr(39))
+    if not candidate:
+        return False
+    if "://" in candidate or candidate.startswith("["):
+        return True
+    if _parse_ip_address(candidate) is not None:
+        return True
+    host = _extract_host(candidate)
+    return (
+        "." in host
+        or host in _NON_PUBLIC_HOSTS
+        or any(host.endswith(suffix) for suffix in _NON_PUBLIC_HOST_SUFFIXES)
+    )
+
+
+def _target_option_name(value: str) -> str:
+    return value.split("=", 1)[0].strip().lower()
+
+
 def command_targets_non_public_ip(command: list[str]) -> bool:
-    """Reject non-public IP literals embedded in scanner arguments."""
+    """Reject private targets in explicit target arguments without parsing flags as hosts.
+
+    CLI arguments include ordinary values such as -sV, 443, and GET.
+    Passing every token to is_non_public_ip_target mistakes those values
+    for invalid single-label hostnames or legacy numeric IPs.
+    Inspect explicit target options and network-looking values only.
+    """
+    expect_target_value = False
+
     for argument in command:
         value = str(argument).strip().strip(chr(34) + chr(39))
-        candidates = [value]
-        for separator in ("=", ",", ";"):
-            if separator in value:
-                candidates.extend(
-                    part.strip().strip(chr(34) + chr(39))
-                    for part in value.split(separator)
-                )
-        if any(is_non_public_ip_target(candidate) for candidate in candidates):
+        if not value:
+            continue
+
+        key = _target_option_name(value)
+        if key in _TARGET_ARGUMENT_NAMES and "=" not in value:
+            expect_target_value = True
+            continue
+
+        if "=" in value:
+            option, candidate = value.split("=", 1)
+            option = option.strip().lower()
+            if option in _TARGET_ARGUMENT_NAMES:
+                candidates = [part.strip().strip(chr(34) + chr(39)) for part in re.split(r"[,;]", candidate)]
+                if any(part and is_non_public_ip_target(part) for part in candidates):
+                    return True
+                expect_target_value = False
+                continue
+
+            # Scanner-specific argument bundles can contain nested values
+            # such as url=https://host.
+            if command_targets_non_public_ip([candidate]):
+                return True
+            expect_target_value = False
+            continue
+
+        if expect_target_value:
+            candidates = [part.strip().strip(chr(34) + chr(39)) for part in re.split(r"[,;]", value)]
+            if any(part and is_non_public_ip_target(part) for part in candidates):
+                return True
+            expect_target_value = False
+            continue
+
+        if value.startswith("-"):
+            expect_target_value = False
+            continue
+
+        if _looks_like_network_target(value) and is_non_public_ip_target(value):
             return True
+
     return False
 
 
