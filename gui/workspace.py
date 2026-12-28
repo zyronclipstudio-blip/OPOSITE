@@ -429,14 +429,23 @@ class DesktopWorkspace:
         for key in self._open_files:
             name = Path(key).name
             active = key == self._active_file
+            tab = tk.Frame(self.tab_strip, bg=_SURFACE if active else _PANEL)
+            tab.pack(side=tk.LEFT)
             button = tk.Button(
-                self.tab_strip, text=f"  {name}", bg=_SURFACE if active else _PANEL,
+                tab, text=name, bg=_SURFACE if active else _PANEL,
                 fg=_FG if active else _MUTED, activebackground=_SURFACE,
                 activeforeground=_GOLD, relief=tk.FLAT, bd=0, padx=10, pady=9,
                 font=_UI, command=lambda k=key: self._select_file(k),
             )
             button.pack(side=tk.LEFT)
-            self._tab_buttons[key] = button
+            close = tk.Button(
+                tab, text="×", bg=_SURFACE if active else _PANEL,
+                fg=_MUTED, activebackground="#3b321b", activeforeground=_GOLD,
+                relief=tk.FLAT, bd=0, padx=7, pady=9, font=_UI,
+                command=lambda k=key: self.close_file(k),
+            )
+            close.pack(side=tk.LEFT)
+            self._tab_buttons[key] = tab
 
     def _select_file(self, key: str):
         self._active_file = key
