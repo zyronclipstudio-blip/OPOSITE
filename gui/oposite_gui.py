@@ -376,8 +376,9 @@ class OpositeApp:
             "rules, or your employer's sign-off. Scanning or attacking anything else "
             "without authorization is illegal in most countries, even when you mean "
             "no harm.\n\n"
-            "Every run will still ask you to confirm the target and is written to a "
-            "local audit log - but that is there to help you stay inside your scope, "
+            "Active or intrusive checks require a separate confirmation before they run. "
+            "Target-based checks must stay within your authorized scope and desktop activity "
+            "is written to a local audit log - but that is there to help you stay inside your scope, "
             "not to make unauthorized use acceptable.\n\n"
             "Click OK to confirm you understand, or Cancel to close OPOSITE.",
         )
