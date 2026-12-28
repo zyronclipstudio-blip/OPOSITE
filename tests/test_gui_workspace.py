@@ -7,6 +7,9 @@ from pathlib import Path
 from gui.workspace import is_safe_text_file, read_text_preview
 
 
+ROOT = Path(__file__).resolve().parents[1]
+
+
 class WorkspaceFilePreviewTests(unittest.TestCase):
     def test_reads_small_utf8_text_without_modifying_it(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -45,6 +48,14 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
                 read_text_preview(binary)
             with self.assertRaisesRegex(ValueError, "UTF-8"):
                 read_text_preview(invalid)
+
+    def test_native_workbench_contains_editor_shell_and_terminal(self):
+        source = (ROOT / "gui" / "workspace.py").read_text(encoding="utf-8")
+        self.assertIn("tk.PanedWindow", source)
+        self.assertIn("ttk.Treeview", source)
+        self.assertIn("READ-ONLY PREVIEW", source)
+        self.assertIn("LOCAL EXECUTION", source)
+        self.assertIn("GUARDIAN ACTIVE", source)
 
 
 if __name__ == "__main__":
