@@ -29,16 +29,44 @@ _UI = ("Segoe UI", 9)
 _UI_BOLD = ("Segoe UI", 9, "bold")
 _MAX_PREVIEW_BYTES = 1_000_000
 _IGNORED_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".idea"}
-_SENSITIVE_NAMES = (".env", "secrets", "credentials", "id_rsa", "id_ed25519")
-_SENSITIVE_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".keystore"}
+_SENSITIVE_NAMES = {
+    ".env", ".netrc", "_netrc", ".npmrc", ".pypirc", ".git-credentials",
+    "credentials", "credentials.json", "secrets", "kubeconfig", "auth.json",
+    "id_rsa", "id_ed25519", "id_ecdsa", "id_dsa", "service-account.json",
+    "service_account.json", "google-application-credentials.json",
+}
+_SENSITIVE_DIRS = {
+    ".ssh", ".aws", ".azure", ".kube", ".docker", ".gnupg", ".oposite",
+}
+_SENSITIVE_CONFIG_DIRS = {("gcloud",), ("gh",), ("azure",)}
+_SENSITIVE_SUFFIXES = {
+    ".pem", ".key", ".p12", ".pfx", ".keystore", ".jks", ".ppk",
+    ".asc", ".gpg", ".pgp", ".p8", ".tfstate",
+}
 
 
 def is_safe_text_file(path: Path) -> bool:
-    """Reject secret-looking and non-text file names before previewing."""
-    name = path.name.lower()
-    if any(name == token or name.startswith(token + ".") for token in _SENSITIVE_NAMES):
+    """Reject credential stores, private keys, and secret-looking paths."""
+    if path.is_symlink():
         return False
-    return path.suffix.lower() not in _SENSITIVE_SUFFIXES
+
+    parts = tuple(part.lower() for part in path.parts)
+    name = path.name.lower()
+
+    if any(part in _SENSITIVE_DIRS for part in parts):
+        return False
+    if any(
+        parts[index] == ".config" and parts[index + 1:index + 2] in _SENSITIVE_CONFIG_DIRS
+        for index in range(len(parts) - 1)
+    ):
+        return False
+    if name in _SENSITIVE_NAMES:
+        return False
+    if name.startswith((".env.", "secrets.", "credentials.", "id_rsa.", "id_ed25519.", "id_ecdsa.", "id_dsa.")):
+        return False
+    if ".tfstate" in path.suffixes:
+        return False
+    return not any(suffix in path.suffixes for suffix in _SENSITIVE_SUFFIXES)
 
 
 def read_text_preview(path: Path) -> str:
