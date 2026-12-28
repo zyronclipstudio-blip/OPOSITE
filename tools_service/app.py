@@ -30,6 +30,7 @@ import stat
 import subprocess
 import tempfile
 import threading
+import time
 import zipfile
 from pathlib import PurePosixPath
 
@@ -145,16 +146,15 @@ def _child_environment() -> dict[str, str]:
 
 def _run_process(command: list[str], timeout: int, input_text: str | None,
                  workspace: str | None, child_env: dict[str, str]):
-    """Run a tool in its own process group so timeouts kill descendants too."""
+    """Run a tool with bounded output capture and process-group timeout handling."""
     options = {
+        "stdin": subprocess.PIPE if input_text is not None else subprocess.DEVNULL,
         "stdout": subprocess.PIPE,
         "stderr": subprocess.PIPE,
         "text": True,
         "cwd": workspace,
         "env": child_env,
     }
-    if input_text is not None:
-        options["stdin"] = subprocess.PIPE
 
     if os.name == "nt":
         options["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
@@ -162,19 +162,91 @@ def _run_process(command: list[str], timeout: int, input_text: str | None,
         options["start_new_session"] = True
 
     process = subprocess.Popen(command, **options)
+    captured: dict[str, str] = {}
+
+    def drain_output(name: str, stream) -> None:
+        chunks = []
+        retained = 0
+        # Keep one character over the response limit so _bounded_output can
+        # add its truncation notice, while continuing to drain the full pipe.
+        limit = _MAX_OUTPUT_CHARS + 1
+        try:
+            while True:
+                chunk = stream.read(65536)
+                if not chunk:
+                    break
+                remaining = limit - retained
+                if remaining > 0:
+                    piece = chunk[:remaining]
+                    chunks.append(piece)
+                    retained += len(piece)
+        finally:
+            try:
+                stream.close()
+            except OSError:
+                pass
+        captured[name] = "".join(chunks)
+
+    readers = [
+        threading.Thread(target=drain_output, args=("stdout", process.stdout), daemon=True),
+        threading.Thread(target=drain_output, args=("stderr", process.stderr), daemon=True),
+    ]
+    for reader in readers:
+        reader.start()
+
+    writer = None
+    if process.stdin is not None:
+        def send_input() -> None:
+            try:
+                if input_text:
+                    process.stdin.write(input_text)
+            except (BrokenPipeError, OSError, UnicodeError, ValueError):
+                pass
+            finally:
+                try:
+                    process.stdin.close()
+                except OSError:
+                    pass
+
+        writer = threading.Thread(target=send_input, daemon=True)
+        writer.start()
+
+    deadline = time.monotonic() + timeout
+    timed_out = False
     try:
-        stdout, stderr = process.communicate(input=input_text, timeout=timeout)
-        return process.returncode, stdout, stderr
+        process.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
+        timed_out = True
+
+    if not timed_out:
+        for reader in readers:
+            reader.join(timeout=max(0.0, deadline - time.monotonic()))
+        if any(reader.is_alive() for reader in readers) or (writer and writer.is_alive()):
+            timed_out = True
+
+    if timed_out:
         try:
             if os.name == "nt":
                 process.kill()
             else:
                 os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
+        except (ProcessLookupError, OSError):
             pass
-        process.communicate()
-        raise
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+
+    if writer is not None:
+        writer.join(timeout=5)
+    for reader in readers:
+        reader.join(timeout=5)
+
+    if timed_out:
+        raise subprocess.TimeoutExpired(command, timeout)
+
+    return process.returncode, captured.get("stdout", ""), captured.get("stderr", "")
 
 
 class ExecuteIn(BaseModel):
