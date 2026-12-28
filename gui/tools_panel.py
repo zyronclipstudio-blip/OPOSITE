@@ -49,7 +49,14 @@ from parser.explanations import get_explanation, annotate_jargon, EXPLANATIONS
 from reporting import history
 from reporting.formatter import format_result
 from gui import theme
-from gui.tool_operations import TOOL_OPERATION_COMMANDS, operation_labels, build_operation_intent
+from gui.tool_operations import (
+    TOOL_OPERATION_COMMANDS,
+    LOCAL_OPERATION_TARGETS,
+    operation_labels,
+    build_operation_intent,
+    operation_copy_commands,
+    help_example_for_target,
+)
 
 _BG = "#0a0a08"
 _PANEL = "#161512"
@@ -450,21 +457,22 @@ class ToolsPanel(tk.Toplevel):
         dialog.title(f"How it works - {display_name}")
         dialog.configure(bg=_PANEL)
         operations = TOOL_OPERATION_COMMANDS.get(tool_key, ())
-        dialog.geometry("520x640" if operations else "460x320")
-        dialog.resizable(True, bool(operations))
+        dialog.geometry("620x720" if operations else "520x420")
+        dialog.minsize(480, 360)
+        dialog.resizable(True, True)
         dialog.transient(self)
         _add_exit_controls(dialog)
 
         tk.Label(
             dialog, text=display_name, bg=_PANEL, fg=_GOLD,
-            font=_FONT_BOLD, wraplength=420, justify=tk.LEFT,
+            font=_FONT_BOLD, wraplength=520, justify=tk.LEFT,
         ).pack(anchor="w", padx=16, pady=(16, 10))
 
         if not explanation:
             tk.Label(
-                dialog, text="No extra detail for this one yet - it still "
-                "works the same way: tap Run, type a target.",
-                bg=_PANEL, fg=_MUTED, font=_FONT, wraplength=420,
+                dialog, text="A full explanation is not available for this tool yet. "
+                "Open the tool's Run panel to see its supported operation and target fields.",
+                bg=_PANEL, fg=_MUTED, font=_FONT, wraplength=500,
                 justify=tk.LEFT,
             ).pack(anchor="w", padx=16)
             return
@@ -490,34 +498,177 @@ class ToolsPanel(tk.Toplevel):
             ).pack(anchor="w", padx=16, pady=(8, 0))
             tk.Label(
                 dialog, text=body, bg=_PANEL, fg=_FG, font=_FONT,
-                wraplength=420, justify=tk.LEFT,
+                wraplength=520, justify=tk.LEFT,
             ).pack(anchor="w", padx=16, pady=(2, 0))
 
+        copy_status = tk.StringVar(value="")
+
+        def copy_command(command: str):
+            try:
+                dialog.clipboard_clear()
+                dialog.clipboard_append(command)
+                # Flush Tk's clipboard ownership before the help window closes.
+                dialog.update()
+                copy_status.set(
+                    "Copied. Paste into the OPOSITE terminal and review the preview before confirming."
+                )
+            except tk.TclError:
+                copy_status.set("The clipboard is unavailable. Select and copy the command text instead.")
+
         if operations:
-            tk.Label(
-                dialog, text="Supported operations and example commands",
-                bg=_PANEL, fg=_GOLD_SOFT, font=_FONT_BOLD,
-            ).pack(anchor="w", padx=16, pady=(12, 4))
-            sample_target = (
-                "./project" if tool_key in {"python_code_scan", "iac_scan", "code_scan", "go_code_scan"}
-                else "nginx:latest" if tool_key == "container_scan"
+            try:
+                authorized_targets = guardian.load_scope()
+            except Exception:
+                authorized_targets = []
+
+            local_target = tool_key in LOCAL_OPERATION_TARGETS
+            target_var = tk.StringVar(
+                value=authorized_targets[-1] if authorized_targets and not local_target
                 else "example.com"
             )
-            for operation_label, phrase in operations:
-                example = phrase.format(target=sample_target)
+
+            if not local_target:
                 tk.Label(
-                    dialog,
-                    text=f"{operation_label}\n  {example}",
-                    bg=_PANEL, fg=_FG, font=("Segoe UI", 9),
-                    wraplength=480, justify=tk.LEFT,
-                ).pack(anchor="w", padx=16, pady=(2, 3))
+                    dialog, text="Authorized target", bg=_PANEL, fg=_GOLD_SOFT,
+                    font=_FONT_BOLD,
+                ).pack(anchor="w", padx=16, pady=(12, 2))
+                if authorized_targets:
+                    tk.OptionMenu(
+                        dialog, target_var, *authorized_targets,
+                        command=lambda _value: render_operations(),
+                    ).pack(anchor="w", padx=16)
+                else:
+                    tk.Label(
+                        dialog,
+                        text="No authorized website yet. Add one in Scope; the examples below use example.com.",
+                        bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9),
+                        wraplength=520, justify=tk.LEFT,
+                    ).pack(anchor="w", padx=16)
+
+            tk.Label(
+                dialog, text="Ready-to-copy commands", bg=_PANEL, fg=_GOLD_SOFT,
+                font=_FONT_BOLD,
+            ).pack(anchor="w", padx=16, pady=(12, 4))
+
+            operations_area = tk.Frame(dialog, bg=_PANEL)
+            operations_area.pack(fill=tk.BOTH, expand=True, padx=16, pady=(0, 4))
+            canvas = tk.Canvas(operations_area, bg=_PANEL, highlightthickness=0, height=260)
+            scrollbar = tk.Scrollbar(operations_area, orient="vertical", command=canvas.yview)
+            commands_frame = tk.Frame(canvas, bg=_PANEL)
+            window_id = canvas.create_window((0, 0), window=commands_frame, anchor="nw")
+            commands_frame.bind(
+                "<Configure>",
+                lambda _event: canvas.configure(scrollregion=canvas.bbox("all")),
+            )
+            canvas.bind(
+                "<Configure>",
+                lambda event: canvas.itemconfigure(window_id, width=event.width),
+            )
+            canvas.configure(yscrollcommand=scrollbar.set)
+            canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+            scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+
+            def render_operations(*_args):
+                for child in commands_frame.winfo_children():
+                    child.destroy()
+                selected_target = None if local_target else target_var.get()
+                try:
+                    examples = operation_copy_commands(tool_key, selected_target)
+                except ValueError as exc:
+                    tk.Label(
+                        commands_frame, text=str(exc), bg=_PANEL, fg=_MUTED,
+                        font=_FONT, wraplength=480, justify=tk.LEFT,
+                    ).pack(anchor="w", padx=4, pady=8)
+                    return
+
+                for label, command in examples:
+                    row = tk.Frame(commands_frame, bg=_PANEL)
+                    row.pack(fill=tk.X, pady=3)
+                    tk.Label(
+                        row, text=f"{label}\n{command}", bg=_PANEL, fg=_FG,
+                        font=("Segoe UI", 9), wraplength=430,
+                        justify=tk.LEFT, anchor="w",
+                    ).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(4, 8), pady=5)
+                    tk.Button(
+                        row, text="Copy", font=("Segoe UI", 9, "bold"),
+                        bg=_BG, fg=_GOLD, activebackground="#241f14",
+                        activeforeground=_GOLD, relief=tk.GROOVE, padx=10,
+                        command=lambda value=command: copy_command(value),
+                    ).pack(side=tk.RIGHT, padx=4, pady=4)
+
+            render_operations()
+        else:
+            try:
+                authorized_targets = guardian.load_scope()
+            except Exception:
+                authorized_targets = []
+
+            sample_phrase = explanation.example_phrase
+            can_prefill = (
+                help_example_for_target(tool_key, sample_phrase, "oposite-target.example")
+                != sample_phrase
+            )
+            target_var = tk.StringVar(
+                value=authorized_targets[-1] if authorized_targets and can_prefill else ""
+            )
+            example_var = tk.StringVar(
+                value=help_example_for_target(
+                    tool_key, sample_phrase, target_var.get() if target_var.get() else None
+                )
+            )
+
+            if can_prefill:
+                tk.Label(
+                    dialog, text="Authorized target", bg=_PANEL, fg=_GOLD_SOFT,
+                    font=_FONT_BOLD,
+                ).pack(anchor="w", padx=16, pady=(12, 2))
+                if authorized_targets:
+                    def refresh_example(*_args):
+                        example_var.set(
+                            help_example_for_target(tool_key, sample_phrase, target_var.get())
+                        )
+                        example_label.configure(text=example_var.get())
+
+                    tk.OptionMenu(
+                        dialog, target_var, *authorized_targets,
+                        command=lambda _value: refresh_example(),
+                    ).pack(anchor="w", padx=16)
+                else:
+                    tk.Label(
+                        dialog,
+                        text="Add a website in Scope to prefill this example with your authorized target.",
+                        bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9),
+                        wraplength=500, justify=tk.LEFT,
+                    ).pack(anchor="w", padx=16)
+
+            tk.Label(
+                dialog, text="Example command", bg=_PANEL, fg=_GOLD_SOFT,
+                font=_FONT_BOLD,
+            ).pack(anchor="w", padx=16, pady=(12, 4))
+            example_label = tk.Label(
+                dialog, text=example_var.get(), bg=_PANEL, fg=_FG,
+                font=("Segoe UI", 9), wraplength=500, justify=tk.LEFT,
+                anchor="w",
+            )
+            example_label.pack(anchor="w", padx=16, pady=(0, 8))
+            tk.Button(
+                dialog, text="Copy example", font=("Segoe UI", 9, "bold"),
+                bg=_BG, fg=_GOLD, activebackground="#241f14",
+                activeforeground=_GOLD, relief=tk.GROOVE, padx=10,
+                command=lambda: copy_command(example_var.get()),
+            ).pack(anchor="e", padx=16, pady=(0, 8))
+
+        tk.Label(
+            dialog, textvariable=copy_status, bg=_PANEL, fg=_GREEN,
+            font=("Segoe UI", 9), wraplength=520, justify=tk.LEFT,
+        ).pack(anchor="w", padx=16, pady=(2, 4))
 
         close_btn = tk.Button(
             dialog, text="Got it", font=_FONT, bg=_GOLD, fg="#161200",
             activebackground=_GOLD_SOFT, relief=tk.FLAT, padx=16,
             command=dialog.destroy,
         )
-        close_btn.pack(anchor="e", padx=16, pady=16)
+        close_btn.pack(anchor="e", padx=16, pady=12)
 
     def _open_glossary(self):
         # "Search for how it works" instead of scanning a long list by
