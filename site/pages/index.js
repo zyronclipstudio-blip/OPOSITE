@@ -209,7 +209,7 @@ export default function Home() {
                   this list.
                 </p>
                 <p className="note">
-                  Standard is free. Pro and Pro Max counts come from the live tool registry; checkout is not enabled yet.
+                  All released Standard and Pro tools are free during public beta. Pro Max has not been released, and checkout is disabled.
                 </p>
               </div>
               <div className="tool-tabs">
@@ -217,7 +217,7 @@ export default function Home() {
                   Standard ({catalog.standard.length})
                 </button>
                 <button className={"tool-tab" + (tab === "pro" ? " active" : "")} onClick={() => setTab("pro")}>
-                  Pro ({catalog.pro.length})
+                  Pro ({catalog.pro.length}, free beta)
                 </button>
                 <button className={"tool-tab" + (tab === "pro_max" ? " active" : "")} onClick={() => setTab("pro_max")} disabled={catalog.pro_max.length === 0}>
                   Pro Max ({catalog.pro_max.length})
