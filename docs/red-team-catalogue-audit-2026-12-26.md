@@ -99,8 +99,9 @@ Do not merge or deploy from this branch. Do not delete existing catalogue entrie
 
 ## Windows Pro runtime/install review (2026-12-28)
 
-- Corrected the WinPEAS binary identity to the exact official any-CPU release asset, `winPEASany_ofs.exe`. The adapter, local-only routing list and installer use the same name; the installer prefers an exact matching Windows release asset instead of arbitrarily selecting another executable from the release.
+- Corrected the WinPEAS binary identity to the exact official any-CPU release asset, `winPEASany_ofs.exe`. The adapter, registry binary map, local-only routing list and installer use the same name; the installer prefers an exact matching Windows release asset instead of arbitrarily selecting another executable from the release.
 - Added WSHawk to the isolated Windows CLI startup smoke tests. The smoke test invokes only `--help`; it does not connect to a WebSocket endpoint.
 - ConfigManBearPig/OpenHound requires system Python 3.13 or 3.14 plus `uv`. OPOSITE's bundled desktop interpreter is Python 3.11, so the generic pip/GitHub release installer must not claim it can install this tool. The Install flow now states the external runtime prerequisite; the adapter retains the documented `uv tool install openhound --with configmanbearpig --prerelease=allow` command.
 - Crassus remains a manual official-binary install from its upstream `binaries` directory; that URL is a repository folder, not a GitHub Releases endpoint. OPOSITE does not automatically execute or build its generated proxy-DLL templates.
+- Windows CI now also downloads pinned official CloudFox v2.0.5, SharpHound v2.18.0, Snaffler v1.0.244, SQLRecon v4.0 and WinPEAS releases and verifies their published SHA-256 digests. It runs only the documented help screens for CloudFox, SharpHound and Snaffler; SQLRecon and WinPEAS are hash-verified but not executed in CI.
 - These changes validate local installation metadata and CLI startup only. They do not claim live AD, AWS, SCCM, SMB, SQL Server, Android or ProcMon fixture execution. Those require user-owned lab resources and credentials that are not present in CI.
