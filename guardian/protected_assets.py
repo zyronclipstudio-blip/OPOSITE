@@ -19,6 +19,10 @@ from urllib.parse import urlsplit
 # Known deployment hostnames from the current OPOSITE configuration.
 # Add every production/custom alias here or through OPOSITE_PROTECTED_DOMAINS.
 _DEFAULT_PROTECTED_DOMAINS = {
+    "oposite-site.vercel.app",
+    "oposite-site-zyronclipstudio-blip.vercel.app",
+    "oposite-site-git-main-zyronclipstudio-blip.vercel.app",
+    "oposite-backend-production.up.railway.app",
     "oposite-production.up.railway.app",
     "oposite.railway.internal",
     "oposite-zap.railway.internal",
