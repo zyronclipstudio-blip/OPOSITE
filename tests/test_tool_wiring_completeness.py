@@ -1,6 +1,8 @@
 """End-to-end catalogue wiring checks for every advertised OPOSITE tool."""
 
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 
 from engine import installer, registry
 from gui.tool_operations import (
@@ -10,7 +12,8 @@ from gui.tool_operations import (
 )
 from parser.dictionary import parse
 from parser.explanations import EXPLANATIONS, format_help
-from parser.topics import resolve_topic
+from parser.topics import TOPIC_TO_TOOL, resolve_topic
+from cli import handle_input
 from pathlib import Path
 
 
@@ -43,11 +46,16 @@ class ToolWiringCompletenessTests(unittest.TestCase):
                     f"{tool} help example does not parse: {explanation.example_phrase}",
                 )
                 self.assertEqual(intent.tool, tool)
-                self.assertEqual(
-                    resolve_topic(explanation.example_phrase),
-                    tool,
-                    f"{tool} help example does not resolve through the help command",
-                )
+                aliases = [
+                    topic for topic, mapped_tool in TOPIC_TO_TOOL.items()
+                    if mapped_tool == tool
+                ]
+                self.assertTrue(aliases, f"{tool} has no help-topic alias")
+                self.assertEqual(resolve_topic(aliases[0]), tool)
+                output = StringIO()
+                with redirect_stdout(output):
+                    handle_input(f"help {aliases[0]}")
+                self.assertIn(explanation.plain_summary, output.getvalue())
                 if intent.target is not None:
                     self.assertTrue(intent.target.strip())
 
