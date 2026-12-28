@@ -46,6 +46,28 @@ class ToolWorkerCommandAllowlistTests(unittest.TestCase):
             "--script-args", "url=http://192.168.1.1/"
         ]))
 
+    def test_windows_timeout_uses_taskkill_to_terminate_process_tree(self):
+        class FakeProcess:
+            pid = 4242
+
+            def __init__(self):
+                self.killed = False
+
+            def kill(self):
+                self.killed = True
+
+        process = FakeProcess()
+        with (
+            patch.object(worker.os, "name", "nt"),
+            patch.object(worker.subprocess, "run") as run_taskkill,
+        ):
+            worker._terminate_process_tree(process)
+
+        command = run_taskkill.call_args.args[0]
+        self.assertEqual(command[-4:], ["/PID", "4242", "/T", "/F"])
+        self.assertEqual(run_taskkill.call_args.kwargs["timeout"], 5)
+        self.assertTrue(process.killed)
+
     def test_worker_process_streams_stdin_and_bounds_captured_output(self):
         script = (
             "import sys; data=sys.stdin.read(); print(data); "

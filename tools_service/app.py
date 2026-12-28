@@ -144,6 +144,38 @@ def _child_environment() -> dict[str, str]:
     }
 
 
+def _terminate_process_tree(process: subprocess.Popen) -> None:
+    """Terminate the spawned process and its descendants on supported platforms."""
+    if os.name == "nt":
+        taskkill = os.path.join(
+            os.environ.get("SystemRoot", r"C:\Windows"),
+            "System32",
+            "taskkill.exe",
+        )
+        try:
+            subprocess.run(
+                [taskkill, "/PID", str(process.pid), "/T", "/F"],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+                timeout=5,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+            return
+        except (ProcessLookupError, OSError):
+            pass
+
+    try:
+        process.kill()
+    except (ProcessLookupError, OSError):
+        pass
+
+
 def _run_process(command: list[str], timeout: int, input_text: str | None,
                  workspace: str | None, child_env: dict[str, str]):
     """Run a tool with bounded output capture and process-group timeout handling."""
@@ -225,17 +257,14 @@ def _run_process(command: list[str], timeout: int, input_text: str | None,
             timed_out = True
 
     if timed_out:
-        try:
-            if os.name == "nt":
-                process.kill()
-            else:
-                os.killpg(process.pid, signal.SIGKILL)
-        except (ProcessLookupError, OSError):
-            pass
+        _terminate_process_tree(process)
         try:
             process.wait(timeout=5)
         except subprocess.TimeoutExpired:
-            process.kill()
+            try:
+                process.kill()
+            except (ProcessLookupError, OSError):
+                pass
             process.wait()
 
     if writer is not None:
