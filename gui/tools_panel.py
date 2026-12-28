@@ -389,7 +389,15 @@ class ToolsPanel(tk.Toplevel):
             row["run_btn"].configure(state=tk.NORMAL)
 
     def _open_upgrade_page(self, tier: str):
-        webbrowser.open("https://oposite-site.vercel.app/upgrade")
+        tier_label = {"pro": "Pro", "pro_max": "Pro Max"}.get(
+            tier, str(tier).replace("_", " ").title()
+        )
+        messagebox.showinfo(
+            "Upgrade page unavailable",
+            f"The {tier_label} upgrade page is currently unavailable. "
+            "Your Standard tools remain available.",
+            parent=self,
+        )
 
     def _install(self, tool_key: str, binary: str):
         row = self._rows[tool_key]
