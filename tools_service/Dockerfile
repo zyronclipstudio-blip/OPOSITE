@@ -435,7 +435,7 @@ RUN set -eux; \
       upgrade_if_installed /opt/theharvester-venv/bin/python "$spec"; \
       upgrade_if_installed /opt/netexec-venv/bin/python "$spec"; \
     done; \
-    for env in /opt/semgrep-venv /opt/mobsfscan-venv /opt/njsscan-venv; do \
+    for env in /opt/mobsfscan-venv /opt/njsscan-venv; do \
       upgrade_if_installed "$env/bin/python" "PyJWT==2.15.1"; \
       upgrade_if_installed "$env/bin/python" "mcp==1.30.0"; \
       upgrade_if_installed "$env/bin/python" "wcmatch==13.0.0"; \
