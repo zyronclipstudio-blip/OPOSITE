@@ -407,6 +407,8 @@ class OpositeApp:
         from gui.workspace import DesktopWorkspace
 
         self._workspace = DesktopWorkspace(self)
+        # Preserve the existing right-click and paste shortcuts on the command input.
+        _add_paste_menu(self.entry)
 
     def _write(self, text: str, tag: str = None):
         self.output.configure(state=tk.NORMAL)
