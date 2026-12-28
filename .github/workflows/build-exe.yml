@@ -100,8 +100,7 @@ jobs:
 
           foreach ($asset in $assets) {
             $path = Join-Path $root $asset.FileName
-            Invoke-WebRequest -Uri $asset.Url -OutFile $path
-            if ($LASTEXITCODE -ne 0) { throw "Could not download $($asset.Name)." }
+            Invoke-WebRequest -Uri $asset.Url -OutFile $path -ErrorAction Stop
             $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLowerInvariant()
             if ($actual -ne $asset.Sha256) {
               throw "$($asset.Name) SHA-256 mismatch: expected $($asset.Sha256), received $actual."
@@ -126,8 +125,7 @@ jobs:
             }
           )) {
             $archive = Join-Path $root $asset.Archive
-            Invoke-WebRequest -Uri $asset.Url -OutFile $archive
-            if ($LASTEXITCODE -ne 0) { throw "Could not download $($asset.Name)." }
+            Invoke-WebRequest -Uri $asset.Url -OutFile $archive -ErrorAction Stop
             $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
             if ($actual -ne $asset.Sha256) {
               throw "$($asset.Name) archive SHA-256 mismatch: expected $($asset.Sha256), received $actual."
