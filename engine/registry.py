@@ -426,6 +426,15 @@ def run(tool: str, target: str, options: dict | None = None) -> ToolResult:
             error=f"No adapter registered for '{tool}' yet.",
         )
 
+    if is_paused(tool):
+        return ToolResult(
+            tool=tool,
+            target=target,
+            ok=False,
+            raw_output="",
+            error=f"'{tool}' is paused and unavailable until its required consent controls are implemented.",
+        )
+
     access_error = tier_access_error(tool)
     if access_error:
         return ToolResult(tool=tool, target=target, ok=False, raw_output="", error=access_error)
