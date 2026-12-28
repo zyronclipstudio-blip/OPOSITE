@@ -48,7 +48,7 @@ def read_text_preview(path: Path) -> str:
     if path.stat().st_size > _MAX_PREVIEW_BYTES:
         raise ValueError("This file is larger than the 1 MB preview limit.")
     data = path.read_bytes()
-    if b"\\x00" in data:
+    if b"\x00" in data:
         raise ValueError("This appears to be a binary file and cannot be previewed as text.")
     try:
         return data.decode("utf-8")
