@@ -348,7 +348,7 @@ _BINARY_NAMES = {
     "aws_cape_scan": "cloudfox",
     "aws_pmapper_scan": "cloudfox",
     "ad_bloodhound_collect_scan": "SharpHound.exe",
-    "winpeas_local_enum_scan": "winPEASany.exe",
+    "winpeas_local_enum_scan": "winPEASany_ofs.exe",
     "snaffler_share_hunt_scan": "Snaffler.exe",
     "ad_delegation_scan": "findDelegation.py",
     "mssql_info_scan": "SQLRecon.exe",
