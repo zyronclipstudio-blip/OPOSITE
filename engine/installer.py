@@ -166,7 +166,7 @@ _MANUAL_DOWNLOAD_URLS = {
     "bloodyAD": "https://github.com/CravateRouge/bloodyAD/releases",
     "cloudfox": "https://github.com/BishopFox/cloudfox/releases",
     "SharpHound.exe": "https://github.com/SpecterOps/SharpHound/releases",
-    "winPEASany.exe": "https://github.com/peass-ng/PEASS-ng/releases",
+    "winPEASany_ofs.exe": "https://github.com/peass-ng/PEASS-ng/releases",
     "Snaffler.exe": "https://github.com/SnaffCon/Snaffler/releases",
     "Crassus.exe": "https://github.com/vu-ls/Crassus/tree/main/binaries",
     "openhound": "https://github.com/SpecterOps/ConfigManBearPig",
@@ -610,7 +610,7 @@ def _parse_github_repo(url: str) -> tuple[str, str] | None:
     return match.group(1), match.group(2)
 
 
-def _pick_release_asset(assets: list) -> dict | None:
+def _pick_release_asset(assets: list, preferred_name: str | None = None) -> dict | None:
     """
     Of a GitHub release's assets, pick the one built for this machine.
     OPOSITE ships as a Windows app, so this favors Windows-flavored
@@ -618,6 +618,18 @@ def _pick_release_asset(assets: list) -> dict | None:
     labeled, rather than giving up.
     """
     system = platform.system().lower()
+    # Prefer an exact architecture-neutral Windows executable when upstream
+    # publishes one. This prevents selecting an x86/x64 variant by list order.
+    if system == "windows" and preferred_name and preferred_name.lower().endswith(".exe"):
+        foreign_platforms = ("linux", "darwin", "macos", "osx", "freebsd", "openbsd", "solaris")
+        for asset in assets:
+            asset_name = asset.get("name", "")
+            if (
+                asset_name.lower() == preferred_name.lower()
+                and not any(tag in asset_name.lower() for tag in foreign_platforms)
+            ):
+                return asset
+
     tags = {"windows": ["windows", "win64", "win_amd64", "win-amd64", ".exe"]}.get(system, [system])
 
     def score(asset):
@@ -695,7 +707,7 @@ def _download_github_release(tool: str, repo: tuple, url: str, confirm_callback)
         print(f"Put the file in {TOOLS_DIR} and OPOSITE will find it automatically.")
         return False
 
-    asset = _pick_release_asset(release.get("assets", []))
+    asset = _pick_release_asset(release.get("assets", []), preferred_name=tool)
     if asset is None:
         print(f"\n'{tool}' isn't installed, and its latest GitHub release "
               f"doesn't have a file I recognize for this system.")
@@ -836,6 +848,7 @@ _UNSUPPORTED_RUNTIME_TOOLS = {
     "rdp-sec-check.pl": ("Perl", "https://github.com/portcullislabs/rdp-sec-check"),
     "smtp-user-enum": ("Perl", "https://github.com/pentestmonkey/smtp-user-enum"),
     "docker-bench-security.sh": ("Bash + Docker", "https://github.com/docker/docker-bench-security"),
+    "openhound": ("system Python 3.13 or 3.14 plus uv", "https://github.com/SpecterOps/ConfigManBearPig"),
 }
 
 
