@@ -170,7 +170,7 @@ RUN uv venv --python /usr/local/bin/python3 /opt/semgrep-venv \
 # Semgrep 1.190.0 still pins two dependencies below security-fixed releases.
 # Apply narrow compatibility overrides and validate the actual CLI afterwards.
 RUN set -eux; \
-    /opt/semgrep-venv/bin/python -c 'import importlib.metadata as md, re; from pathlib import Path; p = Path(md.distribution("semgrep")._path) / "METADATA"; text = p.read_text(); text, mcp_count = re.subn(r"(?m)^Requires-Dist: mcp\\s*==\\s*1\\.29\\.0\\s*$", "Requires-Dist: mcp==1.30.0", text); text, wcmatch_count = re.subn(r"(?m)^Requires-Dist: wcmatch\\s*~=\\s*8\\.3\\s*$", "Requires-Dist: wcmatch>=13.0.0,<14", text); assert mcp_count == 1 and wcmatch_count == 1, (mcp_count, wcmatch_count); p.write_text(text)'; \
+    /opt/semgrep-venv/bin/python -c 'import importlib.metadata as md, re; from pathlib import Path; p = Path(md.distribution("semgrep")._path) / "METADATA"; text = p.read_text(); text, mcp_count = re.subn(r"(?m)^Requires-Dist: mcp\s*==\s*1\.29\.0\s*$", "Requires-Dist: mcp==1.30.0", text); text, wcmatch_count = re.subn(r"(?m)^Requires-Dist: wcmatch\s*~=\s*8\.3\s*$", "Requires-Dist: wcmatch>=13.0.0,<14", text); assert mcp_count == 1 and wcmatch_count == 1, (mcp_count, wcmatch_count); p.write_text(text)'; \
     uv pip install --python /opt/semgrep-venv/bin/python --no-cache --upgrade "mcp==1.30.0" "wcmatch==13.0.0"; \
     uv pip check --python /opt/semgrep-venv/bin/python
 RUN $TOOLSENV_PIP install --no-cache-dir kube-hunter \
@@ -258,7 +258,7 @@ RUN set -eux; \
     strip_bundled_semgrep() { \
       interpreter="$1"; \
       package="$2"; \
-      "$interpreter" -c 'import importlib.metadata as md, re, sys; from pathlib import Path; p = Path(md.distribution(sys.argv[1])._path) / "METADATA"; text = p.read_text(); text, count = re.subn(r"(?m)^Requires-Dist: semgrep\\s*==\\s*1\\.172\\.0\\s*$", "", text); assert count == 1, (p, count); p.write_text(text)' "$package"; \
+      "$interpreter" -c 'import importlib.metadata as md, re, sys; from pathlib import Path; p = Path(md.distribution(sys.argv[1])._path) / "METADATA"; text = p.read_text(); text, count = re.subn(r"(?m)^Requires-Dist: semgrep\s*==\s*1\.172\.0\s*$", "", text); assert count == 1, (p, count); p.write_text(text)' "$package"; \
       uv pip uninstall --python "$interpreter" semgrep; \
     }; \
     strip_bundled_semgrep /opt/mobsfscan-venv/bin/python mobsfscan; \
