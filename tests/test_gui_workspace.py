@@ -38,9 +38,9 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
     def test_rejects_binary_and_non_utf8_files(self):
         with tempfile.TemporaryDirectory() as directory:
             binary = Path(directory) / "image.bin"
-            binary.write_bytes(b"\\x00\\x01")
+            binary.write_bytes(b"\x00\x01")
             invalid = Path(directory) / "invalid.txt"
-            invalid.write_bytes(b"\\xff\\xfe")
+            invalid.write_bytes(b"\xff\xfe")
             with self.assertRaisesRegex(ValueError, "binary"):
                 read_text_preview(binary)
             with self.assertRaisesRegex(ValueError, "UTF-8"):
