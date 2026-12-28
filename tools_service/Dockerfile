@@ -70,11 +70,14 @@ RUN git clone --depth 1 --branch v1.0.7 https://github.com/0xsha/CloudBrute.git 
 
 
 
-# trufflehog's go.mod has "replace" directives, which "go install pkg@ver"
-# refuses to honor (same category of issue as Trivy below) - it ships its
-# own official install script instead.
-RUN curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh | \
-    sh -s -- -b /usr/local/bin
+# Download the official installer to a file first: piping curl into sh can
+# hide a transient HTTP failure because the shell may still exit successfully.
+RUN set -eux; \
+    curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh -o /tmp/install-trufflehog.sh; \
+    sh /tmp/install-trufflehog.sh -b /usr/local/bin; \
+    test -x /usr/local/bin/trufflehog; \
+    /usr/local/bin/trufflehog --version; \
+    rm -f /tmp/install-trufflehog.sh
 
 # Dalfox 3 is Rust-based; use the upstream release asset with its published
 # SHA-256 digest rather than the legacy Go-based v2 line.
@@ -533,7 +536,8 @@ RUN chmod +x /usr/local/bin/paramspider-isolated
 ENV PATH="/opt/node24/bin:${PATH}"
 
 # Smoke-test key tools in the FINAL runtime image, not just the builder stage.
-RUN /usr/local/bin/nxc smb -h >/dev/null \
+RUN /usr/local/bin/trufflehog --version >/dev/null \
+    && /usr/local/bin/nxc smb -h >/dev/null \
     && /usr/local/bin/theHarvester -h >/dev/null \
     && /usr/local/bin/observatory --help >/dev/null \
     && /usr/local/bin/rustscan --version >/dev/null \
