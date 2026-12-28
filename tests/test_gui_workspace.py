@@ -56,6 +56,8 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
         self.assertIn("READ-ONLY PREVIEW", source)
         self.assertIn("LOCAL EXECUTION", source)
         self.assertIn("GUARDIAN ACTIVE", source)
+        self.assertIn("self.app._header = top", source)
+        self.assertIn("self._loaded_dirs.add(item_id)", source)
 
 
 if __name__ == "__main__":
