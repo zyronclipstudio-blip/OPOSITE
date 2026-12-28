@@ -107,6 +107,19 @@ class WindowsReleaseAssetSelectionTests(unittest.TestCase):
         with patch.object(installer.platform, "system", return_value="Windows"):
             self.assertIs(installer._pick_release_asset(assets), windows_asset)
 
+    def test_windows_prefers_exact_documented_executable_name(self):
+        exact_asset = {"name": "winPEASany_ofs.exe"}
+        assets = [
+            {"name": "winPEASx86_ofs.exe"},
+            {"name": "winPEASx64_ofs.exe"},
+            exact_asset,
+        ]
+        with patch.object(installer.platform, "system", return_value="Windows"):
+            self.assertIs(
+                installer._pick_release_asset(assets, preferred_name="winPEASany_ofs.exe"),
+                exact_asset,
+            )
+
 
 class DockerPackagedToolInstallTests(unittest.TestCase):
     def test_zap_image_is_pulled_and_runner_is_registered(self):
