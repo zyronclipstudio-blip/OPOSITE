@@ -171,7 +171,7 @@ RUN uv venv --python /usr/local/bin/python3 /opt/semgrep-venv \
 # Apply narrow compatibility overrides and validate the actual CLI afterwards.
 RUN set -eux; \
     /opt/semgrep-venv/bin/python -c 'import importlib.metadata as md, re; from pathlib import Path; p = Path(md.distribution("semgrep")._path) / "METADATA"; text = p.read_text(); text, mcp_count = re.subn(r"(?m)^Requires-Dist: mcp\s*==\s*1\.29\.0\s*$", "Requires-Dist: mcp==1.30.0", text); text, wcmatch_count = re.subn(r"(?m)^Requires-Dist: wcmatch\s*~=\s*8\.3\s*$", "Requires-Dist: wcmatch>=13.0.0,<14", text); assert mcp_count == 1 and wcmatch_count == 1, (mcp_count, wcmatch_count); p.write_text(text)'; \
-    uv pip install --python /opt/semgrep-venv/bin/python --no-cache --upgrade "mcp==1.30.0" "wcmatch==13.0.0"; \
+    uv pip install --python /opt/semgrep-venv/bin/python --no-cache --upgrade "mcp==1.30.0" "wcmatch==13.0.0" "click==8.4.2" "jsonschema==4.25.1"; \
     uv pip check --python /opt/semgrep-venv/bin/python
 RUN $TOOLSENV_PIP install --no-cache-dir kube-hunter \
     && ln -sf /opt/toolsenv/bin/kube-hunter /usr/local/bin/kube-hunter
