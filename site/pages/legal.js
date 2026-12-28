@@ -54,9 +54,9 @@ export default function Legal() {
         <section>
           <h2>What OPOSITE does to help</h2>
           <ul>
-            <li>Active web scans require a session-bound permission attestation and a separate confirmation for each run.</li>
+            <li>Active or intrusive checks in the Windows app require a separate confirmation before each run. Target-based checks must also pass Guardian's authorized-scope gate.</li>
             <li>OPOSITE does not independently verify bug-bounty scope or permission to test third-party systems. You must check the program's written rules yourself.</li>
-            <li>Browser scan activity is recorded in OPOSITE's server-side run log; desktop activity uses the local audit log.</li>
+            <li>The hosted website provides the tool catalogue and Windows downloads; it does not execute security scans. Desktop activity is recorded in the local audit log.</li>
           </ul>
           <p>
             None of that is a substitute for actually having permission. It&apos;s there to stop
