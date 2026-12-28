@@ -47,6 +47,18 @@ class BackendSafetyTests(unittest.TestCase):
             active="true",
         )
 
+    def test_pro_max_license_is_rejected_until_that_tier_is_released(self):
+        body = api.LicenseVerifyIn(license_key="OPOSITE-TEST-PRO-MAX")
+        table = Mock()
+        table.select_match.return_value = [{"tier": "pro_max", "active": True}]
+        with patch.object(api, "_supabase_configured", True), patch.object(
+            api, "_rate_limit_response", return_value=None
+        ), patch.object(api, "_table", return_value=table):
+            result = api.api_license_verify(body, make_request())
+
+        self.assertFalse(result["valid"])
+        self.assertNotIn("tier", result)
+
     def test_unknown_or_inactive_pro_license_is_rejected(self):
         body = api.LicenseVerifyIn(license_key="OPOSITE-UNKNOWN-KEY")
         table = Mock()
