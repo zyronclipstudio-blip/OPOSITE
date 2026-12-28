@@ -17,18 +17,17 @@ PRESETS = {
     "Antique gold": "#a87938",
 }
 
-# Flip this to False once Pro / Pro Max are actually ready to sell -
-# while it's True, every tier is unlocked for everyone by default so
-# the whole app can be tested end to end before real payment is wired
-# up. This does not touch the website's checkout/verify code at all;
-# it only decides what a fresh install defaults to on this machine.
-TESTING_MODE = False
+# Temporary public-beta access: all released tools are free while users
+# test OPOSITE. Pro Max is intentionally not released and stays locked.
+# Set this to False only when a paid-access launch is explicitly approved.
+FREE_BETA_MODE = True
+_FREE_BETA_TIERS = ("standard", "pro")
 
 _DEFAULTS = {
     "accent": PRESETS["Gold (default)"],
     "recent_targets": [],
     "beginner_mode": False,
-    "unlocked_tiers": ["standard", "pro", "pro_max"] if TESTING_MODE else ["standard"],
+    "unlocked_tiers": list(_FREE_BETA_TIERS) if FREE_BETA_MODE else ["standard"],
     "license_key": "",
 }
 
@@ -44,7 +43,9 @@ def _load() -> dict:
             merged["accent"] = _DEFAULTS["accent"]
         # Old test installs may have cached every tier before paid access
         # was enabled. Do not retain premium access without a verified key.
-        if not merged.get("license_key"):
+        if FREE_BETA_MODE:
+            merged["unlocked_tiers"] = list(_FREE_BETA_TIERS)
+        elif not merged.get("license_key"):
             merged["unlocked_tiers"] = ["standard"]
         return merged
     except Exception:
@@ -80,7 +81,14 @@ def set_beginner_mode(value: bool):
     _save(data)
 
 
+def is_free_beta() -> bool:
+    """Whether all currently released tiers are free during public beta."""
+    return FREE_BETA_MODE
+
+
 def get_unlocked_tiers() -> list:
+    if FREE_BETA_MODE:
+        return list(_FREE_BETA_TIERS)
     return list(_load().get("unlocked_tiers", _DEFAULTS["unlocked_tiers"]))
 
 
