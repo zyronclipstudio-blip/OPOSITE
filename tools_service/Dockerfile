@@ -196,10 +196,7 @@ RUN set -eux; \
     grep -F '"dnspython>=2.9.2"' /tmp/certipy-nxc-src/pyproject.toml; \
     grep -F '"requests>=2.33.0"' /tmp/certipy-nxc-src/pyproject.toml; \
     uv pip install --python /opt/netexec-venv/bin/python --no-cache --no-deps --reinstall /tmp/certipy-nxc-src; \
-    rm -rf /tmp/certipy-nxc-src; \
-    uv pip check --python /opt/netexec-venv/bin/python; \
-    /opt/netexec-venv/bin/certipy --version; \
-    /opt/netexec-venv/bin/certipy find -h >/dev/null
+    rm -rf /tmp/certipy-nxc-src
 
 # ScoutSuite is deferred to a dedicated cloud-audit worker image. Its dependency
 # installation currently exceeds the Railway tools-image build budget.
@@ -470,6 +467,8 @@ RUN set -eux; \
     uv pip check --python /opt/dirhunt-venv/bin/python; \
     uv pip check --python /opt/theharvester-venv/bin/python; \
     uv pip check --python /opt/netexec-venv/bin/python; \
+    /opt/netexec-venv/bin/certipy --version; \
+    /opt/netexec-venv/bin/certipy find -h >/dev/null; \
     uv pip check --python /opt/njsscan-venv/bin/python; \
     uv pip check --python /opt/mobsfscan-venv/bin/python; \
     /usr/local/bin/njsscan --help >/dev/null; \
