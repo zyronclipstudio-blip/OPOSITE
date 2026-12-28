@@ -306,10 +306,21 @@ def run(cmd: list[str], timeout: int = 120, input_text: str | None = None):
                     remote_cmd, timeout, input_text, workspace_zip_b64,
                     service_url=service_url,
                 )
-    return subprocess.run(
-        cmd,
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        input=input_text,
-    )
+    try:
+        return subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            input=input_text,
+        )
+    except FileNotFoundError:
+        executable = cmd[0] if cmd else "unknown executable"
+        return _RemoteCompletedProcess(
+            returncode=127,
+            stdout="",
+            stderr=(
+                f"Required executable '{executable}' could not be started. "
+                "Install or repair this tool and try again."
+            ),
+        )

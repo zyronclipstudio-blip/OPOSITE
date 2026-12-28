@@ -2,9 +2,22 @@
 
 import subprocess
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
+ROOT = Path(__file__).resolve().parents[1]
+
 from engine import installer
+
+
+class WindowsOneCommandInstallerTests(unittest.TestCase):
+    def test_script_installs_requirements_in_private_environment_before_launch(self):
+        script = (ROOT / "install.ps1").read_text(encoding="utf-8")
+
+        self.assertIn('$venvDir = Join-Path $targetDir ".venv"', script)
+        self.assertIn("$venvPython -m pip install --disable-pip-version-check -r", script)
+        self.assertIn('& $venvPython (Join-Path $targetDir "cli.py")', script)
+        self.assertNotIn("\npython cli.py", script)
 
 
 class WindowsPipRoutingTests(unittest.TestCase):
