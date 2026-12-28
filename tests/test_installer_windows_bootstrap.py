@@ -60,6 +60,33 @@ class WindowsPipRoutingTests(unittest.TestCase):
             self.assertTrue(installer._needs_pip_bootstrap(command))
 
 
+class WindowsImpacketScriptFallbackTests(unittest.TestCase):
+    def test_find_delegation_plain_script_is_run_through_its_own_python(self):
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as temp_dir:
+            scripts = Path(temp_dir) / "Scripts"
+            scripts.mkdir()
+            python_exe = Path(temp_dir) / "python.exe"
+            pip_exe = scripts / "pip.exe"
+            script = scripts / "findDelegation.py"
+            python_exe.write_text("python placeholder", encoding="utf-8")
+            pip_exe.write_text("pip placeholder", encoding="utf-8")
+            script.write_text("print('help')", encoding="utf-8")
+
+            installer.RESOLVED_COMMANDS.pop("findDelegation.py", None)
+            with patch.object(installer, "_python_exe_near", return_value=str(python_exe)):
+                self.assertTrue(
+                    installer._try_module_fallback("findDelegation.py", str(pip_exe))
+                )
+
+            self.assertEqual(
+                installer.RESOLVED_COMMANDS["findDelegation.py"],
+                [str(python_exe), str(script)],
+            )
+            installer.RESOLVED_COMMANDS.pop("findDelegation.py", None)
+
+
 class WindowsReleaseAssetSelectionTests(unittest.TestCase):
     def test_windows_never_selects_linux_or_macos_archives(self):
         assets = [

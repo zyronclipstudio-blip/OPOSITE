@@ -1141,18 +1141,26 @@ def _try_module_fallback(tool: str, pip_path: str) -> bool:
     """If `tool` can't be found as a console script file but the
     package IS importable (pip just installed/confirmed it), work out
     a real way to run it in-process and remember that for next time.
-    Tries two approaches, in order:
-      1. The package's own declared entry point (what pip would have
-         used to BUILD the missing console-script file - e.g. sqlmap
-         declares "sqlmap:main", not a runnable __main__.py, so plain
-         "python -m sqlmap" fails even though the package is fine).
-      2. Plain "python -m <tool>", for packages that do ship __main__.py.
-    Returns True if either worked."""
+    Tries three approaches, in order:
+      1. A plain Python script installed beside pip (for packages such as
+         Impacket whose setup.py installs examples as scripts).
+      2. The package's declared console-script entry point.
+      3. Plain "python -m <tool>" for packages that ship __main__.py.
+    Returns True if a working launch form is found."""
     python_exe = _python_exe_near(pip_path) if pip_path else (
         shutil.which("python") or shutil.which("python3")
     )
     if not python_exe:
         return False
+
+    # Impacket distributes findDelegation.py as a plain script. On Windows
+    # pip installs it into Scripts\\ without creating a .exe launcher.
+    # Execute that installed script through the matching interpreter.
+    if pip_path:
+        script_path = os.path.join(os.path.dirname(pip_path), tool)
+        if os.path.isfile(script_path):
+            RESOLVED_COMMANDS[tool] = [python_exe, script_path]
+            return True
 
     try:
         lookup = subprocess.run(
