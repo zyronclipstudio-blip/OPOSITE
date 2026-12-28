@@ -4,12 +4,12 @@ from .base import ToolResult, check_binary, run
 
 def scan(_target: str | None = None) -> ToolResult:
     label = "This PC"
-    if not check_binary("winPEASany.exe"):
+    if not check_binary("winPEASany_ofs.exe"):
         return ToolResult(tool="WinPEAS", target=label, ok=False, raw_output="", error="WinPEAS is not installed. Use Install to download the official Windows release.")
     # Restrict to the documented systeminfo and userinfo checks. Do not run
     # credential searches, domain-wide checks, optional downloads, or full mode.
     try:
-        proc = run(["winPEASany.exe", "systeminfo", "userinfo"], timeout=180)
+        proc = run(["winPEASany_ofs.exe", "systeminfo", "userinfo"], timeout=180)
     except subprocess.TimeoutExpired:
         return ToolResult(tool="WinPEAS", target=label, ok=False, raw_output="", error="The local Windows inventory exceeded 180 seconds and was stopped.")
     except Exception:
