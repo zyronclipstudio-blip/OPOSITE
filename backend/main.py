@@ -480,7 +480,7 @@ def api_license_verify(body: LicenseVerifyIn, request: Request):
         return {"valid": False, "reason": "That license key isn't recognized or is inactive."}
 
     tier = rows[0].get("tier")
-    if tier not in {"pro", "pro_max"}:
+    if tier != "pro":
         return {"valid": False, "reason": "That license key isn't valid for a paid tier."}
     return {"valid": True, "tier": tier}
 
