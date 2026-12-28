@@ -435,6 +435,10 @@ class VerifyIn(BaseModel):
     target: str = Field(min_length=1, max_length=2048)
 
 
+class LicenseVerifyIn(BaseModel):
+    license_key: str = Field(min_length=1, max_length=256)
+
+
 def _auto_confirm_install(prompt_text: str) -> bool:
     """Never install packages automatically in response to a public request."""
     return False
@@ -443,6 +447,43 @@ def _auto_confirm_install(prompt_text: str) -> bool:
 @app.get("/api/health")
 def health():
     return {"ok": True, "supabase_configured": _supabase_configured}
+
+@app.post("/api/license/verify")
+def api_license_verify(body: LicenseVerifyIn, request: Request):
+    """Verify a desktop Pro license without exposing its key in a URL."""
+    license_key = body.license_key.strip()
+    if not license_key or any(ord(char) < 32 for char in license_key):
+        return {"valid": False, "reason": "That license key isn't valid."}
+
+    limited = _rate_limit_response(
+        request, "license_verify", limit=10, window_seconds=60,
+    )
+    if limited is not None:
+        return JSONResponse(
+            status_code=limited.status_code,
+            content={"valid": False, "reason": "License verification is temporarily unavailable." if limited.status_code >= 500 else "Too many verification attempts. Try again shortly."},
+        )
+
+    try:
+        rows = _table("oposite_licenses").select_match(
+            select="tier,active",
+            license_key=license_key,
+            active="true",
+        )
+    except Exception:
+        return JSONResponse(
+            status_code=503,
+            content={"valid": False, "reason": "License verification is temporarily unavailable."},
+        )
+
+    if not rows or rows[0].get("active") is not True:
+        return {"valid": False, "reason": "That license key isn't recognized or is inactive."}
+
+    tier = rows[0].get("tier")
+    if tier not in {"pro", "pro_max"}:
+        return {"valid": False, "reason": "That license key isn't valid for a paid tier."}
+    return {"valid": True, "tier": tier}
+
 
 @app.get("/api/catalog")
 def api_catalog():
