@@ -180,12 +180,26 @@ RUN python3 -m venv /opt/netexec-venv \
     && ln -sf /opt/netexec-venv/bin/nxc /usr/local/bin/crackmapexec \
     && /usr/local/bin/nxc smb -h >/dev/null
 
-# NetExec's bundled Certipy fork previously constrained cryptography, dnspython,
-# and requests below the versions required by the security-upgrade phase.
-# Upgrade the forked package first, then keep the environment in the normal
-# security-upgrade loop and verify its full dependency graph.
-RUN uv pip install --python /opt/netexec-venv/bin/python --no-cache --upgrade "certipy-nxc==5.1.0.post1" \
-    && uv pip check --python /opt/netexec-venv/bin/python
+# NetExec bundles Certipy-NXC 5.1.0.post1, whose upstream metadata pins
+# vulnerable crypto/DNS/HTTP libraries. Keep the audited upstream code commit,
+# but relax only those dependency bounds so the environment can receive fixes.
+RUN set -eux; \
+    git init /tmp/certipy-nxc-src; \
+    git -C /tmp/certipy-nxc-src remote add origin https://github.com/Pennyw0rth/Certipy.git; \
+    git -C /tmp/certipy-nxc-src fetch --depth 1 origin a47c2fdf1b7067d1120c90f33593514b342d8ee8; \
+    git -C /tmp/certipy-nxc-src checkout --detach FETCH_HEAD; \
+    grep -F '"cryptography~=42.0.8"' /tmp/certipy-nxc-src/pyproject.toml; \
+    grep -F '"dnspython~=2.7.0"' /tmp/certipy-nxc-src/pyproject.toml; \
+    grep -F '"requests~=2.32.3"' /tmp/certipy-nxc-src/pyproject.toml; \
+    sed -i 's/"cryptography~=42\\.0\\.8"/"cryptography>=49.0.0"/; s/"dnspython~=2\\.7\\.0"/"dnspython>=2.9.2"/; s/"requests~=2\\.32\\.3"/"requests>=2.33.0"/' /tmp/certipy-nxc-src/pyproject.toml; \
+    grep -F '"cryptography>=49.0.0"' /tmp/certipy-nxc-src/pyproject.toml; \
+    grep -F '"dnspython>=2.9.2"' /tmp/certipy-nxc-src/pyproject.toml; \
+    grep -F '"requests>=2.33.0"' /tmp/certipy-nxc-src/pyproject.toml; \
+    uv pip install --python /opt/netexec-venv/bin/python --no-cache --no-deps --reinstall /tmp/certipy-nxc-src; \
+    rm -rf /tmp/certipy-nxc-src; \
+    uv pip check --python /opt/netexec-venv/bin/python; \
+    /opt/netexec-venv/bin/certipy --version; \
+    /opt/netexec-venv/bin/certipy find -h >/dev/null
 
 # ScoutSuite is deferred to a dedicated cloud-audit worker image. Its dependency
 # installation currently exceeds the Railway tools-image build budget.
@@ -422,6 +436,15 @@ RUN set -eux; \
       upgrade_if_installed /opt/checkov-venv/bin/python "$spec"; \
       upgrade_if_installed /opt/dirhunt-venv/bin/python "$spec"; \
       upgrade_if_installed /opt/theharvester-venv/bin/python "$spec"; \
+      upgrade_if_installed /opt/netexec-venv/bin/python "$spec"; \
+    done; \
+    for env in /opt/semgrep-venv /opt/mobsfscan-venv /opt/njsscan-venv; do \
+      upgrade_if_installed "$env/bin/python" "PyJWT==2.15.1"; \
+      upgrade_if_installed "$env/bin/python" "mcp==1.30.0"; \
+      upgrade_if_installed "$env/bin/python" "wcmatch==13.0.0"; \
+    done; \
+    for env in /opt/mobsfscan-venv /opt/njsscan-venv; do \
+      upgrade_if_installed "$env/bin/python" "opentelemetry-api==1.46.2"; \
     done; \
     upgrade_if_installed /opt/toolsenv/bin/python "asteval==1.0.9"; \
     upgrade_if_installed /opt/toolsenv/bin/python "mcp==1.30.0"; \
