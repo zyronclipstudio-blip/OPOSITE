@@ -355,6 +355,13 @@ class ToolsPanel(tk.Toplevel):
 
     def _refresh_row(self, tool_key: str, binary: str | None):
         row = self._rows[tool_key]
+        if registry.is_paused(tool_key):
+            row["status_var"].set("paused")
+            row["status_label"].configure(fg=_MUTED)
+            row["install_btn"].pack_forget()
+            row["run_btn"].configure(state=tk.DISABLED)
+            return
+
         if binary is None:
             row["install_btn"].pack_forget()
             if tool_key == "phone_scan":
