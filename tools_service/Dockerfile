@@ -191,7 +191,7 @@ RUN set -eux; \
     grep -F '"cryptography~=42.0.8"' /tmp/certipy-nxc-src/pyproject.toml; \
     grep -F '"dnspython~=2.7.0"' /tmp/certipy-nxc-src/pyproject.toml; \
     grep -F '"requests~=2.32.3"' /tmp/certipy-nxc-src/pyproject.toml; \
-    sed -i 's/"cryptography~=42\\.0\\.8"/"cryptography>=49.0.0"/; s/"dnspython~=2\\.7\\.0"/"dnspython>=2.9.2"/; s/"requests~=2\\.32\\.3"/"requests>=2.33.0"/' /tmp/certipy-nxc-src/pyproject.toml; \
+    sed -i 's/"cryptography~=42\.0\.8"/"cryptography>=49.0.0"/; s/"dnspython~=2\.7\.0"/"dnspython>=2.9.2"/; s/"requests~=2\.32\.3"/"requests>=2.33.0"/' /tmp/certipy-nxc-src/pyproject.toml; \
     grep -F '"cryptography>=49.0.0"' /tmp/certipy-nxc-src/pyproject.toml; \
     grep -F '"dnspython>=2.9.2"' /tmp/certipy-nxc-src/pyproject.toml; \
     grep -F '"requests>=2.33.0"' /tmp/certipy-nxc-src/pyproject.toml; \
