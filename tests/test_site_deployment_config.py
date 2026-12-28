@@ -1,5 +1,6 @@
-"""Runtime configuration checks for the static Next.js deployment."""
+"""Deployment configuration checks for the single-origin Railway site."""
 
+import json
 import os
 import shutil
 import subprocess
@@ -7,23 +8,16 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPECTED_RAILWAY_API = "https://oposite-backend-production.up.railway.app"
 
 
 @unittest.skipUnless(shutil.which("node"), "Node.js is unavailable")
 class SiteApiDeploymentConfigTests(unittest.TestCase):
-    def _load_api_origin(self, *, vercel=None, configured=None):
+    def _load_next_config(self):
         env = os.environ.copy()
-        env.pop("VERCEL", None)
-        env.pop("NEXT_PUBLIC_API_URL", None)
-        if vercel is not None:
-            env["VERCEL"] = vercel
-        if configured is not None:
-            env["NEXT_PUBLIC_API_URL"] = configured
-
+        env["NEXT_PUBLIC_API_URL"] = "https://ignored.example.test"
         script = (
             "const config = require('./site/next.config.js');"
-            "process.stdout.write(config.env.NEXT_PUBLIC_API_URL);"
+            "process.stdout.write(JSON.stringify(config));"
         )
         completed = subprocess.run(
             [shutil.which("node"), "-e", script],
@@ -33,16 +27,23 @@ class SiteApiDeploymentConfigTests(unittest.TestCase):
             text=True,
             check=True,
         )
-        return completed.stdout
+        return json.loads(completed.stdout)
 
-    def test_vercel_defaults_to_railway_backend(self):
-        self.assertEqual(self._load_api_origin(vercel="1"), EXPECTED_RAILWAY_API)
+    def test_site_is_a_static_export_for_the_railway_backend(self):
+        config = self._load_next_config()
+        self.assertEqual(config["output"], "export")
+        self.assertTrue(config["trailingSlash"])
+        self.assertNotIn("env", config)
 
-    def test_explicit_api_url_overrides_vercel_default(self):
-        self.assertEqual(
-            self._load_api_origin(vercel="1", configured="https://api.example.test"),
-            "https://api.example.test",
-        )
+    def test_frontend_uses_same_origin_api_paths(self):
+        homepage = (ROOT / "site" / "pages" / "index.js").read_text(encoding="utf-8")
+        integrations = (ROOT / "site" / "pages" / "integrations.js").read_text(encoding="utf-8")
+        self.assertIn('const API_BASE = "";', homepage)
+        self.assertIn('const API_BASE = "";', integrations)
+        self.assertNotIn("process.env.NEXT_PUBLIC_API_URL", homepage + integrations)
+        self.assertIn('new URL("/mcp/", window.location.origin).toString()', integrations)
 
-    def test_railway_bundled_site_keeps_same_origin_api(self):
-        self.assertEqual(self._load_api_origin(), "")
+    def test_backend_requirements_match_the_root_runtime_lock_list(self):
+        root_requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8").strip()
+        backend_requirements = (ROOT / "backend" / "requirements.txt").read_text(encoding="utf-8").strip()
+        self.assertEqual(backend_requirements, root_requirements)

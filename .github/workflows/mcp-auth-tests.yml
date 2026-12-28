@@ -19,9 +19,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
           cache: pip
@@ -43,16 +43,14 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: "20"
+          node-version: "24"
           cache: npm
           cache-dependency-path: site/package-lock.json
       - name: Install website dependencies
         run: npm ci
       - name: Build static OPOSITE website
-        env:
-          NEXT_PUBLIC_API_URL: https://oposite-production.up.railway.app
         run: npm run build
 
   migration-security-checks:

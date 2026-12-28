@@ -78,7 +78,7 @@ PAUSED_TOOLS = {"phone_scan", "default_creds_scan"}
 
 def _is_hosted_runtime() -> bool:
     return any(os.environ.get(name) for name in (
-        "RAILWAY_ENVIRONMENT_NAME", "RAILWAY_PROJECT_ID", "VERCEL",
+        "RAILWAY_ENVIRONMENT_NAME", "RAILWAY_PROJECT_ID",
         "TOOLS_SERVICE_URL", "TOOLS_SERVICE_STANDARD_URL",
         "TOOLS_SERVICE_PRO_URL", "TOOLS_SERVICE_PRO_MAX_URL",
     ))
@@ -396,19 +396,11 @@ def _rate_limit_response(
         )
     return None
 
-# Only the real site (and local dev) may call this backend from a
-# browser now that the site is actually wired up to it.
+# Production serves the website and API from the same Railway origin.
+# Only local frontend development needs a cross-origin allowance.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://oposite-site.vercel.app",
-        "https://oposite-site-zyronclipstudio-blip.vercel.app",
-        "https://oposite-site-git-main-zyronclipstudio-blip.vercel.app",
-        "http://localhost:3000",
-    ],
-    # Permit deployment-specific previews for this Vercel project only.
-    # CORS is not authentication; API session and authorization checks remain required.
-    allow_origin_regex=r"^https://oposite-site-[a-z0-9-]+-zyronclipstudio-blip\.vercel\.app$",
+    allow_origins=["http://localhost:3000"],
     allow_methods=["*"],
     allow_headers=["*"],
 )

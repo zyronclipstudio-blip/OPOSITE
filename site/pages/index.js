@@ -2,7 +2,7 @@ import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
+const API_BASE = ""; // Same-origin API: this site is served by the Railway FastAPI app.
 
 const EXAMPLES = [
   "check example.com for open ports",

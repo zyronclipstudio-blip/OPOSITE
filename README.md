@@ -14,7 +14,7 @@ OPOSITE's application is the **Windows 10/11 desktop app**. The website is a dow
 ## Getting Started (Windows)
 
 1. Open the [OPOSITE download page](https://oposite-production.up.railway.app/download/).
-2. Download and run `OPOSITE-Setup.exe`. The installer adds OPOSITE to your user profile and creates a Start Menu shortcut. The portable alternative is `OPOSITE.zip`; extract its complete folder and run `OPOSITE.exe`.
+2. Download and run `OPOSITE-Setup.exe`. The installer adds OPOSITE to your user profile and creates a Start Menu shortcut. The portable alternative is `OPOSITE-Portable.zip`; extract its complete folder and run `OPOSITE.exe`.
 3. OPOSITE opens as a local Windows desktop terminal. It does not need the website to remain open.
 
 The desktop app keeps its local settings, authorized scope, and history on your PC. Local commands and local-file checks can work offline. Scans, DNS/online lookups, downloading missing tools, and update checks require an internet connection. OPOSITE indicates when connectivity is unavailable.
@@ -66,9 +66,12 @@ oposite/
 
 ## Status
 
-Early development. Core modules (parser, Guardian, adapters, history,
-explanations) are in place; the CLI entry point wiring them together
-is in progress.
+The supported application is the Windows 10/11 desktop app. The public
+website is a download and product-information page; the browser terminal
+has been retired. The website and FastAPI API are built into the same
+Railway container. GitHub Actions builds and smoke-tests the Windows
+installer, but individual security tools can still require installation
+and tool-specific runtime prerequisites.
 
 ## Windows desktop MCP
 
