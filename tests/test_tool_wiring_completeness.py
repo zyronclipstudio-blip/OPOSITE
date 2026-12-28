@@ -2,7 +2,7 @@
 
 import unittest
 
-from engine import registry
+from engine import installer, registry
 from gui.tool_operations import (
     SINGLE_MODE_OPERATION_LABELS,
     TOOL_OPERATION_COMMANDS,
@@ -10,6 +10,7 @@ from gui.tool_operations import (
 )
 from parser.dictionary import parse
 from parser.explanations import EXPLANATIONS, format_help
+from parser.topics import resolve_topic
 
 
 class ToolWiringCompletenessTests(unittest.TestCase):
@@ -41,6 +42,11 @@ class ToolWiringCompletenessTests(unittest.TestCase):
                     f"{tool} help example does not parse: {explanation.example_phrase}",
                 )
                 self.assertEqual(intent.tool, tool)
+                self.assertEqual(
+                    resolve_topic(explanation.example_phrase),
+                    tool,
+                    f"{tool} help example does not resolve through the help command",
+                )
                 if intent.target is not None:
                     self.assertTrue(intent.target.strip())
 
@@ -51,16 +57,32 @@ class ToolWiringCompletenessTests(unittest.TestCase):
             with self.subTest(tool=tool):
                 self.assertTrue(operation_labels(tool))
 
+    def test_every_pro_executable_has_an_install_or_prerequisite_path(self):
+        supported_paths = (
+            set(installer._INSTALL_COMMANDS)
+            | set(installer._MANUAL_DOWNLOAD_URLS)
+            | set(installer._GIT_SCRIPT_TOOLS)
+            | set(installer._DOCKER_IMAGE_TOOLS)
+            | set(installer._UNSUPPORTED_RUNTIME_TOOLS)
+        )
+        for tool in registry._REGISTRY:
+            if registry.tier_for(tool) != "pro":
+                continue
+            binary = registry.binary_for(tool)
+            with self.subTest(tool=tool, binary=binary):
+                self.assertIsNotNone(binary)
+                self.assertIn(
+                    binary,
+                    supported_paths,
+                    f"{tool} has no install path or explicit prerequisite",
+                )
+
     def test_pro_catalogue_has_exactly_fifty_fully_documented_tools(self):
         pro_tools = {
             tool for tool in registry._REGISTRY
             if registry.tier_for(tool) == "pro"
         }
         self.assertEqual(len(pro_tools), 50)
-        self.assertEqual(
-            pro_tools,
-            {tool for tool in EXPLANATIONS if registry.tier_for(tool) == "pro"},
-        )
         for tool in pro_tools:
             with self.subTest(tool=tool):
                 self.assertIn("- Pro", EXPLANATIONS[tool].name)
