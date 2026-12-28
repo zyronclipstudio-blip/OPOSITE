@@ -156,8 +156,8 @@ class ToolsPanel(tk.Toplevel):
             text="Pick a tool and run it directly - no phrase to remember. "
                  "Not sure which one you need? Search what you're trying to "
                  "do, or tap the ? next to any tool to see how it works. "
-                 "Every run still shows you what it's about to do and waits "
-                 "for your okay first.",
+                 "Active and intrusive checks show a confirmation before they run. "
+                 "Every target must be in your authorized scope.",
             bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9), wraplength=360,
             justify=tk.LEFT,
         ).pack(side=tk.LEFT, padx=(0, 10))
