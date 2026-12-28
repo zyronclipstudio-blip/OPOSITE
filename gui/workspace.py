@@ -65,6 +65,7 @@ class DesktopWorkspace:
         self.current_path: Path | None = None
         self._paths: dict[str, Path] = {}
         self._dummy_items: set[str] = set()
+        self._loaded_dirs: set[str] = set()
         self._open_files: dict[str, str] = {}
         self._active_file: str | None = None
         self._tab_buttons: dict[str, tk.Button] = {}
@@ -77,6 +78,8 @@ class DesktopWorkspace:
         top = tk.Frame(self.root, bg=_PANEL, height=42, highlightthickness=0)
         top.pack(side=tk.TOP, fill=tk.X)
         top.pack_propagate(False)
+        # Existing update/offline banners are positioned relative to this header.
+        self.app._header = top
         tk.Label(
             top, text="◉  OPOSITE", bg=_PANEL, fg=_GOLD,
             font=("Segoe UI", 12, "bold"), padx=14,
@@ -354,6 +357,7 @@ class DesktopWorkspace:
         self.tree.delete(*self.tree.get_children())
         self._paths.clear()
         self._dummy_items.clear()
+        self._loaded_dirs.clear()
         if self.current_path is None:
             return
         root_id = str(self.current_path)
@@ -374,12 +378,13 @@ class DesktopWorkspace:
                 self.tree.delete(child)
                 self._dummy_items.discard(child)
         folder = self._paths.get(item_id)
-        if folder is None or not folder.is_dir():
+        if folder is None or not folder.is_dir() or item_id in self._loaded_dirs:
             return
         try:
             entries = sorted(folder.iterdir(), key=lambda item: (not item.is_dir(), item.name.casefold()))
         except (PermissionError, OSError):
             return
+        self._loaded_dirs.add(item_id)
         visible = 0
         for path in entries:
             if path.is_symlink() or path.name.startswith(".") or (path.is_dir() and path.name.lower() in _IGNORED_DIRS):
