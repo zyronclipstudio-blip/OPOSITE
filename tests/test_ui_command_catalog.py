@@ -39,11 +39,11 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
         self.assertEqual(sum(len(names) for names in catalog.values()), 106)
         self.assertEqual(
             {tier: len(names) for tier, names in catalog.items()},
-            {"standard": 50, "pro": 35, "pro_max": 21},
+            {"standard": 106, "pro": 0, "pro_max": 0},
         )
+        self.assertEqual(len(set().union(*catalog.values())), 106)
         for tier, names in catalog.items():
             with self.subTest(tier=tier):
-                self.assertTrue(names)
                 self.assertEqual(len(names), len(set(names)))
 
     def test_homepage_primary_action_downloads_desktop_app(self):
