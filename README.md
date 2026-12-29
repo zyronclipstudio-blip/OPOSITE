@@ -13,7 +13,7 @@ OPOSITE's application is the **Windows 10/11 desktop app**. The website is a dow
 
 ## Getting Started (Windows)
 
-1. Open the [OPOSITE download page](https://oposite-production.up.railway.app/download/).
+1. Open the [OPOSITE download page](https://oposite-production-390b0051.up.railway.app/download/).
 2. Download and run `OPOSITE-Setup.exe`. The installer adds OPOSITE to your user profile and creates a Start Menu shortcut. The portable alternative is `OPOSITE-Portable.zip`; extract its complete folder and run `OPOSITE.exe`.
 3. OPOSITE opens as a local Windows desktop terminal. It does not need the website to remain open.
 
