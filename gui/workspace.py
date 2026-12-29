@@ -1,0 +1,525 @@
+"""VS Code-inspired, local-first desktop workspace for OPOSITE.
+
+The workspace is a presentation layer over the existing app. Command
+execution, Guardian approvals, history, and tool integrations remain in
+OpositeApp; this module adds a real file explorer and read-only file viewer.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import tkinter as tk
+from tkinter import filedialog, messagebox, scrolledtext, ttk
+
+from gui import theme
+
+
+_BG = "#0a0a08"
+_PANEL = "#151511"
+_PANEL_ALT = "#1c1b16"
+_SURFACE = "#10100d"
+_BORDER = "#302d23"
+_FG = "#eeeae0"
+_MUTED = "#938d7e"
+_GOLD = theme.get_accent()
+_GREEN = "#57c995"
+_MONO = ("Consolas", 10)
+_UI = ("Segoe UI", 9)
+_UI_BOLD = ("Segoe UI", 9, "bold")
+_MAX_PREVIEW_BYTES = 1_000_000
+_IGNORED_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".idea"}
+_SENSITIVE_NAMES = {
+    ".env", ".netrc", "_netrc", ".npmrc", ".pypirc", ".git-credentials",
+    "credentials", "credentials.json", "secrets", "kubeconfig", "auth.json",
+    "id_rsa", "id_ed25519", "id_ecdsa", "id_dsa", "service-account.json",
+    "service_account.json", "google-application-credentials.json",
+}
+_SENSITIVE_DIRS = {
+    ".ssh", ".aws", ".azure", ".kube", ".docker", ".gnupg", ".oposite",
+}
+_SENSITIVE_CONFIG_DIRS = {("gcloud",), ("gh",), ("azure",)}
+_SENSITIVE_SUFFIXES = {
+    ".pem", ".key", ".p12", ".pfx", ".keystore", ".jks", ".ppk",
+    ".asc", ".gpg", ".pgp", ".p8", ".tfstate",
+}
+
+
+def is_safe_text_file(path: Path) -> bool:
+    """Reject credential stores, private keys, and secret-looking paths."""
+    if path.is_symlink():
+        return False
+
+    parts = tuple(part.lower() for part in path.parts)
+    name = path.name.lower()
+
+    if any(part in _SENSITIVE_DIRS for part in parts):
+        return False
+    if any(
+        parts[index] == ".config" and parts[index + 1:index + 2] in _SENSITIVE_CONFIG_DIRS
+        for index in range(len(parts) - 1)
+    ):
+        return False
+    if name in _SENSITIVE_NAMES:
+        return False
+    if name.startswith((".env.", "secrets.", "credentials.", "id_rsa.", "id_ed25519.", "id_ecdsa.", "id_dsa.")):
+        return False
+    if ".tfstate" in path.suffixes:
+        return False
+    return not any(suffix in path.suffixes for suffix in _SENSITIVE_SUFFIXES)
+
+
+def read_text_preview(path: Path) -> str:
+    """Read a small UTF-8 text file without executing or modifying it."""
+    if not is_safe_text_file(path):
+        raise ValueError("This file looks like it may contain credentials or private keys.")
+    if path.stat().st_size > _MAX_PREVIEW_BYTES:
+        raise ValueError("This file is larger than the 1 MB preview limit.")
+    data = path.read_bytes()
+    if b"\x00" in data:
+        raise ValueError("This appears to be a binary file and cannot be previewed as text.")
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValueError("This file is not valid UTF-8 text, so it was not opened.") from exc
+
+
+class DesktopWorkspace:
+    """Build and manage the desktop workbench around an existing OpositeApp."""
+
+    def __init__(self, app):
+        self.app = app
+        self.root = app.root
+        self.current_path: Path | None = None
+        self._paths: dict[str, Path] = {}
+        self._dummy_items: set[str] = set()
+        self._loaded_dirs: set[str] = set()
+        self._open_files: dict[str, str] = {}
+        self._active_file: str | None = None
+        self._tab_buttons: dict[str, tk.Button] = {}
+        self._build()
+        self._show_welcome()
+
+    def _build(self):
+        self._configure_ttk()
+
+        top = tk.Frame(self.root, bg=_PANEL, height=42, highlightthickness=0)
+        top.pack(side=tk.TOP, fill=tk.X)
+        top.pack_propagate(False)
+        # Existing update/offline banners are positioned relative to this header.
+        self.app._header = top
+        tk.Label(
+            top, text="◉  OPOSITE", bg=_PANEL, fg=_GOLD,
+            font=("Segoe UI", 12, "bold"), padx=14,
+        ).pack(side=tk.LEFT)
+        tk.Label(
+            top, text="SECURITY WORKSPACE", bg=_PANEL, fg=_MUTED,
+            font=("Segoe UI", 8, "bold"),
+        ).pack(side=tk.LEFT, padx=(2, 20))
+
+        top_actions = tk.Frame(top, bg=_PANEL)
+        top_actions.pack(side=tk.RIGHT, padx=8)
+        self._action(top_actions, "Tools", self.app._open_tools_panel)
+        self._action(top_actions, "Scope", self.app._open_scope_manager)
+        self._action(top_actions, "History", self.app._open_history_search)
+        self._action(top_actions, "Dashboard", self.app._open_dashboard)
+        self._action(top_actions, "Settings", self.app._open_settings)
+
+        workbench = tk.Frame(self.root, bg=_BG)
+        workbench.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+
+        self.activity = tk.Frame(workbench, bg=_PANEL, width=48)
+        self.activity.pack(side=tk.LEFT, fill=tk.Y)
+        self.activity.pack_propagate(False)
+        self._activity_button("▤", "Explorer", self._focus_explorer, active=True)
+        self._activity_button("⌕", "History", self.app._open_history_search)
+        self._activity_button("⌘", "Tools", self.app._open_tools_panel)
+        self._activity_button("◎", "Scope", self.app._open_scope_manager)
+        tk.Frame(self.activity, bg=_BORDER, height=1).pack(fill=tk.X, padx=8, pady=8)
+        self._activity_button("?", "Help", self.app._open_audit_wizard)
+        tk.Frame(self.activity, bg=_PANEL).pack(fill=tk.BOTH, expand=True)
+        self._activity_button("⚙", "Settings", self.app._open_settings)
+
+        self.sidebar = tk.Frame(workbench, bg=_PANEL_ALT, width=228)
+        self.sidebar.pack(side=tk.LEFT, fill=tk.Y)
+        self.sidebar.pack_propagate(False)
+        sidebar_head = tk.Frame(self.sidebar, bg=_PANEL_ALT)
+        sidebar_head.pack(fill=tk.X, padx=14, pady=(14, 8))
+        tk.Label(
+            sidebar_head, text="EXPLORER", bg=_PANEL_ALT, fg=_FG,
+            font=_UI_BOLD,
+        ).pack(side=tk.LEFT)
+        tk.Button(
+            sidebar_head, text="…", bg=_PANEL_ALT, fg=_MUTED, activebackground=_PANEL_ALT,
+            activeforeground=_GOLD, relief=tk.FLAT, bd=0, font=_UI_BOLD,
+            command=self._open_folder,
+        ).pack(side=tk.RIGHT)
+        tk.Button(
+            self.sidebar, text="＋  Open Folder", bg=_PANEL_ALT, fg=_GOLD,
+            activebackground=_PANEL, activeforeground=_GOLD, relief=tk.FLAT,
+            anchor="w", font=_UI_BOLD, command=self._open_folder,
+        ).pack(fill=tk.X, padx=10, pady=(0, 8))
+
+        self.workspace_label = tk.Label(
+            self.sidebar, text="NO FOLDER OPEN", bg=_PANEL_ALT, fg=_MUTED,
+            font=("Segoe UI", 8, "bold"), anchor="w",
+        )
+        self.workspace_label.pack(fill=tk.X, padx=14, pady=(4, 6))
+        self.tree = ttk.Treeview(self.sidebar, show="tree", selectmode="browse")
+        self.tree.pack(fill=tk.BOTH, expand=True, padx=(6, 4), pady=(0, 8))
+        self.tree.bind("<<TreeviewOpen>>", self._on_tree_open)
+        self.tree.bind("<<TreeviewSelect>>", self._on_tree_select)
+
+        editor_area = tk.Frame(workbench, bg=_BG)
+        editor_area.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+        self.tab_strip = tk.Frame(editor_area, bg=_PANEL)
+        self.tab_strip.pack(side=tk.TOP, fill=tk.X)
+        self._welcome_tab = tk.Button(
+            self.tab_strip, text="⌂  Welcome", bg=_SURFACE, fg=_FG,
+            activebackground=_SURFACE, activeforeground=_GOLD, relief=tk.FLAT,
+            bd=0, padx=14, pady=9, font=_UI_BOLD, command=self._show_welcome,
+        )
+        self._welcome_tab.pack(side=tk.LEFT)
+        tk.Frame(self.tab_strip, bg=_BORDER, width=1).pack(side=tk.LEFT, fill=tk.Y, pady=5)
+
+        self.editor_and_terminal = tk.PanedWindow(
+            editor_area, orient=tk.VERTICAL, bg=_BORDER, sashwidth=5,
+            sashrelief=tk.FLAT, bd=0, opaqueresize=True,
+        )
+        self.editor_and_terminal.pack(fill=tk.BOTH, expand=True)
+
+        self.editor = tk.Frame(self.editor_and_terminal, bg=_BG)
+        self.editor_and_terminal.add(self.editor, minsize=210, stretch="always")
+
+        terminal = tk.Frame(self.editor_and_terminal, bg=_PANEL, height=205)
+        self.editor_and_terminal.add(terminal, minsize=125, height=205, stretch="never")
+        terminal_head = tk.Frame(terminal, bg=_PANEL, height=30)
+        terminal_head.pack(side=tk.TOP, fill=tk.X)
+        terminal_head.pack_propagate(False)
+        tk.Label(
+            terminal_head, text="PROBLEMS     OUTPUT     TERMINAL",
+            bg=_PANEL, fg=_FG, font=("Segoe UI", 8, "bold"),
+        ).pack(side=tk.LEFT, padx=14)
+        tk.Label(
+            terminal_head, text="LOCAL EXECUTION",
+            bg=_PANEL, fg=_GREEN, font=("Segoe UI", 8, "bold"),
+        ).pack(side=tk.RIGHT, padx=12)
+
+        self.app.output = scrolledtext.ScrolledText(
+            terminal, bg=_BG, fg=_FG, insertbackground=_FG, font=_MONO,
+            wrap=tk.WORD, state=tk.DISABLED, borderwidth=0, relief=tk.FLAT,
+            padx=12, pady=8,
+        )
+        self.app.output.pack(fill=tk.BOTH, expand=True, padx=(1, 1), pady=(0, 1))
+        self.app.output.tag_config("banner", foreground=_GOLD, font=("Consolas", 10, "bold"))
+        self.app.output.tag_config("error", foreground="#e36e67")
+        self.app.output.tag_config("warn", foreground="#e0a63e")
+        self.app.output.tag_config("prompt_echo", foreground=_MUTED)
+
+        self.app.status_var = tk.StringVar(value="")
+        self.app.status_label = tk.Label(
+            terminal, textvariable=self.app.status_var, bg=_PANEL,
+            fg="#e0a63e", font=("Segoe UI", 8), anchor="w", padx=10,
+        )
+
+        prompt = tk.Frame(terminal, bg=_PANEL_ALT, height=36)
+        prompt.pack(side=tk.BOTTOM, fill=tk.X)
+        prompt.pack_propagate(False)
+        tk.Label(
+            prompt, text="oposite >", bg=_PANEL_ALT, fg=_GOLD,
+            font=("Consolas", 10, "bold"), padx=10,
+        ).pack(side=tk.LEFT)
+        self.app.entry = tk.Entry(
+            prompt, bg=_PANEL_ALT, fg=_FG, insertbackground=_FG,
+            font=_MONO, borderwidth=0, highlightthickness=0,
+        )
+        self.app.entry.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 10))
+        self.app.entry.bind("<Return>", self.app._on_submit)
+        self.app.entry.bind("<Control-l>", self._clear_terminal)
+        self.app.entry.bind("<Control-L>", self._clear_terminal)
+        self.app.entry.focus_set()
+
+        status = tk.Frame(self.root, bg=_GOLD, height=23)
+        status.pack(side=tk.BOTTOM, fill=tk.X)
+        status.pack_propagate(False)
+        tk.Label(
+            status, text="OPOSITE", bg=_GOLD, fg="#17140b",
+            font=("Segoe UI", 8, "bold"), padx=9,
+        ).pack(side=tk.LEFT)
+        self.path_status = tk.Label(
+            status, text="No folder open", bg=_GOLD, fg="#17140b",
+            font=("Segoe UI", 8), anchor="w",
+        )
+        self.path_status.pack(side=tk.LEFT, padx=(6, 16))
+        tk.Label(
+            status, text="GUARDIAN ACTIVE", bg=_GOLD, fg="#17140b",
+            font=("Segoe UI", 8, "bold"),
+        ).pack(side=tk.RIGHT, padx=10)
+        tk.Label(
+            status, text="LOCAL  •  WINDOWS", bg=_GOLD, fg="#17140b",
+            font=("Segoe UI", 8), padx=8,
+        ).pack(side=tk.RIGHT)
+
+        self.app._workspace_terminal = terminal
+
+        # PR #59 renders result-aware next steps here. Keep that integration
+        # when replacing the older terminal-only desktop layout.
+        self.app._recommendation_frame = tk.Frame(
+            self.root, bg=_PANEL, highlightthickness=1,
+            highlightbackground=_BORDER,
+        )
+
+        # Show a useful first-run prompt in the real command panel.
+        self.app._write(
+            "OPOSITE local workspace ready. Type 'help' for commands or open Tools to browse the catalogue."
+        )
+
+    def _configure_ttk(self):
+        style = ttk.Style(self.root)
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
+        style.configure(
+            "Treeview", background=_PANEL_ALT, fieldbackground=_PANEL_ALT,
+            foreground=_FG, borderwidth=0, rowheight=25, font=_UI,
+        )
+        style.map(
+            "Treeview", background=[("selected", "#3b321b")],
+            foreground=[("selected", "#f7e6b2")],
+        )
+        style.configure(
+            "Treeview.Heading", background=_PANEL, foreground=_MUTED,
+            relief=tk.FLAT, font=_UI_BOLD,
+        )
+
+    def _action(self, parent, label: str, command):
+        tk.Button(
+            parent, text=label, bg=_PANEL, fg=_FG, activebackground=_PANEL_ALT,
+            activeforeground=_GOLD, relief=tk.FLAT, bd=0, padx=9, font=_UI,
+            command=command,
+        ).pack(side=tk.LEFT, padx=1)
+
+    def _activity_button(self, glyph: str, label: str, command, active: bool = False):
+        button = tk.Button(
+            self.activity, text=glyph, bg="#29251a" if active else _PANEL,
+            fg=_GOLD if active else _MUTED, activebackground="#29251a",
+            activeforeground=_GOLD, relief=tk.FLAT, bd=0, width=3,
+            height=2, font=("Segoe UI Symbol", 13), command=command,
+        )
+        button.pack(pady=(7, 1))
+        button.bind("<Enter>", lambda _event, b=button, name=label: b.configure(cursor="hand2"))
+        button.bind("<Leave>", lambda _event, b=button: b.configure(cursor=""))
+        return button
+
+    def _focus_explorer(self):
+        self.sidebar.focus_set()
+        self._show_welcome()
+
+    def _clear_terminal(self, _event=None):
+        self.app.output.configure(state=tk.NORMAL)
+        self.app.output.delete("1.0", tk.END)
+        self.app.output.configure(state=tk.DISABLED)
+        return "break"
+
+    def _show_welcome(self):
+        self._active_file = None
+        for child in self.editor.winfo_children():
+            child.destroy()
+        welcome = tk.Frame(self.editor, bg=_BG)
+        welcome.pack(fill=tk.BOTH, expand=True, padx=36, pady=26)
+        tk.Label(
+            welcome, text="OPOSITE", bg=_BG, fg=_GOLD,
+            font=("Segoe UI", 24, "bold"),
+        ).pack(anchor="w", pady=(8, 2))
+        tk.Label(
+            welcome, text="Security workspace", bg=_BG, fg=_FG,
+            font=("Segoe UI", 15),
+        ).pack(anchor="w")
+        tk.Label(
+            welcome,
+            text="A local-first workspace for authorized security testing. Your tools run on this Windows PC.",
+            bg=_BG, fg=_MUTED, font=("Segoe UI", 10), wraplength=620,
+            justify=tk.LEFT,
+        ).pack(anchor="w", pady=(10, 24))
+        tk.Label(
+            welcome, text="GET STARTED", bg=_BG, fg=_GOLD,
+            font=("Segoe UI", 8, "bold"),
+        ).pack(anchor="w", pady=(0, 8))
+
+        actions = tk.Frame(welcome, bg=_BG)
+        actions.pack(anchor="w", fill=tk.X)
+        for title, detail, command in (
+            ("Open Folder", "Browse a local code or project folder", self._open_folder),
+            ("Browse Tools", "Find a scanner and read its plain-English help", self.app._open_tools_panel),
+            ("Authorize Target", "Manage websites you own or have permission to test", self.app._open_scope_manager),
+            ("Guided Audit", "Choose a target and let OPOSITE suggest a safe workflow", self.app._open_audit_wizard),
+        ):
+            row = tk.Frame(actions, bg=_PANEL, highlightbackground=_BORDER, highlightthickness=1)
+            row.pack(fill=tk.X, pady=3)
+            tk.Button(
+                row, text=title, bg=_PANEL, fg=_GOLD, activebackground=_PANEL_ALT,
+                activeforeground=_GOLD, relief=tk.FLAT, bd=0, width=18, anchor="w",
+                font=_UI_BOLD, command=command,
+            ).pack(side=tk.LEFT, padx=(10, 4), pady=8)
+            tk.Label(
+                row, text=detail, bg=_PANEL, fg=_MUTED, font=_UI, anchor="w",
+            ).pack(side=tk.LEFT, padx=4, pady=8)
+        tk.Label(
+            welcome, text="TERMINAL", bg=_BG, fg=_GOLD,
+            font=("Segoe UI", 8, "bold"),
+        ).pack(anchor="w", pady=(24, 6))
+        tk.Label(
+            welcome, text="Try:  help     •     list tools     •     show authorized targets",
+            bg=_BG, fg=_MUTED, font=_MONO,
+        ).pack(anchor="w")
+
+    def _open_folder(self):
+        selected = filedialog.askdirectory(parent=self.root, title="Open a local workspace folder")
+        if not selected:
+            return
+        folder = Path(selected).expanduser().resolve()
+        if not folder.is_dir():
+            messagebox.showerror("Open Folder", "That location is not a folder.", parent=self.root)
+            return
+        self.current_path = folder
+        self.workspace_label.configure(text=folder.name.upper() or str(folder).upper())
+        self.path_status.configure(text=str(folder))
+        self._refresh_tree()
+
+    def _refresh_tree(self):
+        self.tree.delete(*self.tree.get_children())
+        self._paths.clear()
+        self._dummy_items.clear()
+        self._loaded_dirs.clear()
+        if self.current_path is None:
+            return
+        root_id = str(self.current_path)
+        self._paths[root_id] = self.current_path
+        self.tree.insert("", tk.END, iid=root_id, text=self.current_path.name or str(self.current_path))
+        self._add_dummy(root_id)
+        self.tree.item(root_id, open=True)
+        self._populate(root_id)
+
+    def _add_dummy(self, parent_id: str):
+        dummy = f"__loading__{len(self._dummy_items)}_{len(self._paths)}"
+        self._dummy_items.add(dummy)
+        self.tree.insert(parent_id, tk.END, iid=dummy, text="Loading…")
+
+    def _populate(self, item_id: str):
+        for child in self.tree.get_children(item_id):
+            if child in self._dummy_items:
+                self.tree.delete(child)
+                self._dummy_items.discard(child)
+        folder = self._paths.get(item_id)
+        if folder is None or not folder.is_dir() or item_id in self._loaded_dirs:
+            return
+        try:
+            entries = sorted(folder.iterdir(), key=lambda item: (not item.is_dir(), item.name.casefold()))
+        except (PermissionError, OSError):
+            return
+        self._loaded_dirs.add(item_id)
+        visible = 0
+        for path in entries:
+            if path.is_symlink() or path.name.startswith(".") or (path.is_dir() and path.name.lower() in _IGNORED_DIRS):
+                continue
+            child_id = str(path)
+            self._paths[child_id] = path
+            self.tree.insert(item_id, tk.END, iid=child_id, text=path.name)
+            if path.is_dir():
+                self._add_dummy(child_id)
+            visible += 1
+            if visible >= 250:
+                break
+
+    def _on_tree_open(self, _event=None):
+        selected = self.tree.focus()
+        if selected:
+            self._populate(selected)
+
+    def _on_tree_select(self, _event=None):
+        selected = self.tree.selection()
+        if not selected:
+            return
+        path = self._paths.get(selected[0])
+        if path is not None and path.is_file():
+            self._open_file(path)
+
+    def _open_file(self, path: Path):
+        try:
+            root = self.current_path.resolve() if self.current_path else path.parent.resolve()
+            resolved = path.resolve()
+            if not resolved.is_relative_to(root):
+                raise ValueError("Files outside the selected workspace cannot be previewed.")
+            content = read_text_preview(resolved)
+        except (OSError, ValueError) as exc:
+            messagebox.showwarning("File preview", str(exc), parent=self.root)
+            return
+        key = str(resolved)
+        self._open_files[key] = content
+        self._active_file = key
+        self._render_tabs()
+        self._render_file(key)
+
+    def _render_tabs(self):
+        for child in list(self.tab_strip.winfo_children())[2:]:
+            child.destroy()
+        self._tab_buttons.clear()
+        for key in self._open_files:
+            name = Path(key).name
+            active = key == self._active_file
+            tab = tk.Frame(self.tab_strip, bg=_SURFACE if active else _PANEL)
+            tab.pack(side=tk.LEFT)
+            button = tk.Button(
+                tab, text=name, bg=_SURFACE if active else _PANEL,
+                fg=_FG if active else _MUTED, activebackground=_SURFACE,
+                activeforeground=_GOLD, relief=tk.FLAT, bd=0, padx=10, pady=9,
+                font=_UI, command=lambda k=key: self._select_file(k),
+            )
+            button.pack(side=tk.LEFT)
+            close = tk.Button(
+                tab, text="×", bg=_SURFACE if active else _PANEL,
+                fg=_MUTED, activebackground="#3b321b", activeforeground=_GOLD,
+                relief=tk.FLAT, bd=0, padx=7, pady=9, font=_UI,
+                command=lambda k=key: self.close_file(k),
+            )
+            close.pack(side=tk.LEFT)
+            self._tab_buttons[key] = tab
+
+    def _select_file(self, key: str):
+        self._active_file = key
+        self._render_tabs()
+        self._render_file(key)
+
+    def _render_file(self, key: str):
+        for child in self.editor.winfo_children():
+            child.destroy()
+        bar = tk.Frame(self.editor, bg=_PANEL_ALT, height=28)
+        bar.pack(side=tk.TOP, fill=tk.X)
+        bar.pack_propagate(False)
+        tk.Label(
+            bar, text=f"  {key}", bg=_PANEL_ALT, fg=_MUTED, font=_UI,
+        ).pack(side=tk.LEFT, fill=tk.Y)
+        tk.Label(
+            bar, text="READ-ONLY PREVIEW", bg=_PANEL_ALT, fg=_GOLD,
+            font=("Segoe UI", 8, "bold"),
+        ).pack(side=tk.RIGHT, padx=12)
+        view = scrolledtext.ScrolledText(
+            self.editor, bg=_BG, fg=_FG, insertbackground=_FG, font=_MONO,
+            wrap=tk.NONE, state=tk.NORMAL, borderwidth=0, padx=16, pady=12,
+        )
+        view.pack(fill=tk.BOTH, expand=True)
+        view.insert("1.0", self._open_files[key])
+        view.configure(state=tk.DISABLED)
+
+    def close_file(self, key: str):
+        self._open_files.pop(key, None)
+        if self._active_file == key:
+            self._active_file = next(iter(self._open_files), None)
+        self._render_tabs()
+        if self._active_file:
+            self._render_file(self._active_file)
+        else:
+            self._show_welcome()
+
