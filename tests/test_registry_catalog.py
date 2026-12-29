@@ -74,5 +74,16 @@ class RegistryCatalogTests(unittest.TestCase):
         self.assertEqual(counts, {"standard": 106, "pro": 50, "pro_max": 0})
 
 
+    def test_worker_placement_is_separate_from_customer_pricing_tier(self):
+        self.assertEqual(registry.tier_for("username_scan"), "standard")
+        self.assertEqual(registry.worker_tier_for("username_scan"), "pro")
+        self.assertEqual(registry.tier_for("dom_webapp_scan"), "standard")
+        self.assertEqual(registry.worker_tier_for("dom_webapp_scan"), "pro")
+        # PR #59 additions retain their configured product-tier worker default.
+        self.assertEqual(registry.worker_tier_for("adcs_scan"), registry.tier_for("adcs_scan"))
+        self.assertEqual(set(registry._WORKER_TIERS), set(registry._REGISTRY))
+
+
+
 if __name__ == "__main__":
     unittest.main()
