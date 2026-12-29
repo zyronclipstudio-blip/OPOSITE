@@ -485,7 +485,10 @@ jobs:
             throw "The installer update did not reopen OPOSITE."
           }
 
-          Wait-Process -Id $handoff.Id -Timeout 45 -ErrorAction Stop
+          $handoff.Refresh()
+          if (-not $handoff.HasExited -and -not $handoff.WaitForExit(45000)) {
+            throw "The installer update handoff did not finish within 45 seconds."
+          }
           $handoff.Refresh()
           if (-not $handoff.HasExited -or $handoff.ExitCode -ne 0) {
             throw "The installer update handoff did not finish successfully."
