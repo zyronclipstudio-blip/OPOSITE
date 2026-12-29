@@ -407,8 +407,8 @@ class OpositeApp:
             pass  # cosmetic only - never block the app over a missing icon
 
     def _build_layout(self):
-        # Keep command execution, recommendations, and Guardian callbacks in
-        # OpositeApp. The workspace owns only the desktop presentation layer.
+        # Preserve PR #59's command callbacks and recommendation flow while
+        # moving the desktop presentation into the read-only workspace shell.
         from gui.workspace import DesktopWorkspace
 
         self._workspace = DesktopWorkspace(self)

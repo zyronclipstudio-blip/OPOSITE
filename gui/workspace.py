@@ -263,8 +263,6 @@ class DesktopWorkspace:
 
         self.app._workspace_terminal = terminal
 
-        # PR #59 renders result-aware next steps here. Keep that integration
-        # when replacing the older terminal-only desktop layout.
         self.app._recommendation_frame = tk.Frame(
             self.root, bg=_PANEL, highlightthickness=1,
             highlightbackground=_BORDER,
