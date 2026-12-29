@@ -132,7 +132,7 @@ export default function Home() {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500;1,600&family=Work+Sans:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
           rel="stylesheet"
         />
       </Head>
@@ -683,6 +683,99 @@ export default function Home() {
             animation: none;
           }
         }
+
+        /* Premium, restrained website refresh: preserve OPOSITE's identity and gold accent. */
+        :root {
+          --bg: #090b0f;
+          --panel: #11151b;
+          --panel-border: #252c35;
+          --text: #f4f6f8;
+          --muted: #a1aab6;
+          --gold: #d4b15d;
+          --gold-bright: #f0d98e;
+        }
+        html, body { background: var(--bg); color: var(--text); }
+        body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+        h1, h2, .step-num, .step h3, .tool-category h3 {
+          font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+        main { max-width: 1240px; padding-top: clamp(54px, 8vh, 88px); }
+        @media (min-width: 980px) {
+          .dashboard { grid-template-columns: minmax(0, 1fr) 360px; gap: clamp(36px, 5vw, 68px); }
+        }
+        .noise {
+          background:
+            radial-gradient(ellipse 900px 540px at 50% -14%, rgba(212,177,93,.10), transparent 65%),
+            linear-gradient(180deg, rgba(255,255,255,.018), transparent 38%);
+        }
+        .gleam { opacity: .32; }
+        .hero { margin-bottom: 54px; }
+        .logo-row img {
+          width: 76px; height: 76px; border-radius: 19px;
+          animation: none; margin-bottom: 23px;
+          box-shadow: 0 12px 36px rgba(0,0,0,.28);
+        }
+        h1 {
+          font-size: clamp(2.8rem, 7vw, 4.65rem);
+          line-height: 1.02; letter-spacing: -.075em; font-weight: 800;
+        }
+        .tagline {
+          font-size: clamp(1.08rem, 2.3vw, 1.28rem);
+          letter-spacing: -.025em; line-height: 1.55; max-width: 42ch;
+        }
+        .subtagline {
+          color: var(--muted); font-size: .94rem; line-height: 1.7;
+          max-width: 52ch; margin-top: 9px;
+        }
+        .btn {
+          padding: 15px 25px; border-radius: 10px; font-size: .94rem;
+          font-weight: 700; letter-spacing: -.01em;
+          box-shadow: 0 8px 24px rgba(212,177,93,.13);
+          transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+        }
+        .btn:hover { background: var(--gold-bright); transform: translateY(-2px); box-shadow: 0 12px 30px rgba(212,177,93,.2); }
+        .note { color: var(--muted); }
+        .steps { margin: 72px 0 58px; gap: 0 24px; }
+        .step { gap: 9px; }
+        .step-num { font-size: .75rem; font-weight: 700; }
+        .step h3 { font-size: .96rem; letter-spacing: -.025em; }
+        .step p { line-height: 1.7; }
+        .card {
+          background: linear-gradient(145deg, rgba(20,25,32,.98), rgba(14,18,24,.98));
+          border: 1px solid var(--panel-border); border-radius: 18px;
+          padding: 28px; box-shadow: 0 18px 55px rgba(0,0,0,.16);
+        }
+        .card-head h2 { font-size: 1.18rem; letter-spacing: -.04em; font-weight: 700; }
+        .feature-list { gap: 18px; }
+        .feature-list li { font-size: .91rem; line-height: 1.65; }
+        .feature-list li > svg { color: var(--gold-bright); }
+        .tool-tabs { gap: 7px; flex-wrap: wrap; }
+        .tool-tab {
+          border-color: #303844; color: #b6bfca; border-radius: 8px;
+          padding: 9px 12px; font-size: .78rem; transition: all .18s ease;
+        }
+        .tool-tab.active { background: var(--gold); border-color: var(--gold); color: #17130a; }
+        .tool-grid div { border-color: #252d37; padding: 9px 0; line-height: 1.5; }
+        .tool-category h3 { font-weight: 700; letter-spacing: -.01em; }
+        footer { border-top: 1px solid #252c35; padding-top: 20px; }
+        footer a { text-decoration: none; }
+        footer a:hover, .inline-link { color: var(--gold-bright); }
+        a:focus-visible, button:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 4px; }
+        @media (max-width: 979px) {
+          main { max-width: 760px; }
+          .dashboard { gap: 28px; }
+        }
+        @media (max-width: 640px) {
+          main { padding-top: 46px; }
+          .hero { margin-bottom: 38px; }
+          .steps { margin: 48px 0 38px; }
+          .card { padding: 22px 19px; border-radius: 15px; }
+          .footer-links { gap: 12px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .btn, .tool-tab { transition: none; }
+        }
+
       `}</style>
     </div>
   );
