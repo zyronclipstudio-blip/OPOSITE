@@ -491,8 +491,17 @@ def operation_copy_commands(
 
     target = LOCAL_OPERATION_TARGETS.get(tool)
     if target is None:
-        target = str(authorized_target or "example.com").strip()
-    if not target or (chr(13) in target or chr(10) in target):
+        if authorized_target is None:
+            target = "example.com"
+        elif isinstance(authorized_target, str):
+            target = authorized_target.strip()
+        else:
+            raise ValueError("Choose one valid target before copying a command.")
+    if (
+        not target
+        or any(ord(character) < 32 or ord(character) == 127 for character in target)
+        or "\\" in target
+    ):
         raise ValueError("Choose one valid target before copying a command.")
 
     commands = []
