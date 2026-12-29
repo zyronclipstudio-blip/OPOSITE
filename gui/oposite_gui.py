@@ -1146,6 +1146,13 @@ class OpositeApp:
         recommendations = []
 
         def collect_recommendations(intent, result):
+            if intent.target:
+                try:
+                    if intent.target in guardian.load_scope():
+                        self.active_target = intent.target
+                except Exception:
+                    # Target display state must never affect Guardian or execution.
+                    pass
             recommendations.extend(
                 recommend_next_steps(intent.tool, intent.target, result)
             )

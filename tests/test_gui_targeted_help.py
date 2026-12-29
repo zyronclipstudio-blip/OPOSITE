@@ -6,6 +6,7 @@ from gui.tool_operations import (
     LOCAL_OPERATION_TARGETS,
     operation_copy_commands,
     help_example_for_target,
+    selected_help_target,
 )
 
 
@@ -31,6 +32,12 @@ class TargetAwareHelpTests(unittest.TestCase):
             help_example_for_target("email_scan", "check someone@example.com", "owned.example"),
             "check someone@example.com",
         )
+
+    def test_current_target_wins_only_while_still_authorized(self):
+        targets = ["first.example", "second.example"]
+        self.assertEqual(selected_help_target(targets, "first.example"), "first.example")
+        self.assertEqual(selected_help_target(targets, "removed.example"), "second.example")
+        self.assertEqual(selected_help_target([], "removed.example"), None)
 
     def test_copy_examples_reject_empty_and_multiline_targets(self):
         with self.assertRaises(ValueError):

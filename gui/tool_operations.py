@@ -539,3 +539,11 @@ def help_example_for_target(
     ):
         return example_phrase
     return example_phrase.replace("example.com", target)
+
+
+def selected_help_target(authorized_targets, active_target=None):
+    """Prefer the current target only while it remains in authorized scope."""
+    targets = list(authorized_targets or ())
+    if active_target and active_target in targets:
+        return active_target
+    return targets[-1] if targets else None

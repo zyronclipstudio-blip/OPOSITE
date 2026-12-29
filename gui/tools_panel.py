@@ -58,6 +58,7 @@ from gui.tool_operations import (
     build_operation_intent,
     operation_copy_commands,
     help_example_for_target,
+    selected_help_target,
 )
 from engine.workflows import recommend_next_steps
 
@@ -541,8 +542,11 @@ class ToolsPanel(tk.Toplevel):
                 authorized_targets = []
 
             local_target = tool_key in LOCAL_OPERATION_TARGETS
+            active_target = selected_help_target(
+                authorized_targets, getattr(self.master, "active_target", None)
+            )
             target_var = tk.StringVar(
-                value=authorized_targets[-1] if authorized_targets and not local_target
+                value=active_target if active_target and not local_target
                 else "example.com"
             )
 
@@ -627,8 +631,11 @@ class ToolsPanel(tk.Toplevel):
                 help_example_for_target(tool_key, sample_phrase, "oposite-target.example")
                 != sample_phrase
             )
+            active_target = selected_help_target(
+                authorized_targets, getattr(self.master, "active_target", None)
+            )
             target_var = tk.StringVar(
-                value=authorized_targets[-1] if authorized_targets and can_prefill else ""
+                value=active_target if active_target and can_prefill else ""
             )
             example_var = tk.StringVar(
                 value=help_example_for_target(
