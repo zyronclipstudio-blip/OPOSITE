@@ -81,7 +81,7 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
 
     def test_desktop_update_fallback_uses_railway_not_vercel(self):
         self.assertIn(
-            '_DOWNLOAD_PAGE = "https://oposite-production.up.railway.app/download/"',
+            '_DOWNLOAD_PAGE = "https://oposite-production-390b0051.up.railway.app/download/"',
             DESKTOP_SOURCE,
         )
         self.assertNotIn("vercel.app", DESKTOP_SOURCE.lower())
