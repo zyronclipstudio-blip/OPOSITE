@@ -385,10 +385,6 @@ def tier_for(tool: str) -> str:
 # New tools default to their product tier until an explicit shard mapping exists.
 _WORKER_TIERS = {tool: tier_for(tool) for tool in _REGISTRY}
 _WORKER_TIERS.update({
-    # These executables are bundled on the Standard worker even though their
-    # customer-facing tools are in Pro. Worker placement is not product access.
-    "username_scan": "standard",
-    "dom_webapp_scan": "standard",
     # Pro Max - advanced/specialist tooling
     "bruteforce_scan": "pro_max",
     "graphql_scan": "pro_max",
@@ -448,12 +444,6 @@ _WORKER_TIERS.update({
     "proto_pollution_scan": "pro",
     "kerberoast_scan": "pro",
 })
-
-# These binaries are bundled on the Standard worker even though their
-# customer-facing tools are in Pro. Worker placement is not product access.
-_WORKER_TIERS["username_scan"] = "standard"
-_WORKER_TIERS["dom_webapp_scan"] = "standard"
-
 
 def worker_tier_for(tool: str) -> str:
     """Return the internal tools-service shard for a registered tool."""
