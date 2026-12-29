@@ -94,7 +94,7 @@ _SCOPE_REMOVE_PATTERNS = [
 ]
 
 _SCOPE_LIST_PATTERNS = [
-    r"^scope$", r"^(show|what('s| is)) (my )?scope$",
+    r"^scope$", r"^list authorized targets$", r"^(show|what('s| is)) (my )?scope$",
     r"^what('s| is) (in )?my authorized scope$",
     r"^what am i authorized (for|to test)$",
 ]
