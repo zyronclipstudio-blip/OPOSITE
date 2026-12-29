@@ -542,7 +542,17 @@ class OpositeApp:
             self.root, self._confirm_install_callback, self._confirm_callback,
             log_fn=self._log_from_tools_panel,
             run_command_fn=self._run_suggested_command,
+            active_target_fn=lambda: getattr(self, "active_target", None),
+            on_target_activated=self._set_active_target,
         )
+
+    def _set_active_target(self, target: str):
+        """Remember only a target that remains in Guardian's authorized scope."""
+        try:
+            if isinstance(target, str) and target in guardian.load_scope():
+                self.active_target = target
+        except Exception:
+            pass  # display state must never affect Guardian or tool execution
 
     def _log_from_tools_panel(self, text: str):
         # Tools panel runs its scans on its own worker thread, so this
