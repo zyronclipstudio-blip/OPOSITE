@@ -1,0 +1,60 @@
+"""Deployment configuration checks for the single-origin Railway site."""
+
+import json
+import os
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@unittest.skipUnless(shutil.which("node"), "Node.js is unavailable")
+class SiteApiDeploymentConfigTests(unittest.TestCase):
+    def _load_next_config(self):
+        env = os.environ.copy()
+        env["NEXT_PUBLIC_API_URL"] = "https://ignored.example.test"
+        script = (
+            "const config = require('./site/next.config.js');"
+            "process.stdout.write(JSON.stringify(config));"
+        )
+        completed = subprocess.run(
+            [shutil.which("node"), "-e", script],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return json.loads(completed.stdout)
+
+    def test_site_is_a_static_export_for_the_railway_backend(self):
+        config = self._load_next_config()
+        self.assertEqual(config["output"], "export")
+        self.assertTrue(config["trailingSlash"])
+        self.assertNotIn("env", config)
+
+    def test_frontend_uses_same_origin_api_paths(self):
+        homepage = (ROOT / "site" / "pages" / "index.js").read_text(encoding="utf-8")
+        integrations = (ROOT / "site" / "pages" / "integrations.js").read_text(encoding="utf-8")
+        self.assertIn('const API_BASE = "";', homepage)
+        self.assertIn('const API_BASE = "";', integrations)
+        self.assertNotIn("process.env.NEXT_PUBLIC_API_URL", homepage + integrations)
+        self.assertIn('new URL("/mcp/", window.location.origin).toString()', integrations)
+
+    def test_homepage_marks_malformed_catalogue_payloads_as_errors(self):
+        homepage = (ROOT / "site" / "pages" / "index.js").read_text(encoding="utf-8")
+        self.assertIn('const validTiers = ["standard", "pro", "pro_max"].every(', homepage)
+        self.assertIn("if (data?.ok !== true || !validTiers)", homepage)
+        self.assertIn('setCatalogState("error")', homepage)
+
+    def test_desktop_unlock_does_not_use_the_retired_vercel_route(self):
+        tools_panel = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
+        self.assertNotIn("oposite-site.vercel.app/upgrade", tools_panel)
+        self.assertIn("Upgrade page unavailable", tools_panel)
+
+    def test_backend_requirements_match_the_root_runtime_lock_list(self):
+        root_requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8").strip()
+        backend_requirements = (ROOT / "backend" / "requirements.txt").read_text(encoding="utf-8").strip()
+        self.assertEqual(backend_requirements, root_requirements)

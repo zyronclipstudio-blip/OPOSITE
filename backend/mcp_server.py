@@ -29,6 +29,7 @@ from parser.topics import TOPIC_TO_TOOL
 from backend.workspace_uploads import FILE_WORKSPACE_TOOLS, REPO_FILE_TOOLS, REMOTE_REPO_TOOLS
 from guardian.protected_assets import is_protected_target, record_blocked_attempt, is_non_public_ip_target
 from backend.mcp_token_verifier import OpositeTokenVerifier
+from security_redaction import redact_sensitive_text
 
 _ISSUER_URL = os.environ.get("OPOSITE_MCP_ISSUER_URL", "").strip()
 _RESOURCE_URL = os.environ.get("OPOSITE_MCP_RESOURCE_URL", "").strip()
@@ -280,21 +281,14 @@ def _safe_untrusted_value(value, depth: int = 0):
     if depth > 6:
         return "[truncated nested output]"
     if isinstance(value, str):
-        value = re.sub(
-            r"(?i)(\b(?:password|passwd|(?:access|refresh|id)?[_-]?token|api[_-]?key|secret(?:[_-]?key)?|client[_-]?secret|authorization|set-cookie|cookie)\b\s*[=:]\s*)([^\s,;&]+)",
-            r"\1[REDACTED]",
-            value,
-        )
-        value = re.sub(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]+=*", "Bearer [REDACTED]", value)
-        value = re.sub(r"(?i)(https?://)[^/\s:@]+:[^/\s@]+@", r"\1[REDACTED]@", value)
-        return value[:4000]
+        return redact_sensitive_text(value)[:4000]
     if isinstance(value, list):
         return [_safe_untrusted_value(item, depth + 1) for item in value[:100]]
     if isinstance(value, dict):
         safe = {}
         sensitive_key = re.compile(
             r"(?i)(password|passwd|secret|api[_-]?key|authorization|cookie|"
-            r"(?:access|refresh|id)?[_-]?token|private[_-]?key)"
+            r"(?:access|refresh|id)?[_-]?token|private[_-]?key|service[_-]?role[_-]?key)"
         )
         for key, item in list(value.items())[:50]:
             safe_key = str(key)[:100]
@@ -307,7 +301,6 @@ def _safe_untrusted_value(value, depth: int = 0):
     if value is None or isinstance(value, (bool, int, float)):
         return value
     return str(value)[:1000]
-
 
 def _record_execution_audit(db_url: str, db_key: str, approval: dict, status: str) -> None:
     """Persist a minimal execution event without storing raw findings or secrets."""
@@ -518,11 +511,44 @@ def execute_approved_oposite_action(approval_id: str) -> str:
 
 
 
+LOCAL_PROFILE_TOOLS = {
+    "aws_iam_map_scan",
+    "aws_role_trusts_scan",
+    "aws_resource_trusts_scan",
+    "aws_public_endpoints_scan",
+    "aws_network_ports_scan",
+    "aws_eks_inventory_scan",
+    "aws_ecr_inventory_scan",
+    "aws_iam_principals_scan",
+    "aws_access_key_inventory_scan",
+    "aws_org_accounts_scan",
+    "aws_buckets_scan",
+    "aws_codebuild_scan",
+    "aws_databases_scan",
+    "aws_ecs_tasks_scan",
+    "aws_elastic_network_interfaces_scan",
+    "aws_filesystems_scan",
+    "aws_instances_scan",
+    "aws_inventory_scan",
+    "aws_lambda_scan",
+    "aws_outbound_assumed_roles_scan",
+    "aws_ram_scan",
+    "aws_route53_scan",
+    "aws_tags_scan",
+    "aws_workloads_scan",
+    "aws_ds_scan",
+    "aws_sns_scan",
+    "aws_sqs_scan",
+    "aws_secrets_scan",
+    "aws_cape_scan",
+    "aws_pmapper_scan",
+}
+
 def _mcp_tool_request_specs() -> dict[str, str]:
     """Find one parser-verified, unambiguous topic phrase for every target-based tool."""
     from parser.topics import find_tool_in_text
 
-    excluded = set(FILE_WORKSPACE_TOOLS) | (set(REPO_FILE_TOOLS) - set(REMOTE_REPO_TOOLS))
+    excluded = set(FILE_WORKSPACE_TOOLS) | (set(REPO_FILE_TOOLS) - set(REMOTE_REPO_TOOLS)) | LOCAL_PROFILE_TOOLS
     specs: dict[str, str] = {}
     probe_target = "oposite-mcp-test.example"
     # Prefer the shortest usable phrase, but keep the parser as the authority:

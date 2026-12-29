@@ -232,6 +232,47 @@ class OAuthRequestValidationTests(unittest.TestCase):
         patch_row.assert_not_called()
         audit.assert_not_called()
 
+    def test_consent_rejects_revoked_auth_session(self):
+        import asyncio
+        from starlette.requests import Request
+
+        body = b"authorize_query=opaque&csrf=csrf-token&decision=approve"
+
+        async def receive():
+            return {"type": "http.request", "body": body, "more_body": False}
+
+        cookie = f"{oauth.COOKIE_NAME}=opaque-cookie; oposite_csrf=csrf-token"
+        request = Request({
+            "type": "http", "method": "POST", "path": "/oauth/consent",
+            "headers": [(b"cookie", cookie.encode()), (b"content-type", b"application/x-www-form-urlencoded")],
+            "query_string": b"", "server": ("test", 80),
+            "client": ("127.0.0.1", 1234), "scheme": "https",
+        }, receive)
+
+        params = {
+            "redirect_uri": "https://client.example/callback",
+            "state": "opaque-state",
+            "client_id": "client-safe",
+            "scope": ["oposite:tools:read"],
+            "challenge": "A" * 43,
+        }
+        with (
+            patch.object(oauth, "_auth_rate_limit", return_value=None),
+            patch.object(oauth, "_parse_form", return_value={
+                "authorize_query": "opaque", "csrf": "csrf-token", "decision": "approve"
+            }),
+            patch.object(oauth, "_authorize_params", return_value=(params, None)),
+            patch.object(oauth, "_session", return_value=({"user_id": "user-owned"}, "csrf-token")),
+            patch.object(oauth, "_require_csrf", return_value=True),
+            patch.object(oauth, "_select", return_value=[]) as select,
+            patch.object(oauth, "_insert") as insert,
+        ):
+            response = asyncio.run(oauth.consent(request))
+
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("revoked_at=is.null", select.call_args.args)
+        insert.assert_not_called()
+
     def test_form_parser_preserves_encoded_values(self):
         result = oauth._parse_form(b"client_id=abc&scope=oposite%3Atools%3Aread")
         self.assertEqual(result["scope"], "oposite:tools:read")

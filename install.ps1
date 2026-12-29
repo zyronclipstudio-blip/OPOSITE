@@ -5,7 +5,8 @@
 #   2. Checks for Python - installs it with winget if missing (asks first).
 #   3. Clones OPOSITE into your Documents folder (or pulls the latest
 #      changes if it's already there).
-#   4. Launches it.
+#   4. Creates a private Python environment and installs the project requirements.
+#   5. Launches the CLI using that private environment.
 #
 # How to run this:
 #   1. Download this file (install.ps1) from the OPOSITE repo.
@@ -78,10 +79,40 @@ if (Test-Path $targetDir) {
     git clone https://github.com/zyronclipstudio-blip/OPOSITE.git $targetDir
 }
 
-# --- Step 4: Launch it ---
+# --- Step 4: Prepare an isolated Python environment ---
+$venvDir = Join-Path $targetDir ".venv"
+$venvPython = Join-Path $venvDir "Scripts\python.exe"
+
+if (-not (Test-Path $venvPython)) {
+    Write-Host "Creating OPOSITE's private Python environment..."
+    python -m venv $venvDir
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not create OPOSITE's private Python environment."
+    }
+}
+
+Write-Host ""
+Write-Host "OPOSITE needs its Python packages installed in its private environment."
+if (-not (Confirm-Step "Install or update packages from requirements.txt?")) {
+    Write-Host "Dependencies are required before OPOSITE can start."
+    exit 1
+}
+
+$requirementsFile = Join-Path $targetDir "requirements.txt"
+& $venvPython -m pip install --disable-pip-version-check -r $requirementsFile
+if ($LASTEXITCODE -ne 0) {
+    throw "Dependency installation failed. OPOSITE was not started."
+}
+
+# --- Step 5: Launch it ---
 Write-Host ""
 Write-Host "Starting OPOSITE..."
 Write-Host ""
 Push-Location $targetDir
-python cli.py
-Pop-Location
+try {
+    & $venvPython (Join-Path $targetDir "cli.py")
+    $cliExitCode = $LASTEXITCODE
+} finally {
+    Pop-Location
+}
+exit $cliExitCode

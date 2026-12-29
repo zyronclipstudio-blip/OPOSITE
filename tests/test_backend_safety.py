@@ -31,6 +31,77 @@ def make_request():
 
 
 class BackendSafetyTests(unittest.TestCase):
+    def test_active_pro_license_key_verifies_without_returning_private_fields(self):
+        body = api.LicenseVerifyIn(license_key="OPOSITE-TEST-PRO-KEY")
+        table = Mock()
+        table.select_match.return_value = [{"tier": "pro", "active": True, "email": "private@example.com"}]
+        with patch.object(api, "_supabase_configured", True), patch.object(
+            api, "_rate_limit_response", return_value=None
+        ), patch.object(api, "_table", return_value=table):
+            result = api.api_license_verify(body, make_request())
+
+        self.assertEqual(result, {"valid": True, "tier": "pro"})
+        table.select_match.assert_called_once_with(
+            select="tier,active",
+            license_key="OPOSITE-TEST-PRO-KEY",
+            active="true",
+        )
+
+    def test_pro_max_license_is_rejected_until_that_tier_is_released(self):
+        body = api.LicenseVerifyIn(license_key="OPOSITE-TEST-PRO-MAX")
+        table = Mock()
+        table.select_match.return_value = [{"tier": "pro_max", "active": True}]
+        with patch.object(api, "_supabase_configured", True), patch.object(
+            api, "_rate_limit_response", return_value=None
+        ), patch.object(api, "_table", return_value=table):
+            result = api.api_license_verify(body, make_request())
+
+        self.assertFalse(result["valid"])
+        self.assertNotIn("tier", result)
+
+    def test_unknown_or_inactive_pro_license_is_rejected(self):
+        body = api.LicenseVerifyIn(license_key="OPOSITE-UNKNOWN-KEY")
+        table = Mock()
+        table.select_match.return_value = []
+        with patch.object(api, "_supabase_configured", True), patch.object(
+            api, "_rate_limit_response", return_value=None
+        ), patch.object(api, "_table", return_value=table):
+            result = api.api_license_verify(body, make_request())
+
+        self.assertFalse(result["valid"])
+        self.assertNotIn("tier", result)
+
+    def test_license_verification_fails_closed_when_rate_limit_storage_is_unavailable(self):
+        from fastapi.responses import JSONResponse
+
+        body = api.LicenseVerifyIn(license_key="OPOSITE-TEST-PRO-KEY")
+        unavailable = JSONResponse(
+            status_code=503,
+            content={"ok": False, "message": "storage unavailable"},
+        )
+        with patch.object(api, "_rate_limit_response", return_value=unavailable), patch.object(
+            api, "_table"
+        ) as table:
+            result = api.api_license_verify(body, make_request())
+
+        self.assertEqual(result.status_code, 503)
+        table.assert_not_called()
+
+    def test_catalog_api_matches_the_live_registry_and_tiers(self):
+        result = api.api_catalog()
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["counts"], {"standard": 106, "pro": 50, "pro_max": 0})
+        ids = {tool["id"] for tier_tools in result["tiers"].values() for tool in tier_tools}
+        self.assertEqual(ids, set(api.registry.list_registered()))
+        self.assertTrue(all("name" in tool and "paused" in tool for tools in result["tiers"].values() for tool in tools))
+
+    def test_hosted_run_endpoint_refuses_cloud_tool_execution(self):
+        body = api.RunIn(text="scan example.com for open ports", session_id="12345678-1234-1234-1234-123456789012")
+        with patch.object(api, "_is_hosted_runtime", return_value=True):
+            response = api.api_run(body, make_request())
+        self.assertFalse(response["ok"])
+        self.assertTrue(response["local_only"])
+
     def test_target_scope_removes_credentials_from_network_target(self):
         self.assertEqual(
             api._target_scope("auditor:Secret123@192.0.2.10"),
@@ -44,12 +115,15 @@ class BackendSafetyTests(unittest.TestCase):
     def test_redaction_removes_userinfo_and_sensitive_parameters(self):
         value = (
             "scan https://auditor:Secret123@example.test "
-            "with api_key=abc123 and password=hunter2"
+            'with api_key=abc123 and password=hunter2 and '
+            '{"access_token":"backend-json-token","password":"backend secret spaces"}'
         )
         redacted = api._redact_sensitive(value)
         self.assertNotIn("Secret123", redacted)
         self.assertNotIn("abc123", redacted)
         self.assertNotIn("hunter2", redacted)
+        self.assertNotIn("backend-json-token", redacted)
+        self.assertNotIn("backend secret spaces", redacted)
         self.assertIn("[REDACTED]", redacted)
 
     def test_active_authorization_requires_permission_attestation(self):
@@ -282,10 +356,10 @@ class BackendSafetyTests(unittest.TestCase):
         self.assertEqual(intent.tool, "port_scan")
         self.assertEqual(intent.target, "hydra.example")
 
-    def test_project_vercel_preview_origin_is_allowed_by_cors(self):
+    def test_local_development_origin_is_allowed_by_cors(self):
         from fastapi.testclient import TestClient
 
-        origin = "https://oposite-site-kbomrf00o-zyronclipstudio-blip.vercel.app"
+        origin = "http://localhost:3000"
         response = TestClient(api.app).options(
             "/api/session",
             headers={
@@ -297,7 +371,7 @@ class BackendSafetyTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers.get("access-control-allow-origin"), origin)
 
-    def test_unrelated_vercel_preview_origin_is_rejected_by_cors(self):
+    def test_unrelated_cross_origin_preview_is_rejected_by_cors(self):
         from fastapi.testclient import TestClient
 
         origin = "https://oposite-site-attacker.example"

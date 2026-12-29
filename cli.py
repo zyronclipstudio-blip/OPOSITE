@@ -86,8 +86,15 @@ _SCOPE_ADD_PATTERNS = [
     r"^i(\'m| am)? authorized( to test)? (?P<target>\S+)$",
 ]
 
+_SCOPE_REMOVE_PATTERNS = [
+    r"^scope remove (?P<target>\S+)$",
+    r"^remove (?P<target>\S+) from (my )?scope$",
+    r"^revoke (authorization for )?(?P<target>\S+)$",
+    r"^cancel (authorization for )?(?P<target>\S+)$",
+]
+
 _SCOPE_LIST_PATTERNS = [
-    r"^scope$", r"^(show|what('s| is)) (my )?scope$",
+    r"^scope$", r"^list authorized targets$", r"^(show|what('s| is)) (my )?scope$",
     r"^what('s| is) (in )?my authorized scope$",
     r"^what am i authorized (for|to test)$",
 ]
@@ -108,7 +115,7 @@ def _matches_any(text: str, patterns: list[str]) -> re.Match | None:
 
 
 def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback=None,
-                  input_fn=None):
+                  input_fn=None, result_callback=None):
     """
     Process one line of input.
 
@@ -117,8 +124,8 @@ def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback
     yes/no prompt instead of the default blocking input() - the GUI
     passes a function that pops a dialog box instead of freezing on a
     console read. input_fn is the same idea for the audit wizard's
-    short follow-up questions (target, depth). All three default to
-    the normal terminal prompts.
+    short follow-up questions (target, depth). result_callback receives
+    the parsed Intent and completed ToolResult for desktop workflow UI.
     """
     confirm_callback = confirm_callback or _confirm
     confirm_install_callback = confirm_install_callback or _confirm_install
@@ -144,6 +151,8 @@ def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback
     if _matches_any(normalized, _HELP_PATTERNS):
         print("\nHelp works tool by tool - tell me which one you need.")
         print("Try: \"help sql injection\", \"help port scan\", \"help subdomains\"")
+        print("Type \"scope\" or \"list authorized targets\" to see your saved websites.")
+        print("Use \"scope remove <target>\" to revoke one website without affecting the others.")
         print("Or open the Tools panel and tap the \"?\" next to any tool "
               "to see exactly how it works.")
         return
@@ -185,6 +194,16 @@ def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback
         print(f"\nAdded '{target}' to your authorized scope.")
         return
 
+    m = _matches_any(normalized, _SCOPE_REMOVE_PATTERNS)
+    if m:
+        target = m.group("target")
+        guardian.remove_from_scope(target)
+        print(
+            f"\nRemoved '{target}' from your authorized scope. "
+            "Tools will be blocked from using it until you authorize it again."
+        )
+        return
+
     if _matches_any(normalized, _SCOPE_LIST_PATTERNS):
         targets = guardian.load_scope()
         if not targets:
@@ -219,6 +238,11 @@ def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback
         print(f"\n'{intent.description}' is recognized, but not wired up to a tool yet.")
         return
 
+    tier_error = registry.tier_access_error(intent.tool)
+    if tier_error:
+        print(f"\n{tier_error}")
+        return
+
     allowed = guardian.gate(intent, confirm_callback=confirm_callback)
     if not allowed:
         history.record(intent.tool, intent.target or "n/a", raw_input, "blocked")
@@ -238,6 +262,13 @@ def handle_input(raw_input: str, confirm_callback=None, confirm_install_callback
     outcome = "completed" if result.ok else "error"
     summary = f"{len(result.findings)} finding(s)" if result.ok else result.error
     history.record(intent.tool, intent.target or "n/a", raw_input, outcome, summary)
+    if result_callback is not None:
+        try:
+            result_callback(intent, result)
+        except Exception:
+            # A presentation failure must never turn a completed scan into
+            # a failed scan or hide the tool's actual result.
+            print("\nOPOSITE couldn't prepare next-step recommendations for this result.")
 
 
 def main():

@@ -12,9 +12,12 @@ trail.
 """
 
 import json
+import logging
 import re
 from datetime import datetime, timezone
 from pathlib import Path
+
+from security_redaction import redact_sensitive_text
 
 HISTORY_FILE = Path.home() / ".oposite" / "history.json"
 
@@ -30,12 +33,7 @@ _SENSITIVE_VALUE_RE = re.compile(
 
 def _redact_sensitive(value: str) -> str:
     """Remove common credentials before persisting user-facing history."""
-    value = _CREDENTIAL_PAIR_RE.sub(
-        lambda match: (match.group("scheme") or "") + match.group("user")
-        + ":[REDACTED]@" + match.group("host"),
-        str(value),
-    )
-    return _SENSITIVE_VALUE_RE.sub(r"\1[REDACTED]", value)
+    return redact_sensitive_text(value)
 
 
 def _ensure_storage():
@@ -46,7 +44,30 @@ def _ensure_storage():
 
 def _load() -> list[dict]:
     _ensure_storage()
-    return json.loads(HISTORY_FILE.read_text())
+    try:
+        entries = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
+        if not isinstance(entries, list) or any(not isinstance(entry, dict) for entry in entries):
+            raise ValueError("history must be a JSON array of objects")
+        return entries
+    except (OSError, UnicodeError, ValueError) as exc:
+        # Preserve damaged history instead of crashing the CLI or silently
+        # overwriting the user's only copy on the next record().
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        backup = HISTORY_FILE.with_name(
+            f"{HISTORY_FILE.stem}.corrupt-{stamp}{HISTORY_FILE.suffix}"
+        )
+        try:
+            HISTORY_FILE.replace(backup)
+            _ensure_storage()
+            logging.getLogger(__name__).warning(
+                "Invalid command history was preserved as %s; starting a new history.",
+                backup.name,
+            )
+        except OSError:
+            logging.getLogger(__name__).exception(
+                "Command history was invalid and could not be backed up."
+            )
+        return []
 
 
 def _save(entries: list[dict]):

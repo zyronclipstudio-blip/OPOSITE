@@ -158,9 +158,39 @@ _MANUAL_DOWNLOAD_URLS = {
     "whatwaf": "https://github.com/Ekultek/WhatWaf",
     "ppmap": "https://github.com/kleiton0x00/ppmap",
     "GetUserSPNs.py": "https://github.com/fortra/impacket",
+    "findDelegation.py": "https://github.com/fortra/impacket",
+    "SQLRecon.exe": "https://github.com/skahwah/SQLRecon/releases",
+    "wshawk": "https://github.com/regaan/wshawk/releases",
+    "certipy": "https://github.com/ly4k/Certipy/releases",
+    "objection": "https://github.com/sensepost/objection/releases",
+    "bloodyAD": "https://github.com/CravateRouge/bloodyAD/releases",
+    "cloudfox": "https://github.com/BishopFox/cloudfox/releases",
+    "SharpHound.exe": "https://github.com/SpecterOps/SharpHound/releases",
+    "winPEASany_ofs.exe": "https://github.com/peass-ng/PEASS-ng/releases",
+    "Snaffler.exe": "https://github.com/SnaffCon/Snaffler/releases",
+    "Crassus.exe": "https://github.com/vu-ls/Crassus/tree/main/binaries",
+    "openhound": "https://github.com/SpecterOps/ConfigManBearPig",
 }
 
 _INSTALL_COMMANDS = {
+    "wshawk": {
+        "winget": ["pip", "install", "wshawk"],
+    },
+    "objection": {
+        "apt": ["pip", "install", "--break-system-packages", "objection"],
+        "brew": ["pip3", "install", "objection"],
+        "winget": ["pip", "install", "objection"],
+    },
+    "certipy": {
+        "apt": ["pip", "install", "--break-system-packages", "certipy-ad"],
+        "brew": ["pip3", "install", "certipy-ad"],
+        "winget": ["pip", "install", "certipy-ad"],
+    },
+    "bloodyAD": {
+        "apt": ["pip", "install", "--break-system-packages", "bloodyAD"],
+        "brew": ["pip3", "install", "bloodyAD"],
+        "winget": ["pip", "install", "bloodyAD"],
+    },
     "nmap": {
         "apt": ["sudo", "apt", "install", "-y", "nmap"],
         "brew": ["brew", "install", "nmap"],
@@ -542,6 +572,11 @@ _INSTALL_COMMANDS = {
         "brew": ["pip3", "install", "impacket"],
         "winget": ["pip", "install", "impacket"],
     },
+    "findDelegation.py": {
+        "apt": ["pip", "install", "--break-system-packages", "impacket"],
+        "brew": ["pip3", "install", "impacket"],
+        "winget": ["pip", "install", "impacket"],
+    },
 }
 
 
@@ -575,7 +610,7 @@ def _parse_github_repo(url: str) -> tuple[str, str] | None:
     return match.group(1), match.group(2)
 
 
-def _pick_release_asset(assets: list) -> dict | None:
+def _pick_release_asset(assets: list, preferred_name: str | None = None) -> dict | None:
     """
     Of a GitHub release's assets, pick the one built for this machine.
     OPOSITE ships as a Windows app, so this favors Windows-flavored
@@ -583,6 +618,18 @@ def _pick_release_asset(assets: list) -> dict | None:
     labeled, rather than giving up.
     """
     system = platform.system().lower()
+    # Prefer an exact architecture-neutral Windows executable when upstream
+    # publishes one. This prevents selecting an x86/x64 variant by list order.
+    if system == "windows" and preferred_name and preferred_name.lower().endswith(".exe"):
+        foreign_platforms = ("linux", "darwin", "macos", "osx", "freebsd", "openbsd", "solaris")
+        for asset in assets:
+            asset_name = asset.get("name", "")
+            if (
+                asset_name.lower() == preferred_name.lower()
+                and not any(tag in asset_name.lower() for tag in foreign_platforms)
+            ):
+                return asset
+
     tags = {"windows": ["windows", "win64", "win_amd64", "win-amd64", ".exe"]}.get(system, [system])
 
     def score(asset):
@@ -660,7 +707,7 @@ def _download_github_release(tool: str, repo: tuple, url: str, confirm_callback)
         print(f"Put the file in {TOOLS_DIR} and OPOSITE will find it automatically.")
         return False
 
-    asset = _pick_release_asset(release.get("assets", []))
+    asset = _pick_release_asset(release.get("assets", []), preferred_name=tool)
     if asset is None:
         print(f"\n'{tool}' isn't installed, and its latest GitHub release "
               f"doesn't have a file I recognize for this system.")
@@ -801,6 +848,7 @@ _UNSUPPORTED_RUNTIME_TOOLS = {
     "rdp-sec-check.pl": ("Perl", "https://github.com/portcullislabs/rdp-sec-check"),
     "smtp-user-enum": ("Perl", "https://github.com/pentestmonkey/smtp-user-enum"),
     "docker-bench-security.sh": ("Bash + Docker", "https://github.com/docker/docker-bench-security"),
+    "openhound": ("system Python 3.13 or 3.14 plus uv", "https://github.com/SpecterOps/ConfigManBearPig"),
 }
 
 
@@ -1106,18 +1154,26 @@ def _try_module_fallback(tool: str, pip_path: str) -> bool:
     """If `tool` can't be found as a console script file but the
     package IS importable (pip just installed/confirmed it), work out
     a real way to run it in-process and remember that for next time.
-    Tries two approaches, in order:
-      1. The package's own declared entry point (what pip would have
-         used to BUILD the missing console-script file - e.g. sqlmap
-         declares "sqlmap:main", not a runnable __main__.py, so plain
-         "python -m sqlmap" fails even though the package is fine).
-      2. Plain "python -m <tool>", for packages that do ship __main__.py.
-    Returns True if either worked."""
+    Tries three approaches, in order:
+      1. A plain Python script installed beside pip (for packages such as
+         Impacket whose setup.py installs examples as scripts).
+      2. The package's declared console-script entry point.
+      3. Plain "python -m <tool>" for packages that ship __main__.py.
+    Returns True if a working launch form is found."""
     python_exe = _python_exe_near(pip_path) if pip_path else (
         shutil.which("python") or shutil.which("python3")
     )
     if not python_exe:
         return False
+
+    # Impacket distributes findDelegation.py as a plain script. On Windows
+    # pip installs it into Scripts\\ without creating a .exe launcher.
+    # Execute that installed script through the matching interpreter.
+    if pip_path:
+        script_path = os.path.join(os.path.dirname(pip_path), tool)
+        if os.path.isfile(script_path):
+            RESOLVED_COMMANDS[tool] = [python_exe, script_path]
+            return True
 
     try:
         lookup = subprocess.run(

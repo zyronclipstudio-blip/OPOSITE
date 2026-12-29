@@ -20,6 +20,8 @@ class ToolAvailabilityTests(unittest.TestCase):
             "prowler",
             "scout",
             "changeme",
+            "Crassus.exe",
+            "openhound",
         }
         self.assertTrue(expected.issubset(LOCAL_ONLY_BINARIES))
         for binary in expected:
@@ -68,6 +70,23 @@ class ToolAvailabilityTests(unittest.TestCase):
             timeout=120,
             input=None,
         )
+
+    def test_missing_executable_returns_actionable_error_instead_of_raising(self):
+        from engine.adapters import base as adapter_base
+
+        with (
+            unittest.mock.patch.object(adapter_base, "_LOCAL_ONLY_MODE", True),
+            unittest.mock.patch.object(adapter_base.shutil, "which", return_value=None),
+            unittest.mock.patch.object(adapter_base, "_resolved_commands", return_value={}),
+            unittest.mock.patch.object(
+                adapter_base.subprocess, "run", side_effect=FileNotFoundError("missing")
+            ),
+        ):
+            result = adapter_base.run(["missing-security-tool", "--version"])
+
+        self.assertEqual(result.returncode, 127)
+        self.assertIn("missing-security-tool", result.stderr)
+        self.assertIn("Install or repair", result.stderr)
 
     def test_only_trufflehog_accepts_a_remote_repository_url(self):
         self.assertEqual(REPO_FILE_TOOLS, {"secret_scan", "verified_secret_scan"})

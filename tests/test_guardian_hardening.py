@@ -82,6 +82,20 @@ class GuardianHardeningTests(unittest.TestCase):
             with self.assertRaises(guardian.ScopeError):
                 guardian.gate(intent, lambda _intent: True)
 
+    def test_passive_operation_with_empty_target_is_blocked(self):
+        intent = SimpleNamespace(
+            target="", description="passive lookup",
+            risk="passive", tool="whois_scan",
+        )
+        self.assertFalse(guardian.gate(intent, lambda _intent: True))
+
+    def test_passive_non_target_operation_may_run_without_scope(self):
+        intent = SimpleNamespace(
+            target=None, description="view local report",
+            risk="passive", tool="report_view",
+        )
+        self.assertTrue(guardian.gate(intent, lambda _intent: True))
+
     def test_active_operation_requires_confirmation(self):
         intent = SimpleNamespace(
             target="example.org", description="active check",

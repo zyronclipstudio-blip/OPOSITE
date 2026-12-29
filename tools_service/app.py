@@ -22,6 +22,7 @@ from __future__ import annotations
 import base64
 import io
 import hmac
+import json
 import os
 import signal
 import shutil
@@ -29,6 +30,7 @@ import stat
 import subprocess
 import tempfile
 import threading
+import time
 import zipfile
 from pathlib import PurePosixPath
 
@@ -46,6 +48,57 @@ from pydantic import BaseModel, Field, field_validator
 app = FastAPI(title="OPOSITE tools-service (internal)")
 
 _TOKEN = os.environ.get("TOOLS_SERVICE_TOKEN", "")
+
+def _configured_remote_egress_filter_verified() -> bool:
+    """Read the operator acknowledgement for an independently enforced egress filter."""
+    value = os.environ.get("OPOSITE_REMOTE_EGRESS_FILTER_VERIFIED", "")
+    return value.strip().lower() in {"1", "true", "yes"}
+
+
+# Railway does not provide service-level destination egress filtering. Keep the
+# hosted command runner disabled unless the operator has verified an external
+# filter that covers every child process and blocks non-public IPv4/IPv6 targets.
+_REMOTE_EGRESS_FILTER_VERIFIED = _configured_remote_egress_filter_verified()
+_REMOTE_EGRESS_DISABLED_MESSAGE = (
+    "Remote execution is disabled until this runtime has an independently "
+    "enforced outbound filter for private, loopback, link-local, metadata, "
+    "reserved, and other non-public IPv4/IPv6 destinations."
+)
+
+# A leaked internal token must not turn this worker into a general-purpose shell.
+# Only executable names declared by OPOSITE's tool registry are accepted.
+try:
+    with open(os.path.join(os.path.dirname(__file__), "allowed_commands.json"), encoding="utf-8") as manifest_file:
+        _allowed_commands = json.load(manifest_file)
+except (OSError, ValueError, TypeError) as exc:
+    raise RuntimeError("The OPOSITE executable allowlist is missing or invalid.") from exc
+
+if (
+    not isinstance(_allowed_commands, list)
+    or not _allowed_commands
+    or any(
+        not isinstance(name, str)
+        or not name
+        or "/" in name
+        or chr(92) in name
+        for name in _allowed_commands
+    )
+):
+    raise RuntimeError("The OPOSITE executable allowlist is malformed.")
+
+_ALLOWED_EXECUTABLES = frozenset(_allowed_commands)
+
+
+def _require_allowed_executable(name: str) -> None:
+    """Reject shell, interpreter, and non-catalog executables at the worker boundary."""
+    if (
+        not isinstance(name, str)
+        or "/" in name
+        or chr(92) in name
+        or name not in _ALLOWED_EXECUTABLES
+    ):
+        raise HTTPException(403, "This executable is not part of the OPOSITE tool catalogue.")
+
 
 # Hard ceiling regardless of what a caller asks for - this service has
 # no human watching it, so a runaway/hung tool must not tie it up
@@ -107,18 +160,49 @@ def _child_environment() -> dict[str, str]:
     }
 
 
+def _terminate_process_tree(process: subprocess.Popen) -> None:
+    """Terminate the spawned process and its descendants on supported platforms."""
+    if os.name == "nt":
+        taskkill = os.path.join(
+            os.environ.get("SystemRoot", r"C:\Windows"),
+            "System32",
+            "taskkill.exe",
+        )
+        try:
+            subprocess.run(
+                [taskkill, "/PID", str(process.pid), "/T", "/F"],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+                timeout=5,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+            return
+        except (ProcessLookupError, OSError):
+            pass
+
+    try:
+        process.kill()
+    except (ProcessLookupError, OSError):
+        pass
+
+
 def _run_process(command: list[str], timeout: int, input_text: str | None,
                  workspace: str | None, child_env: dict[str, str]):
-    """Run a tool in its own process group so timeouts kill descendants too."""
+    """Run a tool with bounded output capture and process-group timeout handling."""
     options = {
+        "stdin": subprocess.PIPE if input_text is not None else subprocess.DEVNULL,
         "stdout": subprocess.PIPE,
         "stderr": subprocess.PIPE,
         "text": True,
         "cwd": workspace,
         "env": child_env,
     }
-    if input_text is not None:
-        options["stdin"] = subprocess.PIPE
 
     if os.name == "nt":
         options["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
@@ -126,19 +210,88 @@ def _run_process(command: list[str], timeout: int, input_text: str | None,
         options["start_new_session"] = True
 
     process = subprocess.Popen(command, **options)
-    try:
-        stdout, stderr = process.communicate(input=input_text, timeout=timeout)
-        return process.returncode, stdout, stderr
-    except subprocess.TimeoutExpired:
+    captured: dict[str, str] = {}
+
+    def drain_output(name: str, stream) -> None:
+        chunks = []
+        retained = 0
+        # Keep one character over the response limit so _bounded_output can
+        # add its truncation notice, while continuing to drain the full pipe.
+        limit = _MAX_OUTPUT_CHARS + 1
         try:
-            if os.name == "nt":
+            while True:
+                chunk = stream.read(65536)
+                if not chunk:
+                    break
+                remaining = limit - retained
+                if remaining > 0:
+                    piece = chunk[:remaining]
+                    chunks.append(piece)
+                    retained += len(piece)
+        finally:
+            try:
+                stream.close()
+            except OSError:
+                pass
+        captured[name] = "".join(chunks)
+
+    readers = [
+        threading.Thread(target=drain_output, args=("stdout", process.stdout), daemon=True),
+        threading.Thread(target=drain_output, args=("stderr", process.stderr), daemon=True),
+    ]
+    for reader in readers:
+        reader.start()
+
+    writer = None
+    if process.stdin is not None:
+        def send_input() -> None:
+            try:
+                if input_text:
+                    process.stdin.write(input_text)
+            except (BrokenPipeError, OSError, UnicodeError, ValueError):
+                pass
+            finally:
+                try:
+                    process.stdin.close()
+                except OSError:
+                    pass
+
+        writer = threading.Thread(target=send_input, daemon=True)
+        writer.start()
+
+    deadline = time.monotonic() + timeout
+    timed_out = False
+    try:
+        process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+
+    if not timed_out:
+        for reader in readers:
+            reader.join(timeout=max(0.0, deadline - time.monotonic()))
+        if any(reader.is_alive() for reader in readers) or (writer and writer.is_alive()):
+            timed_out = True
+
+    if timed_out:
+        _terminate_process_tree(process)
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            try:
                 process.kill()
-            else:
-                os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        process.communicate()
-        raise
+            except (ProcessLookupError, OSError):
+                pass
+            process.wait()
+
+    if writer is not None:
+        writer.join(timeout=5)
+    for reader in readers:
+        reader.join(timeout=5)
+
+    if timed_out:
+        raise subprocess.TimeoutExpired(command, timeout)
+
+    return process.returncode, captured.get("stdout", ""), captured.get("stderr", "")
 
 
 class ExecuteIn(BaseModel):
@@ -269,7 +422,11 @@ def _archive_workspace(workspace: str) -> str:
 
 @app.get("/health")
 def health():
-    return {"ok": True, "configured": bool(_TOKEN)}
+    return {
+        "ok": True,
+        "configured": bool(_TOKEN),
+        "execution_enabled": _REMOTE_EGRESS_FILTER_VERIFIED,
+    }
 
 
 @app.get("/has-tool")
@@ -287,6 +444,9 @@ def has_tool(name: str, x_internal_token: str = Header(default="")):
         raise HTTPException(401, "Invalid or missing internal token.")
     if not name or name in {".", ".."} or os.path.basename(name) != name:
         raise HTTPException(400, "Provide a bare executable name, not a path.")
+    _require_allowed_executable(name)
+    if not _REMOTE_EGRESS_FILTER_VERIFIED:
+        return {"name": name, "available": False, "execution_disabled": True}
 
     return {"name": name, "available": shutil.which(name) is not None}
 
@@ -299,6 +459,7 @@ def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
         raise HTTPException(401, "Invalid or missing internal token.")
     if not body.cmd:
         raise HTTPException(400, "Empty command.")
+    _require_allowed_executable(body.cmd[0])
     if not body.target:
         raise HTTPException(400, "Missing target context. Requests must come through the OPOSITE registry.")
     # Workspace placeholders are transport paths, not network targets.
@@ -328,6 +489,9 @@ def execute(body: ExecuteIn, x_internal_token: str = Header(default="")):
             or text_targets_protected_asset(body.input_text)):
         record_blocked_attempt(body.target, "internal_worker")
         raise HTTPException(403, protected_target_message())
+
+    if not _REMOTE_EGRESS_FILTER_VERIFIED:
+        raise HTTPException(503, _REMOTE_EGRESS_DISABLED_MESSAGE)
 
     if not _EXECUTION_SLOTS.acquire(timeout=_QUEUE_WAIT_SECONDS):
         raise HTTPException(429, "Worker is busy. Retry after an active job finishes.")

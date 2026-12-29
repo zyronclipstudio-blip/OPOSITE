@@ -36,7 +36,8 @@ from engine.adapters import (
     observatory_adapter, altdns_adapter, zap_full_scan_adapter, dirhunt_adapter,
     ikescan_adapter, sshaudit_adapter, rdpseccheck_adapter, rustscan_adapter,
     gau_adapter, gospider_adapter, dnsx_adapter, whatwaf_adapter,
-    ppmap_adapter, getuserspns_adapter,
+    ppmap_adapter, getuserspns_adapter, wshawk_adapter,
+    certipy_adapter, bloodyad_adapter, cloudfox_adapter, sharphound_adapter, winpeas_adapter, snaffler_adapter, ad_delegation_adapter, sqlrecon_adapter, objection_adapter, crassus_adapter, configmanbearpig_adapter,
 )
 from engine.adapters.base import ToolResult
 from guardian.protected_assets import (
@@ -152,6 +153,56 @@ _REGISTRY = {
     "waf_bypass_scan": whatwaf_adapter.scan,
     "proto_pollution_scan": ppmap_adapter.scan,
     "kerberoast_scan": getuserspns_adapter.scan,
+    "websocket_scan": wshawk_adapter.scan,
+    "adcs_scan": certipy_adapter.scan,
+    "ad_writable_scan": bloodyad_adapter.scan_writable,
+    "ad_trusts_scan": bloodyad_adapter.scan_trusts,
+    "aws_iam_map_scan": cloudfox_adapter.scan_permissions,
+    "aws_role_trusts_scan": cloudfox_adapter.scan_role_trusts,
+    "aws_resource_trusts_scan": cloudfox_adapter.scan_resource_trusts,
+    "aws_public_endpoints_scan": cloudfox_adapter.scan_endpoints,
+    "aws_network_ports_scan": cloudfox_adapter.scan_network_ports,
+    "aws_eks_inventory_scan": cloudfox_adapter.scan_eks,
+    "aws_ecr_inventory_scan": cloudfox_adapter.scan_ecr,
+    "aws_iam_principals_scan": cloudfox_adapter.scan_principals,
+    "aws_access_key_inventory_scan": cloudfox_adapter.scan_access_keys,
+    "aws_org_accounts_scan": cloudfox_adapter.scan_orgs,
+    "aws_buckets_scan": cloudfox_adapter.scan_buckets,
+    "aws_codebuild_scan": cloudfox_adapter.scan_codebuild,
+    "aws_databases_scan": cloudfox_adapter.scan_databases,
+    "aws_ecs_tasks_scan": cloudfox_adapter.scan_ecs_tasks,
+    "aws_elastic_network_interfaces_scan": cloudfox_adapter.scan_elastic_network_interfaces,
+    "aws_filesystems_scan": cloudfox_adapter.scan_filesystems,
+    "aws_instances_scan": cloudfox_adapter.scan_instances,
+    "aws_inventory_scan": cloudfox_adapter.scan_inventory,
+    "aws_lambda_scan": cloudfox_adapter.scan_lambda,
+    "aws_outbound_assumed_roles_scan": cloudfox_adapter.scan_outbound_assumed_roles,
+    "aws_ram_scan": cloudfox_adapter.scan_ram,
+    "aws_route53_scan": cloudfox_adapter.scan_route53,
+    "aws_tags_scan": cloudfox_adapter.scan_tags,
+    "aws_workloads_scan": cloudfox_adapter.scan_workloads,
+    "aws_ds_scan": cloudfox_adapter.scan_ds,
+    "aws_sns_scan": cloudfox_adapter.scan_sns,
+    "aws_sqs_scan": cloudfox_adapter.scan_sqs,
+    "aws_secrets_scan": cloudfox_adapter.scan_secrets,
+    "aws_cape_scan": cloudfox_adapter.scan_cape,
+    "aws_pmapper_scan": cloudfox_adapter.scan_pmapper,
+    "ad_bloodhound_collect_scan": sharphound_adapter.scan,
+    "winpeas_local_enum_scan": winpeas_adapter.scan,
+    "snaffler_share_hunt_scan": snaffler_adapter.scan,
+    "ad_delegation_scan": ad_delegation_adapter.scan,
+    "mssql_info_scan": sqlrecon_adapter.scan_info,
+    "mssql_linked_servers_scan": sqlrecon_adapter.scan_links,
+    "mssql_impersonation_enum_scan": sqlrecon_adapter.scan_impersonation,
+    "mssql_databases_scan": sqlrecon_adapter.scan_databases,
+    "mssql_users_scan": sqlrecon_adapter.scan_users,
+    "mssql_audit_status_scan": sqlrecon_adapter.scan_audit_status,
+    "mssql_rpc_status_scan": sqlrecon_adapter.scan_rpc_status,
+    "mssql_whoami_scan": sqlrecon_adapter.scan_whoami,
+    "mssql_spn_enum_scan": sqlrecon_adapter.scan_spns,
+    "android_runtime_enum_scan": objection_adapter.scan_activities,
+    "crassus_local_privesc_scan": crassus_adapter.scan,
+    "sccm_attack_path_scan": configmanbearpig_adapter.scan,
 }
 
 # tool name (intent key) -> actual binary name to check/install
@@ -262,16 +313,78 @@ _BINARY_NAMES = {
     "waf_bypass_scan": "whatwaf",
     "proto_pollution_scan": "ppmap",
     "kerberoast_scan": "GetUserSPNs.py",
+    "websocket_scan": "wshawk",
+    "adcs_scan": "certipy",
+    "ad_writable_scan": "bloodyAD",
+    "ad_trusts_scan": "bloodyAD",
+    "aws_iam_map_scan": "cloudfox",
+    "aws_role_trusts_scan": "cloudfox",
+    "aws_resource_trusts_scan": "cloudfox",
+    "aws_public_endpoints_scan": "cloudfox",
+    "aws_network_ports_scan": "cloudfox",
+    "aws_eks_inventory_scan": "cloudfox",
+    "aws_ecr_inventory_scan": "cloudfox",
+    "aws_iam_principals_scan": "cloudfox",
+    "aws_access_key_inventory_scan": "cloudfox",
+    "aws_org_accounts_scan": "cloudfox",
+    "aws_buckets_scan": "cloudfox",
+    "aws_codebuild_scan": "cloudfox",
+    "aws_databases_scan": "cloudfox",
+    "aws_ecs_tasks_scan": "cloudfox",
+    "aws_elastic_network_interfaces_scan": "cloudfox",
+    "aws_filesystems_scan": "cloudfox",
+    "aws_instances_scan": "cloudfox",
+    "aws_inventory_scan": "cloudfox",
+    "aws_lambda_scan": "cloudfox",
+    "aws_outbound_assumed_roles_scan": "cloudfox",
+    "aws_ram_scan": "cloudfox",
+    "aws_route53_scan": "cloudfox",
+    "aws_tags_scan": "cloudfox",
+    "aws_workloads_scan": "cloudfox",
+    "aws_ds_scan": "cloudfox",
+    "aws_sns_scan": "cloudfox",
+    "aws_sqs_scan": "cloudfox",
+    "aws_secrets_scan": "cloudfox",
+    "aws_cape_scan": "cloudfox",
+    "aws_pmapper_scan": "cloudfox",
+    "ad_bloodhound_collect_scan": "SharpHound.exe",
+    "winpeas_local_enum_scan": "winPEASany_ofs.exe",
+    "snaffler_share_hunt_scan": "Snaffler.exe",
+    "ad_delegation_scan": "findDelegation.py",
+    "mssql_info_scan": "SQLRecon.exe",
+    "mssql_linked_servers_scan": "SQLRecon.exe",
+    "mssql_impersonation_enum_scan": "SQLRecon.exe",
+    "mssql_databases_scan": "SQLRecon.exe",
+    "mssql_users_scan": "SQLRecon.exe",
+    "mssql_audit_status_scan": "SQLRecon.exe",
+    "mssql_rpc_status_scan": "SQLRecon.exe",
+    "mssql_whoami_scan": "SQLRecon.exe",
+    "mssql_spn_enum_scan": "SQLRecon.exe",
+    "android_runtime_enum_scan": "objection",
+    "crassus_local_privesc_scan": "Crassus.exe",
+    "sccm_attack_path_scan": "openhound",
 }
 
 
 # tool name (intent key) -> pricing tier ("standard" | "pro" | "pro_max").
-# Standard is free and always unlocked. Pro and Pro Max are locked until a
-# verified license (gui/licensing.py) unlocks them - Pro Max is the
-# advanced/specialist tooling (infra, cloud, AD, cracking), Pro is
-# everything else that isn't core/standard.
+# Preserve all 106 existing tools in Standard. Pro and Pro Max are reserved
+# for separately audited, genuinely integrated Red Team additions.
 _TIERS = {tool: "standard" for tool in _REGISTRY}
-_TIERS.update({
+_TIERS["websocket_scan"] = "pro"
+for _pro_tool in ("adcs_scan", "ad_writable_scan", "ad_trusts_scan", "aws_iam_map_scan", "aws_role_trusts_scan", "aws_resource_trusts_scan", "aws_public_endpoints_scan", "aws_network_ports_scan", "aws_eks_inventory_scan", "aws_ecr_inventory_scan", "aws_iam_principals_scan", "aws_access_key_inventory_scan", "aws_org_accounts_scan", "aws_buckets_scan", "aws_codebuild_scan", "aws_databases_scan", "aws_ecs_tasks_scan", "aws_elastic_network_interfaces_scan", "aws_filesystems_scan", "aws_instances_scan", "aws_inventory_scan", "aws_lambda_scan", "aws_outbound_assumed_roles_scan", "aws_ram_scan", "aws_route53_scan", "aws_tags_scan", "aws_workloads_scan", "aws_ds_scan", "aws_sns_scan", "aws_sqs_scan", "aws_secrets_scan", "aws_cape_scan", "aws_pmapper_scan", "ad_bloodhound_collect_scan", "winpeas_local_enum_scan", "snaffler_share_hunt_scan", "ad_delegation_scan", "mssql_info_scan", "mssql_linked_servers_scan", "mssql_impersonation_enum_scan", "mssql_databases_scan", "mssql_users_scan", "mssql_audit_status_scan", "mssql_rpc_status_scan", "mssql_whoami_scan", "mssql_spn_enum_scan", "android_runtime_enum_scan", "crassus_local_privesc_scan", "sccm_attack_path_scan"):
+    _TIERS[_pro_tool] = "pro"
+
+def tier_for(tool: str) -> str:
+    """Which pricing tier a tool belongs to. Defaults to 'standard' for
+    anything not explicitly marked otherwise."""
+    return _TIERS.get(tool, "standard")
+
+
+
+# Internal worker placement is separate from customer pricing access.
+# New tools default to their product tier until an explicit shard mapping exists.
+_WORKER_TIERS = {tool: tier_for(tool) for tool in _REGISTRY}
+_WORKER_TIERS.update({
     # Pro Max - advanced/specialist tooling
     "bruteforce_scan": "pro_max",
     "graphql_scan": "pro_max",
@@ -332,16 +445,30 @@ _TIERS.update({
     "kerberoast_scan": "pro",
 })
 
-
-def tier_for(tool: str) -> str:
-    """Which pricing tier a tool belongs to. Defaults to 'standard' for
-    anything not explicitly marked otherwise."""
-    return _TIERS.get(tool, "standard")
+def worker_tier_for(tool: str) -> str:
+    """Return the internal tools-service shard for a registered tool."""
+    return _WORKER_TIERS.get(tool, "standard")
 
 
 def binary_for(tool: str) -> str | None:
     """The actual executable name backing this intent, for the installer."""
     return _BINARY_NAMES.get(tool)
+
+
+def tier_access_error(tool: str) -> str:
+    """Return a fail-closed message when a paid tier is not unlocked."""
+    tier = tier_for(tool)
+    if tier == "standard":
+        return ""
+    try:
+        from gui import theme
+        unlocked = set(theme.get_unlocked_tiers())
+    except Exception:
+        return "OPOSITE could not verify this tool's license tier. Execution is blocked."
+    if tier not in unlocked:
+        label = "Pro Max" if tier == "pro_max" else "Pro"
+        return f"{label} license required. Verify a valid {label} license in OPOSITE Settings to use this tool."
+    return ""
 
 
 # Only these adapters have a documented, typed operation-options contract.
@@ -368,6 +495,19 @@ def run(tool: str, target: str, options: dict | None = None) -> ToolResult:
             raw_output="",
             error=f"No adapter registered for '{tool}' yet.",
         )
+
+    if is_paused(tool):
+        return ToolResult(
+            tool=tool,
+            target=target,
+            ok=False,
+            raw_output="",
+            error=f"'{tool}' is paused and unavailable until its required consent controls are implemented.",
+        )
+
+    access_error = tier_access_error(tool)
+    if access_error:
+        return ToolResult(tool=tool, target=target, ok=False, raw_output="", error=access_error)
 
     if is_protected_target(target):
         record_blocked_attempt(target, "registry")

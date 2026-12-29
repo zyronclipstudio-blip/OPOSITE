@@ -8,6 +8,9 @@ as the source of truth rather than introducing a second command executor.
 from parser.dictionary import Intent, parse, risk_for
 
 
+LOCAL_NO_TARGET_TOOLS = frozenset({"winpeas_local_enum_scan"})
+
+
 TOOL_OPERATION_COMMANDS: dict[str, tuple[tuple[str, str], ...]] = {
     "port_scan": (
         ("Quick TCP scan", "scan {target} for open ports"),
@@ -355,21 +358,77 @@ SINGLE_MODE_OPERATION_LABELS: dict[str, str] = {
     "waf_bypass_scan": "Run the configured WAF assessment",
     "proto_pollution_scan": "Check for prototype pollution",
     "kerberoast_scan": "Run an authorized Kerberoasting audit",
+    "websocket_scan": "Check an authorized WebSocket endpoint",
+    "adcs_scan": "Find vulnerable AD CS certificate templates (read-only)",
+    "ad_writable_scan": "List writable Active Directory objects (read-only)",
+    "ad_trusts_scan": "Map Active Directory trusts (read-only)",
+    "aws_iam_map_scan": "Map AWS IAM permissions for a local profile (read-only)",
+    "aws_role_trusts_scan": "Map AWS IAM role trust policies (read-only)",
+    "aws_resource_trusts_scan": "Map AWS resource trust policies (read-only)",
+    "aws_public_endpoints_scan": "List AWS public service endpoints (metadata only)",
+    "aws_network_ports_scan": "Map AWS network port exposure (metadata only)",
+    "aws_eks_inventory_scan": "List AWS EKS clusters (metadata only)",
+    "aws_ecr_inventory_scan": "List AWS ECR repositories (metadata only)",
+    "aws_iam_principals_scan": "List AWS IAM users and roles (metadata only)",
+    "aws_access_key_inventory_scan": "List AWS access-key metadata only (no secrets)",
+    "aws_org_accounts_scan": "List AWS Organizations accounts (metadata only)",
+    "aws_buckets_scan": "Enumerate AWS buckets metadata (read-only)",
+    "aws_codebuild_scan": "Enumerate AWS codebuild metadata (read-only)",
+    "aws_databases_scan": "Enumerate AWS databases metadata (read-only)",
+    "aws_ecs_tasks_scan": "Enumerate AWS ecs tasks metadata (read-only)",
+    "aws_elastic_network_interfaces_scan": "Enumerate AWS elastic network interfaces metadata (read-only)",
+    "aws_filesystems_scan": "Enumerate AWS filesystems metadata (read-only)",
+    "aws_instances_scan": "Enumerate AWS instances metadata (read-only)",
+    "aws_inventory_scan": "Enumerate AWS inventory metadata (read-only)",
+    "aws_lambda_scan": "Enumerate AWS lambda metadata (read-only)",
+    "aws_outbound_assumed_roles_scan": "Enumerate AWS outbound assumed roles metadata (read-only)",
+    "aws_ram_scan": "Enumerate AWS ram metadata (read-only)",
+    "aws_route53_scan": "Enumerate AWS route53 metadata (read-only)",
+    "aws_tags_scan": "Enumerate AWS tags metadata (read-only)",
+    "aws_workloads_scan": "Enumerate AWS workloads metadata (read-only)",
+    "aws_ds_scan": "Enumerate AWS ds metadata (read-only)",
+    "aws_sns_scan": "Enumerate AWS sns metadata (read-only)",
+    "aws_sqs_scan": "Enumerate AWS sqs metadata (read-only)",
+    "aws_secrets_scan": "Enumerate AWS secrets metadata (read-only)",
+    "aws_cape_scan": "Enumerate AWS cape metadata (read-only)",
+    "aws_pmapper_scan": "Enumerate AWS pmapper metadata (read-only)",
+    "ad_bloodhound_collect_scan": "Collect Active Directory domain-controller data (DC-only)",
+    "winpeas_local_enum_scan": "Inspect this PC using bounded WinPEAS system and user checks",
+    "snaffler_share_hunt_scan": "Hunt for interesting files on one authorized SMB host",
+    "ad_delegation_scan": "Find Kerberos delegation relationships (read-only)",
+    "mssql_info_scan": "Read SQL Server instance information (read-only)",
+    "mssql_linked_servers_scan": "List linked SQL Server instances (read-only)",
+    "mssql_impersonation_enum_scan": "List SQL Server impersonation grants (read-only)",
+    "mssql_databases_scan": "List SQL Server databases (read-only)",
+    "mssql_users_scan": "List SQL Server users and groups (read-only)",
+    "mssql_audit_status_scan": "Check SQL Server audit status (read-only)",
+    "mssql_rpc_status_scan": "Check linked SQL Server RPC status (read-only)",
+    "mssql_whoami_scan": "Show current SQL Server privileges (read-only)",
+    "mssql_spn_enum_scan": "List SQL Server SPNs in an authorized domain (read-only)",
+    "android_runtime_enum_scan": "List Android app activities on the connected USB device (read-only)",
+    "crassus_local_privesc_scan": "Analyze a local Process Monitor trace for DLL-hijacking escalation paths",
+    "sccm_attack_path_scan": "Discover SCCM attack paths in the authorized AD domain (DC-only LDAP/DNS)",
 }
 
 
 
 def operation_labels(tool: str) -> tuple[str, ...]:
     """Return scanner-specific choices plus safe result-display controls."""
+    if tool in LOCAL_NO_TARGET_TOOLS:
+        return (SINGLE_MODE_OPERATION_LABELS[tool],)
     labels = tuple(label for label, _phrase in TOOL_OPERATION_COMMANDS.get(tool, ()))
     if not labels and tool in SINGLE_MODE_OPERATION_LABELS:
         labels = (SINGLE_MODE_OPERATION_LABELS[tool],)
     return labels + ("Limit findings to 10", "Limit findings to 25", "Limit findings to 50", "Limit findings to 100")
 
 
-def build_operation_intent(tool: str, target: str, label: str) -> Intent:
+def build_operation_intent(tool: str, target: str | None, label: str) -> Intent:
     """Resolve a selected GUI operation through the canonical English parser."""
-    target = str(target).strip()
+    if tool in LOCAL_NO_TARGET_TOOLS:
+        if label not in ("", SINGLE_MODE_OPERATION_LABELS.get(tool, "")):
+            raise ValueError("Choose the supported local operation for this tool.")
+        return Intent(tool=tool, target=None, description=SINGLE_MODE_OPERATION_LABELS[tool], risk=risk_for(tool), raw_phrase="[tools panel] local Windows inventory")
+    target = str(target or "").strip()
     if not target:
         raise ValueError("Enter a target or local path first.")
 
@@ -408,3 +467,92 @@ def build_operation_intent(tool: str, target: str, label: str) -> Intent:
         risk=risk_for(tool),
         raw_phrase=f"[tools panel] {tool} {target}",
     )
+
+# Targets for operations that are not website/domain scans. These examples
+# remain local paths, image references, profiles, or other typed inputs.
+LOCAL_OPERATION_TARGETS: dict[str, str] = {
+    "python_code_scan": "./project",
+    "iac_scan": "./infra",
+    "code_scan": "./project",
+    "go_code_scan": "./project",
+    "ruby_code_scan": "./project",
+    "dependency_scan": "./project",
+    "container_scan": "nginx:latest",
+}
+
+
+def operation_copy_commands(
+    tool: str, authorized_target: str | None = None
+) -> tuple[tuple[str, str], ...]:
+    """Return copy-ready operation phrases checked by the canonical parser."""
+    choices = TOOL_OPERATION_COMMANDS.get(tool, ())
+    if not choices:
+        return ()
+
+    target = LOCAL_OPERATION_TARGETS.get(tool)
+    if target is None:
+        if authorized_target is None:
+            target = "example.com"
+        elif isinstance(authorized_target, str):
+            target = authorized_target.strip()
+        else:
+            raise ValueError("Choose one valid target before copying a command.")
+    if (
+        not target
+        or any(ord(character) < 32 or ord(character) == 127 for character in target)
+        or "\\" in target
+    ):
+        raise ValueError("Choose one valid target before copying a command.")
+
+    commands = []
+    for label, template in choices:
+        command = template.format(target=target)
+        intent = build_operation_intent(tool, target, label)
+        if intent.tool != tool or intent.target != target:
+            raise ValueError(
+                f"The {label} example did not resolve to the selected tool and target."
+            )
+        commands.append((label, command))
+    return tuple(commands)
+
+
+_NON_WEBSITE_EXAMPLE_TOOLS = {
+    "email_scan", "jwt_scan", "username_scan", "phone_scan",
+    "hash_crack_scan", "cloud_scan", "cloud_config_scan", "iam_risk_scan",
+    "ad_scan", "ldap_dump_scan", "secrets_dump_scan", "ad_map_scan",
+    "mobile_scan", "node_code_scan", "python_code_scan", "ruby_code_scan",
+    "go_code_scan", "code_scan", "iac_scan", "dependency_scan",
+    "container_scan", "docker_host_scan", "k8s_scan", "k8s_compliance_scan",
+    "kerberoast_scan", "oob_scan", "smtp_enum_scan", "vpn_scan",
+    "bucket_scan", "cloud_bucket_scan", "smb_scan", "metadata_scan",
+    "bruteforce_scan", "default_creds_scan",
+}
+
+
+def help_example_for_target(
+    tool: str, example_phrase: str, authorized_target: str | None
+) -> str:
+    """Replace only plain website placeholders, never typed/local examples."""
+    target = str(authorized_target or "").strip()
+    if (
+        not target
+        or not example_phrase
+        or "example.com" not in example_phrase
+        or tool in _NON_WEBSITE_EXAMPLE_TOOLS
+        or "@" in example_phrase
+        or any(
+            f"{subdomain}.example.com" in example_phrase
+            for subdomain in ("mail", "vpn", "dc", "corp")
+        )
+        or (chr(13) in target or chr(10) in target)
+    ):
+        return example_phrase
+    return example_phrase.replace("example.com", target)
+
+
+def selected_help_target(authorized_targets, active_target=None):
+    """Prefer the current target only while it remains in authorized scope."""
+    targets = list(authorized_targets or ())
+    if active_target and active_target in targets:
+        return active_target
+    return targets[-1] if targets else None

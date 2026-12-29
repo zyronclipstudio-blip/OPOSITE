@@ -26,9 +26,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libffi-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Keep Go only for the two tools without published Linux release binaries.
-# All other Go-based tools are installed from upstream, versioned release assets.
-# This removes 22 source builds from the Railway image build.
+# Install Node 24 for the two Node-based registered tools.
 ARG TARGETARCH
 RUN set -eux; \
     case "${TARGETARCH:-amd64}" in amd64) NODE_ARCH=x64 ;; arm64) NODE_ARCH=arm64 ;; *) echo "Unsupported Node architecture: ${TARGETARCH}" >&2; exit 1 ;; esac; \
@@ -36,6 +34,9 @@ RUN set -eux; \
     mkdir -p /opt/node24; \
     curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.xz" | tar -xJ -C /opt/node24 --strip-components=1; \
     /opt/node24/bin/node --version
+
+# Pinned Go compiler and uv are required by the reproducible source builds
+# and the isolated Python tool environments below.
 RUN curl -fsSL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz | tar -C /usr/local -xz
 ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -43,48 +44,11 @@ ENV PATH="/root/.local/bin:${PATH}"
 ENV GOBIN=/usr/local/bin
 ENV GOFLAGS="-buildvcs=false"
 
-RUN set -eux; \
-    install_archive_tool() { \
-      tool="$1"; url="$2"; kind="$3"; dir="$(mktemp -d)"; \
-      curl -fsSL "$url" -o "$dir/archive"; \
-      mkdir "$dir/out"; \
-      if [ "$kind" = "zip" ]; then unzip -q "$dir/archive" -d "$dir/out"; \
-      else tar -xzf "$dir/archive" -C "$dir/out"; fi; \
-      binary="$(find "$dir/out" -type f -iname "$tool" | head -n 1)"; \
-      if [ -z "$binary" ]; then binary="$(find "$dir/out" -type f -perm /111 | head -n 1)"; fi; \
-      test -n "$binary"; \
-      install -m 0755 "$binary" "/usr/local/bin/$tool"; \
-      rm -rf "$dir"; \
-    }; \
-    install_binary_tool() { \
-      tool="$1"; url="$2"; \
-      curl -fsSL "$url" -o "/usr/local/bin/$tool"; \
-      chmod 0755 "/usr/local/bin/$tool"; \
-    }; \
-    install_archive_tool subfinder "https://github.com/projectdiscovery/subfinder/releases/download/v2.17.0/subfinder_2.17.0_linux_amd64.zip" zip; \
-    install_archive_tool nuclei "https://github.com/projectdiscovery/nuclei/releases/download/v3.11.1/nuclei_3.11.1_linux_amd64.zip" zip; \
-    install_archive_tool naabu "https://github.com/projectdiscovery/naabu/releases/download/v2.8.0/naabu_2.8.0_linux_amd64.zip" zip; \
-    install_archive_tool httpx "https://github.com/projectdiscovery/httpx/releases/download/v1.13.1/httpx_1.13.1_linux_amd64.zip" zip; \
-    install_archive_tool katana "https://github.com/projectdiscovery/katana/releases/download/v1.9.0/katana_1.9.0_linux_amd64.zip" zip; \
-    install_archive_tool interactsh-client "https://github.com/projectdiscovery/interactsh/releases/download/v1.4.1/interactsh-client_1.4.1_linux_amd64.zip" zip; \
-    install_archive_tool dnsx "https://github.com/projectdiscovery/dnsx/releases/download/v1.3.1/dnsx_1.3.1_linux_amd64.zip" zip; \
-    install_archive_tool ffuf "https://github.com/ffuf/ffuf/releases/download/v2.3.0/ffuf_2.3.0_linux_amd64.tar.gz" tar; \
-    install_archive_tool waybackurls "https://github.com/tomnomnom/waybackurls/releases/download/v0.1.0/waybackurls-linux-amd64-0.1.0.tgz" tar; \
-    install_binary_tool gowitness "https://github.com/sensepost/gowitness/releases/download/3.2.2/gowitness-3.2.2-linux-amd64"; \
-    install_archive_tool gau "https://github.com/lc/gau/releases/download/v2.2.4/gau_2.2.4_linux_amd64.tar.gz" tar; \
-    install_archive_tool gospider "https://github.com/jaeles-project/gospider/releases/download/v1.1.6/gospider_v1.1.6_linux_x86_64.zip" zip; \
-    install_archive_tool gosec "https://github.com/securego/gosec/releases/download/v2.30.0/gosec_2.30.0_linux_amd64.tar.gz" tar; \
-    install_binary_tool osv-scanner "https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64"; \
-    install_archive_tool dalfox "https://github.com/hahwul/dalfox/releases/download/v3.3.0/dalfox-v3.3.0-linux-x86_64.tar.gz" tar; \
-    install_archive_tool gitleaks "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz" tar; \
-    install_archive_tool cloudbrute "https://github.com/0xsha/CloudBrute/releases/download/v1.0.7/cloudbrute_1.0.7_Linux_x86_64.tar.gz" tar; \
-    install_archive_tool kube-bench "https://github.com/aquasecurity/kube-bench/releases/download/v0.17.0/kube-bench_0.17.0_linux_amd64.tar.gz" tar; \
-    install_archive_tool ssllabs-scan "https://github.com/ssllabs/ssllabs-scan/releases/download/v1.4.0/ssllabs-scan_1.4.0-linux64.tgz" tar; \
-    install_archive_tool gobuster "https://github.com/OJ/gobuster/releases/download/v3.8.2/gobuster_Linux_x86_64.tar.gz" tar; \
-    install_archive_tool amass "https://github.com/owasp-amass/amass/releases/download/v4.2.0/amass_Linux_amd64.zip" zip; \
-    install_archive_tool s3scanner "https://github.com/sa7mon/S3Scanner/releases/download/v3.1.1/S3Scanner_Linux_x86_64.tar.gz" tar; \
-    go install -v github.com/PentestPad/subzy@latest; \
-    go install -v github.com/Emoe/kxss@latest
+COPY tools_service/build_go_tools.sh /tmp/build_go_tools.sh
+RUN chmod +x /tmp/build_go_tools.sh \
+    && /tmp/build_go_tools.sh \
+    && rm -f /tmp/build_go_tools.sh
+
 
 # CloudBrute's release archive contains only the binary in this image.
 # Its runtime also needs the matching provider configuration and wordlists.
@@ -105,31 +69,39 @@ RUN git clone --depth 1 --branch v1.0.7 https://github.com/0xsha/CloudBrute.git 
 
 
 
-# Kiterunner ships versioned Linux release archives. Use the upstream
-# release instead of the invalid "go install .../cmd/kr" module path.
+
+# Download the official installer to a file first: piping curl into sh can
+# hide a transient HTTP failure because the shell may still exit successfully.
+RUN set -eux; \
+    curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh -o /tmp/install-trufflehog.sh; \
+    sh /tmp/install-trufflehog.sh -b /usr/local/bin; \
+    test -x /usr/local/bin/trufflehog; \
+    /usr/local/bin/trufflehog --version; \
+    rm -f /tmp/install-trufflehog.sh
+
+# Dalfox 3 is Rust-based; use the upstream release asset with its published
+# SHA-256 digest rather than the legacy Go-based v2 line.
 ARG TARGETARCH
 RUN set -eux; \
     case "${TARGETARCH:-amd64}" in \
-      amd64) KR_ARCH="amd64" ;; \
-      arm64) KR_ARCH="arm64" ;; \
-      *) echo "Unsupported Kiterunner architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+      amd64) DALFOX_ARCH=x86_64; DALFOX_SHA=7b6deb400cda5a100b7a8978e46ef974133df61e9ad1df5ed014c37093037a1c ;; \
+      arm64) DALFOX_ARCH=aarch64; DALFOX_SHA=2af849a6fbeb28326d6e52d0f3e3684e5afd0b789302d84717aa64fe50d752e5 ;; \
+      *) echo "Unsupported Dalfox architecture: ${TARGETARCH}" >&2; exit 1 ;; \
     esac; \
-    mkdir -p /tmp/kiterunner; \
-    curl -fsSL "https://github.com/assetnote/kiterunner/releases/download/v1.0.2/kiterunner_1.0.2_linux_${KR_ARCH}.tar.gz" -o /tmp/kiterunner.tar.gz; \
-    tar -xzf /tmp/kiterunner.tar.gz -C /tmp/kiterunner; \
-    KR_BIN="$(find /tmp/kiterunner -type f -name kr -perm /111 | head -n 1)"; \
-    test -n "$KR_BIN"; \
-    install -m 0755 "$KR_BIN" /usr/local/bin/kr; \
-    rm -rf /tmp/kiterunner /tmp/kiterunner.tar.gz
-# trufflehog's go.mod has "replace" directives, which "go install pkg@ver"
-# refuses to honor (same category of issue as Trivy below) - it ships its
-# own official install script instead.
-RUN curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh | \
-    sh -s -- -b /usr/local/bin
+    archive="/tmp/dalfox.tar.gz"; \
+    curl -fsSL "https://github.com/hahwul/dalfox/releases/download/v3.3.0/dalfox-v3.3.0-linux-${DALFOX_ARCH}.tar.gz" -o "$archive"; \
+    echo "${DALFOX_SHA}  $archive" | sha256sum -c -; \
+    mkdir -p /tmp/dalfox; \
+    tar -xzf "$archive" -C /tmp/dalfox; \
+    binary="$(find /tmp/dalfox -type f -name dalfox -perm /111 | head -n 1)"; \
+    test -n "$binary"; \
+    install -m 0755 "$binary" /usr/local/bin/dalfox; \
+    /usr/local/bin/dalfox --help >/dev/null; \
+    rm -rf /tmp/dalfox "$archive"
 
-# Trivy ships its own install script that fetches the right prebuilt binary.
-RUN curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | \
-    sh -s -- -b /usr/local/bin
+
+# Trivy is rebuilt from its pinned source tag in build_go_tools.sh.
+
 
 WORKDIR /app
 
@@ -146,7 +118,16 @@ RUN python3 -m venv /opt/toolsenv
 ENV TOOLSENV_PIP=/opt/toolsenv/bin/pip
 ENV TOOLSENV_BIN=/opt/toolsenv/bin
 
-RUN $TOOLSENV_PIP install --no-cache-dir --upgrade pip
+RUN $TOOLSENV_PIP install --no-cache-dir --upgrade "pip==26.3.1" "setuptools==84.2.1" "wheel==0.48.0"
+# WSHawk backs the registered WebSocket assessment adapter. Install the
+# official v4.0.4 wheel directly because the package index mirror lags the release.
+RUN set -eux; \
+    curl -fsSL "https://github.com/regaan/wshawk/releases/download/v4.0.4/wshawk-4.0.4-py3-none-any.whl" -o /tmp/wshawk-4.0.4-py3-none-any.whl; \
+    echo "12a79c553170390f6f8f7012878b7d0d980e8fef545ca0a0c87d4a0f4e13aff2  /tmp/wshawk-4.0.4-py3-none-any.whl" | sha256sum -c -; \
+    $TOOLSENV_PIP install --no-cache-dir /tmp/wshawk-4.0.4-py3-none-any.whl; \
+    rm -f /tmp/wshawk-4.0.4-py3-none-any.whl; \
+    ln -sf /opt/toolsenv/bin/wshawk /usr/local/bin/wshawk; \
+    /usr/local/bin/wshawk --help >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir sqlmap \
     && ln -sf /opt/toolsenv/bin/sqlmap /usr/local/bin/sqlmap
 # Install the real upstream theHarvester project. The similarly named PyPI
@@ -179,8 +160,19 @@ RUN $TOOLSENV_PIP install --no-cache-dir dnstwist \
     && ln -sf /opt/toolsenv/bin/dnstwist /usr/local/bin/dnstwist
 RUN $TOOLSENV_PIP install --no-cache-dir holehe \
     && ln -sf /opt/toolsenv/bin/holehe /usr/local/bin/holehe
-RUN $TOOLSENV_PIP install --no-cache-dir semgrep \
-    && ln -sf /opt/toolsenv/bin/semgrep /usr/local/bin/semgrep
+# Semgrep is isolated because its older dependency pins must not constrain the shared tool environment.
+# Use the current upstream release; its MCP dependency was updated after the 1.23.3 security issue.
+RUN uv venv --python /usr/local/bin/python3 /opt/semgrep-venv \
+    && uv pip install --python /opt/semgrep-venv/bin/python --no-cache "semgrep==1.190.0" \
+    && ln -sf /opt/semgrep-venv/bin/semgrep /usr/local/bin/semgrep \
+    && /usr/local/bin/semgrep --version
+
+# Semgrep 1.190.0 still pins two dependencies below security-fixed releases.
+# Apply narrow compatibility overrides and validate the actual CLI afterwards.
+RUN set -eux; \
+    /opt/semgrep-venv/bin/python -c 'import importlib.metadata as md, re; from pathlib import Path; p = Path(md.distribution("semgrep")._path) / "METADATA"; text = p.read_text(); text, mcp_count = re.subn(r"(?m)^Requires-Dist: mcp\s*==\s*1\.29\.0\s*$", "Requires-Dist: mcp==1.30.0", text); text, wcmatch_count = re.subn(r"(?m)^Requires-Dist: wcmatch\s*~=\s*8\.3\s*$", "Requires-Dist: wcmatch>=13.0.0,<14", text); assert mcp_count == 1 and wcmatch_count == 1, (mcp_count, wcmatch_count); p.write_text(text)'; \
+    uv pip install --python /opt/semgrep-venv/bin/python --no-cache --upgrade "mcp==1.30.0" "wcmatch==13.0.0" "click==8.4.2" "jsonschema==4.25.1"; \
+    uv pip check --python /opt/semgrep-venv/bin/python
 RUN $TOOLSENV_PIP install --no-cache-dir kube-hunter \
     && ln -sf /opt/toolsenv/bin/kube-hunter /usr/local/bin/kube-hunter
 # Prowler is intentionally excluded from this base image: its cloud-provider SDK
@@ -194,15 +186,51 @@ RUN python3 -m venv /opt/netexec-venv \
     && ln -sf /opt/netexec-venv/bin/nxc /usr/local/bin/nxc \
     && ln -sf /opt/netexec-venv/bin/nxc /usr/local/bin/crackmapexec \
     && /usr/local/bin/nxc smb -h >/dev/null
+
+# NetExec bundles Certipy-NXC 5.1.0.post1, whose upstream metadata pins
+# vulnerable crypto/DNS/HTTP libraries. Keep the audited upstream code commit,
+# but relax only those dependency bounds so the environment can receive fixes.
+RUN set -eux; \
+    git init /tmp/certipy-nxc-src; \
+    git -C /tmp/certipy-nxc-src remote add origin https://github.com/Pennyw0rth/Certipy.git; \
+    git -C /tmp/certipy-nxc-src fetch --depth 1 origin a47c2fdf1b7067d1120c90f33593514b342d8ee8; \
+    git -C /tmp/certipy-nxc-src checkout --detach FETCH_HEAD; \
+    grep -F '"cryptography~=42.0.8"' /tmp/certipy-nxc-src/pyproject.toml; \
+    grep -F '"dnspython~=2.7.0"' /tmp/certipy-nxc-src/pyproject.toml; \
+    grep -F '"requests~=2.32.3"' /tmp/certipy-nxc-src/pyproject.toml; \
+    sed -i 's/"cryptography~=42\.0\.8"/"cryptography>=49.0.0"/; s/"dnspython~=2\.7\.0"/"dnspython>=2.9.2"/; s/"requests~=2\.32\.3"/"requests>=2.33.0"/' /tmp/certipy-nxc-src/pyproject.toml; \
+    grep -F '"cryptography>=49.0.0"' /tmp/certipy-nxc-src/pyproject.toml; \
+    grep -F '"dnspython>=2.9.2"' /tmp/certipy-nxc-src/pyproject.toml; \
+    grep -F '"requests>=2.33.0"' /tmp/certipy-nxc-src/pyproject.toml; \
+    uv pip install --python /opt/netexec-venv/bin/python --no-cache --no-deps --reinstall /tmp/certipy-nxc-src; \
+    rm -rf /tmp/certipy-nxc-src
+
 # ScoutSuite is deferred to a dedicated cloud-audit worker image. Its dependency
 # installation currently exceeds the Railway tools-image build budget.
 
-RUN $TOOLSENV_PIP install --no-cache-dir checkov \
-    && ln -sf /opt/toolsenv/bin/checkov /usr/local/bin/checkov
+# Checkov 3.4.3 pins asteval 1.0.6, which has CVE-2026-55244.
+# Build the verified upstream source with only that dependency pin updated to 1.0.9.
+RUN set -eux; \
+    git init /tmp/checkov-src; \
+    git -C /tmp/checkov-src remote add origin https://github.com/bridgecrewio/checkov.git; \
+    git -C /tmp/checkov-src fetch --depth 1 origin dd3d9cd799c60b87cfad38793353f09bd93282ea; \
+    git -C /tmp/checkov-src checkout --detach FETCH_HEAD; \
+    grep -F '"asteval==1.0.6"' /tmp/checkov-src/setup.py; \
+    sed -i 's/"asteval==1\.0\.6"/"asteval==1.0.9"/' /tmp/checkov-src/setup.py; \
+    uv venv --python /usr/local/bin/python3 /opt/checkov-venv; \
+    uv pip install --python /opt/checkov-venv/bin/python --no-cache /tmp/checkov-src; \
+    uv pip check --python /opt/checkov-venv/bin/python; \
+    ln -sf /opt/checkov-venv/bin/checkov /usr/local/bin/checkov; \
+    /usr/local/bin/checkov --version; \
+    rm -rf /tmp/checkov-src
 RUN $TOOLSENV_PIP install --no-cache-dir schemathesis \
     && ln -sf /opt/toolsenv/bin/schemathesis /usr/local/bin/schemathesis
-RUN $TOOLSENV_PIP install --no-cache-dir mobsfscan \
-    && ln -sf /opt/toolsenv/bin/mobsfscan /usr/local/bin/mobsfscan
+# MobSFScan pins Semgrep 1.172.0; isolate it so it cannot downgrade the
+# OpenTelemetry packages required by WSHawk/FastAPI in /opt/toolsenv.
+RUN uv venv --python /usr/local/bin/python3 /opt/mobsfscan-venv \
+    && uv pip install --python /opt/mobsfscan-venv/bin/python --no-cache "mobsfscan==1.2.0" \
+    && uv pip check --python /opt/mobsfscan-venv/bin/python \
+    && ln -sf /opt/mobsfscan-venv/bin/mobsfscan /usr/local/bin/mobsfscan
 RUN $TOOLSENV_PIP install --no-cache-dir ldapdomaindump \
     && ln -sf /opt/toolsenv/bin/ldapdomaindump /usr/local/bin/ldapdomaindump
 RUN $TOOLSENV_PIP install --no-cache-dir impacket \
@@ -217,14 +245,37 @@ RUN $TOOLSENV_PIP install --no-cache-dir bandit \
     && ln -sf /opt/toolsenv/bin/bandit /usr/local/bin/bandit
 RUN $TOOLSENV_PIP install --no-cache-dir cloudsplaining \
     && ln -sf /opt/toolsenv/bin/cloudsplaining /usr/local/bin/cloudsplaining
-RUN $TOOLSENV_PIP install --no-cache-dir njsscan \
-    && ln -sf /opt/toolsenv/bin/njsscan /usr/local/bin/njsscan
+# njsscan pins Semgrep 1.172.0. Keep that dependency set isolated from \
+# the shared tools environment and its security upgrades. \
+RUN uv venv --python /usr/local/bin/python3 /opt/njsscan-venv \
+    && uv pip install --python /opt/njsscan-venv/bin/python --no-cache njsscan \
+    && uv pip check --python /opt/njsscan-venv/bin/python \
+    && ln -sf /opt/njsscan-venv/bin/njsscan /usr/local/bin/njsscan \
+    && /usr/local/bin/njsscan --help >/dev/null
+# MobSFScan and njsscan use libsast to call the shared /usr/local/bin/semgrep CLI.
+# Remove only their bundled Semgrep Python dependency; the scanner venvs remain isolated.
+RUN set -eux; \
+    strip_bundled_semgrep() { \
+      interpreter="$1"; \
+      package="$2"; \
+      "$interpreter" -c 'import importlib.metadata as md, re, sys; from pathlib import Path; p = Path(md.distribution(sys.argv[1])._path) / "METADATA"; text = p.read_text(); text, count = re.subn(r"(?m)^Requires-Dist: semgrep\s*==\s*1\.172\.0\s*$", "", text); assert count == 1, (p, count); p.write_text(text)' "$package"; \
+      uv pip uninstall --python "$interpreter" semgrep; \
+    }; \
+    strip_bundled_semgrep /opt/mobsfscan-venv/bin/python mobsfscan; \
+    strip_bundled_semgrep /opt/njsscan-venv/bin/python njsscan
+
 RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
     && ln -sf /opt/toolsenv/bin/snallygaster /usr/local/bin/snallygaster
 RUN $TOOLSENV_PIP install --no-cache-dir py-altdns \
     && ln -sf /opt/toolsenv/bin/altdns /usr/local/bin/altdns
-RUN $TOOLSENV_PIP install --no-cache-dir dirhunt \
-    && ln -sf /opt/toolsenv/bin/dirhunt /usr/local/bin/dirhunt
+# Dirhunt is old and requires Click <8. Keep its legacy dependency isolated.
+# Python 3.13+ removed cgi; legacy-cgi restores that import for this tool only.
+RUN uv venv --python /usr/local/bin/python3 /opt/dirhunt-venv \
+    && uv pip install --python /opt/dirhunt-venv/bin/python --no-cache "dirhunt==1.0.0" "legacy-cgi==2.6.4" \
+    && uv pip check --python /opt/dirhunt-venv/bin/python \
+    && /opt/dirhunt-venv/bin/python -c "import cgi" \
+    && ln -sf /opt/dirhunt-venv/bin/dirhunt /usr/local/bin/dirhunt \
+    && /usr/local/bin/dirhunt --help >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir ssh-audit \
     && ln -sf /opt/toolsenv/bin/ssh-audit /usr/local/bin/ssh-audit
 RUN $TOOLSENV_PIP install --no-cache-dir wapiti3 \
@@ -259,7 +310,9 @@ RUN npm install -g retire \
 RUN npm install -g @mdn/mdn-http-observatory \
     && test -x /opt/node24/bin/mdn-http-observatory-scan \
     && ln -sf /opt/node24/bin/mdn-http-observatory-scan /usr/local/bin/observatory \
-    && /usr/local/bin/observatory --help >/dev/null
+    && /usr/local/bin/observatory --help >/dev/null \
+    && rm -rf /opt/node24/lib/node_modules/npm \
+    && rm -f /opt/node24/bin/npm /opt/node24/bin/npx
 
 # ---------------------------------------------------------------------------
 # Tools that are a plain script repo (no PyPI package, no compiled
@@ -376,6 +429,93 @@ RUN set -eux; \
     /usr/local/bin/rustscan --version; \
     rm -rf /tmp/rustscan /tmp/rustscan.zip /tmp/rustscan.tar.gz
 
+
+# Upgrade vulnerable dependencies without overriding another tool's dependency contract.
+# Semgrep has its own virtualenv and is resolved independently from the shared tools environment.
+RUN set -eux; \
+    upgrade_if_installed() { \
+      interpreter="$1"; \
+      spec="$2"; \
+      package="${spec%%==*}"; \
+      if "$interpreter" -c 'import importlib.metadata,sys; importlib.metadata.version(sys.argv[1])' "$package" >/dev/null 2>&1; then \
+        uv pip install --python "$interpreter" --no-cache --upgrade "$spec"; \
+      fi; \
+    }; \
+    for spec in \
+      "PyJWT==2.15.1" \
+      "cryptography==51.0.1" \
+      "dnspython==2.9.2" \
+      "pyOpenSSL==26.5.1" \
+      "requests==2.33.0" \
+      "wcmatch==13.0.0"; do \
+      upgrade_if_installed /opt/toolsenv/bin/python "$spec"; \
+      upgrade_if_installed /opt/checkov-venv/bin/python "$spec"; \
+      upgrade_if_installed /opt/dirhunt-venv/bin/python "$spec"; \
+      upgrade_if_installed /opt/theharvester-venv/bin/python "$spec"; \
+      upgrade_if_installed /opt/netexec-venv/bin/python "$spec"; \
+    done; \
+    # These scanners use the shared Semgrep CLI, so their own venvs can receive patched dependencies. \
+    for env in /opt/mobsfscan-venv /opt/njsscan-venv; do \
+      for spec in \
+        "PyJWT==2.15.1" \
+        "mcp==1.30.0" \
+        "wcmatch==13.0.0" \
+        "opentelemetry-api==1.46.2" \
+        "opentelemetry-sdk==1.46.2" \
+        "opentelemetry-exporter-otlp-proto-http==1.46.2" \
+        "opentelemetry-instrumentation==0.67b2" \
+        "opentelemetry-instrumentation-logging==0.67b2" \
+        "opentelemetry-instrumentation-requests==0.67b2" \
+        "opentelemetry-instrumentation-threading==0.67b2" \
+        "opentelemetry-semantic-conventions==0.67b2"; do \
+        upgrade_if_installed "$env/bin/python" "$spec"; \
+      done; \
+    done; \
+    upgrade_if_installed /opt/toolsenv/bin/python "asteval==1.0.9"; \
+    upgrade_if_installed /opt/toolsenv/bin/python "mcp==1.30.0"; \
+    uv pip install --python /opt/toolsenv/bin/python --no-cache --upgrade \
+      "opentelemetry-api==1.46.2" \
+      "opentelemetry-sdk==1.46.2" \
+      "opentelemetry-exporter-otlp-proto-http==1.46.2" \
+      "opentelemetry-instrumentation==0.67b2" \
+      "opentelemetry-instrumentation-logging==0.67b2" \
+      "opentelemetry-instrumentation-requests==0.67b2" \
+      "opentelemetry-instrumentation-threading==0.67b2" \
+      "opentelemetry-semantic-conventions==0.67b2"; \
+    uv pip check --python /opt/toolsenv/bin/python; \
+    /opt/semgrep-venv/bin/python -c 'import click, jsonschema, mcp, wcmatch; from opentelemetry import trace; from opentelemetry.sdk.trace import TracerProvider; print("Semgrep dependency imports passed")'; \
+    uv pip check --python /opt/semgrep-venv/bin/python; \
+    /usr/local/bin/semgrep --version; \
+    /usr/local/bin/semgrep mcp --help >/dev/null; \
+    printf 'rules:\n  - id: oposite-smoke-eval\n    pattern: eval($X)\n    message: smoke test\n    languages: [python]\n    severity: WARNING\n' > /tmp/oposite-semgrep-smoke.yml; \
+    printf 'eval("1 + 1")\n' > /tmp/oposite-semgrep-smoke.py; \
+    /usr/local/bin/semgrep scan --config /tmp/oposite-semgrep-smoke.yml --quiet /tmp/oposite-semgrep-smoke.py; \
+    /opt/checkov-venv/bin/python -c 'from asteval import Interpreter; assert Interpreter().eval("1 + 1") == 2'; \
+    uv pip check --python /opt/checkov-venv/bin/python; \
+    uv pip check --python /opt/dirhunt-venv/bin/python; \
+    uv pip check --python /opt/theharvester-venv/bin/python; \
+    uv pip check --python /opt/netexec-venv/bin/python; \
+    /opt/netexec-venv/bin/python -c 'import certipy; print("Certipy import passed")'; \
+    uv pip check --python /opt/njsscan-venv/bin/python; \
+    uv pip check --python /opt/mobsfscan-venv/bin/python; \
+    /opt/mobsfscan-venv/bin/python -c 'import importlib.metadata as md; from pathlib import Path; from libsast.core_sgrep.helpers import invoke_semgrep; assert md.version("mobsfscan") == "1.2.0"; assert not any(d.metadata.get("Name", "").lower() == "semgrep" for d in md.distributions()); r = invoke_semgrep([Path("/tmp/oposite-semgrep-smoke.py")], "/tmp/oposite-semgrep-smoke.yml"); assert not r["errors"] and r["results"]; print("MobSFScan shared Semgrep CLI passed")'; \
+    /opt/njsscan-venv/bin/python -c 'import importlib.metadata as md; from pathlib import Path; from libsast.core_sgrep.helpers import invoke_semgrep; assert md.version("njsscan"); assert not any(d.metadata.get("Name", "").lower() == "semgrep" for d in md.distributions()); r = invoke_semgrep([Path("/tmp/oposite-semgrep-smoke.py")], "/tmp/oposite-semgrep-smoke.yml"); assert not r["errors"] and r["results"]; print("njsscan shared Semgrep CLI passed")'; \
+    /usr/local/bin/njsscan --help >/dev/null; \
+    /usr/local/bin/mobsfscan --help >/dev/null
+
+# pip is build-only. Remove its vendored SBOM and launchers from every runtime
+# virtualenv, and remove the builder's global pip before copying executables.
+RUN set -eux; \
+    for env in /opt/toolsenv /opt/semgrep-venv /opt/checkov-venv /opt/dirhunt-venv /opt/theharvester-venv /opt/netexec-venv /opt/mobsfscan-venv /opt/njsscan-venv; do \
+      test -x "$env/bin/python"; \
+      site="$("$env/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"; \
+      rm -rf "$site/pip" "$site"/pip-*.dist-info "$site"/pip-*.egg-info; \
+      rm -f "$env/bin/pip" "$env/bin/pip3" "$env/bin/pip3.14"; \
+    done; \
+    python3 -m pip uninstall -y pip; \
+    rm -rf /usr/local/lib/python3.14/ensurepip /usr/local/lib/python3.14/site-packages/pip /usr/local/lib/python3.14/site-packages/pip-*.dist-info; \
+    rm -f /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.14
+
 # Trim everything in this stage that the FINAL stage won't bother copying
 # anyway (this only shrinks builder-stage layers/cache, not the final
 # image, but keeps the copy step below faster and cleaner).
@@ -408,40 +548,90 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     bsdextrautils \
     libwww-perl \
     libconvert-asn1-perl \
+    libcap2-bin \
+    && setcap cap_net_raw+eip /usr/bin/nmap \
+    && useradd --system --create-home --home-dir /home/oposite --shell /usr/sbin/nologin oposite \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
 # This service only needs FastAPI/uvicorn for its own tiny executor app -
 # none of the public backend's own requirements.txt.
-RUN pip install --no-cache-dir fastapi "uvicorn[standard]"
+RUN python3 -m pip install --no-cache-dir fastapi "uvicorn[standard]" \
+    && python3 -m pip install --no-cache-dir --upgrade "pip==26.3.1" "setuptools==84.2.1" "wheel==0.48.0" \
+    && python3 -m pip check \
+    && python3 -m pip uninstall -y pip \
+    && rm -rf /usr/local/lib/python3.14/ensurepip /usr/local/lib/python3.14/site-packages/pip /usr/local/lib/python3.14/site-packages/pip-*.dist-info \
+    && rm -f /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.14
 
 COPY --from=builder /usr/local/bin /usr/local/bin
 COPY --from=builder /opt/cloudbrute /opt/cloudbrute
 COPY --from=builder /opt/node24 /opt/node24
 COPY --from=builder /opt/toolsenv /opt/toolsenv
+COPY --from=builder /opt/semgrep-venv /opt/semgrep-venv
+COPY --from=builder /opt/checkov-venv /opt/checkov-venv
+COPY --from=builder /opt/dirhunt-venv /opt/dirhunt-venv
 COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
 COPY --from=builder /opt/netexec-venv /opt/netexec-venv
+COPY --from=builder /opt/mobsfscan-venv /opt/mobsfscan-venv
+COPY --from=builder /opt/njsscan-venv /opt/njsscan-venv
 COPY --from=builder /opt/tools /opt/tools
 COPY --from=builder /var/lib/gems /var/lib/gems
 
 COPY guardian /app/guardian
 COPY tools_service/app.py .
+COPY tools_service/allowed_commands.json /app/allowed_commands.json
 COPY tools_service/paramspider_wrapper.py /usr/local/bin/paramspider-isolated
 RUN chmod +x /usr/local/bin/paramspider-isolated
 
 ENV PATH="/opt/node24/bin:${PATH}"
 
 # Smoke-test key tools in the FINAL runtime image, not just the builder stage.
-RUN /usr/local/bin/nxc smb -h >/dev/null \
+RUN /usr/local/bin/trufflehog --version >/dev/null \
+    && /usr/local/bin/nxc smb -h >/dev/null \
     && /usr/local/bin/theHarvester -h >/dev/null \
     && /usr/local/bin/observatory --help >/dev/null \
     && /usr/local/bin/rustscan --version >/dev/null \
+    && /usr/local/bin/trivy --version >/dev/null \
+    && /usr/local/bin/wshawk --help >/dev/null \
+    && /usr/local/bin/semgrep --version >/dev/null \
+    && /usr/local/bin/njsscan --help >/dev/null \
+    && /usr/local/bin/mobsfscan --help >/dev/null \
+    && /usr/local/bin/checkov --version >/dev/null \
+    && /usr/local/bin/dirhunt --help >/dev/null \
     && /usr/local/bin/paramspider-isolated --help >/dev/null \
+    && /usr/local/bin/dalfox --help >/dev/null \
+    && /usr/local/bin/ssllabs-scan -h >/dev/null \
+    && /usr/local/bin/amass -h >/dev/null \
+    && /usr/local/bin/cloudbrute -h >/dev/null \
+    && /usr/local/bin/dnsx -h >/dev/null \
+    && /usr/local/bin/ffuf -h >/dev/null \
+    && /usr/local/bin/gau -h >/dev/null \
+    && /usr/local/bin/gitleaks -h >/dev/null \
+    && /usr/local/bin/gobuster -h >/dev/null \
+    && /usr/local/bin/gosec -h >/dev/null \
+    && /usr/local/bin/gospider -h >/dev/null \
+    && /usr/local/bin/gowitness -h >/dev/null \
+    && /usr/local/bin/httpx -h >/dev/null \
+    && /usr/local/bin/interactsh-client -h >/dev/null \
+    && /usr/local/bin/katana -h >/dev/null \
+    && /usr/local/bin/kr -h >/dev/null \
+    && /usr/local/bin/kube-bench -h >/dev/null \
+    && /usr/local/bin/naabu -h >/dev/null \
+    && /usr/local/bin/nuclei -h >/dev/null \
+    && /usr/local/bin/osv-scanner -h >/dev/null \
+    && /usr/local/bin/s3scanner -h >/dev/null \
+    && /usr/local/bin/subfinder -h >/dev/null \
     && test -s /opt/cloudbrute/data/storage_small.txt \
     && test -f /opt/cloudbrute/config/config.yaml
 
+RUN chown -R oposite:oposite /app /home/oposite
+
 ENV PORT=8080
+ENV HOME=/home/oposite
 EXPOSE 8080
+USER oposite
+HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
+    CMD ["python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"]
 
 CMD ["python", "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8080"]

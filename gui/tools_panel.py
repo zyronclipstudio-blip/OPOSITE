@@ -6,8 +6,9 @@ button so using a tool is "pick it from the list, type the target,
 go," not "remember the right English phrase."
 
 Run still goes through every safety step the typed-phrase path in
-cli.py does, in the same order: Guardian's scope gate (confirmed every
-time, no override), the install-if-missing prompt, then the real scan.
+cli.py does, in the same order: Guardian's scope gate (checked for every
+target, no override), the install-if-missing prompt, then the real scan.
+Active and intrusive operations also require explicit confirmation.
 Picking a tool from a list is a different way to name what you want;
 it does not skip anything cli.py would have checked.
 """
@@ -49,12 +50,22 @@ from parser.explanations import get_explanation, annotate_jargon, EXPLANATIONS
 from reporting import history
 from reporting.formatter import format_result
 from gui import theme
-from gui.tool_operations import TOOL_OPERATION_COMMANDS, operation_labels, build_operation_intent
+from gui.tool_operations import (
+    TOOL_OPERATION_COMMANDS,
+    LOCAL_NO_TARGET_TOOLS,
+    LOCAL_OPERATION_TARGETS,
+    operation_labels,
+    build_operation_intent,
+    operation_copy_commands,
+    help_example_for_target,
+    selected_help_target,
+)
+from engine.workflows import recommend_next_steps
 
-_BG = "#0a0a08"
-_PANEL = "#161512"
-_FG = "#f3f1ea"
-_MUTED = "#9a9484"
+_BG = "#090a08"
+_PANEL = "#14140f"
+_FG = "#f5f2e8"
+_MUTED = "#aaa38f"
 _GOLD = theme.get_accent()
 _GOLD_SOFT = "#ebcd78"
 _GREEN = "#3ec28f"
@@ -109,7 +120,7 @@ def _add_exit_controls(win: tk.Toplevel):
 
 
 class ToolsPanel(tk.Toplevel):
-    def __init__(self, master, confirm_install_fn, confirm_intent_fn, log_fn=None):
+    def __init__(self, master, confirm_install_fn, confirm_intent_fn, log_fn=None, run_command_fn=None, active_target_fn=None, on_target_activated=None):
         super().__init__(master)
         self.title("OPOSITE - Tools")
         self.configure(bg=_BG)
@@ -128,6 +139,9 @@ class ToolsPanel(tk.Toplevel):
         # it - typed phrase or Tools panel button - instead of a run
         # from here only ever showing up in its own separate popup.
         self._log = log_fn or (lambda _text: None)
+        self._run_command_fn = run_command_fn
+        self._active_target_fn = active_target_fn
+        self._on_target_activated = on_target_activated
         self._rows: dict[str, dict] = {}
         # Section header widgets and the tool_keys that belong under each,
         # so search can hide/show a whole section at once.
@@ -153,8 +167,8 @@ class ToolsPanel(tk.Toplevel):
             text="Pick a tool and run it directly - no phrase to remember. "
                  "Not sure which one you need? Search what you're trying to "
                  "do, or tap the ? next to any tool to see how it works. "
-                 "Every run still shows you what it's about to do and waits "
-                 "for your okay first.",
+                 "Active and intrusive checks show a confirmation before they run. "
+                 "Every target must be in your authorized scope.",
             bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9), wraplength=360,
             justify=tk.LEFT,
         ).pack(side=tk.LEFT, padx=(0, 10))
@@ -352,6 +366,13 @@ class ToolsPanel(tk.Toplevel):
 
     def _refresh_row(self, tool_key: str, binary: str | None):
         row = self._rows[tool_key]
+        if registry.is_paused(tool_key):
+            row["status_var"].set("paused")
+            row["status_label"].configure(fg=_MUTED)
+            row["install_btn"].pack_forget()
+            row["run_btn"].configure(state=tk.DISABLED)
+            return
+
         if binary is None:
             row["install_btn"].pack_forget()
             if tool_key == "phone_scan":
@@ -386,7 +407,15 @@ class ToolsPanel(tk.Toplevel):
             row["run_btn"].configure(state=tk.NORMAL)
 
     def _open_upgrade_page(self, tier: str):
-        webbrowser.open("https://oposite-site.vercel.app/upgrade")
+        tier_label = {"pro": "Pro", "pro_max": "Pro Max"}.get(
+            tier, str(tier).replace("_", " ").title()
+        )
+        messagebox.showinfo(
+            "Upgrade page unavailable",
+            f"The {tier_label} upgrade page is currently unavailable. "
+            "Your Standard tools remain available.",
+            parent=self,
+        )
 
     def _install(self, tool_key: str, binary: str):
         row = self._rows[tool_key]
@@ -441,6 +470,14 @@ class ToolsPanel(tk.Toplevel):
                 parent=self,
             )
 
+    def _selected_help_target(self, authorized_targets):
+        active_target = (
+            self._active_target_fn()
+            if callable(self._active_target_fn)
+            else getattr(self.master, "active_target", None)
+        )
+        return selected_help_target(authorized_targets, active_target)
+
     # --- "how does this one work?" - no target, no download, just read ---
 
     def _open_help(self, tool_key: str, display_name: str):
@@ -450,21 +487,22 @@ class ToolsPanel(tk.Toplevel):
         dialog.title(f"How it works - {display_name}")
         dialog.configure(bg=_PANEL)
         operations = TOOL_OPERATION_COMMANDS.get(tool_key, ())
-        dialog.geometry("520x640" if operations else "460x320")
-        dialog.resizable(True, bool(operations))
+        dialog.geometry("620x720" if operations else "520x420")
+        dialog.minsize(480, 360)
+        dialog.resizable(True, True)
         dialog.transient(self)
         _add_exit_controls(dialog)
 
         tk.Label(
             dialog, text=display_name, bg=_PANEL, fg=_GOLD,
-            font=_FONT_BOLD, wraplength=420, justify=tk.LEFT,
+            font=_FONT_BOLD, wraplength=520, justify=tk.LEFT,
         ).pack(anchor="w", padx=16, pady=(16, 10))
 
         if not explanation:
             tk.Label(
-                dialog, text="No extra detail for this one yet - it still "
-                "works the same way: tap Run, type a target.",
-                bg=_PANEL, fg=_MUTED, font=_FONT, wraplength=420,
+                dialog, text="A full explanation is not available for this tool yet. "
+                "Open the tool's Run panel to see its supported operation and target fields.",
+                bg=_PANEL, fg=_MUTED, font=_FONT, wraplength=500,
                 justify=tk.LEFT,
             ).pack(anchor="w", padx=16)
             return
@@ -490,34 +528,180 @@ class ToolsPanel(tk.Toplevel):
             ).pack(anchor="w", padx=16, pady=(8, 0))
             tk.Label(
                 dialog, text=body, bg=_PANEL, fg=_FG, font=_FONT,
-                wraplength=420, justify=tk.LEFT,
+                wraplength=520, justify=tk.LEFT,
             ).pack(anchor="w", padx=16, pady=(2, 0))
 
+        copy_status = tk.StringVar(value="")
+
+        def copy_command(command: str):
+            try:
+                dialog.clipboard_clear()
+                dialog.clipboard_append(command)
+                # Flush Tk's clipboard ownership before the help window closes.
+                dialog.update()
+                copy_status.set(
+                    "Copied. Paste into the OPOSITE terminal and review the preview before confirming."
+                )
+            except tk.TclError:
+                copy_status.set("The clipboard is unavailable. Select and copy the command text instead.")
+
         if operations:
-            tk.Label(
-                dialog, text="Supported operations and example commands",
-                bg=_PANEL, fg=_GOLD_SOFT, font=_FONT_BOLD,
-            ).pack(anchor="w", padx=16, pady=(12, 4))
-            sample_target = (
-                "./project" if tool_key in {"python_code_scan", "iac_scan", "code_scan", "go_code_scan"}
-                else "nginx:latest" if tool_key == "container_scan"
+            try:
+                authorized_targets = guardian.load_scope()
+            except Exception:
+                authorized_targets = []
+
+            local_target = tool_key in LOCAL_OPERATION_TARGETS
+            active_target = self._selected_help_target(authorized_targets)
+            target_var = tk.StringVar(
+                value=active_target if active_target and not local_target
                 else "example.com"
             )
-            for operation_label, phrase in operations:
-                example = phrase.format(target=sample_target)
+
+            if not local_target:
                 tk.Label(
-                    dialog,
-                    text=f"{operation_label}\n  {example}",
-                    bg=_PANEL, fg=_FG, font=("Segoe UI", 9),
-                    wraplength=480, justify=tk.LEFT,
-                ).pack(anchor="w", padx=16, pady=(2, 3))
+                    dialog, text="Authorized target", bg=_PANEL, fg=_GOLD_SOFT,
+                    font=_FONT_BOLD,
+                ).pack(anchor="w", padx=16, pady=(12, 2))
+                if authorized_targets:
+                    tk.OptionMenu(
+                        dialog, target_var, *authorized_targets,
+                        command=lambda _value: render_operations(),
+                    ).pack(anchor="w", padx=16)
+                else:
+                    tk.Label(
+                        dialog,
+                        text="No authorized website yet. Add one in Scope; the examples below use example.com.",
+                        bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9),
+                        wraplength=520, justify=tk.LEFT,
+                    ).pack(anchor="w", padx=16)
+
+            tk.Label(
+                dialog, text="Ready-to-copy commands", bg=_PANEL, fg=_GOLD_SOFT,
+                font=_FONT_BOLD,
+            ).pack(anchor="w", padx=16, pady=(12, 4))
+
+            operations_area = tk.Frame(dialog, bg=_PANEL)
+            operations_area.pack(fill=tk.BOTH, expand=True, padx=16, pady=(0, 4))
+            canvas = tk.Canvas(operations_area, bg=_PANEL, highlightthickness=0, height=260)
+            scrollbar = tk.Scrollbar(operations_area, orient="vertical", command=canvas.yview)
+            commands_frame = tk.Frame(canvas, bg=_PANEL)
+            window_id = canvas.create_window((0, 0), window=commands_frame, anchor="nw")
+            commands_frame.bind(
+                "<Configure>",
+                lambda _event: canvas.configure(scrollregion=canvas.bbox("all")),
+            )
+            canvas.bind(
+                "<Configure>",
+                lambda event: canvas.itemconfigure(window_id, width=event.width),
+            )
+            canvas.configure(yscrollcommand=scrollbar.set)
+            canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+            scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+
+            def render_operations(*_args):
+                for child in commands_frame.winfo_children():
+                    child.destroy()
+                selected_target = None if local_target else target_var.get()
+                try:
+                    examples = operation_copy_commands(tool_key, selected_target)
+                except ValueError as exc:
+                    tk.Label(
+                        commands_frame, text=str(exc), bg=_PANEL, fg=_MUTED,
+                        font=_FONT, wraplength=480, justify=tk.LEFT,
+                    ).pack(anchor="w", padx=4, pady=8)
+                    return
+
+                for label, command in examples:
+                    row = tk.Frame(commands_frame, bg=_PANEL)
+                    row.pack(fill=tk.X, pady=3)
+                    tk.Label(
+                        row, text=f"{label}\n{command}", bg=_PANEL, fg=_FG,
+                        font=("Segoe UI", 9), wraplength=430,
+                        justify=tk.LEFT, anchor="w",
+                    ).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(4, 8), pady=5)
+                    tk.Button(
+                        row, text="Copy", font=("Segoe UI", 9, "bold"),
+                        bg=_BG, fg=_GOLD, activebackground="#241f14",
+                        activeforeground=_GOLD, relief=tk.GROOVE, padx=10,
+                        command=lambda value=command: copy_command(value),
+                    ).pack(side=tk.RIGHT, padx=4, pady=4)
+
+            render_operations()
+        else:
+            try:
+                authorized_targets = guardian.load_scope()
+            except Exception:
+                authorized_targets = []
+
+            sample_phrase = explanation.example_phrase
+            can_prefill = (
+                help_example_for_target(tool_key, sample_phrase, "oposite-target.example")
+                != sample_phrase
+            )
+            active_target = self._selected_help_target(authorized_targets)
+            target_var = tk.StringVar(
+                value=active_target if active_target and can_prefill else ""
+            )
+            example_var = tk.StringVar(
+                value=help_example_for_target(
+                    tool_key, sample_phrase, target_var.get() if target_var.get() else None
+                )
+            )
+
+            if can_prefill:
+                tk.Label(
+                    dialog, text="Authorized target", bg=_PANEL, fg=_GOLD_SOFT,
+                    font=_FONT_BOLD,
+                ).pack(anchor="w", padx=16, pady=(12, 2))
+                if authorized_targets:
+                    def refresh_example(*_args):
+                        example_var.set(
+                            help_example_for_target(tool_key, sample_phrase, target_var.get())
+                        )
+                        example_label.configure(text=example_var.get())
+
+                    tk.OptionMenu(
+                        dialog, target_var, *authorized_targets,
+                        command=lambda _value: refresh_example(),
+                    ).pack(anchor="w", padx=16)
+                else:
+                    tk.Label(
+                        dialog,
+                        text="Add a website in Scope to prefill this example with your authorized target.",
+                        bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9),
+                        wraplength=500, justify=tk.LEFT,
+                    ).pack(anchor="w", padx=16)
+
+            tk.Label(
+                dialog, text="Example command", bg=_PANEL, fg=_GOLD_SOFT,
+                font=_FONT_BOLD,
+            ).pack(anchor="w", padx=16, pady=(12, 4))
+            example_label = tk.Label(
+                dialog, text=explanation.example_phrase, bg=_PANEL, fg=_FG,
+                font=("Segoe UI", 9), wraplength=500, justify=tk.LEFT,
+                anchor="w",
+            )
+            example_label.pack(anchor="w", padx=16, pady=(0, 8))
+            example_label.configure(text=example_var.get())
+            tk.Button(
+                dialog, text="Copy example", font=("Segoe UI", 9, "bold"),
+                bg=_BG, fg=_GOLD, activebackground="#241f14",
+                activeforeground=_GOLD, relief=tk.GROOVE, padx=10,
+                command=lambda: copy_command(example_var.get()),
+            ).pack(anchor="e", padx=16, pady=(0, 8))
+
+        tk.Label(
+            dialog, textvariable=copy_status, bg=_PANEL, fg=_GREEN,
+            font=("Segoe UI", 9), wraplength=520, justify=tk.LEFT,
+        ).pack(anchor="w", padx=16, pady=(2, 4))
 
         close_btn = tk.Button(
             dialog, text="Got it", font=_FONT, bg=_GOLD, fg="#161200",
             activebackground=_GOLD_SOFT, relief=tk.FLAT, padx=16,
             command=dialog.destroy,
         )
-        close_btn.pack(anchor="e", padx=16, pady=16)
+        close_btn.pack(anchor="e", padx=16, pady=12)
 
     def _open_glossary(self):
         # "Search for how it works" instead of scanning a long list by
@@ -612,7 +796,9 @@ class ToolsPanel(tk.Toplevel):
             )
 
         target_hint = (
-            "Local project folder you're authorized to scan:"
+            "Runs only on this Windows PC. No network target is used:"
+            if tool_key in LOCAL_NO_TARGET_TOOLS
+            else "Local project folder you're authorized to scan:"
             if tool_key in {"python_code_scan", "iac_scan", "code_scan", "go_code_scan"}
             else "Container image reference or tag:"
             if tool_key == "container_scan"
@@ -624,12 +810,14 @@ class ToolsPanel(tk.Toplevel):
         ).pack(anchor="w", padx=16)
 
         recents = theme.get_recent_targets()
-        target_var = tk.StringVar(value=recents[0] if recents else "")
+        target_var = tk.StringVar(value="" if tool_key in LOCAL_NO_TARGET_TOOLS else recents[0] if recents else "")
         entry = tk.Entry(
             dialog, textvariable=target_var, font=_FONT, bg=_BG, fg=_FG,
             insertbackground=_FG, relief=tk.FLAT,
         )
         entry.pack(fill=tk.X, padx=16, pady=(6, 14), ipady=6)
+        if tool_key in LOCAL_NO_TARGET_TOOLS:
+            entry.configure(state=tk.DISABLED)
         _add_paste_menu(entry)
         entry.focus_set()
         entry.select_range(0, tk.END)
@@ -642,9 +830,11 @@ class ToolsPanel(tk.Toplevel):
 
         def submit():
             target = target_var.get().strip()
-            if not target:
+            if not target and tool_key not in LOCAL_NO_TARGET_TOOLS:
                 status_var.set("Enter a target first.")
                 return
+            if tool_key in LOCAL_NO_TARGET_TOOLS:
+                target = None
             try:
                 intent = build_operation_intent(
                     tool_key, target, operation_var.get() if choices else ""
@@ -655,13 +845,26 @@ class ToolsPanel(tk.Toplevel):
 
             run_btn.configure(state=tk.DISABLED, text="Running...")
             entry.configure(state=tk.DISABLED)
-            theme.add_recent_target(target)
+            if target:
+                theme.add_recent_target(target)
 
             def work():
                 self._log(f"oposite> [Tools] {display_name} -> {intent.description}")
-                output = self._run_tool(tool_key, target, intent=intent)
+                recommendations = []
+                output = self._run_tool(
+                    tool_key, target, intent=intent,
+                    result_callback=lambda completed_intent, result: recommendations.extend(
+                        recommend_next_steps(completed_intent.tool, completed_intent.target, result)
+                    ),
+                )
                 self._log(output)
-                self.after(0, lambda: self._show_result(display_name, target, output, dialog))
+                self.after(
+                    0,
+                    lambda: self._show_result(
+                        display_name, target or "This PC", output, dialog,
+                        tuple(recommendations),
+                    ),
+                )
 
             threading.Thread(target=work, daemon=True).start()
 
@@ -673,7 +876,7 @@ class ToolsPanel(tk.Toplevel):
         run_btn.pack(anchor="e", padx=16, pady=(0, 16))
         dialog.bind("<Return>", lambda _e: submit())
 
-    def _run_tool(self, tool_key: str, target: str, intent: Intent | None = None) -> str:
+    def _run_tool(self, tool_key: str, target: str | None, intent: Intent | None = None, result_callback=None) -> str:
         """
         Same safety sequence as the typed-phrase path: scope gate first,
         then the confirm-before-run gate, then install if missing, then
@@ -687,10 +890,14 @@ class ToolsPanel(tk.Toplevel):
             except ValueError as exc:
                 return str(exc)
 
+        tier_error = registry.tier_access_error(tool_key)
+        if tier_error:
+            return tier_error
+
         if not guardian.check_scope(target):
             added = self._confirm_intent_for_scope(target)
             if not added:
-                history.record(tool_key, target, intent.raw_phrase, "blocked")
+                history.record(tool_key, target or "This PC", intent.raw_phrase, "blocked")
                 return (
                     f"'{target}' isn't in your authorized-testing scope, and "
                     "you chose not to add it - nothing was run."
@@ -704,7 +911,7 @@ class ToolsPanel(tk.Toplevel):
 
         binary = registry.binary_for(tool_key)
         if binary and not offer_install(binary, confirm_callback=self._confirm_install):
-            history.record(tool_key, target, intent.raw_phrase, "error",
+            history.record(tool_key, target or "This PC", intent.raw_phrase, "error",
                             f"{binary} not available")
             return f"'{binary}' isn't installed, and you chose not to install it."
 
@@ -713,7 +920,18 @@ class ToolsPanel(tk.Toplevel):
             registry.run(tool_key, target, options=options)
             if options else registry.run(tool_key, target)
         )
+        if target and callable(self._on_target_activated):
+            try:
+                if target in guardian.load_scope():
+                    self._on_target_activated(target)
+            except Exception:
+                pass  # active-target display state must never affect tool execution
         self.after(0, lambda: self._refresh_row(tool_key, binary))
+        if result_callback is not None:
+            try:
+                result_callback(intent, result)
+            except Exception:
+                pass  # recommendations must never affect the completed scan
         return format_result(result)
 
     def _confirm_intent_for_scope(self, target: str) -> bool:
@@ -728,14 +946,48 @@ class ToolsPanel(tk.Toplevel):
             )
         return self._confirm_intent(_ScopeIntent())
 
-    def _show_result(self, display_name: str, target: str, output: str, parent_dialog: tk.Toplevel):
+    def _show_result(
+        self, display_name: str, target: str, output: str,
+        parent_dialog: tk.Toplevel, recommended_steps=(),
+    ):
         parent_dialog.destroy()
 
         win = tk.Toplevel(self)
         win.title(f"{display_name} - {target}")
         win.configure(bg=_BG)
-        win.geometry("640x480")
+        win.geometry("700x560" if recommended_steps else "640x480")
         _add_exit_controls(win)
+
+        if recommended_steps:
+            next_frame = tk.Frame(
+                win, bg=_PANEL, highlightthickness=1,
+                highlightbackground="#29271f",
+            )
+            next_frame.pack(fill=tk.X, padx=10, pady=(10, 6))
+            tk.Label(
+                next_frame, text="SUGGESTED NEXT STEPS", bg=_PANEL, fg=_GOLD,
+                font=("Segoe UI", 9, "bold"), anchor="w",
+            ).pack(fill=tk.X, padx=10, pady=(8, 3))
+            for action in recommended_steps[:3]:
+                card = tk.Frame(next_frame, bg="#1a1913", padx=9, pady=6)
+                card.pack(fill=tk.X, padx=7, pady=3)
+                tk.Label(
+                    card, text=action.title, bg="#1a1913", fg=_FG,
+                    font=("Segoe UI", 10, "bold"), anchor="w",
+                ).pack(fill=tk.X)
+                row = tk.Frame(card, bg="#1a1913")
+                row.pack(fill=tk.X, pady=(2, 0))
+                tk.Label(
+                    row, text=action.reason, bg="#1a1913", fg=_MUTED,
+                    font=("Segoe UI", 9), justify=tk.LEFT, anchor="w",
+                    wraplength=430,
+                ).pack(side=tk.LEFT, fill=tk.X, expand=True)
+                tk.Button(
+                    row, text="Run next step  ›", font=("Segoe UI", 9, "bold"),
+                    bg=_GOLD, fg="#171308", activebackground=_GOLD_SOFT,
+                    relief=tk.FLAT, cursor="hand2", padx=9,
+                    command=lambda command=action.command: self._launch_recommended_step(win, command),
+                ).pack(side=tk.RIGHT, padx=(8, 0))
 
         text = scrolledtext.ScrolledText(
             win, bg=_PANEL, fg=_FG, insertbackground=_FG, font=("Consolas", 10),
@@ -744,3 +996,16 @@ class ToolsPanel(tk.Toplevel):
         text.pack(fill=tk.BOTH, expand=True)
         text.insert(tk.END, output)
         text.configure(state=tk.DISABLED)
+
+    def _launch_recommended_step(self, result_window: tk.Toplevel, command: str):
+        """Hand the selected step back to the main command pipeline."""
+        result_window.destroy()
+        if callable(self._run_command_fn):
+            self._run_command_fn(command)
+            return
+        entry = getattr(self.master, "entry", None)
+        submit = getattr(self.master, "_on_submit", None)
+        if entry is not None and callable(submit):
+            entry.delete(0, tk.END)
+            entry.insert(0, command)
+            submit()

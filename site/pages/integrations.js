@@ -1,8 +1,7 @@
 import Head from "next/head";
 import { useCallback, useEffect, useState } from "react";
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
-const MCP_ENDPOINT = API_BASE + "/mcp/";
+const API_BASE = ""; // Same-origin API: this site is served by the Railway FastAPI app.
 
 function readCookie(name) {
   if (typeof document === "undefined") return "";
@@ -24,6 +23,7 @@ export default function IntegrationsPage() {
   const [busy, setBusy] = useState(false);
   const [googleEnabled, setGoogleEnabled] = useState(false);
   const [mcpEnabled, setMcpEnabled] = useState(null);
+  const [mcpEndpoint, setMcpEndpoint] = useState("/mcp/");
   const api = API_BASE;
 
   const request = useCallback(async (path, options = {}) => {
@@ -57,10 +57,7 @@ export default function IntegrationsPage() {
   }, [request]);
 
   useEffect(() => {
-    if (API_BASE && window.location.origin !== API_BASE) {
-      window.location.replace(API_BASE + "/integrations/");
-      return;
-    }
+    setMcpEndpoint(new URL("/mcp/", window.location.origin).toString());
     request("/api/mcp/status").then((status) => {
       const enabled = status.enabled === true;
       setMcpEnabled(enabled);
@@ -202,7 +199,7 @@ export default function IntegrationsPage() {
 
   async function copyEndpoint() {
     try {
-      await navigator.clipboard.writeText(MCP_ENDPOINT);
+      await navigator.clipboard.writeText(new URL("/mcp/", window.location.origin).toString());
       setMessage("MCP endpoint copied.");
     } catch {
       setError("Clipboard access was blocked. Copy the endpoint manually.");
@@ -245,7 +242,7 @@ export default function IntegrationsPage() {
             </div>
             <div className="connect">
               <div><p className="eyebrow">REMOTE MCP SERVER</p><h3>OPOSITE MCP</h3><p className="muted">Use this single endpoint in a compatible MCP client. The client will open OPOSITE's authorization page for consent.</p></div>
-              <div className="endpoint"><code>{MCP_ENDPOINT}</code><button onClick={copyEndpoint}>Copy endpoint</button></div>
+              <div className="endpoint"><code>{mcpEndpoint}</code><button onClick={copyEndpoint}>Copy endpoint</button></div>
             </div>
             <div className="setupGuide">
               <h3>Connect an AI client</h3>

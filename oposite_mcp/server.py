@@ -100,6 +100,9 @@ def _run_tool(
         return {"ok": False, "tool": tool, "client_id": client["client_id"], "error": "This tool is paused and unavailable."}
     if not registry.is_registered(tool):
         return {"ok": False, "tool": tool, "client_id": client["client_id"], "error": "This tool is not registered."}
+    tier_error = registry.tier_access_error(tool)
+    if tier_error:
+        return {"ok": False, "tool": tool, "client_id": client["client_id"], "error": tier_error}
     if is_protected_target(target):
         return {"ok": False, "tool": tool, "client_id": client["client_id"], "error": "Guardian blocked this protected target."}
 

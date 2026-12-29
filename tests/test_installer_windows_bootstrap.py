@@ -2,9 +2,22 @@
 
 import subprocess
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
+ROOT = Path(__file__).resolve().parents[1]
+
 from engine import installer
+
+
+class WindowsOneCommandInstallerTests(unittest.TestCase):
+    def test_script_installs_requirements_in_private_environment_before_launch(self):
+        script = (ROOT / "install.ps1").read_text(encoding="utf-8")
+
+        self.assertIn('$venvDir = Join-Path $targetDir ".venv"', script)
+        self.assertIn("$venvPython -m pip install --disable-pip-version-check -r", script)
+        self.assertIn('& $venvPython (Join-Path $targetDir "cli.py")', script)
+        self.assertNotIn("\npython cli.py", script)
 
 
 class WindowsPipRoutingTests(unittest.TestCase):
@@ -47,6 +60,33 @@ class WindowsPipRoutingTests(unittest.TestCase):
             self.assertTrue(installer._needs_pip_bootstrap(command))
 
 
+class WindowsImpacketScriptFallbackTests(unittest.TestCase):
+    def test_find_delegation_plain_script_is_run_through_its_own_python(self):
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as temp_dir:
+            scripts = Path(temp_dir) / "Scripts"
+            scripts.mkdir()
+            python_exe = Path(temp_dir) / "python.exe"
+            pip_exe = scripts / "pip.exe"
+            script = scripts / "findDelegation.py"
+            python_exe.write_text("python placeholder", encoding="utf-8")
+            pip_exe.write_text("pip placeholder", encoding="utf-8")
+            script.write_text("print('help')", encoding="utf-8")
+
+            installer.RESOLVED_COMMANDS.pop("findDelegation.py", None)
+            with patch.object(installer, "_python_exe_near", return_value=str(python_exe)):
+                self.assertTrue(
+                    installer._try_module_fallback("findDelegation.py", str(pip_exe))
+                )
+
+            self.assertEqual(
+                installer.RESOLVED_COMMANDS["findDelegation.py"],
+                [str(python_exe), str(script)],
+            )
+            installer.RESOLVED_COMMANDS.pop("findDelegation.py", None)
+
+
 class WindowsReleaseAssetSelectionTests(unittest.TestCase):
     def test_windows_never_selects_linux_or_macos_archives(self):
         assets = [
@@ -66,6 +106,19 @@ class WindowsReleaseAssetSelectionTests(unittest.TestCase):
         ]
         with patch.object(installer.platform, "system", return_value="Windows"):
             self.assertIs(installer._pick_release_asset(assets), windows_asset)
+
+    def test_windows_prefers_exact_documented_executable_name(self):
+        exact_asset = {"name": "winPEASany_ofs.exe"}
+        assets = [
+            {"name": "winPEASx86_ofs.exe"},
+            {"name": "winPEASx64_ofs.exe"},
+            exact_asset,
+        ]
+        with patch.object(installer.platform, "system", return_value="Windows"):
+            self.assertIs(
+                installer._pick_release_asset(assets, preferred_name="winPEASany_ofs.exe"),
+                exact_asset,
+            )
 
 
 class DockerPackagedToolInstallTests(unittest.TestCase):

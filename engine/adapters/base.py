@@ -42,6 +42,22 @@ LOCAL_ONLY_BINARIES = frozenset({
     "secretsdump.py",
     "bloodhound-python",
     "GetUserSPNs.py",
+    # These tools consume local Kerberos/AWS identity state; never forward
+    # credentials or identity-bound enumeration to a shared worker.
+    "certipy",
+    "bloodyAD",
+    "cloudfox",
+    "SharpHound.exe",
+    "winPEASany_ofs.exe",
+    "Snaffler.exe",
+    # Crassus reads user-selected local ProcMon traces and writes reports locally.
+    "Crassus.exe",
+    # ConfigManBearPig runs through OpenHound locally; it queries only the
+    # explicitly authorized AD domain and keeps graph output on this machine.
+    "openhound",
+    "findDelegation.py",
+    "SQLRecon.exe",
+    "objection",
 })
 _ZAP_BINARIES = frozenset({"zap-baseline.py", "zap-full-scan.py"})
 # The Python package dependency also installs an executable named "httpx"
@@ -64,7 +80,7 @@ def _service_url_for_binary(name: str) -> str:
         from engine import registry
         for tool_name, binary_name in registry._BINARY_NAMES.items():
             if binary_name == name:
-                tier = registry.tier_for(tool_name)
+                tier = registry.worker_tier_for(tool_name)
                 tier_url = _TOOLS_SERVICE_URLS.get(tier, "")
                 break
     except Exception:
@@ -290,10 +306,21 @@ def run(cmd: list[str], timeout: int = 120, input_text: str | None = None):
                     remote_cmd, timeout, input_text, workspace_zip_b64,
                     service_url=service_url,
                 )
-    return subprocess.run(
-        cmd,
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        input=input_text,
-    )
+    try:
+        return subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            input=input_text,
+        )
+    except FileNotFoundError:
+        executable = cmd[0] if cmd else "unknown executable"
+        return _RemoteCompletedProcess(
+            returncode=127,
+            stdout="",
+            stderr=(
+                f"Required executable '{executable}' could not be started. "
+                "Install or repair this tool and try again."
+            ),
+        )

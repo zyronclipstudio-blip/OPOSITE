@@ -132,6 +132,80 @@ TOPIC_TO_TOOL = {
     "waf bypass": "waf_bypass_scan", "whatwaf": "waf_bypass_scan",
     "prototype pollution": "proto_pollution_scan", "ppmap": "proto_pollution_scan",
     "kerberoast": "kerberoast_scan", "kerberoasting": "kerberoast_scan", "getuserspns": "kerberoast_scan",
+    "ad cs": "adcs_scan", "adcs": "adcs_scan", "certificate templates": "adcs_scan", "certipy": "adcs_scan",
+    "writable ad objects": "ad_writable_scan", "writable active directory objects": "ad_writable_scan", "writable directory objects": "ad_writable_scan", "bloodyad writable": "ad_writable_scan",
+    "active directory trusts": "ad_trusts_scan", "directory trusts": "ad_trusts_scan", "bloodyad trusts": "ad_trusts_scan",
+    "aws iam permissions": "aws_iam_map_scan", "iam permission mapping": "aws_iam_map_scan", "cloudfox permissions": "aws_iam_map_scan",
+    "aws role trusts": "aws_role_trusts_scan", "iam role trusts": "aws_role_trusts_scan", "cloudfox role trusts": "aws_role_trusts_scan",
+    "aws resource trusts": "aws_resource_trusts_scan", "resource based trusts": "aws_resource_trusts_scan",
+    "aws public endpoints": "aws_public_endpoints_scan", "cloud endpoints": "aws_public_endpoints_scan",
+    "aws network ports": "aws_network_ports_scan", "cloud network ports": "aws_network_ports_scan",
+    "aws eks": "aws_eks_inventory_scan", "eks cluster inventory": "aws_eks_inventory_scan",
+    "aws ecr": "aws_ecr_inventory_scan", "ecr repository inventory": "aws_ecr_inventory_scan",
+    "aws iam principals": "aws_iam_principals_scan", "iam users and roles": "aws_iam_principals_scan",
+    "aws access keys": "aws_access_key_inventory_scan", "access key inventory": "aws_access_key_inventory_scan",
+    "aws organization accounts": "aws_org_accounts_scan", "aws organizations": "aws_org_accounts_scan",
+    "aws buckets": "aws_buckets_scan", "cloudfox buckets": "aws_buckets_scan",
+    "aws codebuild": "aws_codebuild_scan", "cloudfox codebuild": "aws_codebuild_scan",
+    "aws databases": "aws_databases_scan", "cloudfox databases": "aws_databases_scan",
+    "aws ecs tasks": "aws_ecs_tasks_scan", "cloudfox ecs tasks": "aws_ecs_tasks_scan",
+    "aws elastic network interfaces": "aws_elastic_network_interfaces_scan", "cloudfox elastic network interfaces": "aws_elastic_network_interfaces_scan",
+    "aws filesystems": "aws_filesystems_scan", "cloudfox filesystems": "aws_filesystems_scan",
+    "aws instances": "aws_instances_scan", "cloudfox instances": "aws_instances_scan",
+    "aws inventory": "aws_inventory_scan", "cloudfox inventory": "aws_inventory_scan",
+    "aws lambda": "aws_lambda_scan", "cloudfox lambda": "aws_lambda_scan",
+    "aws outbound assumed roles": "aws_outbound_assumed_roles_scan", "cloudfox outbound assumed roles": "aws_outbound_assumed_roles_scan",
+    "aws ram": "aws_ram_scan", "cloudfox ram": "aws_ram_scan",
+    "aws route53": "aws_route53_scan", "cloudfox route53": "aws_route53_scan",
+    "aws tags": "aws_tags_scan", "cloudfox tags": "aws_tags_scan",
+    "aws workloads": "aws_workloads_scan", "cloudfox workloads": "aws_workloads_scan",
+    "aws ds": "aws_ds_scan", "cloudfox ds": "aws_ds_scan",
+    "aws sns": "aws_sns_scan", "cloudfox sns": "aws_sns_scan",
+    "aws sqs": "aws_sqs_scan", "cloudfox sqs": "aws_sqs_scan",
+    "aws secrets": "aws_secrets_scan", "cloudfox secrets": "aws_secrets_scan",
+    "aws cape": "aws_cape_scan", "cloudfox cape": "aws_cape_scan",
+    "aws pmapper": "aws_pmapper_scan", "cloudfox pmapper": "aws_pmapper_scan",
+    "configmanbearpig": "sccm_attack_path_scan", "sccm attack paths": "sccm_attack_path_scan", "sccm attack surface": "sccm_attack_path_scan",
+    "crassus": "crassus_local_privesc_scan", "procmon trace": "crassus_local_privesc_scan", "dll hijacking trace": "crassus_local_privesc_scan",
+    "sharphound": "ad_bloodhound_collect_scan", "bloodhound collector": "ad_bloodhound_collect_scan", "dc only bloodhound": "ad_bloodhound_collect_scan",
+    "objection": "android_runtime_enum_scan", "android runtime activities": "android_runtime_enum_scan", "app activity enumeration": "android_runtime_enum_scan",
+    "winpeas": "winpeas_local_enum_scan", "windows privilege enumeration": "winpeas_local_enum_scan", "local system enumeration": "winpeas_local_enum_scan",
+    "snaffler": "snaffler_share_hunt_scan", "smb file hunting": "snaffler_share_hunt_scan", "interesting smb files": "snaffler_share_hunt_scan",
+    "kerberos delegation": "ad_delegation_scan", "active directory delegation": "ad_delegation_scan", "finddelegation": "ad_delegation_scan",
+    "sqlrecon": "mssql_info_scan", "sql server info": "mssql_info_scan", "mssql instance info": "mssql_info_scan",
+    "linked sql servers": "mssql_linked_servers_scan", "sql server links": "mssql_linked_servers_scan",
+    "sql impersonation permissions": "mssql_impersonation_enum_scan", "sql server impersonation": "mssql_impersonation_enum_scan",
+    "sql server databases": "mssql_databases_scan", "mssql databases": "mssql_databases_scan",
+    "sql server users": "mssql_users_scan", "mssql users": "mssql_users_scan",
+    "sql server audit status": "mssql_audit_status_scan", "mssql auditing": "mssql_audit_status_scan",
+    "sql server rpc status": "mssql_rpc_status_scan", "linked server rpc": "mssql_rpc_status_scan",
+    "sql server privileges": "mssql_whoami_scan", "mssql whoami": "mssql_whoami_scan",
+    "sql server spns": "mssql_spn_enum_scan", "mssql spn enumeration": "mssql_spn_enum_scan",
+    "enumerate aws buckets using profile": "aws_buckets_scan",
+    "enumerate aws codebuild using profile": "aws_codebuild_scan",
+    "enumerate aws databases using profile": "aws_databases_scan",
+    "enumerate aws ecs tasks using profile": "aws_ecs_tasks_scan",
+    "enumerate aws elastic network interfaces using profile": "aws_elastic_network_interfaces_scan",
+    "enumerate aws filesystems using profile": "aws_filesystems_scan",
+    "enumerate aws instances using profile": "aws_instances_scan",
+    "enumerate aws inventory using profile": "aws_inventory_scan",
+    "enumerate aws lambda using profile": "aws_lambda_scan",
+    "enumerate aws outbound assumed roles using profile": "aws_outbound_assumed_roles_scan",
+    "enumerate aws ram using profile": "aws_ram_scan",
+    "enumerate aws route53 using profile": "aws_route53_scan",
+    "enumerate aws tags using profile": "aws_tags_scan",
+    "enumerate aws workloads using profile": "aws_workloads_scan",
+    "enumerate aws ds using profile": "aws_ds_scan",
+    "enumerate aws sns using profile": "aws_sns_scan",
+    "enumerate aws sqs using profile": "aws_sqs_scan",
+    "enumerate aws secrets using profile": "aws_secrets_scan",
+    "enumerate aws cape using profile": "aws_cape_scan",
+    "enumerate aws pmapper using profile": "aws_pmapper_scan",
+    "aws public endpoints": "aws_public_endpoints_scan",
+    "aws network ports": "aws_network_ports_scan",
+    "aws organization accounts": "aws_org_accounts_scan",
+    "websocket endpoint": "websocket_scan",
+    "websocket security issues": "websocket_scan",
 }
 
 
@@ -148,8 +222,16 @@ def _topic_is_negated(text: str, start: int) -> bool:
 
 
 def _matching_topic_keys(text: str) -> list[tuple[str, str]]:
-    """Match complete topic phrases, ignoring negated mentions."""
+    """Strict matching for command parsing; overlapping tool intents stay ambiguous."""
     normalized = text.strip().lower()
+    profile_topics = [
+        (key, tool) for key, tool in TOPIC_TO_TOOL.items()
+        if key.startswith("enumerate aws ") and key.endswith(" using profile")
+    ]
+    for key, tool in sorted(profile_topics, key=lambda item: len(item[0]), reverse=True):
+        if normalized.startswith(key + " "):
+            return [(key, tool)]
+
     matches: list[tuple[str, str]] = []
     for key, tool in TOPIC_TO_TOOL.items():
         pattern = r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])"
@@ -162,12 +244,52 @@ def _matching_topic_keys(text: str) -> list[tuple[str, str]]:
     return sorted(matches, key=lambda item: len(item[0]), reverse=True)
 
 
+def _matching_help_topic_keys(text: str) -> list[tuple[str, str]]:
+    """Prefer a specific help topic over generic words nested inside it."""
+    normalized = text.strip().lower()
+    profile_topics = [
+        (key, tool) for key, tool in TOPIC_TO_TOOL.items()
+        if key.startswith("enumerate aws ") and key.endswith(" using profile")
+    ]
+    for key, tool in sorted(profile_topics, key=lambda item: len(item[0]), reverse=True):
+        if normalized.startswith(key + " "):
+            return [(key, tool)]
+
+    matches: list[tuple[str, str, int, int]] = []
+    for key, tool in TOPIC_TO_TOOL.items():
+        pattern = r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])"
+        for match in re.finditer(pattern, normalized):
+            if not _topic_is_negated(normalized, match.start()):
+                matches.append((key, tool, match.start(), match.end()))
+
+    # Help queries commonly contain a specific phrase plus its generic
+    # component (for example, "active directory trusts"). Ignore only
+    # fully-contained shorter matches. Separate topics remain ambiguous.
+    specific = [
+        candidate for candidate in matches
+        if not any(
+            other[2] <= candidate[2]
+            and other[3] >= candidate[3]
+            and (other[3] - other[2]) > (candidate[3] - candidate[2])
+            for other in matches
+        )
+    ]
+    matched_tools = {tool for _key, tool, _start, _end in specific}
+    if len(matched_tools) != 1:
+        return []
+    return sorted(
+        [(key, tool) for key, tool, _start, _end in specific],
+        key=lambda item: len(item[0]),
+        reverse=True,
+    )
+
+
 def resolve_topic(topic: str) -> str | None:
     """Resolve an exact topic or one unambiguous, complete topic phrase."""
     topic = topic.strip().rstrip("?").lower()
     if topic in TOPIC_TO_TOOL:
         return TOPIC_TO_TOOL[topic]
-    matches = _matching_topic_keys(topic)
+    matches = _matching_help_topic_keys(topic)
     return matches[0][1] if matches else None
 
 

@@ -54,6 +54,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from parser.dictionary import parse
+from parser.explanations import get_explanation
 from guardian.protected_assets import (
     is_protected_target, protected_target_message, record_blocked_attempt,
     is_non_public_ip_target, non_public_target_message,
@@ -63,6 +64,7 @@ from backend.mcp_server import mcp_server, mcp_http_app, configure_execution_han
 from backend.mcp_oauth_server import router as mcp_oauth_router
 from engine.adapters.base import LOCAL_ONLY_BINARIES
 from reporting.formatter import format_result
+from security_redaction import redact_sensitive_text
 from .workspace_uploads import (
     FILE_WORKSPACE_TOOLS,
     REPO_FILE_TOOLS,
@@ -76,7 +78,7 @@ PAUSED_TOOLS = {"phone_scan", "default_creds_scan"}
 
 def _is_hosted_runtime() -> bool:
     return any(os.environ.get(name) for name in (
-        "RAILWAY_ENVIRONMENT_NAME", "RAILWAY_PROJECT_ID", "VERCEL",
+        "RAILWAY_ENVIRONMENT_NAME", "RAILWAY_PROJECT_ID",
         "TOOLS_SERVICE_URL", "TOOLS_SERVICE_STANDARD_URL",
         "TOOLS_SERVICE_PRO_URL", "TOOLS_SERVICE_PRO_MAX_URL",
     ))
@@ -343,11 +345,7 @@ def _target_scope(target: str) -> str:
 
 def _redact_sensitive(value: str) -> str:
     """Redact credentials and common secret-valued fields from persisted text."""
-    value = _CREDENTIAL_PAIR_RE.sub(
-        lambda m: (m.group("scheme") or "") + m.group("user") + ":[REDACTED]@" + m.group("host"),
-        value,
-    )
-    return _SENSITIVE_VALUE_RE.sub(r"\1[REDACTED]", value)
+    return redact_sensitive_text(value)
 
 
 def _is_authorized(session_id: str, target: str) -> bool:
@@ -398,19 +396,11 @@ def _rate_limit_response(
         )
     return None
 
-# Only the real site (and local dev) may call this backend from a
-# browser now that the site is actually wired up to it.
+# Production serves the website and API from the same Railway origin.
+# Only local frontend development needs a cross-origin allowance.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://oposite-site.vercel.app",
-        "https://oposite-site-zyronclipstudio-blip.vercel.app",
-        "https://oposite-site-git-main-zyronclipstudio-blip.vercel.app",
-        "http://localhost:3000",
-    ],
-    # Permit deployment-specific previews for this Vercel project only.
-    # CORS is not authentication; API session and authorization checks remain required.
-    allow_origin_regex=r"^https://oposite-site-[a-z0-9-]+-zyronclipstudio-blip\.vercel\.app$",
+    allow_origins=["http://localhost:3000"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -445,6 +435,10 @@ class VerifyIn(BaseModel):
     target: str = Field(min_length=1, max_length=2048)
 
 
+class LicenseVerifyIn(BaseModel):
+    license_key: str = Field(min_length=1, max_length=256)
+
+
 def _auto_confirm_install(prompt_text: str) -> bool:
     """Never install packages automatically in response to a public request."""
     return False
@@ -453,6 +447,67 @@ def _auto_confirm_install(prompt_text: str) -> bool:
 @app.get("/api/health")
 def health():
     return {"ok": True, "supabase_configured": _supabase_configured}
+
+@app.post("/api/license/verify")
+def api_license_verify(body: LicenseVerifyIn, request: Request):
+    """Verify a desktop Pro license without exposing its key in a URL."""
+    license_key = body.license_key.strip()
+    if not license_key or any(ord(char) < 32 for char in license_key):
+        return {"valid": False, "reason": "That license key isn't valid."}
+
+    limited = _rate_limit_response(
+        request, "license_verify", limit=10, window_seconds=60,
+    )
+    if limited is not None:
+        return JSONResponse(
+            status_code=limited.status_code,
+            content={"valid": False, "reason": "License verification is temporarily unavailable." if limited.status_code >= 500 else "Too many verification attempts. Try again shortly."},
+        )
+
+    try:
+        rows = _table("oposite_licenses").select_match(
+            select="tier,active",
+            license_key=license_key,
+            active="true",
+        )
+    except Exception:
+        return JSONResponse(
+            status_code=503,
+            content={"valid": False, "reason": "License verification is temporarily unavailable."},
+        )
+
+    if not rows or rows[0].get("active") is not True:
+        return {"valid": False, "reason": "That license key isn't recognized or is inactive."}
+
+    tier = rows[0].get("tier")
+    if tier != "pro":
+        return {"valid": False, "reason": "That license key isn't valid for a paid tier."}
+    return {"valid": True, "tier": tier}
+
+
+@app.get("/api/catalog")
+def api_catalog():
+    """Return the live tool catalogue from the same registry used by the desktop app."""
+    tiers = {"standard": [], "pro": [], "pro_max": []}
+    for tool in registry.list_registered():
+        explanation = get_explanation(tool)
+        name = explanation.name if explanation else (registry.binary_for(tool) or tool.replace("_", " ").title())
+        name = name.removesuffix(" - Pro Max").removesuffix(" - Pro").strip()
+        tiers[registry.tier_for(tool)].append({
+            "id": tool,
+            "name": name,
+            "summary": explanation.plain_summary if explanation else "",
+            "example": explanation.example_phrase if explanation else "",
+            "paused": registry.is_paused(tool),
+        })
+    for tools in tiers.values():
+        tools.sort(key=lambda item: item["name"].casefold())
+    return {
+        "ok": True,
+        "counts": {tier: len(tools) for tier, tools in tiers.items()},
+        "tiers": tiers,
+    }
+
 
 
 @app.get("/api/mcp/status")
@@ -766,6 +821,14 @@ def api_parse(body: RequestIn, request: Request):
 @app.post("/api/run")
 def api_run(body: RunIn, request: Request):
     """Execute a registered tool only for a real session and within its rate limit."""
+    # Hosted OPOSITE is a website and account/licensing service, not a scanner.
+    # Security tools must execute on the user's own Windows computer.
+    if _is_hosted_runtime():
+        return {
+            "ok": False,
+            "local_only": True,
+            "message": "Security tools run locally in the OPOSITE Windows app. Download the desktop app to execute scans on your computer.",
+        }
     limited = _rate_limit_response(request, "run-ip", limit=30, window_seconds=60)
     if limited:
         return limited

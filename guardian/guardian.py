@@ -202,7 +202,7 @@ def gate(intent, confirm_callback) -> bool:
     if requires_confirmation(intent) and not str(target or "").strip():
         _audit("blocked_missing_target", "n/a", getattr(intent, "description", ""))
         return False
-    if target and not check_scope(target):
+    if target is not None and not check_scope(target):
         print(f"\n[GUARDIAN] BLOCKED: '{target}' is not in your authorized scope.")
         print("Add it first with: oposite scope add <target>\n")
         record_decision(intent, "blocked")

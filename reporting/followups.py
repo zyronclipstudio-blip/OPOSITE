@@ -85,5 +85,51 @@ _FOLLOWUPS: dict[str, Followup] = {
 }
 
 
+# Additional, optional paths. The primary suggestion stays first so the
+# workflow engine can distinguish the best next action from alternatives.
+_EXTRA_FOLLOWUPS: dict[str, tuple[Followup, ...]] = {
+    "port_scan": (
+        Followup("tls_scan", "Check the encryption configuration of the services you discovered."),
+    ),
+    "subdomain_scan": (
+        Followup("dns_scan", "Review DNS records for the domain and its discovered subdomains."),
+    ),
+    "deep_subdomain_scan": (
+        Followup("dns_scan", "Review DNS records for the discovered domain names."),
+    ),
+    "probe_scan": (
+        Followup("crawl_scan", "Map the pages and endpoints exposed by the live website."),
+    ),
+    "tech_scan": (
+        Followup("headers_scan", "Check the site's security headers as a separate configuration review."),
+    ),
+    "directory_scan": (
+        Followup("crawl_scan", "Map links and endpoints that are reachable from the website."),
+    ),
+    "crawl_scan": (
+        Followup("api_scan", "Check for documented and commonly used API routes."),
+    ),
+    "tls_scan": (
+        Followup("waf_scan", "Identify whether a web application firewall is in front of the site."),
+    ),
+}
+
+
+def suggestions_for(intent_key: str) -> tuple[Followup, ...]:
+    """Return the best next check first, followed by useful alternatives."""
+    primary = _FOLLOWUPS.get(intent_key)
+    extras = _EXTRA_FOLLOWUPS.get(intent_key, ())
+    ordered = ((primary,) if primary else ()) + tuple(extras)
+    seen: set[str] = set()
+    unique = []
+    for item in ordered:
+        if item.suggested_intent not in seen:
+            unique.append(item)
+            seen.add(item.suggested_intent)
+    return tuple(unique)
+
+
 def suggestion_for(intent_key: str) -> Followup | None:
-    return _FOLLOWUPS.get(intent_key)
+    """Backward-compatible access to the single best next step."""
+    options = suggestions_for(intent_key)
+    return options[0] if options else None

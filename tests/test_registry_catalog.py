@@ -1,14 +1,16 @@
 """Catalog integrity checks: every advertised tool must resolve to a real adapter and binary."""
 
 import unittest
+from unittest.mock import Mock, patch
 
 from engine import registry
+from tools_service.check_image_inventory import classify_inventory
 
 
 class RegistryCatalogTests(unittest.TestCase):
     def test_every_registered_tool_has_a_binary(self):
         self.assertEqual(set(registry._REGISTRY), set(registry._BINARY_NAMES))
-        self.assertEqual(len(registry._REGISTRY), 106)
+        self.assertEqual(len(registry._REGISTRY), 156)
 
     def test_every_registered_tool_has_a_callable_adapter(self):
         for name, handler in registry._REGISTRY.items():
@@ -30,6 +32,35 @@ class RegistryCatalogTests(unittest.TestCase):
                     self.assertTrue(binary.strip())
                     self.assertNotIn(binary, {"standard", "pro", "pro_max"})
 
+
+    def test_trivy_and_wshawk_are_required_hosted_binaries(self):
+        expected = {
+            "container_scan": registry.binary_for("container_scan"),
+            "websocket_scan": registry.binary_for("websocket_scan"),
+        }
+        missing = [
+            {"tool": tool, "binary": binary}
+            for tool, binary in expected.items()
+        ]
+
+        classified = classify_inventory(
+            expected,
+            {"available": {}, "missing": missing},
+        )
+
+        self.assertEqual(classified["hosted_expected"], expected)
+        self.assertEqual(classified["local_only"], [])
+        self.assertEqual(classified["unexpected"], missing)
+
+    def test_paused_tools_cannot_execute_through_the_registry(self):
+        for tool in ("phone_scan", "default_creds_scan"):
+            handler = Mock()
+            with self.subTest(tool=tool), patch.dict(registry._REGISTRY, {tool: handler}):
+                result = registry.run(tool, "owned.example")
+                self.assertFalse(result.ok)
+                self.assertIn("paused", result.error.lower())
+                handler.assert_not_called()
+
     def test_all_explicit_tiers_are_supported(self):
         for name, tier in registry._TIERS.items():
             with self.subTest(tool=name):
@@ -40,7 +71,18 @@ class RegistryCatalogTests(unittest.TestCase):
             tier: sum(1 for name in registry._REGISTRY if registry.tier_for(name) == tier)
             for tier in ("standard", "pro", "pro_max")
         }
-        self.assertEqual(counts, {"standard": 50, "pro": 35, "pro_max": 21})
+        self.assertEqual(counts, {"standard": 106, "pro": 50, "pro_max": 0})
+
+
+    def test_worker_placement_is_separate_from_customer_pricing_tier(self):
+        self.assertEqual(registry.tier_for("username_scan"), "standard")
+        self.assertEqual(registry.worker_tier_for("username_scan"), "pro")
+        self.assertEqual(registry.tier_for("dom_webapp_scan"), "standard")
+        self.assertEqual(registry.worker_tier_for("dom_webapp_scan"), "pro")
+        # PR #59 additions retain their configured product-tier worker default.
+        self.assertEqual(registry.worker_tier_for("adcs_scan"), registry.tier_for("adcs_scan"))
+        self.assertEqual(set(registry._WORKER_TIERS), set(registry._REGISTRY))
+
 
 
 if __name__ == "__main__":

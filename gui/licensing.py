@@ -40,9 +40,15 @@ def verify_key(license_key: str) -> tuple[bool, str]:
         return False, "Enter a license key first."
 
     try:
+        payload = json.dumps({"license_key": license_key}).encode("utf-8")
         req = urllib.request.Request(
-            f"{_VERIFY_URL}?key={urllib.parse.quote(license_key, safe='')}",
-            headers={"User-Agent": "OPOSITE-desktop"},
+            _VERIFY_URL,
+            data=payload,
+            headers={
+                "User-Agent": "OPOSITE-desktop",
+                "Content-Type": "application/json",
+            },
+            method="POST",
         )
         with urllib.request.urlopen(req, timeout=10) as resp:
             data = json.loads(resp.read().decode("utf-8"))
@@ -57,15 +63,16 @@ def verify_key(license_key: str) -> tuple[bool, str]:
         return False, data.get("reason", "That license key isn't valid.")
 
     tier = data.get("tier", "")
+    # Pro Max is intentionally deferred; only the current Pro tier can
+    # be activated by this release.
+    if tier != "pro":
+        return False, "That license tier is not available in this release."
+
     unlocked = set(theme.get_unlocked_tiers())
     unlocked.add("standard")
-    unlocked.add(tier)
-    # Pro Max includes everything Pro has.
-    if tier == "pro_max":
-        unlocked.add("pro")
+    unlocked.add("pro")
     theme.set_unlocked_tiers(sorted(unlocked))
     theme.set_license_key(license_key)
 
-    label = "Pro Max" if tier == "pro_max" else tier.title()
-    return True, f"Unlocked! {label} tools are now available."
+    return True, "Unlocked! Pro tools are now available."
 

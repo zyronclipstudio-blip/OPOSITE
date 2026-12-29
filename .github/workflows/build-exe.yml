@@ -2,7 +2,7 @@ name: Build OPOSITE Windows desktop app
 
 on:
   push:
-    branches: [main, product/windows-desktop-only-2026-12-23]
+    branches: [main, product/windows-desktop-only-2026-12-23, feat/150-red-team-catalogue-2026-12-26]
     tags: ["v*"]
   pull_request:
     branches: [main]
@@ -27,6 +27,134 @@ jobs:
 
       - name: Install desktop runtime dependencies and PyInstaller
         run: python -m pip install --quiet -r requirements.txt pyinstaller
+
+      - name: Test Pro catalogue and worker security on Windows
+        shell: pwsh
+        run: |
+          foreach ($testFile in @("test_pro_tools.py", "test_registry_catalog.py", "test_tools_service_security.py")) {
+            python -m unittest discover -s tests -p $testFile -v
+            if ($LASTEXITCODE -ne 0) { throw "Windows verification failed: $testFile" }
+          }
+
+      - name: Smoke-test real Windows Pro command-line runtimes
+        shell: pwsh
+        run: |
+          $commands = @(
+            @{ Name = "Certipy"; Package = "certipy-ad"; Executable = "certipy.exe"; PythonScript = $false },
+            @{ Name = "BloodyAD"; Package = "bloodyAD"; Executable = "bloodyAD.exe"; PythonScript = $false },
+            @{ Name = "Objection"; Package = "objection"; Executable = "objection.exe"; PythonScript = $false },
+            @{ Name = "Impacket findDelegation"; Package = "impacket"; Executable = "findDelegation.py"; PythonScript = $true },
+            @{ Name = "WSHawk"; Package = "wshawk"; Executable = "wshawk.exe"; PythonScript = $false }
+          )
+          foreach ($entry in $commands) {
+            $venv = Join-Path $PWD ("build\pro-runtime-" + ($entry.Name -replace '[^A-Za-z0-9-]', '-'))
+            python -m venv $venv
+            if ($LASTEXITCODE -ne 0) { throw "Could not create the isolated runtime for $($entry.Name)." }
+            $python = Join-Path $venv "Scripts\python.exe"
+            & $python -m pip install --disable-pip-version-check $entry.Package
+            if ($LASTEXITCODE -ne 0) { throw "Could not install $($entry.Package) for $($entry.Name)." }
+            $executable = Join-Path (Join-Path $venv "Scripts") $entry.Executable
+            if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
+              throw "$($entry.Name) did not install its expected Windows script: $($entry.Executable)"
+            }
+            if ($entry.PythonScript) {
+              $output = & $python $executable --help 2>&1 | Out-String
+            } else {
+              $output = & $executable --help 2>&1 | Out-String
+            }
+            $exitCode = $LASTEXITCODE
+            if ($exitCode -ne 0) {
+              Write-Host "$($entry.Name) --help output:"
+              Write-Host $output
+              throw "$($entry.Name) failed its real --help startup smoke test (exit $exitCode)."
+            }
+            Write-Host "$($entry.Name): installed and --help passed."
+          }
+
+      - name: Verify official standalone Pro Windows binaries
+        shell: pwsh
+        run: |
+          $root = Join-Path $PWD "build\pro-upstream"
+          New-Item -ItemType Directory -Force -Path $root | Out-Null
+
+          $assets = @(
+            @{
+              Name = "WinPEAS"
+              FileName = "winPEASany_ofs.exe"
+              Url = "https://github.com/peass-ng/PEASS-ng/releases/download/20261226-18476f70/winPEASany_ofs.exe"
+              Sha256 = "6cf1e16627eace297ac077d40c97e702690fa2345a4807c9ffa85c5016836fc7"
+            },
+            @{
+              Name = "Snaffler"
+              FileName = "Snaffler.exe"
+              Url = "https://github.com/SnaffCon/Snaffler/releases/download/1.0.244/Snaffler.exe"
+              Sha256 = "397b22a956545ba9cd5f03f0f61cb16e4760db21be97f979a5cfc059c2f854ca"
+            },
+            @{
+              Name = "SQLRecon"
+              FileName = "SQLRecon.exe"
+              Url = "https://github.com/skahwah/SQLRecon/releases/download/v4.0/SQLRecon.exe"
+              Sha256 = "3afce83fab12cdb4fa8439d8f1dfe2146a6a8c0e4b9761c6ee266f601027916b"
+            }
+          )
+
+          foreach ($asset in $assets) {
+            $path = Join-Path $root $asset.FileName
+            Invoke-WebRequest -Uri $asset.Url -OutFile $path -ErrorAction Stop
+            $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLowerInvariant()
+            if ($actual -ne $asset.Sha256) {
+              throw "$($asset.Name) SHA-256 mismatch: expected $($asset.Sha256), received $actual."
+            }
+            Write-Host "$($asset.Name): official release binary SHA-256 verified."
+          }
+
+          foreach ($asset in @(
+            @{
+              Name = "CloudFox"
+              Archive = "cloudfox-windows-amd64.zip"
+              Url = "https://github.com/BishopFox/cloudfox/releases/download/v2.0.5/cloudfox-windows-amd64.zip"
+              Sha256 = "6c325e0697e5ba85b2cd321ca0fadf4fc926e31e0abab1d35771938ee88cf6e6"
+              Executable = "cloudfox.exe"
+            },
+            @{
+              Name = "SharpHound"
+              Archive = "SharpHound_v2.18.0_windows_x86.zip"
+              Url = "https://github.com/SpecterOps/SharpHound/releases/download/v2.18.0/SharpHound_v2.18.0_windows_x86.zip"
+              Sha256 = "e2338709ee9d4b11c17ae965dfec121a97927c4510b0a32f7a48e5b0a082c169"
+              Executable = "SharpHound.exe"
+            }
+          )) {
+            $archive = Join-Path $root $asset.Archive
+            Invoke-WebRequest -Uri $asset.Url -OutFile $archive -ErrorAction Stop
+            $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
+            if ($actual -ne $asset.Sha256) {
+              throw "$($asset.Name) archive SHA-256 mismatch: expected $($asset.Sha256), received $actual."
+            }
+            $destination = Join-Path $root $asset.Name
+            Expand-Archive -LiteralPath $archive -DestinationPath $destination -Force
+            $binary = Get-ChildItem -LiteralPath $destination -Filter $asset.Executable -File -Recurse | Select-Object -First 1
+            if (-not $binary) { throw "$($asset.Name) release archive does not contain $($asset.Executable)." }
+            if ($asset.Name -in @("CloudFox", "SharpHound")) {
+              $output = & $binary.FullName --help 2>&1 | Out-String
+              $exitCode = $LASTEXITCODE
+              if ($exitCode -ne 0) {
+                Write-Host $output
+                throw "$($asset.Name) --help startup failed with exit $exitCode."
+              }
+              Write-Host "$($asset.Name): official release verified and --help passed."
+            }
+          }
+
+          $snaffler = Join-Path $root "Snaffler.exe"
+          $output = & $snaffler --help 2>&1 | Out-String
+          $exitCode = $LASTEXITCODE
+          if ($exitCode -ne 0) {
+            Write-Host $output
+            throw "Snaffler --help startup failed with exit $exitCode."
+          }
+          Write-Host "Snaffler: official release verified and --help passed."
+
+          Write-Host "WinPEAS and SQLRecon: official release binaries hash-verified; not executed in CI."
 
       - name: Test Windows tool installer paths and archive safety
         run: |
@@ -87,16 +215,29 @@ jobs:
       - name: Work out this build's version
         id: version
         shell: bash
+        env:
+          BUILD_REF_VALUE: ${{ github.ref }}
+          BUILD_REF_NAME: ${{ github.ref_name }}
+          HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          if [[ "$BUILD_REF_VALUE" == refs/tags/v* ]]; then
+            if [[ ! "$BUILD_REF_NAME" =~ ^v[0-9]+([.][0-9A-Za-z-]+)*$ ]]; then
+              echo "Release tag does not match the supported version format." >&2
+              exit 1
+            fi
+            echo "tag=$BUILD_REF_NAME" >> "$GITHUB_OUTPUT"
+          elif [[ "$BUILD_REF_VALUE" == refs/heads/feat/150-red-team-catalogue-2026-12-26 && "$HEAD_COMMIT_MESSAGE" == "Release OPOSITE v1.385" ]]; then
+            echo "tag=v1.385" >> "$GITHUB_OUTPUT"
           else
-            echo "tag=v1.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+            echo "tag=v1.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Bake the version into the app
         shell: bash
-        run: echo "APP_VERSION = \"${{ steps.version.outputs.tag }}\"" > gui/_version.py
+        env:
+          APP_VERSION_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          python -c 'import os; from pathlib import Path; Path("gui/_version.py").write_text("APP_VERSION = " + repr(os.environ["APP_VERSION_TAG"]) + "\n", encoding="utf-8")'
 
       - name: Build the standalone desktop app
         shell: pwsh
@@ -216,10 +357,12 @@ jobs:
 
       - name: Build the Windows installer
         shell: pwsh
+        env:
+          APP_VERSION_TAG: ${{ steps.version.outputs.tag }}
         run: |
           $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $compiler)) { throw "Inno Setup compiler not found at $compiler" }
-          & $compiler "/DMyAppVersion=${{ steps.version.outputs.tag }}" installer\oposite.iss
+          & $compiler "/DMyAppVersion=$env:APP_VERSION_TAG" installer\oposite.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup installer build failed." }
           if (-not (Test-Path "dist\OPOSITE-Setup.exe")) { throw "OPOSITE-Setup.exe was not produced." }
 
@@ -396,7 +539,7 @@ jobs:
           path: dist/OPOSITE-Portable.zip
 
       - name: Publish the GitHub Release
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') || (github.ref == 'refs/heads/feat/150-red-team-catalogue-2026-12-26' && github.event.head_commit.message == 'Release OPOSITE v1.385')
         uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3.0.2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
