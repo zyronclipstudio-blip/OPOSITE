@@ -467,3 +467,75 @@ def build_operation_intent(tool: str, target: str | None, label: str) -> Intent:
         risk=risk_for(tool),
         raw_phrase=f"[tools panel] {tool} {target}",
     )
+
+# Targets for operations that are not website/domain scans. These examples
+# remain local paths, image references, profiles, or other typed inputs.
+LOCAL_OPERATION_TARGETS: dict[str, str] = {
+    "python_code_scan": "./project",
+    "iac_scan": "./infra",
+    "code_scan": "./project",
+    "go_code_scan": "./project",
+    "ruby_code_scan": "./project",
+    "dependency_scan": "./project",
+    "container_scan": "nginx:latest",
+}
+
+
+def operation_copy_commands(
+    tool: str, authorized_target: str | None = None
+) -> tuple[tuple[str, str], ...]:
+    """Return copy-ready operation phrases checked by the canonical parser."""
+    choices = TOOL_OPERATION_COMMANDS.get(tool, ())
+    if not choices:
+        return ()
+
+    target = LOCAL_OPERATION_TARGETS.get(tool)
+    if target is None:
+        target = str(authorized_target or "example.com").strip()
+    if not target or (chr(13) in target or chr(10) in target):
+        raise ValueError("Choose one valid target before copying a command.")
+
+    commands = []
+    for label, template in choices:
+        command = template.format(target=target)
+        intent = build_operation_intent(tool, target, label)
+        if intent.tool != tool or intent.target != target:
+            raise ValueError(
+                f"The {label} example did not resolve to the selected tool and target."
+            )
+        commands.append((label, command))
+    return tuple(commands)
+
+
+_NON_WEBSITE_EXAMPLE_TOOLS = {
+    "email_scan", "jwt_scan", "username_scan", "phone_scan",
+    "hash_crack_scan", "cloud_scan", "cloud_config_scan", "iam_risk_scan",
+    "ad_scan", "ldap_dump_scan", "secrets_dump_scan", "ad_map_scan",
+    "mobile_scan", "node_code_scan", "python_code_scan", "ruby_code_scan",
+    "go_code_scan", "code_scan", "iac_scan", "dependency_scan",
+    "container_scan", "docker_host_scan", "k8s_scan", "k8s_compliance_scan",
+    "kerberoast_scan", "oob_scan", "smtp_enum_scan", "vpn_scan",
+    "bucket_scan", "cloud_bucket_scan", "smb_scan", "metadata_scan",
+    "bruteforce_scan", "default_creds_scan",
+}
+
+
+def help_example_for_target(
+    tool: str, example_phrase: str, authorized_target: str | None
+) -> str:
+    """Replace only plain website placeholders, never typed/local examples."""
+    target = str(authorized_target or "").strip()
+    if (
+        not target
+        or not example_phrase
+        or "example.com" not in example_phrase
+        or tool in _NON_WEBSITE_EXAMPLE_TOOLS
+        or "@" in example_phrase
+        or any(
+            f"{subdomain}.example.com" in example_phrase
+            for subdomain in ("mail", "vpn", "dc", "corp")
+        )
+        or (chr(13) in target or chr(10) in target)
+    ):
+        return example_phrase
+    return example_phrase.replace("example.com", target)
