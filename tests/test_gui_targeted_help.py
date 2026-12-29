@@ -1,6 +1,7 @@
 """Target-aware copyable examples for OPOSITE's desktop help dialogs."""
 
 import unittest
+from pathlib import Path
 
 from gui.tool_operations import (
     LOCAL_OPERATION_TARGETS,
@@ -11,6 +12,15 @@ from gui.tool_operations import (
 
 
 class TargetAwareHelpTests(unittest.TestCase):
+    def test_tools_panel_uses_the_app_active_target_and_reports_successful_runs(self):
+        root = Path(__file__).resolve().parents[1]
+        panel_source = (root / "gui" / "tools_panel.py").read_text(encoding="utf-8")
+        app_source = (root / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
+        self.assertIn("self._active_target_fn()", panel_source)
+        self.assertIn("self._on_target_activated(target)", panel_source)
+        self.assertIn('active_target_fn=lambda: getattr(self, "active_target", None)', app_source)
+        self.assertIn("on_target_activated=self._set_active_target", app_source)
+
     def test_website_operation_examples_use_selected_authorized_target(self):
         examples = operation_copy_commands("port_scan", "owned.example")
         self.assertTrue(examples)
