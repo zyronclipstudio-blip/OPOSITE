@@ -43,7 +43,7 @@ export default function DownloadPage() {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
           rel="stylesheet"
         />
       </Head>
@@ -272,6 +272,96 @@ export default function DownloadPage() {
         @media (prefers-reduced-motion: reduce) {
           *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
         }
+
+        /* Premium, restrained website refresh: preserve OPOSITE's identity and gold accent. */
+        :root {
+          color-scheme: dark;
+          --bg: #090b0f;
+          --panel: #11151b;
+          --panel-soft: #10141a;
+          --border: #28313b;
+          --text: #f4f6f8;
+          --muted: #a1aab6;
+          --gold: #d4b15d;
+          --gold-light: #f0d98e;
+        }
+        html, body { background: var(--bg); color: var(--text); }
+        body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+        h1, h2, h3 { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+        .ambient-one {
+          background: radial-gradient(ellipse, rgba(212,177,93,.12), transparent 68%);
+        }
+        .ambient-two {
+          background: radial-gradient(ellipse, rgba(212,177,93,.055), transparent 68%);
+        }
+        .topbar {
+          max-width: 1180px; border-bottom-color: rgba(255,255,255,.08);
+        }
+        .brand { letter-spacing: .1em; font-weight: 800; }
+        .back-link { transition: color .18s ease; }
+        main { max-width: 1080px; padding-top: 76px; }
+        .hero { max-width: 760px; margin-bottom: 52px; }
+        .eyebrow, .panel-kicker { color: var(--gold-light); letter-spacing: .15em; }
+        .eyebrow {
+          border-color: rgba(212,177,93,.25);
+          background: rgba(212,177,93,.055);
+        }
+        h1 {
+          font-size: clamp(3.2rem, 8vw, 5.6rem);
+          line-height: 1.01; letter-spacing: -.075em; font-weight: 800;
+          margin: 27px 0 20px;
+        }
+        h1 em { color: var(--gold-light); font-style: normal; font-weight: 600; }
+        .intro { color: var(--muted); font-size: 1.02rem; line-height: 1.8; max-width: 620px; }
+        .download-panel {
+          gap: 48px; border-color: #303844; border-radius: 20px;
+          background: linear-gradient(145deg, rgba(20,25,32,.98), rgba(13,17,23,.98));
+          box-shadow: 0 26px 80px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.035);
+        }
+        .panel-copy h2, .section-heading h2 {
+          font-size: clamp(1.7rem, 4vw, 2.25rem); font-weight: 700; letter-spacing: -.055em;
+        }
+        .panel-description { color: var(--muted); line-height: 1.75; }
+        .windows-mark { background: rgba(212,177,93,.11); color: var(--gold-light); }
+        .primary-download, .secondary-download { border-radius: 11px; }
+        .primary-download {
+          background: var(--gold); color: #17130a;
+          box-shadow: 0 10px 28px rgba(212,177,93,.14);
+        }
+        .primary-download:hover { background: var(--gold-light); transform: translateY(-2px); }
+        .secondary-download { border-color: #303844; background: rgba(255,255,255,.018); }
+        .secondary-download:hover { border-color: var(--gold); background: rgba(212,177,93,.055); }
+        .secondary-download > span:last-child { color: var(--gold-light); }
+        .download-note { color: #8993a0; }
+        .steps-section, .features-section { margin-top: 88px; }
+        .step-card {
+          border-color: #28313b; border-radius: 14px;
+          background: linear-gradient(145deg, #131820, #10141a);
+          padding: 24px; transition: transform .18s ease, border-color .18s ease;
+        }
+        .step-card:hover { transform: translateY(-3px); border-color: #49515d; }
+        .step-number, .feature-number { color: var(--gold-light); }
+        .step-card h3, .feature-row h3 { font-size: 1.08rem; font-weight: 700; letter-spacing: -.035em; }
+        .step-card p, .feature-row p { color: var(--muted); line-height: 1.75; }
+        .feature-list, .feature-row { border-color: #28313b; }
+        .notice {
+          border-color: rgba(212,177,93,.18); border-radius: 13px;
+          background: rgba(212,177,93,.04);
+        }
+        .notice-mark { border-color: var(--gold); color: var(--gold-light); }
+        .notice p { color: var(--muted); line-height: 1.75; }
+        footer { border-top-color: #28313b; }
+        footer a:hover, .back-link:hover { color: var(--gold-light); }
+        a:focus-visible { outline-color: var(--gold-light); }
+        @media (max-width: 700px) {
+          main { padding-top: 52px; }
+          .download-panel { gap: 28px; }
+          .steps-section, .features-section { margin-top: 64px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .step-card, .primary-download, .secondary-download { transition: none; }
+        }
+
       `}</style>
     </div>
   );
