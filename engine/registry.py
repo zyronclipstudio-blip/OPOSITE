@@ -449,6 +449,12 @@ _WORKER_TIERS.update({
     "kerberoast_scan": "pro",
 })
 
+# These binaries are bundled on the Standard worker even though their
+# customer-facing tools are in Pro. Worker placement is not product access.
+_WORKER_TIERS["username_scan"] = "standard"
+_WORKER_TIERS["dom_webapp_scan"] = "standard"
+
+
 def worker_tier_for(tool: str) -> str:
     """Return the internal tools-service shard for a registered tool."""
     return _WORKER_TIERS.get(tool, "standard")
