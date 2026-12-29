@@ -672,11 +672,12 @@ class ToolsPanel(tk.Toplevel):
                 font=_FONT_BOLD,
             ).pack(anchor="w", padx=16, pady=(12, 4))
             example_label = tk.Label(
-                dialog, text=example_var.get(), bg=_PANEL, fg=_FG,
+                dialog, text=explanation.example_phrase, bg=_PANEL, fg=_FG,
                 font=("Segoe UI", 9), wraplength=500, justify=tk.LEFT,
                 anchor="w",
             )
             example_label.pack(anchor="w", padx=16, pady=(0, 8))
+            example_label.configure(text=example_var.get())
             tk.Button(
                 dialog, text="Copy example", font=("Segoe UI", 9, "bold"),
                 bg=_BG, fg=_GOLD, activebackground="#241f14",
