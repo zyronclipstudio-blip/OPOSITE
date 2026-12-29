@@ -120,7 +120,7 @@ def _add_exit_controls(win: tk.Toplevel):
 
 
 class ToolsPanel(tk.Toplevel):
-    def __init__(self, master, confirm_install_fn, confirm_intent_fn, log_fn=None, run_command_fn=None):
+    def __init__(self, master, confirm_install_fn, confirm_intent_fn, log_fn=None, run_command_fn=None, active_target_fn=None, on_target_activated=None):
         super().__init__(master)
         self.title("OPOSITE - Tools")
         self.configure(bg=_BG)
@@ -140,6 +140,8 @@ class ToolsPanel(tk.Toplevel):
         # from here only ever showing up in its own separate popup.
         self._log = log_fn or (lambda _text: None)
         self._run_command_fn = run_command_fn
+        self._active_target_fn = active_target_fn
+        self._on_target_activated = on_target_activated
         self._rows: dict[str, dict] = {}
         # Section header widgets and the tool_keys that belong under each,
         # so search can hide/show a whole section at once.
@@ -468,6 +470,14 @@ class ToolsPanel(tk.Toplevel):
                 parent=self,
             )
 
+    def _selected_help_target(self, authorized_targets):
+        active_target = (
+            self._active_target_fn()
+            if callable(self._active_target_fn)
+            else getattr(self.master, "active_target", None)
+        )
+        return selected_help_target(authorized_targets, active_target)
+
     # --- "how does this one work?" - no target, no download, just read ---
 
     def _open_help(self, tool_key: str, display_name: str):
@@ -542,9 +552,7 @@ class ToolsPanel(tk.Toplevel):
                 authorized_targets = []
 
             local_target = tool_key in LOCAL_OPERATION_TARGETS
-            active_target = selected_help_target(
-                authorized_targets, getattr(self.master, "active_target", None)
-            )
+            active_target = self._selected_help_target(authorized_targets)
             target_var = tk.StringVar(
                 value=active_target if active_target and not local_target
                 else "example.com"
@@ -631,9 +639,7 @@ class ToolsPanel(tk.Toplevel):
                 help_example_for_target(tool_key, sample_phrase, "oposite-target.example")
                 != sample_phrase
             )
-            active_target = selected_help_target(
-                authorized_targets, getattr(self.master, "active_target", None)
-            )
+            active_target = self._selected_help_target(authorized_targets)
             target_var = tk.StringVar(
                 value=active_target if active_target and can_prefill else ""
             )
@@ -914,6 +920,12 @@ class ToolsPanel(tk.Toplevel):
             registry.run(tool_key, target, options=options)
             if options else registry.run(tool_key, target)
         )
+        if target and callable(self._on_target_activated):
+            try:
+                if target in guardian.load_scope():
+                    self._on_target_activated(target)
+            except Exception:
+                pass  # active-target display state must never affect tool execution
         self.after(0, lambda: self._refresh_row(tool_key, binary))
         if result_callback is not None:
             try:
