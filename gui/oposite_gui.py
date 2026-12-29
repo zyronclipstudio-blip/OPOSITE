@@ -492,7 +492,7 @@ class OpositeApp:
         if running:
             self._busy_label = label
             self._busy_dots = 0
-            self.status_label.pack(fill=tk.X, side=tk.TOP, after=self.entry.master)
+            self.status_label.pack(fill=tk.X, side=tk.BOTTOM, before=self.entry.master)
             self._animate_busy()
         else:
             self.status_label.pack_forget()
