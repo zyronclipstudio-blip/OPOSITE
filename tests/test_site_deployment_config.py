@@ -54,6 +54,15 @@ class SiteApiDeploymentConfigTests(unittest.TestCase):
         self.assertNotIn("oposite-site.vercel.app/upgrade", tools_panel)
         self.assertIn("Upgrade page unavailable", tools_panel)
 
+    def test_published_railway_origin_matches_the_desktop_download_link(self):
+        expected_origin = "https://oposite-production-390b0051.up.railway.app"
+        desktop = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
+        oauth = (ROOT / "backend" / "mcp_oauth_server.py").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn(f'_DOWNLOAD_PAGE = "{expected_origin}/download/"', desktop)
+        self.assertIn(f'os.environ.get("OPOSITE_PUBLIC_ORIGIN", "{expected_origin}")', oauth)
+        self.assertIn(f"{expected_origin}/download/", readme)
+
     def test_backend_requirements_match_the_root_runtime_lock_list(self):
         root_requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8").strip()
         backend_requirements = (ROOT / "backend" / "requirements.txt").read_text(encoding="utf-8").strip()
