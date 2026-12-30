@@ -192,6 +192,7 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
         if any(
             "{target_alias}" not in x
             and "{workspace_path}" not in x
+            and x != "127.0.0.11:53"
             and (
                 re.search(external_url_pattern, x)
                 or ("/" not in x and re.fullmatch(hostname_pattern, x) is not None)
