@@ -37,6 +37,12 @@ RUN python -m pip install --no-cache-dir --upgrade \
     && rm -rf /usr/local/lib/python3.11/ensurepip /usr/local/lib/python3.11/site-packages/pip /usr/local/lib/python3.11/site-packages/pip-*.dist-info \
     && rm -f /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.11
 
+# Compiler headers are needed only while installing Python dependencies.
+# Remove them from the runtime image; Trivy flagged the unused kernel headers.
+RUN apt-get update \
+    && apt-get purge -y --auto-remove build-essential linux-libc-dev \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY . .
 COPY --from=site-build /app/site/out /app/site-out
 
