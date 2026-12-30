@@ -33,7 +33,7 @@ if ($app.HasExited -or $app.MainWindowTitle -ne "OPOSITE") { throw "OPOSITE did 
 $ffmpeg = (Get-Command ffmpeg -ErrorAction Stop).Source
 $record = Start-Process -FilePath $ffmpeg -ArgumentList @(
   "-y", "-f", "gdigrab", "-framerate", "20", "-draw_mouse", "1",
-  "-i", "desktop", "-t", "28", "-c:v", "libx264", "-preset", "ultrafast",
+  "-i", "desktop", "-video_size", "1024x676", "-t", "28", "-c:v", "libx264", "-preset", "ultrafast",
   "-pix_fmt", "yuv420p", "-movflags", "+faststart",
   "marketing-artifacts\OPOSITE-product-demo.mp4"
 ) -PassThru -WindowStyle Hidden
@@ -41,7 +41,7 @@ $record = Start-Process -FilePath $ffmpeg -ArgumentList @(
 Start-Sleep -Seconds 3
 $null = $shell.AppActivate($app.Id)
 # Show the natural-language help path without running a security tool.
-[DemoInput]::Click(470, 695)
+[DemoInput]::Click(470, 650)
 Start-Sleep -Milliseconds 400
 $shell.SendKeys("help me get started")
 $shell.SendKeys("{ENTER}")
@@ -56,9 +56,9 @@ Start-Sleep -Seconds 4
 $shell.SendKeys("{ESC}")
 Start-Sleep -Seconds 2
 
-# Show authorization management without adding a target or starting a scan.
+# Show the real dashboard without adding a target or starting a scan.
 $null = $shell.AppActivate($app.Id)
-[DemoInput]::Click(755, 60)
+[DemoInput]::Click(850, 60)
 Start-Sleep -Seconds 4
 Wait-Process -Id $record.Id -Timeout 40
 if ($record.ExitCode -ne 0) { throw "FFmpeg failed to create the product demo video." }
