@@ -406,6 +406,7 @@ def create_tls_fixture() -> tempfile.TemporaryDirectory:
     """Create an ephemeral self-signed certificate and a local HTTPS fixture server."""
     temporary = tempfile.TemporaryDirectory(prefix="oposite-tls-fixture-")
     root = Path(temporary.name)
+    root.chmod(0o755)
     generated = subprocess.run(
         [
             "openssl", "req", "-x509", "-newkey", "rsa:2048",
@@ -435,6 +436,7 @@ def create_smtp_fixture() -> tempfile.TemporaryDirectory:
     """Create a disposable SMTP VRFY fixture with synthetic users only."""
     temporary = tempfile.TemporaryDirectory(prefix="oposite-smtp-fixture-")
     root = Path(temporary.name)
+    root.chmod(0o755)
     (root / "server.py").write_text(
         "import http.server, socketserver, threading\\n"
         "class Health(http.server.BaseHTTPRequestHandler):\\n"
@@ -468,6 +470,7 @@ def create_ftp_fixture() -> tempfile.TemporaryDirectory:
     """Create a minimal disposable FTP control service with a synthetic banner."""
     temporary = tempfile.TemporaryDirectory(prefix="oposite-ftp-fixture-")
     root = Path(temporary.name)
+    root.chmod(0o755)
     (root / "server.py").write_text(
         "import http.server, socketserver, threading\\n"
         "class Health(http.server.BaseHTTPRequestHandler):\\n"
@@ -500,6 +503,7 @@ def create_smb_fixture() -> tempfile.TemporaryDirectory:
     """Create an anonymous, read-only Impacket SMB share and local health endpoint."""
     temporary = tempfile.TemporaryDirectory(prefix="oposite-smb-fixture-")
     root = Path(temporary.name)
+    root.chmod(0o755)
     (root / "server.py").write_text(
         "import http.server, threading, time\\n"
         "from impacket.smbserver import SimpleSMBServer\\n"
