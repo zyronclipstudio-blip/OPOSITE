@@ -196,7 +196,7 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
                 re.search(external_url_pattern, x)
                 or ("/" not in x and re.fullmatch(hostname_pattern, x) is not None)
             )
-            for x in command
+            for x in command[1:]
         ):
             raise ValueError(f"Case {cid} includes a non-lab network destination")
         try:
