@@ -50,6 +50,7 @@ Start-Sleep -Seconds 5
 # Show the real catalogue and its search field.
 [DemoInput]::Click(685, 60)
 Start-Sleep -Seconds 3
+[DemoInput]::Click(430, 185)
 $shell.SendKeys("password")
 Start-Sleep -Seconds 4
 $shell.SendKeys("{ESC}")
