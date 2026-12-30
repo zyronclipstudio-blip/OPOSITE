@@ -330,7 +330,12 @@ _PAUSED_TOOLS = set()
             self.assertIn("Disallow: /admin", source)
             self.assertIn("googleApiKey", source)
             self.assertIn("/.git/config", source)
+            self.assertIn('("0.0.0.0", 80)', source)
             compile(source, "server.py", "exec")
+            runner = Path(__file__).resolve().parents[1] / "scripts/run_tool_runtime_lab.py"
+            runner_text = runner.read_text(encoding="utf-8")
+            self.assertIn('if fixture_type in {"smb", "web"}:', runner_text)
+            self.assertIn('"--cap-add=NET_BIND_SERVICE"', runner_text)
         finally:
             fixture.cleanup()
 
@@ -348,9 +353,6 @@ _PAUSED_TOOLS = set()
     def test_gospider_uses_and_cleans_a_writable_temporary_output_directory(self):
         adapter = (Path(__file__).resolve().parents[1] / "engine/adapters/gospider_adapter.py").read_text(encoding="utf-8")
         self.assertIn("tempfile.TemporaryDirectory(prefix=\"oposite_gospider_\")", adapter)
-        self.assertIn('" -o "', adapter) if False else None
-        self.assertIn('" -o "', adapter) if False else None
-        self.assertIn('" -o "', adapter) if False else None
         self.assertIn('"-o", output_dir', adapter)
 
     def test_generated_service_fixture_scripts_are_valid_python(self):
