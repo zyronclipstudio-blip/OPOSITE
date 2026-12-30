@@ -2,6 +2,12 @@ name: OPOSITE product demo recording
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'gui/**'
+      - 'scripts/capture_marketing_demo.ps1'
+      - 'requirements.txt'
+      - '.github/workflows/product-demo-recording.yml'
 
 permissions:
   contents: read
