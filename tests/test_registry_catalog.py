@@ -4,7 +4,11 @@ import unittest
 from unittest.mock import Mock, patch
 
 from engine import registry
-from tools_service.check_image_inventory import classify_inventory, RUNTIME_HELP_PROBES
+from tools_service.check_image_inventory import (
+    classify_inventory,
+    RUNTIME_ALLOWED_HELP_EXIT_CODES,
+    RUNTIME_HELP_PROBES,
+)
 
 
 class RegistryCatalogTests(unittest.TestCase):
@@ -18,6 +22,7 @@ class RegistryCatalogTests(unittest.TestCase):
             if isinstance(binary, str) and binary.strip()
         }
         self.assertTrue(RUNTIME_HELP_PROBES)
+        self.assertEqual(RUNTIME_ALLOWED_HELP_EXIT_CODES, {"hydra": {255}})
         self.assertEqual(
             set(RUNTIME_HELP_PROBES) - registered_binaries,
             set(),
@@ -69,8 +74,30 @@ class RegistryCatalogTests(unittest.TestCase):
         self.assertEqual(classified["local_only"], [])
         self.assertEqual(classified["unexpected"], missing)
 
+    def test_deferred_tools_are_not_reported_as_hosted_missing(self):
+        expected = {
+            "metadata_scan": registry.binary_for("metadata_scan"),
+            "proto_pollution_scan": registry.binary_for("proto_pollution_scan"),
+        }
+        missing = [
+            {"tool": tool, "binary": binary}
+            for tool, binary in expected.items()
+        ]
+        classified = classify_inventory(expected, {"available": {}, "missing": missing})
+        self.assertEqual(classified["hosted_expected"], {})
+        self.assertEqual(classified["unexpected"], [])
+        self.assertEqual(
+            {item["tool"] for item in classified["deferred"]},
+            set(expected),
+        )
+
     def test_paused_tools_cannot_execute_through_the_registry(self):
-        for tool in ("phone_scan", "default_creds_scan"):
+        for tool in (
+            "phone_scan",
+            "default_creds_scan",
+            "metadata_scan",
+            "proto_pollution_scan",
+        ):
             handler = Mock()
             with self.subTest(tool=tool), patch.dict(registry._REGISTRY, {tool: handler}):
                 result = registry.run(tool, "owned.example")
