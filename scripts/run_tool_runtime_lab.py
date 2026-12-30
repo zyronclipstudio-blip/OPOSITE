@@ -7,7 +7,11 @@ import ast
 import hashlib
 import json
 import re
+import secrets
+import shutil
+import string
 import subprocess
+import tempfile
 import sys
 import time
 import uuid
@@ -143,6 +147,19 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
                 raise ValueError(f"Case {cid} workspace fixture must remain under tests/tool_runtime_lab/fixtures") from exc
         elif workspace_fixture is not None:
             raise ValueError(f"Case {cid} declares a workspace fixture but does not use it")
+        generated_aws_credentials = case.get("generate_aws_dummy_credentials", False)
+        if not isinstance(generated_aws_credentials, bool):
+            raise ValueError(f"Case {cid} generate_aws_dummy_credentials must be true or false")
+        if generated_aws_credentials and (
+            tool not in {"secret_scan", "verified_secret_scan"}
+            or not isinstance(workspace_fixture, str)
+        ):
+            raise ValueError(f"Case {cid} may generate dummy AWS credentials only for a workspace secret-scanner fixture")
+        sensitive_output = case.get("sensitive_output", False)
+        if not isinstance(sensitive_output, bool) or (
+            sensitive_output and tool not in {"secret_scan", "verified_secret_scan"}
+        ):
+            raise ValueError(f"Case {cid} may suppress output only for secret-scanner tools")
         accepted_exit_codes = case.get("accepted_exit_codes", [0])
         if (
             not isinstance(accepted_exit_codes, list)
@@ -212,6 +229,52 @@ def docker(args: list[str], timeout: int = 180) -> subprocess.CompletedProcess[s
         raise LabError(f"Docker command timed out: {' '.join(args)}") from exc
 
 
+def generate_dummy_aws_credentials() -> tuple[str, str]:
+    """Create disposable AWS-shaped strings; never use them against a real account."""
+    access_key_id = "AKIA" + "".join(
+        secrets.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567") for _ in range(16)
+    )
+    secret_access_key = "".join(
+        secrets.choice(string.ascii_letters + string.digits + "/+") for _ in range(40)
+    )
+    return access_key_id, secret_access_key
+
+
+def materialize_workspace_fixture(
+    case: dict[str, Any], workspace_path: Path | None
+) -> tuple[Any | None, Path | None]:
+    """Stage an isolated fixture copy and inject fake values only for secret scanner tests."""
+    if not case.get("generate_aws_dummy_credentials"):
+        return None, workspace_path
+    if workspace_path is None:
+        raise LabError(f"Case {case['id']} requires a workspace fixture")
+    temporary = tempfile.TemporaryDirectory(prefix="oposite-lab-fixture-")
+    staged_workspace = Path(temporary.name) / "workspace"
+    try:
+        shutil.copytree(workspace_path, staged_workspace)
+        credentials_file = staged_workspace / "secrets" / "dummy-credentials.env"
+        content = credentials_file.read_text(encoding="utf-8")
+        access_placeholder = "__OPOSITE_GENERATED_AWS_ACCESS_KEY_ID__"
+        secret_placeholder = "__OPOSITE_GENERATED_AWS_SECRET_ACCESS_KEY__"
+        if access_placeholder not in content or secret_placeholder not in content:
+            raise LabError(f"Case {case['id']} fixture is missing generated credential placeholders")
+        access_key_id, secret_access_key = generate_dummy_aws_credentials()
+        content = content.replace(access_placeholder, access_key_id)
+        content = content.replace(secret_placeholder, secret_access_key)
+        credentials_file.write_text(content, encoding="utf-8")
+        return temporary, staged_workspace
+    except Exception:
+        temporary.cleanup()
+        raise
+
+
+def safe_output_excerpt(case: dict[str, Any], output: str) -> str:
+    """Never put generated credential scan output in CI artifacts."""
+    if case.get("sensitive_output"):
+        return "[redacted: secret scanner output withheld]"
+    return output[-5000:]
+
+
 def normalize_terminal_output(value: str) -> str:
     """Remove ANSI control sequences before checking expected scanner output."""
     return re.sub(r"\x1B\[[0-?]*[ -/]*[@-~]", "", value)
@@ -279,7 +342,9 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
     container_name = f"{network}-{safe_case_id}-{case_digest}"
     started = time.monotonic()
     result_record: dict[str, Any]
+    temporary_workspace: Any | None = None
     try:
+        temporary_workspace, workspace_path = materialize_workspace_fixture(case, workspace_path)
         result = docker(
             docker_case_args(case, image, network, command, workspace_path, container_name),
             case.get("timeout_seconds", 90),
@@ -295,22 +360,29 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
             "id": case["id"], "tool": case["tool"], "binary": case["binary"],
             "status": "passed" if passed else "failed", "exit_code": result.returncode,
             "expected_output_matched": matched, "duration_seconds": round(time.monotonic() - started, 2),
-            "output_excerpt": output[-5000:], "reason": reason,
+            "output_excerpt": safe_output_excerpt(case, output), "reason": reason,
         }
-    except LabError as exc:
+    except (LabError, OSError, ValueError) as exc:
         result_record = {
             "id": case["id"], "tool": case["tool"], "binary": case["binary"],
             "status": "failed", "expected_output_matched": False,
-            "duration_seconds": round(time.monotonic() - started, 2), "output_excerpt": "", "reason": str(exc),
+            "duration_seconds": round(time.monotonic() - started, 2),
+            "output_excerpt": safe_output_excerpt(case, ""), "reason": str(exc),
         }
     cleanup_error = cleanup_case_container(container_name)
+    if temporary_workspace is not None:
+        try:
+            temporary_workspace.cleanup()
+        except OSError as exc:
+            cleanup_error = "; ".join(
+                value for value in (cleanup_error, f"Temporary fixture cleanup failed: {exc}") if value
+            )
     if cleanup_error:
         result_record["status"] = "failed"
         result_record["cleanup_error"] = cleanup_error
         existing_reason = result_record.get("reason", "")
         result_record["reason"] = "; ".join(value for value in (existing_reason, cleanup_error) if value)
     return result_record
-
 
 def target_is_ready(image: str, network: str, ready_url: str, alias: str) -> bool:
     resolved_url = ready_url.replace("{target_alias}", alias)

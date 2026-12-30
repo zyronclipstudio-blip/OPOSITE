@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 
 from scripts.run_tool_runtime_lab import (
-    cleanup_case_container, docker_case_args, load_manifest, registry_inventory,
+    cleanup_case_container, docker_case_args, generate_dummy_aws_credentials,
+    load_manifest, materialize_workspace_fixture, registry_inventory, safe_output_excerpt,
     validate_manifest, normalize_terminal_output,
 )
 from scripts.install_pre_push_hook import HOOK_CONTENT
@@ -67,9 +68,49 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertIn("--no-verification", trufflehog["command"])
         self.assertIn("--no-update", trufflehog["command"])
         self.assertTrue(all("dummy_aws_credential" in case["id"] for case in (gitleaks, trufflehog)))
+        self.assertTrue(gitleaks["generate_aws_dummy_credentials"])
+        self.assertTrue(trufflehog["generate_aws_dummy_credentials"])
+        self.assertTrue(gitleaks["sensitive_output"])
+        self.assertTrue(trufflehog["sensitive_output"])
+        fixture_path = Path(__file__).resolve().parent / "tool_runtime_lab/fixtures/source-audit/secrets/dummy-credentials.env"
+        fixture_template = fixture_path.read_text(encoding="utf-8")
+        self.assertIn("__OPOSITE_GENERATED_AWS_ACCESS_KEY_ID__", fixture_template)
+        self.assertIn("__OPOSITE_GENERATED_AWS_SECRET_ACCESS_KEY__", fixture_template)
+        self.assertNotIn("AKIA", fixture_template)
         self.assertTrue({"secret_scan", "verified_secret_scan"}.issubset(
             validate_manifest(manifest)["tested_tools"]
         ))
+
+    def test_generated_aws_test_credentials_match_scanner_patterns(self):
+        access_key_id, secret_access_key = generate_dummy_aws_credentials()
+        self.assertRegex(access_key_id, r"^AKIA[A-Z2-7]{16}$")
+        self.assertEqual(len(secret_access_key), 40)
+        self.assertGreaterEqual(len(set(secret_access_key)), 20)
+        self.assertEqual(len({generate_dummy_aws_credentials()[0] for _ in range(20)}), 20)
+
+    def test_dynamic_credential_fixture_is_staged_and_cleaned_without_mutating_source(self):
+        case = next(
+            item for item in load_manifest()["cases"]
+            if item["id"] == "trufflehog_unverified_dummy_aws_credential_fixture"
+        )
+        source = Path(__file__).resolve().parent / "tool_runtime_lab/fixtures/source-audit"
+        source_template = (source / "secrets/dummy-credentials.env").read_text(encoding="utf-8")
+        temporary, staged = materialize_workspace_fixture(case, source)
+        try:
+            staged_text = (staged / "secrets/dummy-credentials.env").read_text(encoding="utf-8")
+            self.assertNotIn("__OPOSITE_GENERATED_AWS_ACCESS_KEY_ID__", staged_text)
+            self.assertNotIn("__OPOSITE_GENERATED_AWS_SECRET_ACCESS_KEY__", staged_text)
+            self.assertRegex(staged_text, r"AKIA[A-Z2-7]{16}")
+            self.assertNotEqual(staged, source)
+            self.assertEqual((source / "secrets/dummy-credentials.env").read_text(encoding="utf-8"), source_template)
+            self.assertIsNotNone(temporary)
+        finally:
+            temporary.cleanup()
+
+    def test_sensitive_scanner_output_is_not_written_to_runtime_report(self):
+        excerpt = safe_output_excerpt({"sensitive_output": True}, "AWS key AKIA123")
+        self.assertNotIn("AKIA", excerpt)
+        self.assertIn("withheld", excerpt)
 
     def test_workspace_fixture_cannot_escape_fixture_root(self):
         manifest = load_manifest()

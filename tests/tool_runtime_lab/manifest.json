@@ -201,7 +201,9 @@
       "accepted_exit_codes": [
         0,
         1
-      ]
+      ],
+      "generate_aws_dummy_credentials": true,
+      "sensitive_output": true
     },
     {
       "id": "trufflehog_unverified_dummy_aws_credential_fixture",
@@ -223,7 +225,9 @@
         0,
         1,
         183
-      ]
+      ],
+      "generate_aws_dummy_credentials": true,
+      "sensitive_output": true
     }
   ],
   "unverified_tools": [
