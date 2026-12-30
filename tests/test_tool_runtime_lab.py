@@ -43,7 +43,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             {case["tool"] for case in workspace_cases},
             {
                 "code_scan", "python_code_scan", "iac_scan", "secret_scan",
-                "verified_secret_scan", "go_code_scan", "node_code_scan", "dns_toolkit_scan",
+                "verified_secret_scan", "go_code_scan", "node_code_scan", "dns_toolkit_scan", "directory_scan", "vuln_scan",
             },
         )
         for case in workspace_cases:
@@ -189,6 +189,18 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertIn("-l", case["command"])
         self.assertEqual(case["binary"], "dnsx")
         self.assertIn("dns_toolkit_scan", validate_manifest(manifest)["tested_tools"])
+
+    def test_http_scanners_can_use_both_a_local_target_and_fixture_wordlist(self):
+        manifest = load_manifest()
+        cases = {case["id"]: case for case in manifest["cases"]}
+        for case_id in ("ffuf_known_route_discovery", "nuclei_local_custom_http_template"):
+            with self.subTest(case=case_id):
+                case = cases[case_id]
+                self.assertTrue(any("{target_alias}" in arg for arg in case["command"]))
+                self.assertTrue(any("{workspace_path}" in arg for arg in case["command"]))
+                self.assertTrue(case["workspace_fixture"].startswith("tests/tool_runtime_lab/fixtures/"))
+        self.assertIn("directory_scan", validate_manifest(manifest)["tested_tools"])
+        self.assertIn("vuln_scan", validate_manifest(manifest)["tested_tools"])
 
     def test_manifest_is_valid_against_the_real_registry(self):
         manifest = load_manifest()

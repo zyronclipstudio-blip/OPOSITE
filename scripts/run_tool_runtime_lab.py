@@ -126,7 +126,7 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
         uses_target_alias = any("{target_alias}" in x for x in command)
         uses_workspace_path = any("{workspace_path}" in x for x in command)
         workspace_fixture = case.get("workspace_fixture")
-        if command[0] != binary or uses_target_alias == uses_workspace_path:
+        if command[0] != binary or not (uses_target_alias or uses_workspace_path):
             raise ValueError(f"Case {cid} must invoke its registered binary against exactly one lab target or workspace fixture")
         workspace_path: Path | None = None
         if uses_workspace_path:
