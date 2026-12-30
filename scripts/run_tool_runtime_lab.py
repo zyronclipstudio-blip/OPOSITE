@@ -159,9 +159,15 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
             or not set(capabilities).issubset(ALLOWED_CASE_CAPABILITIES)
         ):
             raise ValueError(f"Case {cid} requests an unsupported or duplicate Linux capability")
-        external_host_pattern = r"https?://|\b(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}\b|\b(?:\d{1,3}\.){3}\d{1,3}\b"
+        external_url_pattern = r"https?://|\b(?:\d{1,3}\.){3}\d{1,3}\b"
+        hostname_pattern = r"(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}"
         if any(
-            "{target_alias}" not in x and "{workspace_path}" not in x and re.search(external_host_pattern, x)
+            "{target_alias}" not in x
+            and "{workspace_path}" not in x
+            and (
+                re.search(external_url_pattern, x)
+                or ("/" not in x and re.fullmatch(hostname_pattern, x) is not None)
+            )
             for x in command
         ):
             raise ValueError(f"Case {cid} includes a non-lab network destination")
