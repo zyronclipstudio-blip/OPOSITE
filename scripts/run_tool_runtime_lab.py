@@ -110,11 +110,24 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
         if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 600:
             raise ValueError(f"Case {cid} timeout_seconds must be from 1 to 600")
         covered.add(tool)
+
+    pending_list = data.get("unverified_tools")
+    if not isinstance(pending_list, list) or any(not isinstance(x, str) or not x for x in pending_list):
+        raise ValueError("Manifest must explicitly list every tool that does not yet have a real lab case")
+    pending = set(pending_list)
+    if len(pending) != len(pending_list):
+        raise ValueError("Manifest unverified_tools contains duplicate tool IDs")
+    if covered & pending:
+        raise ValueError(f"Tools cannot be both tested and unverified: {sorted(covered & pending)}")
+    unknown = pending - binaries.keys()
+    missing = set(binaries) - (covered | pending)
+    if unknown or missing:
+        raise ValueError(f"Manifest tool coverage mismatch; unknown={sorted(unknown)}, unassigned={sorted(missing)}")
     return {
         "registered_tools": binaries,
         "paused_tools": paused,
         "tested_tools": covered,
-        "pending_tools": set(binaries) - covered,
+        "pending_tools": pending,
     }
 
 
