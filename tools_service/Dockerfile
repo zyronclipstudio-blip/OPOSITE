@@ -273,7 +273,7 @@ RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
 # AltDNS is legacy and requires the LOG symbol removed by newer tldextract releases.
 # Keep its compatibility pin isolated from the shared tools environment.
 RUN uv venv --python /usr/local/bin/python3 /opt/altdns-venv \
-    && uv pip install --python /opt/altdns-venv/bin/python --no-cache "py-altdns" "tldextract==4.1.1" \
+    && uv pip install --python /opt/altdns-venv/bin/python --no-cache "py-altdns" "tldextract==3.4.4" \
     && uv pip check --python /opt/altdns-venv/bin/python \
     && ln -sf /opt/altdns-venv/bin/altdns /usr/local/bin/altdns
 # Dirhunt is old and requires Click <8. Keep its legacy dependency isolated.
