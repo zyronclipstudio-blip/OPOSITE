@@ -553,7 +553,6 @@
     "secrets_dump_scan",
     "security_grade_scan",
     "smart_directory_scan",
-    "smb_scan",
     "snaffler_share_hunt_scan",
     "spider_scan",
     "sqli_scan",
