@@ -412,7 +412,7 @@
         "{target_alias}",
         "-p",
         "4343",
-        "example.test"
+        "example"
       ],
       "expected_output_regex": "(?i)Registrar:\\s+OPOSITE LAB REGISTRAR",
       "timeout_seconds": 60
