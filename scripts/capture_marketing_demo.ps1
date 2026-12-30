@@ -18,13 +18,9 @@ New-Item -ItemType Directory -Force -Path "marketing-artifacts" | Out-Null
 $exe = (Resolve-Path "dist\OPOSITE\OPOSITE.exe").Path
 $app = Start-Process -FilePath $exe -PassThru
 $shell = New-Object -ComObject WScript.Shell
-Start-Sleep -Seconds 4
+Start-Sleep -Seconds 5
 $null = $shell.AppActivate($app.Id)
-$shell.SendKeys("{ENTER}")
 Start-Sleep -Seconds 2
-$null = $shell.AppActivate($app.Id)
-$shell.SendKeys("{ENTER}")
-Start-Sleep -Seconds 3
 $app.Refresh()
 if ($app.HasExited -or $app.MainWindowTitle -ne "OPOSITE") { throw "OPOSITE did not stay open for the demo." }
 
@@ -32,7 +28,7 @@ if ($app.HasExited -or $app.MainWindowTitle -ne "OPOSITE") { throw "OPOSITE did 
 # is installed, and no scan or network operation is started.
 $ffmpeg = (Get-Command ffmpeg -ErrorAction Stop).Source
 $record = Start-Process -FilePath $ffmpeg -ArgumentList @(
-  "-y", "-f", "gdigrab", "-framerate", "20",  "-draw_mouse", "1", "-video_size", "1024x676",
+  "-y", "-f", "gdigrab", "-framerate", "20",  "-draw_mouse", "1", "-video_size", "1024x720",
   "-i", "desktop", "-t", "28", "-c:v", "libx264", "-preset", "ultrafast",
   "-pix_fmt", "yuv420p", "-movflags", "+faststart",
   "marketing-artifacts\OPOSITE-product-demo.mp4"
@@ -41,7 +37,7 @@ $record = Start-Process -FilePath $ffmpeg -ArgumentList @(
 Start-Sleep -Seconds 3
 $null = $shell.AppActivate($app.Id)
 # Show the natural-language help path without running a security tool.
-[DemoInput]::Click(470, 650)
+[DemoInput]::Click(470, 690)
 Start-Sleep -Milliseconds 400
 $shell.SendKeys("help me get started")
 $shell.SendKeys("{ENTER}")
