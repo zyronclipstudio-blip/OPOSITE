@@ -239,13 +239,12 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
         error = str(exc)
     finally:
         for label, command in (("target", ["rm", "-f", target]), ("network", ["network", "rm", network])):
-            if (label == "target" and target_created) or (label == "network" and network_created):
-                try:
-                    removed = docker(command, 60)
-                    if removed.returncode:
-                        cleanup_errors.append(f"Could not remove {label}: {(removed.stderr or removed.stdout).strip()}")
-                except LabError as exc:
-                    cleanup_errors.append(f"Could not remove {label}: {exc}")
+            try:
+                # Names are unique to this run, so unconditional removal also
+                # catches a container/network created just before a CLI error.
+                docker(command, 60)
+            except LabError as exc:
+                cleanup_errors.append(f"Could not remove {label}: {exc}")
         for label, command in (("target", ["container", "inspect", target]), ("network", ["network", "inspect", network])):
             try:
                 if docker(command, 30).returncode == 0:
