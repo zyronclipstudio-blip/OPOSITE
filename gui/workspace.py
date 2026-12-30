@@ -7,6 +7,7 @@ OpositeApp; this module adds a real file explorer and read-only file viewer.
 
 from __future__ import annotations
 
+import math
 import os
 from pathlib import Path
 import tkinter as tk
@@ -344,12 +345,10 @@ class DesktopWorkspace:
             canvas.create_oval(12, 11, 33, 32, outline=ink, width=stroke)
             canvas.create_oval(19, 18, 26, 25, outline=ink, width=stroke)
             for angle in range(0, 360, 45):
-                import math
-                import math as _math
-                x1 = cx + 11 * _math.cos(_math.radians(angle))
-                y1 = cy + 11 * _math.sin(_math.radians(angle))
-                x2 = cx + 15 * _math.cos(_math.radians(angle))
-                y2 = cy + 15 * _math.sin(_math.radians(angle))
+                x1 = cx + 11 * math.cos(math.radians(angle))
+                y1 = cy + 11 * math.sin(math.radians(angle))
+                x2 = cx + 15 * math.cos(math.radians(angle))
+                y2 = cy + 15 * math.sin(math.radians(angle))
                 canvas.create_line(x1, y1, x2, y2, fill=ink, width=stroke)
         canvas.bind("<Button-1>", lambda _event: command())
         canvas.bind("<Enter>", lambda _event: canvas.configure(bg="#202a35"))
