@@ -256,6 +256,8 @@ class DesktopWorkspace:
             terminal, textvariable=self.app.status_var, bg=_PANEL,
             fg="#e0a63e", font=theme.UI_FONT_SMALL, anchor="w", padx=10,
         )
+        self.app.status_label.grid(row=2, column=0, sticky="ew")
+        self.app.status_label.grid_remove()
 
         status = tk.Frame(self.root, bg=_PANEL, height=25, highlightthickness=1, highlightbackground=_BORDER)
         status.pack(side=tk.BOTTOM, fill=tk.X)
