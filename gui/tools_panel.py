@@ -155,48 +155,53 @@ class ToolsPanel(tk.Toplevel):
 
 
     def _build_layout(self):
-        header = tk.Frame(self, bg=_PANEL, height=56)
+        header = tk.Frame(
+            self, bg=_PANEL, height=76,
+            highlightthickness=1, highlightbackground=_BORDER,
+        )
         header.pack(fill=tk.X, side=tk.TOP)
         header.pack_propagate(False)
+        title_block = tk.Frame(header, bg=_PANEL)
+        title_block.pack(side=tk.LEFT, fill=tk.Y, padx=18, pady=12)
         tk.Label(
-            header, text="Tools", bg=_PANEL, fg=_GOLD,
-            font=("Segoe UI", 15, "bold"), padx=14,
-        ).pack(side=tk.LEFT, pady=10)
+            title_block, text="Tools", bg=_PANEL, fg=_FG,
+            font=("Segoe UI", 16, "bold"),
+        ).pack(anchor="w")
         tk.Label(
-            header,
-            text="Pick a tool and run it directly - no phrase to remember. "
-                 "Not sure which one you need? Search what you're trying to "
-                 "do, or tap the ? next to any tool to see how it works. "
-                 "Active and intrusive checks show a confirmation before they run. "
-                 "Every target must be in your authorized scope.",
-            bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9), wraplength=360,
-            justify=tk.LEFT,
-        ).pack(side=tk.LEFT, padx=(0, 10))
+            title_block,
+            text="Browse the catalogue. Review a tool before running it.",
+            bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9),
+        ).pack(anchor="w", pady=(2, 0))
 
         self._beginner_var = tk.BooleanVar(value=theme.get_beginner_mode())
         tk.Checkbutton(
             header, text="Explain more", variable=self._beginner_var,
-            bg=_PANEL, fg=_FG, selectcolor=_BG, activebackground=_PANEL,
+            bg=_PANEL, fg=_MUTED, selectcolor=_BG, activebackground=_PANEL,
             activeforeground=_GOLD, font=("Segoe UI", 9),
             command=lambda: theme.set_beginner_mode(self._beginner_var.get()),
-        ).pack(side=tk.RIGHT, padx=(0, 10))
+            cursor="hand2",
+        ).pack(side=tk.RIGHT, padx=(8, 16), pady=18)
         tk.Button(
             header, text="Glossary", font=("Segoe UI", 9, "bold"),
-            bg=_BG, fg=_GOLD, activebackground="#241f14", activeforeground=_GOLD,
-            relief=tk.GROOVE, padx=8, command=self._open_glossary,
-        ).pack(side=tk.RIGHT, padx=(0, 6))
+            bg=_PANEL_ALT, fg=_FG, activebackground=_BORDER, activeforeground=_FG,
+            relief=tk.FLAT, bd=0, padx=12, pady=7, cursor="hand2",
+            command=self._open_glossary,
+        ).pack(side=tk.RIGHT, padx=(0, 4), pady=16)
 
         search_bar = tk.Frame(self, bg=_BG)
-        search_bar.pack(fill=tk.X, padx=14, pady=(12, 4))
+        search_bar.pack(fill=tk.X, padx=16, pady=(14, 8))
         tk.Label(
-            search_bar, text="Search", bg=_BG, fg=_MUTED, font=_FONT,
-        ).pack(side=tk.LEFT, padx=(0, 8))
+            search_bar, text="SEARCH", bg=_BG, fg=_MUTED,
+            font=("Segoe UI", 8, "bold"),
+        ).pack(side=tk.LEFT, padx=(0, 10))
         self._search_var = tk.StringVar()
         search_entry = tk.Entry(
             search_bar, textvariable=self._search_var, font=_FONT,
             bg=_PANEL, fg=_FG, insertbackground=_FG, relief=tk.FLAT,
+            highlightthickness=1, highlightbackground=_BORDER,
+            highlightcolor=_GOLD, borderwidth=0,
         )
-        search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5)
+        search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=7, padx=(0, 2))
         _add_paste_menu(search_entry)
         search_entry.focus_set()
         self._search_var.trace_add("write", lambda *_a: self._filter())
@@ -296,21 +301,23 @@ class ToolsPanel(tk.Toplevel):
             self._no_match_label.pack(pady=24)
 
     def _add_row(self, tool_key: str, binary: str | None):
-        row = tk.Frame(self.list_frame, bg=_PANEL)
-        row.pack(fill=tk.X, padx=12, pady=3)
+        row = tk.Frame(
+            self.list_frame, bg=_PANEL,
+            highlightthickness=1, highlightbackground=_BORDER,
+        )
+        row.pack(fill=tk.X, padx=14, pady=4)
 
         name = _display_name(tool_key, binary)
         tier = registry.tier_for(tool_key)
         locked = tier != "standard" and tier not in theme.get_unlocked_tiers()
 
-        # expand=True here would greedily claim the whole remaining
-        # cavity at pack-time, before the status/Run/Download/? buttons
-        # packed below get a chance to reserve their own space - that's
-        # what pushed Run off the edge of the window. Bounding width via
-        # the label's own wraplength instead keeps this column a fixed,
-        # predictable size no matter what else is in the row.
+        # Reserve a fixed action column first. The description then gets
+        # the remaining width instead of fighting the buttons for space.
+        actions = tk.Frame(row, bg=_PANEL)
+        actions.pack(side=tk.RIGHT, padx=(8, 12), pady=9)
+
         name_col = tk.Frame(row, bg=_PANEL)
-        name_col.pack(side=tk.LEFT, padx=(10, 0), pady=6)
+        name_col.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(14, 8), pady=10)
 
         explanation = get_explanation(tool_key)
         one_liner = explanation.plain_summary if explanation else "No description yet."
@@ -319,44 +326,55 @@ class ToolsPanel(tk.Toplevel):
             name_col, text=name, bg=_PANEL, fg=_FG, font=_FONT_BOLD,
             anchor="w",
         ).pack(fill=tk.X)
-        tk.Label(
+        description = tk.Label(
             name_col, text=one_liner, bg=_PANEL, fg=_MUTED,
-            font=("Segoe UI", 9), anchor="w", wraplength=340, justify=tk.LEFT,
-        ).pack(fill=tk.X)
+            font=("Segoe UI", 9), anchor="w", wraplength=360, justify=tk.LEFT,
+        )
+        description.pack(fill=tk.X, pady=(3, 0))
+        name_col.bind(
+            "<Configure>",
+            lambda event, label=description: label.configure(
+                wraplength=max(180, min(520, event.width - 4))
+            ),
+        )
 
         status_var = tk.StringVar()
         status_label = tk.Label(
-            row, textvariable=status_var, bg=_PANEL, font=_FONT, width=14,
-            anchor="w",
+            actions, textvariable=status_var, bg=_PANEL, fg=_MUTED,
+            font=("Segoe UI", 8), width=13, anchor="e",
         )
-        status_label.pack(side=tk.LEFT)
+        status_label.pack(side=tk.LEFT, padx=(0, 12))
 
         run_command = (
             (lambda: self._open_upgrade_page(tier)) if locked
             else (lambda: self._open_run_dialog(tool_key, name))
         )
         run_btn = tk.Button(
-            row, text="Unlock" if locked else "Run", font=_FONT,
-            bg=_GOLD, fg="#161200", activebackground=_GOLD_SOFT,
-            relief=tk.FLAT, padx=12, command=run_command,
+            actions, text="Unlock" if locked else "Run", font=_FONT_BOLD,
+            bg=_GOLD, fg="#17140b", activebackground=_GOLD_SOFT,
+            relief=tk.FLAT, bd=0, padx=14, pady=6, cursor="hand2",
+            command=run_command,
         )
-        run_btn.pack(side=tk.RIGHT, padx=(6, 10), pady=6)
+        run_btn.pack(side=tk.RIGHT, padx=(8, 0))
 
         help_btn = tk.Button(
-            row, text="?", font=_FONT_BOLD, bg=_PANEL, fg=_FG,
-            activebackground=_GOLD_SOFT, relief=tk.GROOVE, width=2,
+            actions, text="Help", font=_FONT, bg=_PANEL_ALT, fg=_FG,
+            activebackground=_BORDER, activeforeground=_FG,
+            relief=tk.FLAT, bd=0, padx=10, pady=6, cursor="hand2",
             command=lambda: self._open_help(tool_key, name),
         )
-        help_btn.pack(side=tk.RIGHT, padx=(0, 4), pady=6)
+        help_btn.pack(side=tk.RIGHT, padx=(8, 0))
 
         install_btn = tk.Button(
-            row, text="Download", font=_FONT, bg=_PANEL, fg=_GOLD,
-            activebackground=_GOLD_SOFT, relief=tk.GROOVE, padx=10,
+            actions, text="Download", font=_FONT, bg=_PANEL_ALT, fg=_GOLD,
+            activebackground=_BORDER, activeforeground=_GOLD,
+            relief=tk.FLAT, bd=0, padx=10, pady=6, cursor="hand2",
             command=lambda: self._install(tool_key, binary),
         )
 
         self._rows[tool_key] = {
             "frame": row,
+            "actions": actions,
             "status_var": status_var,
             "status_label": status_label,
             "install_btn": install_btn,
@@ -401,7 +419,7 @@ class ToolsPanel(tk.Toplevel):
         else:
             row["status_var"].set("Not downloaded")
             row["status_label"].configure(fg=_MUTED)
-            row["install_btn"].pack(side=tk.RIGHT, padx=(0, 6), pady=6)
+            row["install_btn"].pack(in_=row["actions"], side=tk.RIGHT, padx=(8, 0))
             # Run still works when not installed - it'll offer to
             # install first, same as the typed-phrase path does.
             row["run_btn"].configure(state=tk.NORMAL)
