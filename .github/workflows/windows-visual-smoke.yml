@@ -131,11 +131,11 @@ jobs:
             [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
             Start-Sleep -Milliseconds 250
           }
-          Open-Nav "tools" 0.715
-          Open-Nav "scope" 0.770
-          Open-Nav "history" 0.828
-          Open-Nav "dashboard" 0.898
-          Open-Nav "settings" 0.972
+          Open-Nav "tools" 0.675
+          Open-Nav "scope" 0.740
+          Open-Nav "history" 0.810
+          Open-Nav "dashboard" 0.890
+          Open-Nav "settings" 0.975
           # Confirm the app remains alive after all five navigation views.
           $app.Refresh()
           if ($app.HasExited) { throw "OPOSITE exited while inspecting navigation screens." }
@@ -170,7 +170,7 @@ jobs:
           $width = $rect.Right - $rect.Left
           $captureDir = Join-Path $PWD "visual-capture"
           # Tools opens with its search field focused. Search only; never install or run a tool.
-          [OpositeInteractionInput]::Click(($rect.Left + [int]($width * 0.715)), ($rect.Top + 60))
+          [OpositeInteractionInput]::Click(($rect.Left + [int]($width * 0.675)), ($rect.Top + 60))
           Start-Sleep -Seconds 2
           [System.Windows.Forms.SendKeys]::SendWait("password")
           Start-Sleep -Seconds 2
@@ -186,7 +186,7 @@ jobs:
 
           # History also opens with its search field focused. Use a unique query
           # against the empty disposable profile; this cannot create history records.
-          [OpositeInteractionInput]::Click(($rect.Left + [int]($width * 0.828)), ($rect.Top + 60))
+          [OpositeInteractionInput]::Click(($rect.Left + [int]($width * 0.810)), ($rect.Top + 60))
           Start-Sleep -Seconds 2
           [System.Windows.Forms.SendKeys]::SendWait("visual-smoke-no-match-7391")
           Start-Sleep -Seconds 2
