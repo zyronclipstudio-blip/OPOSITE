@@ -94,7 +94,7 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
         aliases.add(alias)
         profile_image = profile.get("image", data["target_image"])
         if profile_image == "tools_image":
-            if profile.get("fixture_type") not in {"tls", "smtp", "ftp", "smb"}:
+            if profile.get("fixture_type") not in {"tls", "smtp", "ftp", "smb", "whois"}:
                 raise ValueError(f"Profile {profile_id} may use the local tools image only for the TLS fixture")
         elif not isinstance(profile_image, str) or "@sha256:" not in profile_image:
             raise ValueError(f"Profile {profile_id} must use a digest-pinned target image")
@@ -613,7 +613,7 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
                 "--network-alias", alias,
             ]
             fixture_type = profile.get("fixture_type")
-            if fixture_type in {"tls", "smtp", "ftp", "smb"}:
+            if fixture_type in {"tls", "smtp", "ftp", "smb", "whois"}:
                 fixture_dir = {"tls": create_tls_fixture, "smtp": create_smtp_fixture, "ftp": create_ftp_fixture, "smb": create_smb_fixture, "whois": create_whois_fixture}[fixture_type]()
                 target_fixture_dirs.append(fixture_dir)
                 fixture_python = "/opt/toolsenv/bin/python" if fixture_type == "smb" else "python3"
