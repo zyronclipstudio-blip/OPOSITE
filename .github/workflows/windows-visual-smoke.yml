@@ -312,15 +312,15 @@ jobs:
           $app = Get-Process OPOSITE -ErrorAction Stop | Select-Object -First 1
           $main = [OpositeSearchCapture]::Find($app.Id, "OPOSITE")
           if ($main -eq [IntPtr]::Zero) { throw "Could not find OPOSITE main window." }
-          $bounds = New-Object OpositeSearchCapture+RECT
-          [OpositeSearchCapture]::GetWindowRect($main, [ref]$bounds) | Out-Null
-          $width = $bounds.Right - $bounds.Left
+          $rootBounds = New-Object OpositeSearchCapture+RECT
+          [OpositeSearchCapture]::GetWindowRect($main, [ref]$rootBounds) | Out-Null
+          $rootWidth = $rootBounds.Right - $rootBounds.Left
           $captureDir = Join-Path $PWD "visual-capture"
 
           [OpositeSearchCapture]::Raise($main)
           [OpositeSearchCapture]::Click(
-            ($bounds.Left + [int]($width * 0.625)),
-            ($bounds.Top + 52)
+            ($rootBounds.Left + [int]($rootWidth * 0.625)),
+            ($rootBounds.Top + 52)
           )
           $tools = [IntPtr]::Zero
           for ($attempt = 0; $attempt -lt 20 -and $tools -eq [IntPtr]::Zero; $attempt++) {
@@ -352,8 +352,8 @@ jobs:
 
           [OpositeSearchCapture]::Raise($main)
           [OpositeSearchCapture]::Click(
-            ($bounds.Left + [int]($width * 0.770)),
-            ($bounds.Top + 52)
+            ($rootBounds.Left + [int]($rootWidth * 0.770)),
+            ($rootBounds.Top + 52)
           )
           $history = [IntPtr]::Zero
           for ($attempt = 0; $attempt -lt 20 -and $history -eq [IntPtr]::Zero; $attempt++) {
