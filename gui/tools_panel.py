@@ -62,13 +62,13 @@ from gui.tool_operations import (
 )
 from engine.workflows import recommend_next_steps
 
-_BG = "#090a08"
-_PANEL = "#14140f"
-_FG = "#f5f2e8"
-_MUTED = "#aaa38f"
+_BG = "#0b0e12"
+_PANEL = "#11161d"
+_FG = "#e8edf3"
+_MUTED = "#8b98a7"
 _GOLD = theme.get_accent()
-_GOLD_SOFT = "#ebcd78"
-_GREEN = "#3ec28f"
+_GOLD_SOFT = "#e4c77a"
+_GREEN = "#57c995"
 # Segoe UI for all interface chrome, matching oposite_gui.py - a clean
 # system sans-serif instead of monospace everywhere. Genuinely raw
 # output (the scan-result box in _show_result below) stays hardcoded
