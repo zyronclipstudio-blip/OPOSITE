@@ -59,6 +59,30 @@
       ],
       "expected_output_regex": "(?i)\\[200\\].*OWASP Juice Shop",
       "timeout_seconds": 90
+    },
+    {
+      "id": "shcheck_security_header_audit",
+      "tool": "headers_scan",
+      "binary": "shcheck",
+      "profile": "juice_shop_http",
+      "command": [
+        "shcheck",
+        "http://{target_alias}:3000"
+      ],
+      "expected_output_regex": "(?i)(missing|present|security header|strict-transport-security|content-security-policy|x-frame-options)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "wafw00f_waf_fingerprint",
+      "tool": "waf_scan",
+      "binary": "wafw00f",
+      "profile": "juice_shop_http",
+      "command": [
+        "wafw00f",
+        "http://{target_alias}:3000"
+      ],
+      "expected_output_regex": "(?i)(no waf|is behind|firewall)",
+      "timeout_seconds": 60
     }
   ],
   "unverified_tools": [
@@ -138,7 +162,6 @@
     "go_code_scan",
     "graphql_scan",
     "hash_crack_scan",
-    "headers_scan",
     "history_scan",
     "iac_scan",
     "iam_risk_scan",
@@ -205,7 +228,6 @@
     "vpn_scan",
     "vuln_scan",
     "waf_bypass_scan",
-    "waf_scan",
     "web_scan",
     "webapp_fuzz_scan",
     "websocket_scan",

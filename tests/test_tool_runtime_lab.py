@@ -10,6 +10,10 @@ from scripts.run_tool_runtime_lab import (
 
 
 class ToolRuntimeLabManifestTests(unittest.TestCase):
+    def test_web_lab_covers_header_and_waf_fingerprinting(self):
+        coverage = validate_manifest(load_manifest())
+        self.assertTrue({"headers_scan", "waf_scan"}.issubset(coverage["tested_tools"]))
+
     def test_manifest_is_valid_against_the_real_registry(self):
         manifest = load_manifest()
         coverage = validate_manifest(manifest)

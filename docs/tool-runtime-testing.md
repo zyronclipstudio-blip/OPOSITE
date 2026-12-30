@@ -38,6 +38,6 @@ The tool-runtime workflow builds the actual tools image with Buildx, then invoke
 
 ## Current coverage and next profiles
 
-The initial real integration cases exercise Nmap TCP connect scanning, WhatWeb fingerprinting, and ProjectDiscovery httpx against Juice Shop. Multiple target profiles are supported, with profile-specific digest-pinned images and readiness checks; each case selects its own profile. The manifest is checked against the live tool registry, so renamed tools, changed binary mappings, stale cases, duplicate case IDs, paused tools, and non-lab destinations fail validation.
+The initial real integration cases exercise Nmap TCP connect scanning, WhatWeb fingerprinting, ProjectDiscovery httpx probing, HTTP security-header checks with shcheck, and WAF fingerprinting with wafw00f against Juice Shop. Multiple target profiles are supported, with profile-specific digest-pinned images and readiness checks; each case selects its own profile. The manifest is checked against the live tool registry, so renamed tools, changed binary mappings, stale cases, duplicate case IDs, paused tools, and non-lab destinations fail validation.
 
 The report enumerates every registered tool and lists tools without a dedicated real lab case as not yet tested. Additional isolated profiles are needed for Windows host auditing, Active Directory, SQL Server, Android, cloud APIs, source/configuration analysis, and external OSINT services. A tool must not be marked verified until its own suitable target and expected-result test has been implemented and run.
