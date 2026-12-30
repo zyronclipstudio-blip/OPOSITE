@@ -113,7 +113,7 @@ jobs:
           $width = $rect.Right - $rect.Left
           $captureDir = Join-Path $PWD "visual-capture"
           function Save-Screen([string]$name) {
-            Start-Sleep -Seconds 2
+            Start-Sleep -Milliseconds 900
             $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
             $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
             $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
@@ -127,7 +127,7 @@ jobs:
             Save-Screen "$name.png"
             # All inspected panels are non-destructive; close the active panel and return to the workspace.
             [System.Windows.Forms.SendKeys]::SendWait("%{F4}")
-            Start-Sleep -Milliseconds 700
+            Start-Sleep -Milliseconds 250
           }
           Open-Nav "tools" 0.715
           Open-Nav "scope" 0.770
