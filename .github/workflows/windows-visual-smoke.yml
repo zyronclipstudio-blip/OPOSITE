@@ -1,0 +1,95 @@
+name: OPOSITE Windows GUI visual smoke test
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/windows-visual-smoke.yml"
+      - "gui/**"
+      - "assets/**"
+      - "build_exe.ps1"
+      - "requirements.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-gui:
+    name: Build, launch and capture the real desktop app
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out OPOSITE
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build the actual Windows desktop executable
+        shell: pwsh
+        run: |
+          ./build_exe.ps1
+          if (-not (Test-Path "dist/OPOSITE/OPOSITE.exe")) {
+            throw "The OPOSITE desktop executable was not created."
+          }
+
+      - name: Launch OPOSITE and capture its visible window
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $captureDir = Join-Path $PWD "visual-capture"
+          New-Item -ItemType Directory -Force -Path $captureDir | Out-Null
+
+          # Suppress only the first-run legal notice in this disposable CI profile.
+          $termsDir = Join-Path $env:USERPROFILE ".oposite"
+          New-Item -ItemType Directory -Force -Path $termsDir | Out-Null
+          Set-Content -Path (Join-Path $termsDir "accepted_terms") -Value "accepted"
+
+          $appPath = (Resolve-Path "dist/OPOSITE/OPOSITE.exe").Path
+          $app = Start-Process -FilePath $appPath -PassThru
+          Start-Sleep -Seconds 12
+          $app.Refresh()
+
+          $windowInfo = [ordered]@{
+            ProcessId = $app.Id
+            ProcessName = $app.ProcessName
+            HasExited = $app.HasExited
+            MainWindowHandle = [string]$app.MainWindowHandle
+            MainWindowTitle = $app.MainWindowTitle
+          }
+          $windowInfo | ConvertTo-Json | Set-Content (Join-Path $captureDir "window-info.json")
+
+          if ($app.HasExited) {
+            throw "OPOSITE exited during GUI startup. See window-info.json."
+          }
+          if ($app.MainWindowHandle -eq 0) {
+            throw "OPOSITE is running but Windows did not expose a visible main window."
+          }
+
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $screenshot = Join-Path $captureDir "oposite-desktop.png"
+          $bitmap.Save($screenshot, [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics.Dispose()
+          $bitmap.Dispose()
+
+          if ((Get-Item $screenshot).Length -lt 10000) {
+            throw "Screenshot is unexpectedly small; GUI capture may have failed."
+          }
+
+          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+
+      - name: Upload desktop screenshot and startup details
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: oposite-windows-gui-visual-smoke
+          path: visual-capture/
+          if-no-files-found: warn
+          retention-days: 7
