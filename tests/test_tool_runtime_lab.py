@@ -16,6 +16,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertIn("tests.test_tool_wiring_completeness", HOOK_CONTENT)
         self.assertIn("--validate-only", HOOK_CONTENT)
         self.assertIn("OPOSITE_FULL_LAB", HOOK_CONTENT)
+        self.assertNotIn(r"\${OPOSITE_FULL_LAB", HOOK_CONTENT)
         self.assertIn('= "1"', HOOK_CONTENT)
         self.assertNotIn("docker build", HOOK_CONTENT)
 

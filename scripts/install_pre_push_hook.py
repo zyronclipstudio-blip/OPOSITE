@@ -17,19 +17,19 @@ run_fast_checks() {
   if command -v py >/dev/null 2>&1; then
     py -3 -m unittest tests.test_tool_wiring_completeness tests.test_gui_tool_operations tests.test_tool_availability tests.test_tool_runtime_lab -v
     py -3 scripts/run_tool_runtime_lab.py --validate-only
-    if [ "\${OPOSITE_FULL_LAB:-0}" = "1" ]; then
+    if [ "${OPOSITE_FULL_LAB:-0}" = "1" ]; then
       py -3 scripts/run_tool_runtime_lab.py
     fi
   elif command -v python3 >/dev/null 2>&1; then
     python3 -m unittest tests.test_tool_wiring_completeness tests.test_gui_tool_operations tests.test_tool_availability tests.test_tool_runtime_lab -v
     python3 scripts/run_tool_runtime_lab.py --validate-only
-    if [ "\${OPOSITE_FULL_LAB:-0}" = "1" ]; then
+    if [ "${OPOSITE_FULL_LAB:-0}" = "1" ]; then
       python3 scripts/run_tool_runtime_lab.py
     fi
   else
     python -m unittest tests.test_tool_wiring_completeness tests.test_gui_tool_operations tests.test_tool_availability tests.test_tool_runtime_lab -v
     python scripts/run_tool_runtime_lab.py --validate-only
-    if [ "\${OPOSITE_FULL_LAB:-0}" = "1" ]; then
+    if [ "${OPOSITE_FULL_LAB:-0}" = "1" ]; then
       python scripts/run_tool_runtime_lab.py
     fi
   fi
