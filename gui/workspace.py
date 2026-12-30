@@ -230,7 +230,7 @@ class DesktopWorkspace:
         self.app.output = scrolledtext.ScrolledText(
             terminal, bg=_BG, fg=_FG, insertbackground=_FG, font=_MONO,
             wrap=tk.WORD, state=tk.DISABLED, borderwidth=0, relief=tk.FLAT,
-            padx=12, pady=8,
+            height=5, padx=12, pady=8,
         )
         self.app.output.grid(row=1, column=0, sticky="nsew", padx=(1, 1), pady=(0, 1))
         self.app.output.vbar.configure(
