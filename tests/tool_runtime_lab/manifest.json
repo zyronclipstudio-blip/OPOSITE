@@ -18,6 +18,18 @@
       "image": "tools_image",
       "fixture_type": "smtp",
       "ready_url": "http://{target_alias}:80/"
+    },
+    "ftp_fixture": {
+      "target_alias": "ftp-fixture",
+      "image": "tools_image",
+      "fixture_type": "ftp",
+      "ready_url": "http://{target_alias}:80/"
+    },
+    "smb_fixture": {
+      "target_alias": "smb-fixture",
+      "image": "tools_image",
+      "fixture_type": "smb",
+      "ready_url": "http://{target_alias}:80/"
     }
   },
   "cases": [
@@ -397,6 +409,36 @@
       "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
       "expected_output_regex": "(?i)root.*(exists|found)",
       "timeout_seconds": 90
+    },
+    {
+      "id": "nmap_ftp_service_fingerprint",
+      "tool": "port_scan",
+      "binary": "nmap",
+      "profile": "ftp_fixture",
+      "command": [
+        "nmap",
+        "-sV",
+        "-Pn",
+        "-p",
+        "21",
+        "-T2",
+        "{target_alias}"
+      ],
+      "expected_output_regex": "(?i)21/tcp\\s+open\\s+ftp",
+      "timeout_seconds": 90
+    },
+    {
+      "id": "enum4linux_local_smb_share_enum",
+      "tool": "smb_scan",
+      "binary": "enum4linux-ng",
+      "profile": "smb_fixture",
+      "command": [
+        "enum4linux-ng",
+        "-A",
+        "{target_alias}"
+      ],
+      "expected_output_regex": "(?i)public",
+      "timeout_seconds": 120
     }
   ],
   "unverified_tools": [

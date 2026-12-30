@@ -94,7 +94,7 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
         aliases.add(alias)
         profile_image = profile.get("image", data["target_image"])
         if profile_image == "tools_image":
-            if profile.get("fixture_type") not in {"tls", "smtp"}:
+            if profile.get("fixture_type") not in {"tls", "smtp", "ftp", "smb"}:
                 raise ValueError(f"Profile {profile_id} may use the local tools image only for the TLS fixture")
         elif not isinstance(profile_image, str) or "@sha256:" not in profile_image:
             raise ValueError(f"Profile {profile_id} must use a digest-pinned target image")
@@ -462,6 +462,60 @@ def create_smtp_fixture() -> tempfile.TemporaryDirectory:
     return temporary
 
 
+def create_ftp_fixture() -> tempfile.TemporaryDirectory:
+    """Create a minimal disposable FTP control service with a synthetic banner."""
+    temporary = tempfile.TemporaryDirectory(prefix="oposite-ftp-fixture-")
+    root = Path(temporary.name)
+    (root / "server.py").write_text(
+        "import http.server, socketserver, threading\\n"
+        "class Health(http.server.BaseHTTPRequestHandler):\\n"
+        " def do_GET(self):\\n"
+        "  self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\\n"
+        " def log_message(self, *args): pass\\n"
+        "class FTP(socketserver.StreamRequestHandler):\\n"
+        " def handle(self):\\n"
+        "  self.wfile.write(b'220 (vsFTPd 3.0.3)\\\\r\\\\n')\\n"
+        "  while True:\\n"
+        "   line = self.rfile.readline()\\n"
+        "   if not line: break\\n"
+        "   cmd = line.decode('ascii', 'ignore').strip().upper()\\n"
+        "   if cmd.startswith('SYST'): response = b'215 UNIX Type: L8\\\\r\\\\n'\\n"
+        "   elif cmd.startswith('FEAT'): response = b'211-Features\\\\r\\\\n UTF8\\\\r\\\\n211 End\\\\r\\\\n'\\n"
+        "   elif cmd.startswith('USER'): response = b'331 Please specify the password.\\\\r\\\\n'\\n"
+        "   elif cmd.startswith('PASS'): response = b'530 Login incorrect.\\\\r\\\\n'\\n"
+        "   elif cmd.startswith('QUIT'): self.wfile.write(b'221 Goodbye.\\\\r\\\\n'); break\\n"
+        "   else: response = b'200 OK\\\\r\\\\n'\\n"
+        "   self.wfile.write(response)\\n"
+        "class Server(socketserver.ThreadingTCPServer): allow_reuse_address = True\\n"
+        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',80),Health).serve_forever(),daemon=True).start()\\n"
+        "Server(('0.0.0.0',21),FTP).serve_forever()\\n",
+        encoding="utf-8",
+    )
+    return temporary
+
+
+def create_smb_fixture() -> tempfile.TemporaryDirectory:
+    """Create an anonymous, read-only Impacket SMB share and local health endpoint."""
+    temporary = tempfile.TemporaryDirectory(prefix="oposite-smb-fixture-")
+    root = Path(temporary.name)
+    (root / "server.py").write_text(
+        "import http.server, threading, time\\\\n"
+        "from impacket.smbserver import SimpleSMBServer\\\\n"
+        "class Health(http.server.BaseHTTPRequestHandler):\\\\n"
+        " def do_GET(self):\\\\n"
+        "  self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\\\\n"
+        " def log_message(self, *args): pass\\\\n"
+        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',80),Health).serve_forever(),daemon=True).start()\\\\n"
+        "server = SimpleSMBServer(listenAddress='0.0.0.0', listenPort=445)\\\\n"
+        "server.addShare('public', '/tmp', 'OPOSITE disposable test share', 'yes')\\\\n"
+        "server.setSMB2Support(True)\\\\n"
+        "server.start()\\\\n"
+        "while True: time.sleep(60)\\\\n",
+        encoding="utf-8",
+    )
+    return temporary
+
+
 def target_is_ready(image: str, network: str, ready_url: str, alias: str) -> bool:
     resolved_url = ready_url.replace("{target_alias}", alias)
     probe = (
@@ -526,8 +580,8 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
                 "--network-alias", alias,
             ]
             fixture_type = profile.get("fixture_type")
-            if fixture_type in {"tls", "smtp"}:
-                fixture_dir = create_tls_fixture() if fixture_type == "tls" else create_smtp_fixture()
+            if fixture_type in {"tls", "smtp", "ftp", "smb"}:
+                fixture_dir = {"tls": create_tls_fixture, "smtp": create_smtp_fixture, "ftp": create_ftp_fixture, "smb": create_smb_fixture}[fixture_type]()
                 target_fixture_dirs.append(fixture_dir)
                 target_args.extend([
                     "--mount", f"type=bind,src={Path(fixture_dir.name).resolve()},dst=/tls,readonly",

@@ -300,6 +300,17 @@ _PAUSED_TOOLS = set()
         self.assertEqual(users.read_text(encoding="utf-8").splitlines(), ["root", "admin", "oposite-unknown"])
         self.assertIn("smtp_enum_scan", validate_manifest(manifest)["tested_tools"])
 
+    def test_ftp_and_smb_profiles_use_only_local_mock_services(self):
+        manifest = load_manifest()
+        for profile_id, fixture_type in (("ftp_fixture", "ftp"), ("smb_fixture", "smb")):
+            with self.subTest(profile=profile_id):
+                profile = manifest["profiles"][profile_id]
+                self.assertEqual(profile["image"], "tools_image")
+                self.assertEqual(profile["fixture_type"], fixture_type)
+                self.assertEqual(profile["ready_url"], f"http://{{target_alias}}:80/")
+        self.assertIn("smb_scan", validate_manifest(manifest)["tested_tools"])
+        self.assertIn("port_scan", validate_manifest(manifest)["tested_tools"])
+
     def test_profile_readiness_url_must_use_only_its_lab_alias(self):
         manifest = load_manifest()
         manifest["profiles"]["juice_shop_http"]["ready_url"] = "http://example.com:3000/"
