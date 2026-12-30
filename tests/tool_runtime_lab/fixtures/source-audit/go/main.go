@@ -2,12 +2,11 @@ package main
 
 import (
     "database/sql"
-    "fmt"
     "os"
 )
 
 func unsafeLookup(db *sql.DB, userInput string) error {
-    query := fmt.Sprintf("SELECT * FROM users WHERE name = '%s'", userInput)
+    query := "SELECT * FROM users WHERE name = '" + userInput + "'"
     rows, err := db.Query(query)
     if err != nil {
         return err
