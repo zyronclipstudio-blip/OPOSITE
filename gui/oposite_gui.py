@@ -14,6 +14,7 @@ console input() call.
 import sys
 import uuid
 import os
+import ctypes
 
 # The Windows desktop application always executes scanners on this PC.
 os.environ["OPOSITE_LOCAL_ONLY"] = "1"
@@ -103,6 +104,7 @@ class OpositeApp:
         self.root.geometry("1120x720")
         self.root.minsize(860, 540)
         self._set_window_icon()
+        self._enable_dark_titlebar()
 
         self._build_layout()
 
@@ -390,6 +392,27 @@ class OpositeApp:
                 pass  # worst case, the notice shows again next launch
         else:
             self.root.quit()
+
+    def _enable_dark_titlebar(self):
+        """Ask Windows 10/11 to use dark native title-bar chrome."""
+        if os.name != "nt":
+            return
+        try:
+            self.root.update_idletasks()
+            hwnd = ctypes.c_void_p(self.root.winfo_id())
+            value = ctypes.c_int(1)
+            # Windows 11 uses attribute 20; older supported Windows 10
+            # builds exposed the same setting as attribute 19.
+            for attribute in (20, 19):
+                result = ctypes.windll.dwmapi.DwmSetWindowAttribute(
+                    hwnd, ctypes.c_uint(attribute),
+                    ctypes.byref(value), ctypes.sizeof(value),
+                )
+                if result == 0:
+                    break
+        except Exception:
+            # Native chrome is cosmetic; never block startup if unavailable.
+            pass
 
     def _set_window_icon(self):
         # PNG works for iconphoto on Linux/macOS/Windows alike; the
