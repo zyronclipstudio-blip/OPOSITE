@@ -1,6 +1,7 @@
 """Safety checks for local-only and repository-backed tools."""
 
 import unittest
+from unittest import mock
 
 from engine.adapters.base import LOCAL_ONLY_BINARIES, _service_url_for_binary
 from backend.workspace_uploads import REPO_FILE_TOOLS, REMOTE_REPO_TOOLS
@@ -30,7 +31,7 @@ class ToolAvailabilityTests(unittest.TestCase):
 
     def test_local_only_tool_is_available_when_installed_on_this_machine(self):
         from engine.adapters import base as adapter_base
-        with unittest.mock.patch.object(adapter_base.shutil, "which", return_value="/usr/bin/prowler"), \
+        with mock.patch.object(adapter_base.shutil, "which", return_value="/usr/bin/prowler"), \
              unittest.mock.patch.object(adapter_base, "_resolved_commands", return_value={}):
             self.assertTrue(adapter_base.check_binary("prowler"))
 
