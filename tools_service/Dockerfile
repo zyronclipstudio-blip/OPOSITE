@@ -592,7 +592,8 @@ RUN chmod +x /usr/local/bin/paramspider-isolated
 ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
 
 # Smoke-test key tools in the FINAL runtime image, not just the builder stage.
-RUN /usr/local/go/bin/go version >/dev/null \
+RUN set -eux; \
+    /usr/local/go/bin/go version >/dev/null \
     && /usr/local/bin/trufflehog --version >/dev/null \
     && /usr/local/bin/nxc smb -h >/dev/null \
     && /opt/toolsenv/bin/python -c 'from impacket.smbserver import SimpleSMBServer' \
