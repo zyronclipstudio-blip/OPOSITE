@@ -113,7 +113,7 @@ jobs:
           $width = $rect.Right - $rect.Left
           $captureDir = Join-Path $PWD "visual-capture"
           function Save-Screen([string]$name) {
-            Start-Sleep -Milliseconds 900
+            Start-Sleep -Milliseconds 1800
             $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
             $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
             $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
