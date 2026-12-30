@@ -11,7 +11,7 @@
       "target_alias": "tls-fixture",
       "image": "tools_image",
       "fixture_type": "tls",
-      "ready_url": "https://{target_alias}:8443/"
+      "ready_url": "http://{target_alias}:8081/"
     },
     "smtp_fixture": {
       "target_alias": "smtp-fixture",
@@ -417,6 +417,7 @@
       "profile": "ftp_fixture",
       "command": [
         "nmap",
+        "-sT",
         "-sV",
         "-Pn",
         "-p",

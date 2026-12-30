@@ -282,7 +282,7 @@ _PAUSED_TOOLS = set()
         profile = manifest["profiles"]["tls_fixture"]
         self.assertEqual(profile["image"], "tools_image")
         self.assertEqual(profile["fixture_type"], "tls")
-        self.assertEqual(profile["ready_url"], "https://{target_alias}:8443/")
+        self.assertEqual(profile["ready_url"], "http://{target_alias}:8081/")
         self.assertTrue({"quick_tls_scan", "cert_scan"}.issubset(
             validate_manifest(manifest)["tested_tools"]
         ))

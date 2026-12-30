@@ -421,7 +421,12 @@ def create_tls_fixture() -> tempfile.TemporaryDirectory:
     (root / "server.key").chmod(0o644)
     (root / "server.crt").chmod(0o644)
     (root / "server.py").write_text(
-        "import http.server, ssl\\n"
+        "import http.server, ssl, threading\\n"
+        "class Health(http.server.BaseHTTPRequestHandler):\\n"
+        " def do_GET(self):\\n"
+        "  self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\\n"
+        " def log_message(self, *args): pass\\n"
+        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\\n"
         "server = http.server.HTTPServer(('0.0.0.0', 8443), http.server.SimpleHTTPRequestHandler)\\n"
         "context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)\\n"
         "context.load_cert_chain('/tls/server.crt', '/tls/server.key')\\n"
@@ -600,7 +605,12 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
                 raise LabError(target_run.stderr.strip() or f"Could not start target profile {profile_id}")
             ready_url = profile.get("ready_url", "http://{target_alias}:3000/")
             if not target_is_ready(image, network, ready_url, alias):
-                raise LabError(f"Target profile {profile_id} did not become ready")
+                target_logs = docker(["logs", target], 30)
+                log_excerpt = ((target_logs.stdout or "") + (target_logs.stderr or ""))[-2000:]
+                raise LabError(
+                    f"Target profile {profile_id} did not become ready; "
+                    f"container logs: {log_excerpt or '[no container logs]'}"
+                )
 
         for case in data["cases"]:
             print(f"RUN {case['id']} ({case['tool']})", flush=True)
