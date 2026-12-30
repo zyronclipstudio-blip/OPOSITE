@@ -39,8 +39,7 @@ RUN python -m pip install --no-cache-dir --upgrade \
 
 # Compiler headers are needed only while installing Python dependencies.
 # Remove them from the runtime image; Trivy flagged the unused kernel headers.
-RUN apt-get update \
-    && apt-get purge -y --auto-remove build-essential linux-libc-dev \
+RUN apt-get purge -y --auto-remove build-essential linux-libc-dev \
     && rm -rf /var/lib/apt/lists/*
 
 COPY . .
