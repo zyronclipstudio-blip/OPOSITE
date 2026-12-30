@@ -83,6 +83,39 @@
       ],
       "expected_output_regex": "(?i)(no waf|is behind|firewall)",
       "timeout_seconds": 60
+    },
+    {
+      "id": "katana_same_origin_crawl",
+      "tool": "crawl_scan",
+      "binary": "katana",
+      "profile": "juice_shop_http",
+      "command": [
+        "katana",
+        "-u",
+        "http://{target_alias}:3000",
+        "-silent",
+        "-d",
+        "1"
+      ],
+      "expected_output_regex": "(?i)http://juice-shop:3000",
+      "timeout_seconds": 90
+    },
+    {
+      "id": "nikto_safe_web_server_baseline",
+      "tool": "web_scan",
+      "binary": "nikto",
+      "profile": "juice_shop_http",
+      "command": [
+        "nikto",
+        "-h",
+        "http://{target_alias}:3000",
+        "-ask",
+        "no",
+        "-T",
+        "123b"
+      ],
+      "expected_output_regex": "(?i)(target ip|target hostname|target port|server:)",
+      "timeout_seconds": 150
     }
   ],
   "unverified_tools": [
@@ -140,7 +173,6 @@
     "container_scan",
     "cors_scan",
     "crassus_local_privesc_scan",
-    "crawl_scan",
     "deep_crawl_scan",
     "deep_subdomain_scan",
     "default_creds_scan",
@@ -228,7 +260,6 @@
     "vpn_scan",
     "vuln_scan",
     "waf_bypass_scan",
-    "web_scan",
     "webapp_fuzz_scan",
     "websocket_scan",
     "whois_scan",

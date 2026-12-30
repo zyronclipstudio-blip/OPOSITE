@@ -24,6 +24,16 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         coverage = validate_manifest(load_manifest())
         self.assertTrue({"headers_scan", "waf_scan"}.issubset(coverage["tested_tools"]))
 
+    def test_web_lab_covers_crawling_and_safe_server_baseline(self):
+        manifest = load_manifest()
+        cases = {case["id"]: case for case in manifest["cases"]}
+        self.assertEqual(cases["katana_same_origin_crawl"]["tool"], "crawl_scan")
+        self.assertEqual(cases["nikto_safe_web_server_baseline"]["tool"], "web_scan")
+        self.assertEqual(cases["nikto_safe_web_server_baseline"]["command"][-1], "123b")
+        self.assertTrue({"crawl_scan", "web_scan"}.issubset(
+            validate_manifest(manifest)["tested_tools"]
+        ))
+
     def test_manifest_is_valid_against_the_real_registry(self):
         manifest = load_manifest()
         coverage = validate_manifest(manifest)
