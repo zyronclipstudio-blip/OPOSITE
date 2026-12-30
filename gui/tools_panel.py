@@ -248,6 +248,11 @@ class ToolsPanel(tk.Toplevel):
         canvas = tk.Canvas(container, bg=_BG, highlightthickness=0)
         scrollbar = tk.Scrollbar(container, orient="vertical", command=canvas.yview)
         self.list_frame = tk.Frame(canvas, bg=_BG)
+        self._loading_label = tk.Label(
+            self.list_frame, text="Loading tool catalogue…",
+            bg=_BG, fg=_MUTED, font=_FONT,
+        )
+        self._loading_label.pack(anchor="w", padx=16, pady=18)
 
         self.list_frame.bind(
             "<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
@@ -266,23 +271,33 @@ class ToolsPanel(tk.Toplevel):
     }
 
     def _populate(self):
-        # Group by tier so Standard (free) tools show first, then Pro,
-        # then Pro Max - same ordering logic as the rest of the app.
-        tools = sorted(
+        # Build the catalogue in small UI-thread batches. Checking 159
+        # local executables and creating all their widgets in one callback
+        # made Windows mark the whole app "Not Responding" on first open.
+        self._tools_to_populate = sorted(
             registry._REGISTRY.keys(),
             key=lambda t: (
                 self._TIER_ORDER.get(registry.tier_for(t), 1),
                 _display_name(t, registry.binary_for(t)).lower(),
             ),
         )
+        self._populate_index = 0
+        self._populate_last_tier = None
+        self._populate_section = None
+        self.after_idle(self._populate_batch)
 
-        last_tier = None
-        current_section: tuple[tk.Label, list[str]] | None = None
-        for tool_key in tools:
+    def _populate_batch(self):
+        if self._populate_index == 0 and self._loading_label.winfo_exists():
+            self._loading_label.destroy()
+
+        stop = min(self._populate_index + 12, len(self._tools_to_populate))
+        while self._populate_index < stop:
+            tool_key = self._tools_to_populate[self._populate_index]
+            self._populate_index += 1
             binary = registry.binary_for(tool_key)
             tier = registry.tier_for(tool_key)
 
-            if tier != last_tier:
+            if tier != self._populate_last_tier:
                 label_text = self._TIER_LABELS.get(tier, tier)
                 if tier != "standard" and tier not in theme.get_unlocked_tiers():
                     label_text += " (locked)"
@@ -291,14 +306,19 @@ class ToolsPanel(tk.Toplevel):
                     font=_FONT_BOLD, anchor="w",
                 )
                 section.pack(fill=tk.X, padx=14, pady=(14, 4))
-                last_tier = tier
-                current_section = (section, [])
-                self._sections.append(current_section)
+                self._populate_last_tier = tier
+                self._populate_section = (section, [])
+                self._sections.append(self._populate_section)
 
             self._add_row(tool_key, binary)
             self._row_names[tool_key] = _searchable_text(tool_key, binary)
-            if current_section is not None:
-                current_section[1].append(tool_key)
+            if self._populate_section is not None:
+                self._populate_section[1].append(tool_key)
+
+        if self._populate_index < len(self._tools_to_populate):
+            self.after(1, self._populate_batch)
+        elif self._search_var.get().strip():
+            self._filter()
 
     def _filter(self):
         query = self._search_var.get().strip().lower()
