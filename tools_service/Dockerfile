@@ -541,6 +541,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libcurl4t64 \
     ca-certificates \
     smbclient \
+    samba-common-bin \
     nmap \
     sslscan \
     whois \
