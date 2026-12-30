@@ -43,7 +43,7 @@ $record = Start-Process -FilePath $ffmpeg -ArgumentList @(
 Start-Sleep -Seconds 3
 $null = $shell.AppActivate($app.Id)
 # Show the natural-language help path without running a security tool.
-[DemoInput]::Click(470, 690)
+[DemoInput]::Click(470, 665)
 Start-Sleep -Milliseconds 400
 $shell.SendKeys("help me get started")
 $shell.SendKeys("{ENTER}")
