@@ -213,6 +213,10 @@ class DesktopWorkspace:
             padx=12, pady=8,
         )
         self.app.output.pack(fill=tk.BOTH, expand=True, padx=(1, 1), pady=(0, 1))
+        self.app.output.vbar.configure(
+            bg=_PANEL, troughcolor=_BG, activebackground=_PANEL_ALT,
+            relief=tk.FLAT, bd=0, highlightthickness=0, width=10,
+        )
         self.app.output.tag_config("banner", foreground=_GOLD, font=("Consolas", 10, "bold"))
         self.app.output.tag_config("error", foreground="#e36e67")
         self.app.output.tag_config("warn", foreground="#e0a63e")
@@ -282,8 +286,11 @@ class DesktopWorkspace:
             pass
         style.configure(
             "Treeview", background=_PANEL_ALT, fieldbackground=_PANEL_ALT,
-            foreground=_FG, borderwidth=0, rowheight=25, font=_UI,
+            foreground=_FG, borderwidth=0, relief=tk.FLAT, rowheight=25, font=_UI,
         )
+        # Remove the default bright Windows tree outline; the sidebar
+        # already defines its boundary and should read as one surface.
+        style.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
         style.map(
             "Treeview", background=[("selected", "#3b321b")],
             foreground=[("selected", "#f7e6b2")],
