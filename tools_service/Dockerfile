@@ -597,7 +597,7 @@ RUN set -eux; \
     && /usr/local/bin/trufflehog --version >/dev/null \
     && /usr/local/bin/nxc smb -h >/dev/null \
     && /opt/toolsenv/bin/python -c 'from impacket.smbserver import SimpleSMBServer' \
-    && /usr/local/bin/enum4linux-ng --help >/dev/null \
+    && /opt/toolsenv/bin/python -c 'import subprocess; p=subprocess.run(["/usr/local/bin/enum4linux-ng", "--help"], capture_output=True, text=True, timeout=20); output=p.stdout + p.stderr; assert "usage:" in output.lower(), output[-1000:]' \
     && /usr/local/bin/theHarvester -h >/dev/null \
     && /usr/local/bin/observatory --help >/dev/null \
     && /usr/local/bin/rustscan --version >/dev/null \
