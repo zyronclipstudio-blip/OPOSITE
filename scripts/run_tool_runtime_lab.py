@@ -501,18 +501,18 @@ def create_smb_fixture() -> tempfile.TemporaryDirectory:
     temporary = tempfile.TemporaryDirectory(prefix="oposite-smb-fixture-")
     root = Path(temporary.name)
     (root / "server.py").write_text(
-        "import http.server, threading, time\\\n"
-        "from impacket.smbserver import SimpleSMBServer\\\n"
-        "class Health(http.server.BaseHTTPRequestHandler):\\\n"
-        " def do_GET(self):\\\n"
-        "  self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\\\n"
-        " def log_message(self, *args): pass\\\n"
-        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\\\n"
-        "server = SimpleSMBServer(listenAddress='0.0.0.0', listenPort=1445)\\\n"
-        "server.addShare('public', '/tmp', 'OPOSITE disposable test share', 'yes')\\\n"
-        "server.setSMB2Support(True)\\\n"
-        "server.start()\\\n"
-        "while True: time.sleep(60)\\\n",
+        "import http.server, threading, time\\n"
+        "from impacket.smbserver import SimpleSMBServer\\n"
+        "class Health(http.server.BaseHTTPRequestHandler):\\n"
+        " def do_GET(self):\\n"
+        "  self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\\n"
+        " def log_message(self, *args): pass\\n"
+        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\\n"
+        "server = SimpleSMBServer(listenAddress='0.0.0.0', listenPort=1445)\\n"
+        "server.addShare('public', '/tmp', 'OPOSITE disposable test share', 'yes')\\n"
+        "server.setSMB2Support(True)\\n"
+        "server.start()\\n"
+        "while True: time.sleep(60)\\n",
         encoding="utf-8",
     )
     return temporary
