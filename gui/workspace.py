@@ -408,16 +408,27 @@ class DesktopWorkspace:
             ("Authorize Target", "Manage websites you own or have permission to test", self.app._open_scope_manager),
             ("Guided Audit", "Choose a target and let OPOSITE suggest a safe workflow", self.app._open_audit_wizard),
         ):
-            row = tk.Frame(actions, bg=_PANEL, highlightbackground=_BORDER, highlightthickness=1)
-            row.pack(fill=tk.X, pady=3)
+            row = tk.Frame(
+                actions, bg=_PANEL, highlightbackground=_BORDER,
+                highlightthickness=1, cursor="hand2",
+            )
+            row.pack(fill=tk.X, pady=4)
+            tk.Frame(row, bg=_GOLD, width=3).pack(side=tk.LEFT, fill=tk.Y)
             tk.Button(
                 row, text=title, bg=_PANEL, fg=_GOLD, activebackground=_PANEL_ALT,
                 activeforeground=_GOLD, relief=tk.FLAT, bd=0, width=18, anchor="w",
-                font=_UI_BOLD, command=command,
-            ).pack(side=tk.LEFT, padx=(10, 4), pady=8)
-            tk.Label(
+                font=_UI_BOLD, cursor="hand2", command=command,
+            ).pack(side=tk.LEFT, padx=(10, 4), pady=10)
+            detail_label = tk.Label(
                 row, text=detail, bg=_PANEL, fg=_MUTED, font=_UI, anchor="w",
-            ).pack(side=tk.LEFT, padx=4, pady=8)
+                cursor="hand2",
+            )
+            detail_label.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4, pady=10)
+            arrow = tk.Label(row, text="›", bg=_PANEL, fg=_MUTED,
+                             font=("Segoe UI", 18), padx=14, cursor="hand2")
+            arrow.pack(side=tk.RIGHT)
+            detail_label.bind("<Button-1>", lambda _event, fn=command: fn())
+            arrow.bind("<Button-1>", lambda _event, fn=command: fn())
         tk.Label(
             welcome, text="TERMINAL", bg=_BG, fg=_GOLD,
             font=("Segoe UI", 8, "bold"),
