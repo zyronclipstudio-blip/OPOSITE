@@ -41,7 +41,10 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         workspace_cases = [case for case in manifest["cases"] if "workspace_fixture" in case]
         self.assertEqual(
             {case["tool"] for case in workspace_cases},
-            {"code_scan", "python_code_scan", "iac_scan", "secret_scan", "verified_secret_scan"},
+            {
+                "code_scan", "python_code_scan", "iac_scan", "secret_scan",
+                "verified_secret_scan", "go_code_scan", "node_code_scan",
+            },
         )
         for case in workspace_cases:
             with self.subTest(case=case["id"]):
@@ -56,6 +59,25 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
                 self.assertTrue(mount.endswith(",dst=/workspace,readonly"))
                 self.assertEqual(args[args.index("--name") + 1], "isolated-net-" + case["id"])
                 self.assertIn("--rm", args)
+
+    def test_go_and_node_scanners_use_realistic_local_source_fixtures(self):
+        manifest = load_manifest()
+        cases = {case["tool"]: case for case in manifest["cases"]}
+        go_case = cases["go_code_scan"]
+        node_case = cases["node_code_scan"]
+        self.assertEqual(go_case["binary"], "gosec")
+        self.assertIn("G202", go_case["expected_output_regex"])
+        self.assertEqual(go_case["required_exit_code"], 1)
+        self.assertEqual(node_case["binary"], "njsscan")
+        self.assertIn("--json", node_case["command"])
+        self.assertTrue(any("node" in arg for arg in node_case["command"]))
+        go_source = Path(__file__).resolve().parent / "tool_runtime_lab/fixtures/source-audit/go/main.go"
+        node_source = Path(__file__).resolve().parent / "tool_runtime_lab/fixtures/source-audit/node/index.js"
+        self.assertIn("db.Query(query)", go_source.read_text(encoding="utf-8"))
+        self.assertIn("req.query.code", node_source.read_text(encoding="utf-8"))
+        self.assertTrue({"go_code_scan", "node_code_scan"}.issubset(
+            validate_manifest(manifest)["tested_tools"]
+        ))
 
     def test_secret_scanners_use_dummy_credentials_without_live_verification(self):
         manifest = load_manifest()

@@ -229,6 +229,44 @@
       ],
       "generate_aws_dummy_credentials": true,
       "sensitive_output": true
+    },
+    {
+      "id": "gosec_sql_string_concatenation_fixture",
+      "tool": "go_code_scan",
+      "binary": "gosec",
+      "profile": "juice_shop_http",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "gosec",
+        "-fmt",
+        "json",
+        "{workspace_path}/go/..."
+      ],
+      "expected_output_regex": "(?i)G202",
+      "timeout_seconds": 120,
+      "accepted_exit_codes": [
+        0,
+        1
+      ],
+      "required_exit_code": 1
+    },
+    {
+      "id": "njsscan_request_controlled_eval_fixture",
+      "tool": "node_code_scan",
+      "binary": "njsscan",
+      "profile": "juice_shop_http",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "njsscan",
+        "--json",
+        "{workspace_path}/node"
+      ],
+      "expected_output_regex": "(?i)(eval|cwe-95)",
+      "timeout_seconds": 120,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
     }
   ],
   "unverified_tools": [
@@ -303,7 +341,6 @@
     "firebase_scan",
     "git_scan",
     "github_leak_scan",
-    "go_code_scan",
     "graphql_scan",
     "hash_crack_scan",
     "history_scan",
@@ -328,7 +365,6 @@
     "mssql_spn_enum_scan",
     "mssql_users_scan",
     "mssql_whoami_scan",
-    "node_code_scan",
     "nosqli_scan",
     "oob_scan",
     "origin_ip_scan",
