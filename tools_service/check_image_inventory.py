@@ -93,6 +93,108 @@ def registered_binaries() -> dict[str, str]:
     raise RuntimeError("_BINARY_NAMES mapping was not found in engine/registry.py")
 
 
+# Help/version-only probes. Every argument here is non-scanning: the
+# command must print its own usage or version and exit without a target.
+# Keep this list explicit so an unfamiliar CLI is never guessed into an
+# active invocation by the CI audit.
+RUNTIME_HELP_PROBES = {
+    "nmap": ["--help"],
+    "sqlmap": ["--version"],
+    "testssl.sh": ["--help"],
+    "nikto": ["-Help"],
+    "whatweb": ["--help"],
+    "wpscan": ["--help"],
+    "wafw00f": ["--help"],
+    "dnsrecon": ["-h"],
+    "arjun": ["--help"],
+    "commix": ["--help"],
+    "sslscan": ["--help"],
+    "git-dumper": ["--help"],
+    "oralyzer": ["--help"],
+    "metagoofil": ["-h"],
+    "shcheck": ["--help"],
+    "droopescan": ["--help"],
+    "parsero": ["--help"],
+    "graphql-cop": ["--help"],
+    "kube-hunter": ["--help"],
+    "schemathesis": ["--help"],
+    "bandit": ["--help"],
+    "brakeman": ["--help"],
+    "hydra": ["-h"],
+    "ssh-audit": ["--help"],
+    "altdns": ["--help"],
+    "whatwaf": ["--help"],
+    "ppmap": ["--help"],
+}
+
+
+def smoke_test_hosted_runtimes(image: str, expected: dict[str, str], available: dict) -> int:
+    """Run explicit help/version probes for selected final-image executables."""
+    available_binaries = {
+        binary: available[tool]
+        for tool, binary in expected.items()
+        if tool in available
+    }
+    probes = {
+        binary: args
+        for binary, args in RUNTIME_HELP_PROBES.items()
+        if binary in available_binaries
+    }
+    missing_probe_targets = sorted(set(RUNTIME_HELP_PROBES) - set(available_binaries))
+    if missing_probe_targets:
+        print(
+            "FAIL: expected runtime-probe binaries are missing from the hosted image: "
+            + ", ".join(missing_probe_targets),
+            file=sys.stderr,
+        )
+        return 1
+
+    payload = {
+        binary: {"path": available_binaries[binary], "args": args}
+        for binary, args in probes.items()
+    }
+    runner = r"""
+import json, subprocess, sys
+probes = json.load(sys.stdin)
+failures = []
+for binary, item in probes.items():
+    command = [item["path"], *item["args"]]
+    try:
+        result = subprocess.run(
+            command, capture_output=True, text=True, timeout=20, check=False
+        )
+    except Exception as exc:
+        failures.append((binary, f"could not start: {exc}"))
+        continue
+    output = (result.stdout + "\\n" + result.stderr).strip()
+    if result.returncode != 0:
+        failures.append((binary, f"exit {result.returncode}: {output[-1200:]}"))
+    elif not output:
+        failures.append((binary, "help/version probe returned no output"))
+    else:
+        first_line = next((line.strip() for line in output.splitlines() if line.strip()), "")
+        print(f"RUNTIME OK {binary}: {first_line[:180]}")
+for binary, reason in failures:
+    print(f"RUNTIME FAIL {binary}: {reason}", file=sys.stderr)
+print(f"Final-image runtime probes: {len(probes) - len(failures)}/{len(probes)} passed.")
+raise SystemExit(1 if failures else 0)
+"""
+    result = subprocess.run(
+        ["docker", "run", "--rm", "-i", "--entrypoint", "python3", image, "-c", runner],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
+    if result.stdout:
+        print(result.stdout, end="" if result.stdout.endswith("\\n") else "\\n")
+    if result.returncode:
+        print(result.stderr or "Final-image runtime probes failed.", file=sys.stderr)
+        return result.returncode
+    return 0
+
+
 def main() -> int:
     image = sys.argv[1] if len(sys.argv) > 1 else "oposite-tools-service:ci"
     expected = registered_binaries()
@@ -153,6 +255,9 @@ print(json.dumps({"available": available, "missing": missing}, sort_keys=True))
             f"FAIL: {len(unexpected)} hosted tools are missing from the worker image.",
             file=sys.stderr,
         )
+        return 1
+
+    if smoke_test_hosted_runtimes(image, expected, inventory.get("available", {})):
         return 1
     return 0
 
