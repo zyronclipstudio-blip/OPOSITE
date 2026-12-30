@@ -261,9 +261,12 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
 
     passed = sum(item["status"] == "passed" for item in results)
     failed = sum(item["status"] == "failed" for item in results)
+    execution_failed = bool(error or cleanup_errors or failed or len(results) != len(data["cases"]))
+    coverage_status = "complete" if not coverage["pending_tools"] else "partial"
+    lab_status = "failed" if execution_failed else ("passed" if coverage_status == "complete" else "partial")
     return {
         "started_at": started, "finished_at": datetime.now(timezone.utc).isoformat(),
-        "lab_status": "passed" if not error and not cleanup_errors and not failed and len(results) == len(data["cases"]) else "failed",
+        "lab_status": lab_status, "catalogue_coverage_status": coverage_status,
         "tool_image": image, "target_image": target_image,
         "target_network_is_internal": True, "target_published_to_host": False, "results": results,
         "summary": {
@@ -307,11 +310,19 @@ def main(argv: list[str] | None = None) -> int:
         f"{report['summary']['catalogue_tools_not_yet_lab_tested']} tools remain unverified.",
         flush=True,
     )
+    print(f"LAB STATUS: {report['lab_status']} (catalogue coverage: {report['catalogue_coverage_status']})", flush=True)
+    if report["catalogue_coverage_status"] != "complete":
+        print(
+            f"::warning::Only {report['summary']['catalogue_tools_with_real_lab_case']}/"
+            f"{report['summary']['catalogue_tools_total']} registered tools have real lab cases. "
+            "Unverified tools are not being reported as passed.",
+            flush=True,
+        )
     if report["error"]:
         print(f"LAB ERROR: {report['error']}", file=sys.stderr)
     for item in report["cleanup_errors"]:
         print(f"CLEANUP ERROR: {item}", file=sys.stderr)
-    return 0 if report["lab_status"] == "passed" else 1
+    return 0 if report["lab_status"] in {"passed", "partial"} else 1
 
 
 if __name__ == "__main__":
