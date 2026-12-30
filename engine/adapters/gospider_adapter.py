@@ -6,6 +6,7 @@ site, so running both is more thorough than either alone.
 """
 
 import subprocess
+import tempfile
 from .base import ToolResult, check_binary, run
 
 
@@ -32,14 +33,18 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
     if user_agent not in {"web", "mobi"}:
         return ToolResult(tool="gospider", target=target, ok=False, raw_output="", error="GoSpider user agent must be web or mobi.")
 
-    command = ["gospider", "-s", base_url, "-d", str(depth), "-q", "-u", user_agent]
-    if sitemap:
-        command.append("--sitemap")
     timeout = 90 + max(0, depth - 2) * 30
     try:
-        # Depth and optional sitemap discovery are explicit; cookie/header,
-        # proxy and third-party crawling flags are intentionally not exposed.
-        proc = run(command, timeout=timeout)
+        # GoSpider writes crawl output to disk. Give it a private temporary
+        # directory so the read-only worker filesystem remains read-only.
+        with tempfile.TemporaryDirectory(prefix="oposite_gospider_") as output_dir:
+            command = [
+                "gospider", "-s", base_url, "-d", str(depth), "-q",
+                "-u", user_agent, "-o", output_dir,
+            ]
+            if sitemap:
+                command.append("--sitemap")
+            proc = run(command, timeout=timeout)
     except subprocess.TimeoutExpired:
         return ToolResult(
             tool="gospider", target=target, ok=False, raw_output="",

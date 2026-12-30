@@ -300,7 +300,7 @@ RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier simplejson
 # directly instead of installing it as a package. Deps go into toolsenv too.
 RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
     && $TOOLSENV_PIP install --no-cache-dir -r /opt/tools/whatwaf/requirements.txt \
-    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf.py "$@"\n' > /usr/local/bin/whatwaf \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf "$@"\n' > /usr/local/bin/whatwaf \
     && chmod +x /usr/local/bin/whatwaf
 
 # ---------------------------------------------------------------------------
@@ -338,7 +338,7 @@ RUN git clone --depth 1 https://github.com/m0rtem/CloudFail /opt/tools/cloudfail
     && chmod +x /usr/local/bin/cloudfail
 
 RUN git clone --depth 1 https://github.com/Tuhinshubhra/CMSeeK /opt/tools/cmseek \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/cmseek/cmseek.py "$@"\n' > /usr/local/bin/cmseek \
+    && printf '#!/bin/sh\nworkdir=$(mktemp -d /tmp/oposite-cmseek.XXXXXX) || exit 1\ncd "$workdir" || exit 1\n/opt/toolsenv/bin/python3 /opt/tools/cmseek/cmseek.py "$@"\nstatus=$?\nrm -rf "$workdir"\nexit "$status"\n' > /usr/local/bin/cmseek \
     && chmod +x /usr/local/bin/cmseek
 
 RUN git clone --depth 1 https://github.com/hisxo/gitGraber /opt/tools/gitgraber \
@@ -346,11 +346,11 @@ RUN git clone --depth 1 https://github.com/hisxo/gitGraber /opt/tools/gitgraber 
     && chmod +x /usr/local/bin/gitgraber
 
 RUN git clone --depth 1 https://github.com/GerbenJavado/LinkFinder /opt/tools/linkfinder \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/linkfinder/linkfinder.py "$@"\n' > /usr/local/bin/linkfinder \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/linkfinder/linkfinder.py "$@"\n' > /usr/local/bin/linkfinder \
     && chmod +x /usr/local/bin/linkfinder
 
 RUN git clone --depth 1 https://github.com/m4ll0k/SecretFinder /opt/tools/secretfinder \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/secretfinder/SecretFinder.py "$@"\n' > /usr/local/bin/secretfinder \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/secretfinder/SecretFinder.py "$@"\n' > /usr/local/bin/secretfinder \
     && chmod +x /usr/local/bin/secretfinder
 
 RUN git clone --depth 1 https://github.com/codingo/NoSQLMap /opt/tools/nosqlmap \
@@ -623,6 +623,10 @@ RUN set -eux; \
     && /usr/local/bin/gospider -h >/dev/null \
     && /usr/local/bin/gowitness -h >/dev/null \
     && /usr/local/bin/httpx -h >/dev/null \
+    && /usr/local/bin/linkfinder -h >/dev/null \
+    && /usr/local/bin/secretfinder -h >/dev/null \
+    && /usr/local/bin/whatwaf -h >/dev/null \
+    && /usr/local/bin/cmseek --help >/dev/null \
     && /usr/local/bin/interactsh-client -h >/dev/null \
     && /usr/local/bin/katana -h >/dev/null \
     && /usr/local/bin/kr -h >/dev/null \

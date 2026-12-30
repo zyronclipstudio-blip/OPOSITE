@@ -36,6 +36,12 @@
       "image": "tools_image",
       "fixture_type": "whois",
       "ready_url": "http://{target_alias}:8081/"
+    },
+    "web_fixture": {
+      "target_alias": "web-fixture",
+      "image": "tools_image",
+      "fixture_type": "web",
+      "ready_url": "http://{target_alias}:8081/"
     }
   },
   "cases": [
@@ -490,72 +496,74 @@
       "id": "gospider_local_same_origin_crawl",
       "tool": "spider_scan",
       "binary": "gospider",
-      "profile": "juice_shop_http",
+      "profile": "web_fixture",
       "command": [
         "gospider",
         "-s",
-        "http://{target_alias}:3000",
+        "http://{target_alias}",
         "-d",
         "1",
         "-q",
         "-u",
-        "web"
+        "web",
+        "-o",
+        "/tmp/oposite-gospider"
       ],
-      "expected_output_regex": "(?i)http://juice-shop:3000",
+      "expected_output_regex": "(?i)(http://web-fixture|/admin|/assets/app.js)",
       "timeout_seconds": 90
     },
     {
       "id": "linkfinder_local_javascript_endpoint_discovery",
       "tool": "js_endpoint_scan",
       "binary": "linkfinder",
-      "profile": "juice_shop_http",
+      "profile": "web_fixture",
       "command": [
         "linkfinder",
         "-i",
-        "http://{target_alias}:3000",
+        "http://{target_alias}",
         "-o",
         "cli"
       ],
-      "expected_output_regex": "(?i)(http|/api|/rest|/socket)",
+      "expected_output_regex": "(?i)(/api/v1/users|/api/v1/session)",
       "timeout_seconds": 60
     },
     {
       "id": "secretfinder_local_javascript_secret_patterns",
       "tool": "js_secret_scan",
       "binary": "secretfinder",
-      "profile": "juice_shop_http",
+      "profile": "web_fixture",
       "command": [
         "secretfinder",
         "-i",
-        "http://{target_alias}:3000",
+        "http://{target_alias}",
         "-o",
         "cli"
       ],
-      "expected_output_regex": "(?i)(secretfinder|secret|api|key|token)",
+      "expected_output_regex": "(?i)(AIza|googleApiKey|api key)",
       "timeout_seconds": 60
     },
     {
       "id": "parsero_local_robots_txt_analysis",
       "tool": "robots_scan",
       "binary": "parsero",
-      "profile": "juice_shop_http",
+      "profile": "web_fixture",
       "command": [
         "parsero",
         "-u",
-        "http://{target_alias}:3000"
+        "http://{target_alias}"
       ],
-      "expected_output_regex": "(?i)(robots|disallow|juice-shop|url)",
+      "expected_output_regex": "(?i)(/admin|disallow|robots)",
       "timeout_seconds": 60
     },
     {
       "id": "cmseek_local_cms_fingerprint",
       "tool": "cms_scan",
       "binary": "cmseek",
-      "profile": "juice_shop_http",
+      "profile": "web_fixture",
       "command": [
         "cmseek",
         "-u",
-        "http://{target_alias}:3000",
+        "http://{target_alias}",
         "--batch"
       ],
       "expected_output_regex": "(?i)(cms|scanning|not detected|not found)",
@@ -580,11 +588,11 @@
       "id": "whatwaf_local_waf_fingerprint",
       "tool": "waf_bypass_scan",
       "binary": "whatwaf",
-      "profile": "juice_shop_http",
+      "profile": "web_fixture",
       "command": [
         "whatwaf",
         "-u",
-        "http://{target_alias}:3000"
+        "http://{target_alias}"
       ],
       "expected_output_regex": "(?i)(waf|firewall|protection|no)",
       "timeout_seconds": 90
@@ -624,12 +632,12 @@
       "id": "snallygaster_local_exposed_file_audit",
       "tool": "exposed_files_scan",
       "binary": "snallygaster",
-      "profile": "juice_shop_http",
+      "profile": "web_fixture",
       "command": [
         "snallygaster",
-        "http://{target_alias}:3000"
+        "{target_alias}"
       ],
-      "expected_output_regex": "(?i)(snallygaster|scanning|target|file|no)",
+      "expected_output_regex": "(?i)(git_config|git/config|http://web-fixture|exposed)",
       "timeout_seconds": 90
     },
     {

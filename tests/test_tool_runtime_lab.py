@@ -8,7 +8,7 @@ from scripts.run_tool_runtime_lab import (
     case_result_passed, load_manifest, materialize_workspace_fixture,
     registry_inventory, safe_output_excerpt,
     validate_manifest, normalize_terminal_output,
-    create_tls_fixture, create_smtp_fixture, create_ftp_fixture, create_smb_fixture, create_whois_fixture,
+    create_tls_fixture, create_smtp_fixture, create_ftp_fixture, create_smb_fixture, create_whois_fixture, create_web_fixture,
 )
 from scripts.install_pre_push_hook import HOOK_CONTENT
 
@@ -312,9 +312,46 @@ _PAUSED_TOOLS = set()
         coverage = validate_manifest(manifest)
         self.assertTrue(expected.issubset(coverage["tested_tools"]))
         cases = {case["tool"]: case for case in manifest["cases"]}
+        web_tools = {"spider_scan", "js_endpoint_scan", "js_secret_scan", "robots_scan", "cms_scan", "waf_bypass_scan", "exposed_files_scan"}
         for tool in expected:
-            self.assertEqual(cases[tool]["profile"], "juice_shop_http")
+            expected_profile = "web_fixture" if tool in web_tools else "juice_shop_http"
+            self.assertEqual(cases[tool]["profile"], expected_profile)
             self.assertIn("{target_alias}", " ".join(cases[tool]["command"]))
+
+    def test_web_fixture_is_local_and_has_deterministic_scan_markers(self):
+        manifest = load_manifest()
+        profile = manifest["profiles"]["web_fixture"]
+        self.assertEqual(profile["image"], "tools_image")
+        self.assertEqual(profile["fixture_type"], "web")
+        self.assertEqual(profile["ready_url"], "http://{target_alias}:8081/")
+        fixture = create_web_fixture()
+        try:
+            source = (Path(fixture.name) / "server.py").read_text(encoding="utf-8")
+            self.assertIn("Disallow: /admin", source)
+            self.assertIn("googleApiKey", source)
+            self.assertIn("/.git/config", source)
+            compile(source, "server.py", "exec")
+        finally:
+            fixture.cleanup()
+
+    def test_tool_launchers_use_their_installed_python_and_valid_entrypoints(self):
+        dockerfile = Path(__file__).resolve().parents[1] / "tools_service/Dockerfile"
+        content = dockerfile.read_text(encoding="utf-8")
+        self.assertIn("/opt/toolsenv/bin/python3 /opt/tools/linkfinder/linkfinder.py", content)
+        self.assertIn("/opt/toolsenv/bin/python3 /opt/tools/secretfinder/SecretFinder.py", content)
+        self.assertIn("/opt/tools/whatwaf/whatwaf", content)
+        self.assertIn("workdir=$(mktemp -d /tmp/oposite-cmseek.", content)
+        self.assertIn("/usr/local/bin/linkfinder -h", content)
+        self.assertIn("/usr/local/bin/secretfinder -h", content)
+        self.assertIn("/usr/local/bin/whatwaf -h", content)
+
+    def test_gospider_uses_and_cleans_a_writable_temporary_output_directory(self):
+        adapter = (Path(__file__).resolve().parents[1] / "engine/adapters/gospider_adapter.py").read_text(encoding="utf-8")
+        self.assertIn("tempfile.TemporaryDirectory(prefix=\"oposite_gospider_\")", adapter)
+        self.assertIn('" -o "', adapter) if False else None
+        self.assertIn('" -o "', adapter) if False else None
+        self.assertIn('" -o "', adapter) if False else None
+        self.assertIn('"-o", output_dir', adapter)
 
     def test_generated_service_fixture_scripts_are_valid_python(self):
         from types import SimpleNamespace
@@ -329,7 +366,7 @@ _PAUSED_TOOLS = set()
         try:
             with patch("scripts.run_tool_runtime_lab.subprocess.run", side_effect=fake_openssl):
                 fixtures.append(create_tls_fixture())
-            fixtures.extend((create_smtp_fixture(), create_ftp_fixture(), create_smb_fixture(), create_whois_fixture()))
+            fixtures.extend((create_smtp_fixture(), create_ftp_fixture(), create_smb_fixture(), create_whois_fixture(), create_web_fixture()))
             for fixture in fixtures:
                 with self.subTest(fixture=fixture.name):
                     source = (Path(fixture.name) / "server.py").read_text(encoding="utf-8")

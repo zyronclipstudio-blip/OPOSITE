@@ -94,7 +94,7 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
         aliases.add(alias)
         profile_image = profile.get("image", data["target_image"])
         if profile_image == "tools_image":
-            if profile.get("fixture_type") not in {"tls", "smtp", "ftp", "smb", "whois"}:
+            if profile.get("fixture_type") not in {"tls", "smtp", "ftp", "smb", "whois", "web"}:
                 raise ValueError(f"Profile {profile_id} may use the local tools image only for the TLS fixture")
         elif not isinstance(profile_image, str) or "@sha256:" not in profile_image:
             raise ValueError(f"Profile {profile_id} must use a digest-pinned target image")
@@ -505,6 +505,57 @@ def create_ftp_fixture() -> tempfile.TemporaryDirectory:
     return temporary
 
 
+def create_web_fixture() -> tempfile.TemporaryDirectory:
+    """Create a small HTTP target with deterministic robots, JavaScript and file-leak fixtures."""
+    temporary = tempfile.TemporaryDirectory(prefix="oposite-web-fixture-")
+    root = Path(temporary.name)
+    root.chmod(0o755)
+    (root / "server.py").write_text(
+        """import http.server, threading
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        path = self.path.split("?", 1)[0]
+        if path == "/robots.txt":
+            body = b"User-agent: *\\nDisallow: /admin\\n"
+            content_type = "text/plain"
+        elif path == "/assets/app.js":
+            body = b'const apiEndpoint = "/api/v1/users"; const googleApiKey = "AIza' + b'A' * 35 + b'";'
+            content_type = "application/javascript"
+        elif path == "/.git/config":
+            body = b"[core]\\nrepositoryformatversion = 0\\n"
+            content_type = "text/plain"
+        elif path == "/admin":
+            body = b"OPOSITE disposable admin route\\n"
+            content_type = "text/plain"
+        elif path == "/api/v1/users":
+            body = b'{"users": []}'
+            content_type = "application/json"
+        else:
+            body = b'<html><head><script src="/assets/app.js"></script></head><body><a href="/admin">Admin</a></body></html>'
+            content_type = "text/html"
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(body)
+    def log_message(self, *args): pass
+class Health(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = b"ready"
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+    def log_message(self, *args): pass
+threading.Thread(target=lambda: http.server.ThreadingHTTPServer(("0.0.0.0", 8081), Health).serve_forever(), daemon=True).start()
+http.server.ThreadingHTTPServer(("0.0.0.0", 80), Handler).serve_forever()
+""",
+        encoding="utf-8",
+    )
+    return temporary
+
+
 def create_whois_fixture() -> tempfile.TemporaryDirectory:
     """Create a local WHOIS-like TCP service with synthetic registration data."""
     temporary = tempfile.TemporaryDirectory(prefix="oposite-whois-fixture-")
@@ -614,15 +665,15 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
                 "--network-alias", alias,
             ]
             fixture_type = profile.get("fixture_type")
-            if fixture_type == "smb":
-                # Impacket's disposable SMB fixture binds the standard port 445.
-                # Grant only the bind-service capability inside this isolated target.
+            if fixture_type in {"smb", "web"}:
+                # SMB (445) and HTTP (80) fixtures bind privileged ports.
+                # Give these disposable targets only NET_BIND_SERVICE.
                 target_args.extend([
                     "--user", "0", "--cap-drop=ALL", "--cap-add=NET_BIND_SERVICE",
                     "--security-opt=no-new-privileges",
                 ])
-            if fixture_type in {"tls", "smtp", "ftp", "smb", "whois"}:
-                fixture_dir = {"tls": create_tls_fixture, "smtp": create_smtp_fixture, "ftp": create_ftp_fixture, "smb": create_smb_fixture, "whois": create_whois_fixture}[fixture_type]()
+            if fixture_type in {"tls", "smtp", "ftp", "smb", "whois", "web"}:
+                fixture_dir = {"tls": create_tls_fixture, "smtp": create_smtp_fixture, "ftp": create_ftp_fixture, "smb": create_smb_fixture, "whois": create_whois_fixture, "web": create_web_fixture}[fixture_type]()
                 target_fixture_dirs.append(fixture_dir)
                 fixture_python = "/opt/toolsenv/bin/python" if fixture_type == "smb" else "python3"
                 target_args.extend([
