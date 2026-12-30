@@ -7,6 +7,7 @@ tools_panel.py read the same values without importing each other.
 
 import json
 import os
+import tkinter as tk
 import tkinter.font as tkfont
 
 _CONFIG_DIR = os.path.join(os.path.expanduser("~"), ".oposite")
@@ -39,7 +40,7 @@ def configure_fonts(root):
         tkfont.nametofont("TkCaptionFont", root=root).configure(
             family=UI_FONT_FAMILY, size=10, weight="bold"
         )
-    except (tkfont.TclError, RuntimeError):
+    except (tk.TclError, RuntimeError):
         # Font defaults are cosmetic; never prevent the app from opening.
         return
 
