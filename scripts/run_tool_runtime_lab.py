@@ -540,7 +540,7 @@ def create_smb_fixture() -> tempfile.TemporaryDirectory:
         "  self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\n"
         " def log_message(self, *args): pass\n"
         "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\n"
-        "server = SimpleSMBServer(listenAddress='0.0.0.0', listenPort=1445)\n"
+        "server = SimpleSMBServer(listenAddress='0.0.0.0', listenPort=445)\n"
         "server.addShare('public', '/tmp', 'OPOSITE disposable test share', 'yes')\n"
         "server.setSMB2Support(True)\n"
         "server.start()\n"
@@ -614,6 +614,13 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
                 "--network-alias", alias,
             ]
             fixture_type = profile.get("fixture_type")
+            if fixture_type == "smb":
+                # Impacket's disposable SMB fixture binds the standard port 445.
+                # Grant only the bind-service capability inside this isolated target.
+                target_args.extend([
+                    "--user", "0", "--cap-drop=ALL", "--cap-add=NET_BIND_SERVICE",
+                    "--security-opt=no-new-privileges",
+                ])
             if fixture_type in {"tls", "smtp", "ftp", "smb", "whois"}:
                 fixture_dir = {"tls": create_tls_fixture, "smtp": create_smtp_fixture, "ftp": create_ftp_fixture, "smb": create_smb_fixture, "whois": create_whois_fixture}[fixture_type]()
                 target_fixture_dirs.append(fixture_dir)
