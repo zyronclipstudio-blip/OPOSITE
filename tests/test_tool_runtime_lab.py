@@ -62,6 +62,27 @@ _PAUSED_TOOLS = set()
         self.assertIn("[200]", normalized)
         self.assertIn("[OWASP Juice Shop]", normalized)
 
+    def test_multiple_isolated_target_profiles_are_supported(self):
+        manifest = load_manifest()
+        manifest["profiles"]["juice_shop_secondary"] = {
+            "target_alias": "juice-shop-secondary",
+            "ready_url": "http://{target_alias}:3000/",
+        }
+        case = dict(manifest["cases"][0])
+        case["id"] = "nmap_secondary_lab"
+        case["profile"] = "juice_shop_secondary"
+        case["command"] = list(case["command"])
+        case["command"][-1] = "{target_alias}"
+        manifest["cases"].append(case)
+        coverage = validate_manifest(manifest)
+        self.assertIn("port_scan", coverage["tested_tools"])
+
+    def test_profile_readiness_url_must_use_only_its_lab_alias(self):
+        manifest = load_manifest()
+        manifest["profiles"]["juice_shop_http"]["ready_url"] = "http://example.com:3000/"
+        with self.assertRaisesRegex(ValueError, "safe HTTP readiness URL"):
+            validate_manifest(manifest)
+
     def test_binary_mismatch_is_rejected(self):
         manifest = load_manifest()
         manifest["cases"][0]["binary"] = "curl"
