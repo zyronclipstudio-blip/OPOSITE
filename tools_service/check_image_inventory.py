@@ -15,6 +15,8 @@ INTENTIONALLY_DEFERRED = {
     "zap-baseline.py": "Runs in the dedicated Java/ZAP worker built from tools_service/Dockerfile.zap.",
     "zap-full-scan.py": "Runs in the dedicated Java/ZAP worker built from tools_service/Dockerfile.zap.",
     "changeme": "Legacy default-credential scanner remains deferred pending a maintained, isolated runtime review.",
+    "metagoofil": "The legacy implementation is Python 2-only; its Python 3 fork was archived in November 2026 after its search dependency stopped working.",
+    "ppmap": "Requires Chromium and a dedicated browser-enabled worker; it is not bundled in the lean tools image.",
 }
 
 
@@ -36,7 +38,8 @@ def classify_inventory(expected: dict[str, str], inventory: dict) -> dict:
     local_only = local_only_binaries()
     dedicated_binaries = {"zap-baseline.py", "zap-full-scan.py"}
     paused_binaries = {"changeme"}
-    special_binaries = dedicated_binaries | paused_binaries
+    deferred_binaries = {"metagoofil", "ppmap"}
+    special_binaries = dedicated_binaries | paused_binaries | deferred_binaries
     available = inventory.get("available", {})
     missing = inventory.get("missing", [])
 
@@ -62,6 +65,11 @@ def classify_inventory(expected: dict[str, str], inventory: dict) -> dict:
         for tool, binary in expected.items()
         if binary in paused_binaries
     ]
+    deferred_tools = [
+        {"tool": tool, "binary": binary, "reason": INTENTIONALLY_DEFERRED[binary]}
+        for tool, binary in expected.items()
+        if binary in deferred_binaries
+    ]
     unexpected = [
         item for item in missing
         if item["binary"] not in local_only and item["binary"] not in special_binaries
@@ -72,6 +80,7 @@ def classify_inventory(expected: dict[str, str], inventory: dict) -> dict:
         "local_only": local_only_tools,
         "dedicated_worker": dedicated_worker_tools,
         "paused": paused_tools,
+        "deferred": deferred_tools,
         "unexpected": unexpected,
     }
 
@@ -111,7 +120,6 @@ RUNTIME_HELP_PROBES = {
     "sslscan": ["--help"],
     "git-dumper": ["--help"],
     "oralyzer": ["--help"],
-    "metagoofil": ["-h"],
     "shcheck": ["--help"],
     "droopescan": ["--help"],
     "parsero": ["--help"],
@@ -123,8 +131,12 @@ RUNTIME_HELP_PROBES = {
     "hydra": ["-h"],
     "ssh-audit": ["--help"],
     "altdns": ["--help"],
-    "ppmap": ["--help"],
 }
+
+
+# Some native tools deliberately return a non-zero usage code for a help-only
+# invocation. Accept only the specific documented behavior observed for Hydra.
+RUNTIME_ALLOWED_HELP_EXIT_CODES = {"hydra": {255}}
 
 
 def smoke_test_hosted_runtimes(image: str, expected: dict[str, str], available: dict) -> int:
@@ -149,7 +161,11 @@ def smoke_test_hosted_runtimes(image: str, expected: dict[str, str], available: 
         return 1
 
     payload = {
-        binary: {"path": available_binaries[binary], "args": args}
+        binary: {
+            "path": available_binaries[binary],
+            "args": args,
+            "allowed_exit_codes": sorted(RUNTIME_ALLOWED_HELP_EXIT_CODES.get(binary, set())),
+        }
         for binary, args in probes.items()
     }
     runner = r"""
@@ -166,7 +182,16 @@ for binary, item in probes.items():
         failures.append((binary, f"could not start: {exc}"))
         continue
     output = (result.stdout + "\n" + result.stderr).strip()
-    if result.returncode != 0:
+    allowed_nonzero = set(item.get("allowed_exit_codes", []))
+    expected_hydra_usage = (
+        binary == "hydra"
+        and result.returncode == 255
+        and "Hydra" in output
+        and "Usage:" in output
+    )
+    if result.returncode != 0 and not (
+        result.returncode in allowed_nonzero and expected_hydra_usage
+    ):
         failures.append((binary, f"exit {result.returncode}: {output[-1200:]}"))
     elif not output:
         failures.append((binary, "help/version probe returned no output"))
@@ -246,6 +271,9 @@ print(json.dumps({"available": available, "missing": missing}, sort_keys=True))
     for item in paused:
         reason = INTENTIONALLY_DEFERRED[item["binary"]]
         print(f"PAUSED {item['tool']}: {item['binary']} - {reason}")
+    print(f"Deferred pending dedicated runtime: {len(classified['deferred'])}")
+    for item in classified["deferred"]:
+        print(f"DEFERRED {item['tool']}: {item['binary']} - {item['reason']}")
     for item in unexpected:
         print(f"MISSING {item['tool']}: {item['binary']}")
 
