@@ -100,7 +100,8 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
             raise ValueError(f"Case {cid} has an invalid command array")
         if command[0] != binary or not any("{target_alias}" in x for x in command):
             raise ValueError(f"Case {cid} must invoke its registered binary against the lab alias")
-        if any("{target_alias}" not in x and re.search(r"https?://|\b(?:\d{1,3}\.){3}\d{1,3}\b", x) for x in command):
+        external_host_pattern = r"https?://|\b(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}\b|\b(?:\d{1,3}\.){3}\d{1,3}\b"
+        if any("{target_alias}" not in x and re.search(external_host_pattern, x) for x in command):
             raise ValueError(f"Case {cid} includes a non-lab network destination")
         try:
             re.compile(pattern)
