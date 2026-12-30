@@ -116,6 +116,67 @@
       ],
       "expected_output_regex": "(?i)(target ip|target hostname|target port|server:)",
       "timeout_seconds": 150
+    },
+    {
+      "id": "semgrep_local_rule_fixture",
+      "tool": "code_scan",
+      "binary": "semgrep",
+      "profile": "juice_shop_http",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "semgrep",
+        "scan",
+        "--config",
+        "/workspace/rules.yml",
+        "--json",
+        "--quiet",
+        "/workspace/python"
+      ],
+      "expected_output_regex": "oposite-fixture-eval",
+      "timeout_seconds": 90
+    },
+    {
+      "id": "bandit_python_eval_fixture",
+      "tool": "python_code_scan",
+      "binary": "bandit",
+      "profile": "juice_shop_http",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "bandit",
+        "-r",
+        "/workspace/python",
+        "-f",
+        "json"
+      ],
+      "expected_output_regex": "B307",
+      "accepted_exit_codes": [
+        0,
+        1
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "checkov_open_ssh_fixture",
+      "tool": "iac_scan",
+      "binary": "checkov",
+      "profile": "juice_shop_http",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "checkov",
+        "-d",
+        "/workspace/terraform",
+        "-o",
+        "json",
+        "--compact",
+        "--framework",
+        "terraform"
+      ],
+      "expected_output_regex": "CKV_AWS_24",
+      "accepted_exit_codes": [
+        0,
+        1
+      ],
+      "timeout_seconds": 120
     }
   ],
   "unverified_tools": [
@@ -169,7 +230,6 @@
     "cloud_scan",
     "cmdi_scan",
     "cms_scan",
-    "code_scan",
     "container_scan",
     "cors_scan",
     "crassus_local_privesc_scan",
@@ -195,7 +255,6 @@
     "graphql_scan",
     "hash_crack_scan",
     "history_scan",
-    "iac_scan",
     "iam_risk_scan",
     "joomla_scan",
     "js_endpoint_scan",
@@ -226,7 +285,6 @@
     "passive_param_scan",
     "phone_scan",
     "proto_pollution_scan",
-    "python_code_scan",
     "quick_tls_scan",
     "rdp_scan",
     "redirect_scan",

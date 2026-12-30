@@ -1,0 +1,6 @@
+rules:
+  - id: oposite-fixture-eval
+    pattern: eval(...)
+    message: Dynamic code evaluation in a test fixture
+    languages: [python]
+    severity: WARNING

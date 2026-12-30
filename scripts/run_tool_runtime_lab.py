@@ -118,8 +118,39 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
         command = case.get("command")
         if not isinstance(command, list) or not command or any(not isinstance(x, str) or not x for x in command):
             raise ValueError(f"Case {cid} has an invalid command array")
-        if command[0] != binary or not any("{target_alias}" in x for x in command):
-            raise ValueError(f"Case {cid} must invoke its registered binary against the lab alias")
+        uses_target_alias = any("{target_alias}" in x for x in command)
+        uses_workspace_path = any("{workspace_path}" in x for x in command)
+        workspace_fixture = case.get("workspace_fixture")
+        if command[0] != binary or uses_target_alias == uses_workspace_path:
+            raise ValueError(f"Case {cid} must invoke its registered binary against exactly one lab target or workspace fixture")
+        workspace_path: Path | None = None
+        if uses_workspace_path:
+            if not isinstance(workspace_fixture, str) or not workspace_fixture:
+                raise ValueError(f"Case {cid} must declare a workspace_fixture")
+            relative_fixture = Path(workspace_fixture)
+            fixture_root = (ROOT / "tests/tool_runtime_lab/fixtures").resolve()
+            workspace_path = (ROOT / relative_fixture).resolve()
+            if (
+                relative_fixture.is_absolute()
+                or ".." in relative_fixture.parts
+                or not workspace_path.is_dir()
+            ):
+                raise ValueError(f"Case {cid} has an invalid or missing workspace fixture")
+            try:
+                workspace_path.relative_to(fixture_root)
+            except ValueError as exc:
+                raise ValueError(f"Case {cid} workspace fixture must remain under tests/tool_runtime_lab/fixtures") from exc
+        elif workspace_fixture is not None:
+            raise ValueError(f"Case {cid} declares a workspace fixture but does not use it")
+        accepted_exit_codes = case.get("accepted_exit_codes", [0])
+        if (
+            not isinstance(accepted_exit_codes, list)
+            or not accepted_exit_codes
+            or any(isinstance(code, bool) or not isinstance(code, int) or not 0 <= code <= 255 for code in accepted_exit_codes)
+            or len(accepted_exit_codes) != len(set(accepted_exit_codes))
+            or 0 not in accepted_exit_codes
+        ):
+            raise ValueError(f"Case {cid} accepted_exit_codes must be unique exit codes including 0")
         capabilities = case.get("capabilities", [])
         if (
             not isinstance(capabilities, list)
@@ -129,7 +160,10 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
         ):
             raise ValueError(f"Case {cid} requests an unsupported or duplicate Linux capability")
         external_host_pattern = r"https?://|\b(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}\b|\b(?:\d{1,3}\.){3}\d{1,3}\b"
-        if any("{target_alias}" not in x and re.search(external_host_pattern, x) for x in command):
+        if any(
+            "{target_alias}" not in x and "{workspace_path}" not in x and re.search(external_host_pattern, x)
+            for x in command
+        ):
             raise ValueError(f"Case {cid} includes a non-lab network destination")
         try:
             re.compile(pattern)
@@ -176,8 +210,14 @@ def normalize_terminal_output(value: str) -> str:
     return re.sub(r"\x1B\[[0-?]*[ -/]*[@-~]", "", value)
 
 
-def docker_case_args(case: dict[str, Any], image: str, network: str, command: list[str]) -> list[str]:
-    """Build a bounded scanner container command with only case-approved capabilities."""
+def docker_case_args(
+    case: dict[str, Any],
+    image: str,
+    network: str,
+    command: list[str],
+    workspace_path: Path | str | None = None,
+) -> list[str]:
+    """Build a bounded scanner container command with read-only fixture mounts."""
     args = [
         "run", "--rm", "--network", network, "--read-only",
         "--tmpfs", "/tmp:rw,noexec,nosuid,size=128m",
@@ -189,22 +229,33 @@ def docker_case_args(case: dict[str, Any], image: str, network: str, command: li
         if capability not in ALLOWED_CASE_CAPABILITIES:
             raise ValueError(f"Unsupported Linux capability: {capability}")
         args.extend(["--cap-add", capability])
+    if workspace_path is not None:
+        resolved_workspace = Path(workspace_path).resolve()
+        args.extend([
+            "--mount",
+            f"type=bind,src={resolved_workspace},dst=/workspace,readonly",
+        ])
     args.extend(["--security-opt", "no-new-privileges", image, *command])
     return args
 
 
 def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, network: str) -> dict[str, Any]:
-    command = [x.replace("{target_alias}", profile["target_alias"]) for x in case["command"]]
+    workspace_fixture = case.get("workspace_fixture")
+    workspace_path = (ROOT / workspace_fixture).resolve() if workspace_fixture else None
+    command = [
+        x.replace("{target_alias}", profile["target_alias"]).replace("{workspace_path}", "/workspace")
+        for x in case["command"]
+    ]
     started = time.monotonic()
     try:
         result = docker(
-            docker_case_args(case, image, network, command),
+            docker_case_args(case, image, network, command, workspace_path),
             case.get("timeout_seconds", 90),
         )
         output = (result.stdout or "") + (result.stderr or "")
         normalized_output = normalize_terminal_output(output)
         matched = re.search(case["expected_output_regex"], normalized_output, re.I | re.M) is not None
-        passed = result.returncode == 0 and matched
+        passed = result.returncode in case.get("accepted_exit_codes", [0]) and matched
         reason = "" if passed else (
             f"Tool exited {result.returncode}" if result.returncode else "Expected result was not found"
         )

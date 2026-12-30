@@ -34,6 +34,40 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             validate_manifest(manifest)["tested_tools"]
         ))
 
+    def test_workspace_fixture_cases_use_scoped_read_only_mounts(self):
+        manifest = load_manifest()
+        workspace_cases = [case for case in manifest["cases"] if "workspace_fixture" in case]
+        self.assertEqual(
+            {case["tool"] for case in workspace_cases},
+            {"code_scan", "python_code_scan", "iac_scan"},
+        )
+        for case in workspace_cases:
+            with self.subTest(case=case["id"]):
+                self.assertTrue(case["workspace_fixture"].startswith("tests/tool_runtime_lab/fixtures/"))
+                self.assertTrue(any("{workspace_path}" in arg for arg in case["command"]))
+                args = docker_case_args(
+                    case, "tools:lab", "isolated-net", case["command"],
+                    workspace_path=Path(__file__).resolve().parents[1] / case["workspace_fixture"],
+                )
+                mount = args[args.index("--mount") + 1]
+                self.assertTrue(mount.endswith(",dst=/workspace,readonly"))
+
+    def test_workspace_fixture_cannot_escape_fixture_root(self):
+        manifest = load_manifest()
+        case = next(item for item in manifest["cases"] if item["tool"] == "python_code_scan")
+        case["workspace_fixture"] = "../../README.md"
+        with self.assertRaisesRegex(ValueError, "invalid or missing workspace fixture"):
+            validate_manifest(manifest)
+
+    def test_scanner_findings_may_use_documented_nonzero_exit_codes(self):
+        manifest = load_manifest()
+        coverage = validate_manifest(manifest)
+        self.assertIn("python_code_scan", coverage["tested_tools"])
+        case = next(item for item in manifest["cases"] if item["tool"] == "python_code_scan")
+        case["accepted_exit_codes"] = [1]
+        with self.assertRaisesRegex(ValueError, "including 0"):
+            validate_manifest(manifest)
+
     def test_manifest_is_valid_against_the_real_registry(self):
         manifest = load_manifest()
         coverage = validate_manifest(manifest)
