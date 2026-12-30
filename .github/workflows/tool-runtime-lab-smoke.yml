@@ -44,11 +44,6 @@ jobs:
           docker network create oposite-tool-lab
           docker run -d --name oposite-juice-shop --network oposite-tool-lab \
             -p 127.0.0.1:3000:3000 bkimminich/juice-shop:v17.1.1
-          cleanup() {
-            docker rm -f oposite-juice-shop >/dev/null 2>&1 || true
-            docker network rm oposite-tool-lab >/dev/null 2>&1 || true
-          }
-          trap cleanup EXIT
           ready=0
           for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:3000/ >/dev/null; then
