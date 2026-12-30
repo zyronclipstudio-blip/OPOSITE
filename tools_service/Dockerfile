@@ -140,7 +140,7 @@ RUN mkdir -p /opt/tools \
     && /usr/local/bin/theHarvester -h >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir wafw00f \
     && ln -sf /opt/toolsenv/bin/wafw00f /usr/local/bin/wafw00f
-RUN $TOOLSENV_PIP install --no-cache-dir dnsrecon \
+RUN $TOOLSENV_PIP install --no-cache-dir "dnsrecon==1.7.0" \
     && ln -sf /opt/toolsenv/bin/dnsrecon /usr/local/bin/dnsrecon
 RUN $TOOLSENV_PIP install --no-cache-dir arjun \
     && ln -sf /opt/toolsenv/bin/arjun /usr/local/bin/arjun
@@ -152,7 +152,10 @@ RUN $TOOLSENV_PIP install --no-cache-dir oralyzer \
     && ln -sf /opt/toolsenv/bin/oralyzer /usr/local/bin/oralyzer
 RUN $TOOLSENV_PIP install --no-cache-dir shcheck \
     && ln -sf /opt/toolsenv/bin/shcheck.py /usr/local/bin/shcheck
+# Cement's current compatible release still imports the removed Python imp module.
+# Provide only the reload compatibility symbol this CLI imports.
 RUN $TOOLSENV_PIP install --no-cache-dir droopescan \
+    && printf 'from importlib import reload\n' > /opt/toolsenv/lib/python3.14/site-packages/imp.py \
     && ln -sf /opt/toolsenv/bin/droopescan /usr/local/bin/droopescan
 RUN $TOOLSENV_PIP install --no-cache-dir parsero \
     && ln -sf /opt/toolsenv/bin/parsero /usr/local/bin/parsero
@@ -266,8 +269,12 @@ RUN set -eux; \
 
 RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
     && ln -sf /opt/toolsenv/bin/snallygaster /usr/local/bin/snallygaster
-RUN $TOOLSENV_PIP install --no-cache-dir py-altdns \
-    && ln -sf /opt/toolsenv/bin/altdns /usr/local/bin/altdns
+# AltDNS is legacy and requires the LOG symbol removed by newer tldextract releases.
+# Keep its compatibility pin isolated from the shared tools environment.
+RUN uv venv --python /usr/local/bin/python3 /opt/altdns-venv \
+    && uv pip install --python /opt/altdns-venv/bin/python --no-cache "py-altdns" "tldextract==4.1.1" \
+    && uv pip check --python /opt/altdns-venv/bin/python \
+    && ln -sf /opt/altdns-venv/bin/altdns /usr/local/bin/altdns
 # Dirhunt is old and requires Click <8. Keep its legacy dependency isolated.
 # Python 3.13+ removed cgi; legacy-cgi restores that import for this tool only.
 RUN uv venv --python /usr/local/bin/python3 /opt/dirhunt-venv \
@@ -361,12 +368,11 @@ RUN git clone --depth 1 https://github.com/luisfontes19/xxexploiter /opt/tools/x
     && printf '#!/bin/sh\nexec python3 /opt/tools/xxexploiter/xxexploiter.py "$@"\n' > /usr/local/bin/xxexploiter \
     && chmod +x /usr/local/bin/xxexploiter
 
-RUN git clone --depth 1 https://github.com/laramies/metagoofil /opt/tools/metagoofil \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/metagoofil/metagoofil.py "$@"\n' > /usr/local/bin/metagoofil \
-    && chmod +x /usr/local/bin/metagoofil
+# Metagoofil is intentionally not bundled: the legacy upstream is Python 2-only,
+# and its Python 3 fork was archived after its search dependency stopped working.
 
 RUN git clone --depth 1 https://github.com/dolevf/graphql-cop /opt/tools/graphql-cop \
-    && printf '#!/bin/sh\nexec python3 "/opt/tools/graphql-cop/graphql-cop.py" "$@"\n' > /usr/local/bin/graphql-cop \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 "/opt/tools/graphql-cop/graphql-cop.py" "$@"\n' > /usr/local/bin/graphql-cop \
     && chmod +x /usr/local/bin/graphql-cop
 
 RUN git clone --depth 1 https://github.com/swisskyrepo/SSRFmap /opt/tools/ssrfmap \
@@ -413,10 +419,8 @@ RUN git clone --depth 1 https://github.com/CiscoCXSecurity/rdp-sec-check /opt/to
     && printf '#!/bin/sh\nexec perl /opt/tools/rdp-sec-check/rdp-sec-check.pl "$@"\n' > /usr/local/bin/rdp-sec-check \
     && chmod +x /usr/local/bin/rdp-sec-check
 
-# ppmap - prototype pollution scanner (python)
-RUN git clone --depth 1 https://github.com/kleiton0x00/ppmap /opt/tools/ppmap \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/ppmap/ppmap.py "$@"\n' > /usr/local/bin/ppmap \
-    && chmod +x /usr/local/bin/ppmap
+# ppmap requires Chromium and a dedicated browser-enabled worker. It is
+# intentionally deferred rather than shipping a launcher that cannot execute.
 
 RUN set -eux; \
     curl -fsSL https://github.com/bee-san/RustScan/releases/download/2.4.1/x86_64-linux-rustscan.tar.gz.zip -o /tmp/rustscan.zip; \
@@ -536,6 +540,8 @@ FROM python:3.14-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
     perl \
     ruby \
+    libxml-writer-perl \
+    libcurl4t64 \
     ca-certificates \
     smbclient \
     nmap \
@@ -571,6 +577,7 @@ COPY --from=builder /opt/toolsenv /opt/toolsenv
 COPY --from=builder /opt/semgrep-venv /opt/semgrep-venv
 COPY --from=builder /opt/checkov-venv /opt/checkov-venv
 COPY --from=builder /opt/dirhunt-venv /opt/dirhunt-venv
+COPY --from=builder /opt/altdns-venv /opt/altdns-venv
 COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
 COPY --from=builder /opt/netexec-venv /opt/netexec-venv
 COPY --from=builder /opt/mobsfscan-venv /opt/mobsfscan-venv
