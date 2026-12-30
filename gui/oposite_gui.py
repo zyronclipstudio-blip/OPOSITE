@@ -75,14 +75,14 @@ _ASSETS = os.path.join(_APP_ROOT, "assets")
 
 # --- Theme: black, white and gold (matches the website), terminal-flavored
 # but clearly its own app ---
-_BG = "#090a08"
-_PANEL = "#14140f"
-_FG = "#f5f2e8"
+_BG = "#0b0e12"
+_PANEL = "#11161d"
+_FG = "#e8edf3"
 _GOLD = theme.get_accent()  # brand accent - title, prompt; user-pickable
 _ACCENT = _GOLD           # kept as an alias so older references still work
-_ACCENT_WARN = "#e0a63e"  # amber - warnings, prompts
+_ACCENT_WARN = "#d6a85f"  # amber - warnings, prompts
 _ACCENT_ERR = "#e06060"   # red - errors
-_ACCENT_OK = "#3ec28f"    # green - success only
+_ACCENT_OK = "#57c995"    # green - success only
 # Segoe UI (Windows' own clean system sans-serif) for all the actual
 # interface chrome - buttons, labels, dialogs, headers - instead of a
 # monospace font everywhere, which read as thin/dated. _MONO_FONT is
