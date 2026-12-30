@@ -207,6 +207,26 @@ class DesktopWorkspace:
             bg=_PANEL, fg=_GREEN, font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.RIGHT, padx=12)
 
+        # Pack the command row before the expanding output widget. Tk's
+        # packer gives the first expanding widget all remaining space;
+        # creating the prompt afterwards silently hid the input row.
+        prompt = tk.Frame(terminal, bg=_PANEL_ALT, height=40)
+        prompt.pack(side=tk.BOTTOM, fill=tk.X)
+        prompt.pack_propagate(False)
+        tk.Label(
+            prompt, text="oposite >", bg=_PANEL_ALT, fg=_GOLD,
+            font=("Consolas", 10, "bold"), padx=10,
+        ).pack(side=tk.LEFT)
+        self.app.entry = tk.Entry(
+            prompt, bg=_PANEL_ALT, fg=_FG, insertbackground=_FG,
+            font=_MONO, borderwidth=0, highlightthickness=0,
+        )
+        self.app.entry.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 10))
+        self.app.entry.bind("<Return>", self.app._on_submit)
+        self.app.entry.bind("<Control-l>", self._clear_terminal)
+        self.app.entry.bind("<Control-L>", self._clear_terminal)
+        self.app.entry.focus_set()
+
         self.app.output = scrolledtext.ScrolledText(
             terminal, bg=_BG, fg=_FG, insertbackground=_FG, font=_MONO,
             wrap=tk.WORD, state=tk.DISABLED, borderwidth=0, relief=tk.FLAT,
@@ -227,23 +247,6 @@ class DesktopWorkspace:
             terminal, textvariable=self.app.status_var, bg=_PANEL,
             fg="#e0a63e", font=theme.UI_FONT_SMALL, anchor="w", padx=10,
         )
-
-        prompt = tk.Frame(terminal, bg=_PANEL_ALT, height=36)
-        prompt.pack(side=tk.BOTTOM, fill=tk.X)
-        prompt.pack_propagate(False)
-        tk.Label(
-            prompt, text="oposite >", bg=_PANEL_ALT, fg=_GOLD,
-            font=("Consolas", 10, "bold"), padx=10,
-        ).pack(side=tk.LEFT)
-        self.app.entry = tk.Entry(
-            prompt, bg=_PANEL_ALT, fg=_FG, insertbackground=_FG,
-            font=_MONO, borderwidth=0, highlightthickness=0,
-        )
-        self.app.entry.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 10))
-        self.app.entry.bind("<Return>", self.app._on_submit)
-        self.app.entry.bind("<Control-l>", self._clear_terminal)
-        self.app.entry.bind("<Control-L>", self._clear_terminal)
-        self.app.entry.focus_set()
 
         status = tk.Frame(self.root, bg=_PANEL, height=25, highlightthickness=1, highlightbackground=_BORDER)
         status.pack(side=tk.BOTTOM, fill=tk.X)
