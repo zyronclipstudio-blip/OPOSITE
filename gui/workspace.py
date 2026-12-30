@@ -210,23 +210,6 @@ class DesktopWorkspace:
             bg=_PANEL, fg=_GREEN, font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.RIGHT, padx=12)
 
-        prompt = tk.Frame(terminal, bg=_PANEL_ALT, height=40)
-        prompt.grid(row=2, column=0, sticky="ew")
-        prompt.grid_propagate(False)
-        tk.Label(
-            prompt, text="oposite >", bg=_PANEL_ALT, fg=_GOLD,
-            font=("Consolas", 10, "bold"), padx=10,
-        ).pack(side=tk.LEFT)
-        self.app.entry = tk.Entry(
-            prompt, bg=_PANEL_ALT, fg=_FG, insertbackground=_FG,
-            font=_MONO, borderwidth=0, highlightthickness=0,
-        )
-        self.app.entry.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 10))
-        self.app.entry.bind("<Return>", self.app._on_submit)
-        self.app.entry.bind("<Control-l>", self._clear_terminal)
-        self.app.entry.bind("<Control-L>", self._clear_terminal)
-        self.app.entry.focus_set()
-
         self.app.output = scrolledtext.ScrolledText(
             terminal, bg=_BG, fg=_FG, insertbackground=_FG, font=_MONO,
             wrap=tk.WORD, state=tk.DISABLED, borderwidth=0, relief=tk.FLAT,
@@ -241,6 +224,29 @@ class DesktopWorkspace:
         self.app.output.tag_config("error", foreground="#e36e67")
         self.app.output.tag_config("warn", foreground="#e0a63e")
         self.app.output.tag_config("prompt_echo", foreground=_MUTED)
+
+        # Keep command entry outside the resizable PanedWindow. On compact
+        # Windows desktops its old third grid row was clipped beneath output,
+        # leaving users with no visible place to type a command.
+        command_bar = tk.Frame(
+            editor_area, bg=_PANEL_ALT, height=40,
+            highlightthickness=1, highlightbackground=_BORDER,
+        )
+        command_bar.pack(side=tk.BOTTOM, fill=tk.X)
+        command_bar.pack_propagate(False)
+        tk.Label(
+            command_bar, text="oposite >", bg=_PANEL_ALT, fg=_GOLD,
+            font=("Consolas", 10, "bold"), padx=10,
+        ).pack(side=tk.LEFT)
+        self.app.entry = tk.Entry(
+            command_bar, bg=_PANEL_ALT, fg=_FG, insertbackground=_FG,
+            font=_MONO, borderwidth=0, highlightthickness=0,
+        )
+        self.app.entry.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 10))
+        self.app.entry.bind("<Return>", self.app._on_submit)
+        self.app.entry.bind("<Control-l>", self._clear_terminal)
+        self.app.entry.bind("<Control-L>", self._clear_terminal)
+        self.app.entry.focus_set()
 
         self.app.status_var = tk.StringVar(value="")
         self.app.status_label = tk.Label(
