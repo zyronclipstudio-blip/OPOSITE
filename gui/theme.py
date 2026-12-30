@@ -7,9 +7,42 @@ tools_panel.py read the same values without importing each other.
 
 import json
 import os
+import tkinter.font as tkfont
 
 _CONFIG_DIR = os.path.join(os.path.expanduser("~"), ".oposite")
 _CONFIG_FILE = os.path.join(_CONFIG_DIR, "settings.json")
+
+# Shared Windows typography. Segoe UI is available on supported Windows
+# versions and gives OPOSITE a clean, restrained product UI without
+# depending on a bundled font or a network download.
+UI_FONT_FAMILY = "Segoe UI"
+UI_FONT = (UI_FONT_FAMILY, 10)
+UI_FONT_SMALL = (UI_FONT_FAMILY, 9)
+UI_FONT_BOLD = (UI_FONT_FAMILY, 10, "bold")
+UI_FONT_HEADING = (UI_FONT_FAMILY, 16, "bold")
+UI_FONT_TITLE = (UI_FONT_FAMILY, 24, "bold")
+
+
+def configure_fonts(root):
+    """Set consistent defaults before any desktop widgets are created."""
+    try:
+        for name in (
+            "TkDefaultFont", "TkTextFont", "TkMenuFont", "TkHeadingFont",
+            "TkCaptionFont", "TkSmallCaptionFont", "TkIconFont",
+            "TkTooltipFont",
+        ):
+            font = tkfont.nametofont(name, root=root)
+            font.configure(family=UI_FONT_FAMILY, size=10)
+        tkfont.nametofont("TkHeadingFont", root=root).configure(
+            family=UI_FONT_FAMILY, size=11, weight="bold"
+        )
+        tkfont.nametofont("TkCaptionFont", root=root).configure(
+            family=UI_FONT_FAMILY, size=10, weight="bold"
+        )
+    except (tkfont.TclError, RuntimeError):
+        # Font defaults are cosmetic; never prevent the app from opening.
+        return
+
 
 PRESETS = {
     "Gold (default)": "#d4af37",
