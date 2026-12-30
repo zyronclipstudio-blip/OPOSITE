@@ -140,7 +140,7 @@ RUN mkdir -p /opt/tools \
     && /usr/local/bin/theHarvester -h >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir wafw00f \
     && ln -sf /opt/toolsenv/bin/wafw00f /usr/local/bin/wafw00f
-RUN $TOOLSENV_PIP install --no-cache-dir "git+https://github.com/darkoperator/dnsrecon.git@1.7.0" \
+RUN $TOOLSENV_PIP install --no-cache-dir "git+https://github.com/darkoperator/dnsrecon.git@9b3e87c5c144d1bd3e3b04f335bc5a33f5c8d4ce" \
     && ln -sf /opt/toolsenv/bin/dnsrecon /usr/local/bin/dnsrecon \
     && /usr/local/bin/dnsrecon --help >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir arjun \
