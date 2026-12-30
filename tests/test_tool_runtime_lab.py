@@ -52,8 +52,8 @@ _PAUSED_TOOLS = set()
 
     def test_a_case_cannot_be_repointed_at_an_external_target(self):
         manifest = load_manifest()
-        manifest["cases"][0]["command"][-1] = "example.com"
-        with self.assertRaisesRegex(ValueError, "lab alias"):
+        manifest["cases"][1]["command"].append("example.com")
+        with self.assertRaisesRegex(ValueError, "non-lab network destination"):
             validate_manifest(manifest)
 
     def test_binary_mismatch_is_rejected(self):
