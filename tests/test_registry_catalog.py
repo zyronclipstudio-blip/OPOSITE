@@ -4,13 +4,30 @@ import unittest
 from unittest.mock import Mock, patch
 
 from engine import registry
-from tools_service.check_image_inventory import classify_inventory
+from tools_service.check_image_inventory import classify_inventory, RUNTIME_HELP_PROBES
 
 
 class RegistryCatalogTests(unittest.TestCase):
     def test_every_registered_tool_has_a_binary(self):
         self.assertEqual(set(registry._REGISTRY), set(registry._BINARY_NAMES))
         self.assertEqual(len(registry._REGISTRY), 156)
+
+    def test_runtime_help_probes_only_reference_registered_binaries(self):
+        registered_binaries = {
+            binary for binary in registry._BINARY_NAMES.values()
+            if isinstance(binary, str) and binary.strip()
+        }
+        self.assertTrue(RUNTIME_HELP_PROBES)
+        self.assertEqual(
+            set(RUNTIME_HELP_PROBES) - registered_binaries,
+            set(),
+            "A runtime smoke probe points at a binary no longer in the catalogue.",
+        )
+        for binary, args in RUNTIME_HELP_PROBES.items():
+            with self.subTest(binary=binary):
+                self.assertTrue(args)
+                self.assertEqual(len(args), 1)
+                self.assertIn(args[0], {"--help", "-h", "--version", "-Help"})
 
     def test_every_registered_tool_has_a_callable_adapter(self):
         for name, handler in registry._REGISTRY.items():
