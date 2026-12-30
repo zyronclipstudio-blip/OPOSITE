@@ -15,6 +15,12 @@ public static class DemoInput {
 "@
 
 New-Item -ItemType Directory -Force -Path "marketing-artifacts" | Out-Null
+# Pre-accept the authorized-use notice in this disposable CI profile.
+# Avoid blind Enter keystrokes that can trigger unrelated UI actions.
+$profile = [Environment]::GetFolderPath("UserProfile")
+$termsDir = Join-Path $profile ".oposite"
+New-Item -ItemType Directory -Force -Path $termsDir | Out-Null
+Set-Content -Path (Join-Path $termsDir "accepted_terms") -Value "accepted" -Encoding ascii
 $exe = (Resolve-Path "dist\OPOSITE\OPOSITE.exe").Path
 $app = Start-Process -FilePath $exe -PassThru
 $shell = New-Object -ComObject WScript.Shell
