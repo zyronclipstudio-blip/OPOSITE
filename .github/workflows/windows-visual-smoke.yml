@@ -35,12 +35,54 @@ jobs:
             throw "The OPOSITE desktop executable was not created."
           }
 
-      - name: Launch OPOSITE and capture its visible window
+      - name: Launch OPOSITE and capture its actual main window
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $captureDir = Join-Path $PWD "visual-capture"
           New-Item -ItemType Directory -Force -Path $captureDir | Out-Null
+
+          Add-Type -AssemblyName System.Drawing
+          Add-Type @"
+          using System;
+          using System.Text;
+          using System.Runtime.InteropServices;
+          public static class OpositeWindowCapture {
+            [StructLayout(LayoutKind.Sequential)]
+            public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int command);
+            [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
+            [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hWnd);
+            [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+            [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc callback, IntPtr extraData);
+            public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+            public static IntPtr Find(int pid, string expectedTitle) {
+              IntPtr found = IntPtr.Zero;
+              EnumWindows((hWnd, extra) => {
+                uint owner;
+                GetWindowThreadProcessId(hWnd, out owner);
+                if (owner == (uint)pid && IsWindowVisible(hWnd)) {
+                  StringBuilder title = new StringBuilder(512);
+                  GetWindowText(hWnd, title, title.Capacity);
+                  if (String.Equals(title.ToString(), expectedTitle, StringComparison.OrdinalIgnoreCase)) {
+                    found = hWnd;
+                    return false;
+                  }
+                }
+                return true;
+              }, IntPtr.Zero);
+              return found;
+            }
+            public static void KeepOnTop(IntPtr hWnd) {
+              SetWindowPos(hWnd, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
+              ShowWindow(hWnd, 9);
+              SetForegroundWindow(hWnd);
+            }
+          }
+          "@
 
           # Suppress only the first-run legal notice in this disposable CI profile.
           $termsDir = Join-Path $env:USERPROFILE ".oposite"
@@ -49,7 +91,7 @@ jobs:
 
           $appPath = (Resolve-Path "dist/OPOSITE/OPOSITE.exe").Path
           $app = Start-Process -FilePath $appPath -PassThru
-          Start-Sleep -Seconds 12
+          Start-Sleep -Seconds 10
           $app.Refresh()
 
           $windowInfo = [ordered]@{
@@ -61,172 +103,285 @@ jobs:
           }
           $windowInfo | ConvertTo-Json | Set-Content (Join-Path $captureDir "window-info.json")
 
-          if ($app.HasExited) {
-            throw "OPOSITE exited during GUI startup. See window-info.json."
-          }
-          if ($app.MainWindowHandle -eq 0) {
-            throw "OPOSITE is running but Windows did not expose a visible main window."
+          if ($app.HasExited) { throw "OPOSITE exited during GUI startup. See window-info.json." }
+          $main = [OpositeWindowCapture]::Find($app.Id, "OPOSITE")
+          if ($main -eq [IntPtr]::Zero) {
+            throw "OPOSITE is running but its titled main window was not found."
           }
 
-          Add-Type -AssemblyName System.Windows.Forms
-          Add-Type -AssemblyName System.Drawing
-          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+          [OpositeWindowCapture]::KeepOnTop($main)
+          $rect = New-Object OpositeWindowCapture+RECT
+          if (-not [OpositeWindowCapture]::GetWindowRect($main, [ref]$rect)) {
+            throw "Could not read the OPOSITE main-window bounds."
+          }
+          $width = $rect.Right - $rect.Left
+          $height = $rect.Bottom - $rect.Top
+          if ($width -lt 700 -or $height -lt 450) {
+            throw "OPOSITE main window is unexpectedly small ($width x $height)."
+          }
+
+          $bitmap = New-Object System.Drawing.Bitmap($width, $height)
           $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $graphics.CopyFromScreen(
+            (New-Object System.Drawing.Point($rect.Left, $rect.Top)),
+            [System.Drawing.Point]::Empty,
+            (New-Object System.Drawing.Size($width, $height))
+          )
           $screenshot = Join-Path $captureDir "oposite-desktop.png"
           $bitmap.Save($screenshot, [System.Drawing.Imaging.ImageFormat]::Png)
           $graphics.Dispose()
           $bitmap.Dispose()
-
           if ((Get-Item $screenshot).Length -lt 10000) {
-            throw "Screenshot is unexpectedly small; GUI capture may have failed."
+            throw "Main-window screenshot is unexpectedly small."
           }
 
-
-      - name: Inspect the real navigation screens without running tools
+      - name: Inspect each real navigation window without running tools
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
           Add-Type @"
           using System;
+          using System.Text;
           using System.Runtime.InteropServices;
-          public static class OpositeDesktopInput {
+          public static class OpositeNavCapture {
+            [StructLayout(LayoutKind.Sequential)]
+            public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
             [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
             [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
             [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
-            [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc callback, IntPtr extraData);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int command);
+            [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
+            [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
+            [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hWnd);
             [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
-            [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam);
+            [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc callback, IntPtr extraData);
             public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+            public static IntPtr Find(int pid, string expectedTitle) {
+              IntPtr found = IntPtr.Zero;
+              EnumWindows((hWnd, extra) => {
+                uint owner;
+                GetWindowThreadProcessId(hWnd, out owner);
+                if (owner == (uint)pid && IsWindowVisible(hWnd)) {
+                  StringBuilder title = new StringBuilder(512);
+                  GetWindowText(hWnd, title, title.Capacity);
+                  if (String.Equals(title.ToString(), expectedTitle, StringComparison.OrdinalIgnoreCase)) {
+                    found = hWnd;
+                    return false;
+                  }
+                }
+                return true;
+              }, IntPtr.Zero);
+              return found;
+            }
             public static void Click(int x, int y) {
               SetCursorPos(x, y);
               mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero);
               mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
             }
-            public static void CloseChildWindows(int pid, IntPtr mainHandle) {
-              EnumWindows((hWnd, lParam) => {
-                uint owner;
-                GetWindowThreadProcessId(hWnd, out owner);
-                if (owner == (uint)pid && hWnd != mainHandle) {
-                  PostMessage(hWnd, 0x0010, IntPtr.Zero, IntPtr.Zero);
-                }
-                return true;
-              }, IntPtr.Zero);
+            public static void Raise(IntPtr hWnd) {
+              SetWindowPos(hWnd, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
+              ShowWindow(hWnd, 9);
+              SetForegroundWindow(hWnd);
             }
           }
           "@
+
           $app = Get-Process OPOSITE -ErrorAction Stop | Select-Object -First 1
-          $rect = New-Object OpositeDesktopInput+RECT
-          if (-not [OpositeDesktopInput]::GetWindowRect($app.MainWindowHandle, [ref]$rect)) {
-            throw "Could not read the OPOSITE window position."
-          }
-          $width = $rect.Right - $rect.Left
           $captureDir = Join-Path $PWD "visual-capture"
-          function Save-Screen([string]$name) {
-            Start-Sleep -Milliseconds 1800
-            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+          $main = [OpositeNavCapture]::Find($app.Id, "OPOSITE")
+          if ($main -eq [IntPtr]::Zero) { throw "Could not find the OPOSITE main window." }
+
+          function Get-WindowBounds([IntPtr]$handle) {
+            $bounds = New-Object OpositeNavCapture+RECT
+            if (-not [OpositeNavCapture]::GetWindowRect($handle, [ref]$bounds)) {
+              throw "Could not read window bounds."
+            }
+            return $bounds
+          }
+          function Save-Window([string]$name, [IntPtr]$handle) {
+            [OpositeNavCapture]::Raise($handle)
+            Start-Sleep -Milliseconds 700
+            $bounds = Get-WindowBounds $handle
+            $width = $bounds.Right - $bounds.Left
+            $height = $bounds.Bottom - $bounds.Top
+            if ($width -lt 300 -or $height -lt 200) {
+              throw "The $name window has unexpected dimensions ($width x $height)."
+            }
+            $bitmap = New-Object System.Drawing.Bitmap($width, $height)
             $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-            $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-            $bitmap.Save((Join-Path $captureDir $name), [System.Drawing.Imaging.ImageFormat]::Png)
+            $graphics.CopyFromScreen(
+              (New-Object System.Drawing.Point($bounds.Left, $bounds.Top)),
+              [System.Drawing.Point]::Empty,
+              (New-Object System.Drawing.Size($width, $height))
+            )
+            $bitmap.Save((Join-Path $captureDir "$name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
             $graphics.Dispose()
             $bitmap.Dispose()
           }
-          function Open-Nav([string]$name, [double]$ratio) {
-            $app.Refresh()
-            if ($app.HasExited) { throw "OPOSITE exited before opening $name." }
-            [OpositeDesktopInput]::Click(($rect.Left + [int]($width * $ratio)), ($rect.Top + 60))
-            Save-Screen "$name.png"
-            # All inspected panels are non-destructive; close the active panel and return to the workspace.
-            [OpositeDesktopInput]::CloseChildWindows($app.Id, $app.MainWindowHandle)
-            Start-Sleep -Milliseconds 400
+          function Open-Nav([string]$name, [double]$ratio, [string]$title) {
+            $rootBounds = Get-WindowBounds $main
+            $width = $rootBounds.Right - $rootBounds.Left
+            # Header controls are spaced across the real OPOSITE window. Use
+            # measured centers rather than the old offsets that hit the next button.
+            [OpositeNavCapture]::Raise($main)
+            [OpositeNavCapture]::Click(
+              ($rootBounds.Left + [int]($width * $ratio)),
+              ($rootBounds.Top + 52)
+            )
+            $handle = [IntPtr]::Zero
+            for ($attempt = 0; $attempt -lt 20 -and $handle -eq [IntPtr]::Zero; $attempt++) {
+              Start-Sleep -Milliseconds 250
+              $handle = [OpositeNavCapture]::Find($app.Id, $title)
+            }
+            if ($handle -eq [IntPtr]::Zero) {
+              throw "Clicking $name did not open the expected window '$title'."
+            }
+            Save-Window $name $handle
+            [OpositeNavCapture]::PostMessage($handle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+            Start-Sleep -Milliseconds 500
           }
-          Open-Nav "tools" 0.675
-          Open-Nav "scope" 0.740
-          Open-Nav "history" 0.810
-          Open-Nav "dashboard" 0.890
-          Open-Nav "settings" 0.975
-          # Confirm the app remains alive after all five navigation views.
+
+          Open-Nav "tools" 0.625 "OPOSITE - Tools"
+          Open-Nav "scope" 0.695 "OPOSITE - authorized targets"
+          Open-Nav "history" 0.770 "OPOSITE - history"
+          Open-Nav "dashboard" 0.855 "OPOSITE - dashboard"
+          Open-Nav "settings" 0.945 "OPOSITE - settings"
+
           $app.Refresh()
           if ($app.HasExited) { throw "OPOSITE exited while inspecting navigation screens." }
-          Save-Screen "workspace-after-navigation.png"
+          Save-Window "workspace-after-navigation" $main
 
       - name: Test safe search interactions in Tools and History
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
+          Add-Type -AssemblyName System.Windows.Forms
           Add-Type @"
           using System;
+          using System.Text;
           using System.Runtime.InteropServices;
-          public static class OpositeInteractionInput {
+          public static class OpositeSearchCapture {
+            [StructLayout(LayoutKind.Sequential)]
+            public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
             [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
             [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
             [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
-            [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc callback, IntPtr extraData);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int command);
+            [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
+            [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
+            [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hWnd);
             [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
-            [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam);
+            [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc callback, IntPtr extraData);
             public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+            public static IntPtr Find(int pid, string expectedTitle) {
+              IntPtr found = IntPtr.Zero;
+              EnumWindows((hWnd, extra) => {
+                uint owner;
+                GetWindowThreadProcessId(hWnd, out owner);
+                if (owner == (uint)pid && IsWindowVisible(hWnd)) {
+                  StringBuilder title = new StringBuilder(512);
+                  GetWindowText(hWnd, title, title.Capacity);
+                  if (String.Equals(title.ToString(), expectedTitle, StringComparison.OrdinalIgnoreCase)) {
+                    found = hWnd;
+                    return false;
+                  }
+                }
+                return true;
+              }, IntPtr.Zero);
+              return found;
+            }
             public static void Click(int x, int y) {
               SetCursorPos(x, y);
               mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero);
               mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
             }
-            public static void CloseChildWindows(int pid, IntPtr mainHandle) {
-              EnumWindows((hWnd, lParam) => {
-                uint owner;
-                GetWindowThreadProcessId(hWnd, out owner);
-                if (owner == (uint)pid && hWnd != mainHandle) {
-                  PostMessage(hWnd, 0x0010, IntPtr.Zero, IntPtr.Zero);
-                }
-                return true;
-              }, IntPtr.Zero);
+            public static void Raise(IntPtr hWnd) {
+              SetWindowPos(hWnd, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
+              ShowWindow(hWnd, 9);
+              SetForegroundWindow(hWnd);
             }
           }
           "@
+
           $app = Get-Process OPOSITE -ErrorAction Stop | Select-Object -First 1
-          $rect = New-Object OpositeInteractionInput+RECT
-          if (-not [OpositeInteractionInput]::GetWindowRect($app.MainWindowHandle, [ref]$rect)) {
-            throw "Could not read the OPOSITE window position."
-          }
-          $width = $rect.Right - $rect.Left
+          $main = [OpositeSearchCapture]::Find($app.Id, "OPOSITE")
+          if ($main -eq [IntPtr]::Zero) { throw "Could not find OPOSITE main window." }
+          $bounds = New-Object OpositeSearchCapture+RECT
+          [OpositeSearchCapture]::GetWindowRect($main, [ref]$bounds) | Out-Null
+          $width = $bounds.Right - $bounds.Left
           $captureDir = Join-Path $PWD "visual-capture"
-          # Tools opens with its search field focused. Search only; never install or run a tool.
-          [OpositeInteractionInput]::Click(($rect.Left + [int]($width * 0.675)), ($rect.Top + 60))
+
+          [OpositeSearchCapture]::Raise($main)
+          [OpositeSearchCapture]::Click(
+            ($bounds.Left + [int]($width * 0.625)),
+            ($bounds.Top + 52)
+          )
+          $tools = [IntPtr]::Zero
+          for ($attempt = 0; $attempt -lt 20 -and $tools -eq [IntPtr]::Zero; $attempt++) {
+            Start-Sleep -Milliseconds 250
+            $tools = [OpositeSearchCapture]::Find($app.Id, "OPOSITE - Tools")
+          }
+          if ($tools -eq [IntPtr]::Zero) { throw "Tools window did not open for search test." }
+          [OpositeSearchCapture]::Raise($tools)
           Start-Sleep -Seconds 2
           [System.Windows.Forms.SendKeys]::SendWait("password")
           Start-Sleep -Seconds 2
-          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+
+          $bounds = New-Object OpositeSearchCapture+RECT
+          [OpositeSearchCapture]::GetWindowRect($tools, [ref]$bounds) | Out-Null
+          $width = $bounds.Right - $bounds.Left
+          $height = $bounds.Bottom - $bounds.Top
+          $bitmap = New-Object System.Drawing.Bitmap($width, $height)
           $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $graphics.CopyFromScreen(
+            (New-Object System.Drawing.Point($bounds.Left, $bounds.Top)),
+            [System.Drawing.Point]::Empty,
+            (New-Object System.Drawing.Size($width, $height))
+          )
           $bitmap.Save((Join-Path $captureDir "tools-search-password.png"), [System.Drawing.Imaging.ImageFormat]::Png)
           $graphics.Dispose()
           $bitmap.Dispose()
-          [OpositeInteractionInput]::CloseChildWindows($app.Id, $app.MainWindowHandle)
-          Start-Sleep -Milliseconds 400
+          [OpositeSearchCapture]::PostMessage($tools, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+          Start-Sleep -Milliseconds 500
 
-          # History also opens with its search field focused. Use a unique query
-          # against the empty disposable profile; this cannot create history records.
-          [OpositeInteractionInput]::Click(($rect.Left + [int]($width * 0.810)), ($rect.Top + 60))
-          Start-Sleep -Seconds 2
+          [OpositeSearchCapture]::Raise($main)
+          [OpositeSearchCapture]::Click(
+            ($bounds.Left + [int]($width * 0.770)),
+            ($bounds.Top + 52)
+          )
+          $history = [IntPtr]::Zero
+          for ($attempt = 0; $attempt -lt 20 -and $history -eq [IntPtr]::Zero; $attempt++) {
+            Start-Sleep -Milliseconds 250
+            $history = [OpositeSearchCapture]::Find($app.Id, "OPOSITE - history")
+          }
+          if ($history -eq [IntPtr]::Zero) { throw "History window did not open for search test." }
+          [OpositeSearchCapture]::Raise($history)
+          Start-Sleep -Seconds 1
           [System.Windows.Forms.SendKeys]::SendWait("visual-smoke-no-match-7391")
           Start-Sleep -Seconds 2
-          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+
+          $bounds = New-Object OpositeSearchCapture+RECT
+          [OpositeSearchCapture]::GetWindowRect($history, [ref]$bounds) | Out-Null
+          $width = $bounds.Right - $bounds.Left
+          $height = $bounds.Bottom - $bounds.Top
+          $bitmap = New-Object System.Drawing.Bitmap($width, $height)
           $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $graphics.CopyFromScreen(
+            (New-Object System.Drawing.Point($bounds.Left, $bounds.Top)),
+            [System.Drawing.Point]::Empty,
+            (New-Object System.Drawing.Size($width, $height))
+          )
           $bitmap.Save((Join-Path $captureDir "history-search-no-match.png"), [System.Drawing.Imaging.ImageFormat]::Png)
           $graphics.Dispose()
           $bitmap.Dispose()
-          [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
-          Start-Sleep -Milliseconds 400
+          [OpositeSearchCapture]::PostMessage($history, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+
           $app.Refresh()
           if ($app.HasExited) { throw "OPOSITE exited during safe search interaction checks." }
           Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
