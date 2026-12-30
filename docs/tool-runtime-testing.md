@@ -30,7 +30,7 @@ The tool-runtime workflow builds the actual tools image with Buildx, then invoke
 
 ## Safety model
 
-- The target is a version- and digest-pinned OWASP Juice Shop container.
+- Each profile uses its own digest-pinned target image, Docker DNS alias, and HTTP readiness URL. The initial profile is OWASP Juice Shop; additional service profiles can be added without changing the runner.
 - Target and scanner containers share a Docker bridge created with the internal flag. No target port is published to the host and the lab network has no external route.
 - Scanner containers use a read-only root filesystem, a bounded temporary filesystem, a memory/process limit, dropped Linux capabilities, and no-new-privileges.
 - Test commands are argument arrays, never shell strings. Manifest validation requires the exact executable mapped by engine/registry.py and the lab's Docker DNS alias.
@@ -38,6 +38,6 @@ The tool-runtime workflow builds the actual tools image with Buildx, then invoke
 
 ## Current coverage and next profiles
 
-The initial real integration cases exercise Nmap TCP connect scanning, WhatWeb fingerprinting, and ProjectDiscovery httpx against Juice Shop. The manifest is checked against the live tool registry, so renamed tools, changed binary mappings, stale cases, duplicate case IDs, paused tools, and non-lab destinations fail validation.
+The initial real integration cases exercise Nmap TCP connect scanning, WhatWeb fingerprinting, and ProjectDiscovery httpx against Juice Shop. Multiple target profiles are supported, with profile-specific digest-pinned images and readiness checks; each case selects its own profile. The manifest is checked against the live tool registry, so renamed tools, changed binary mappings, stale cases, duplicate case IDs, paused tools, and non-lab destinations fail validation.
 
 The report enumerates every registered tool and lists tools without a dedicated real lab case as not yet tested. Additional isolated profiles are needed for Windows host auditing, Active Directory, SQL Server, Android, cloud APIs, source/configuration analysis, and external OSINT services. A tool must not be marked verified until its own suitable target and expected-result test has been implemented and run.
