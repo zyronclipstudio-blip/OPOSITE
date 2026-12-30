@@ -32,7 +32,7 @@ The tool-runtime workflow builds the actual tools image with Buildx, then invoke
 
 - Each profile uses its own digest-pinned target image, Docker DNS alias, and HTTP readiness URL. The initial profile is OWASP Juice Shop; additional service profiles can be added without changing the runner.
 - Target and scanner containers share a Docker bridge created with the internal flag. No target port is published to the host and the lab network has no external route.
-- Scanner containers use a read-only root filesystem, a bounded temporary filesystem, a memory/process limit, dropped Linux capabilities, and no-new-privileges.
+- Scanner containers use a read-only root filesystem, a bounded temporary filesystem, a memory/process limit, dropped Linux capabilities, and no-new-privileges. Individual cases may request a narrowly allow-listed capability; currently only the Nmap TCP-connect case requests NET_RAW, while all other cases retain a fully dropped capability set.
 - Test commands are argument arrays, never shell strings. Manifest validation requires the exact executable mapped by engine/registry.py and the lab's Docker DNS alias.
 - Target containers and the temporary network are removed in a finally block; cleanup is checked before the run can pass.
 

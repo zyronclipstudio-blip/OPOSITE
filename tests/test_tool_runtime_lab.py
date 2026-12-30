@@ -3,7 +3,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.run_tool_runtime_lab import load_manifest, registry_inventory, validate_manifest, normalize_terminal_output
+from scripts.run_tool_runtime_lab import (
+    docker_case_args, load_manifest, registry_inventory, validate_manifest,
+    normalize_terminal_output,
+)
 
 
 class ToolRuntimeLabManifestTests(unittest.TestCase):
@@ -82,6 +85,28 @@ _PAUSED_TOOLS = set()
         manifest["profiles"]["juice_shop_http"]["ready_url"] = "http://example.com:3000/"
         with self.assertRaisesRegex(ValueError, "safe HTTP readiness URL"):
             validate_manifest(manifest)
+
+    def test_only_allowlisted_case_capabilities_are_accepted(self):
+        manifest = load_manifest()
+        manifest["cases"][0]["capabilities"] = ["NET_RAW"]
+        validate_manifest(manifest)
+        manifest["cases"][0]["capabilities"] = ["SYS_ADMIN"]
+        with self.assertRaisesRegex(ValueError, "unsupported or duplicate"):
+            validate_manifest(manifest)
+
+    def test_duplicate_case_capabilities_are_rejected(self):
+        manifest = load_manifest()
+        manifest["cases"][0]["capabilities"] = ["NET_RAW", "NET_RAW"]
+        with self.assertRaisesRegex(ValueError, "unsupported or duplicate"):
+            validate_manifest(manifest)
+
+    def test_nmap_case_receives_only_its_declared_capability(self):
+        case = {"capabilities": ["NET_RAW"]}
+        args = docker_case_args(case, "tools:lab", "isolated-net", ["nmap", "-sT"])
+        self.assertEqual(args.count("--cap-add"), 1)
+        self.assertEqual(args[args.index("--cap-add") + 1], "NET_RAW")
+        self.assertEqual(args[args.index("--cap-drop") + 1], "ALL")
+        self.assertIn("no-new-privileges", args)
 
     def test_binary_mismatch_is_rejected(self):
         manifest = load_manifest()

@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "tests/tool_runtime_lab/manifest.json"
 REGISTRY = ROOT / "engine/registry.py"
 DEFAULT_REPORT = ROOT / "artifacts/tool-runtime-lab-results.json"
+ALLOWED_CASE_CAPABILITIES = frozenset({"NET_RAW"})
 
 
 class LabError(RuntimeError):
@@ -119,6 +120,14 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
             raise ValueError(f"Case {cid} has an invalid command array")
         if command[0] != binary or not any("{target_alias}" in x for x in command):
             raise ValueError(f"Case {cid} must invoke its registered binary against the lab alias")
+        capabilities = case.get("capabilities", [])
+        if (
+            not isinstance(capabilities, list)
+            or any(not isinstance(x, str) for x in capabilities)
+            or len(capabilities) != len(set(capabilities))
+            or not set(capabilities).issubset(ALLOWED_CASE_CAPABILITIES)
+        ):
+            raise ValueError(f"Case {cid} requests an unsupported or duplicate Linux capability")
         external_host_pattern = r"https?://|\b(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}\b|\b(?:\d{1,3}\.){3}\d{1,3}\b"
         if any("{target_alias}" not in x and re.search(external_host_pattern, x) for x in command):
             raise ValueError(f"Case {cid} includes a non-lab network destination")
@@ -167,19 +176,29 @@ def normalize_terminal_output(value: str) -> str:
     return re.sub(r"\x1B\[[0-?]*[ -/]*[@-~]", "", value)
 
 
+def docker_case_args(case: dict[str, Any], image: str, network: str, command: list[str]) -> list[str]:
+    """Build a bounded scanner container command with only case-approved capabilities."""
+    args = [
+        "run", "--rm", "--network", network, "--read-only",
+        "--tmpfs", "/tmp:rw,noexec,nosuid,size=128m",
+        "--memory", "1g", "--pids-limit", "256",
+        "--env", "HOME=/tmp", "--env", "XDG_CONFIG_HOME=/tmp/.config",
+        "--cap-drop", "ALL",
+    ]
+    for capability in case.get("capabilities", []):
+        if capability not in ALLOWED_CASE_CAPABILITIES:
+            raise ValueError(f"Unsupported Linux capability: {capability}")
+        args.extend(["--cap-add", capability])
+    args.extend(["--security-opt", "no-new-privileges", image, *command])
+    return args
+
+
 def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, network: str) -> dict[str, Any]:
     command = [x.replace("{target_alias}", profile["target_alias"]) for x in case["command"]]
     started = time.monotonic()
     try:
         result = docker(
-            [
-                "run", "--rm", "--network", network, "--read-only",
-                "--tmpfs", "/tmp:rw,noexec,nosuid,size=128m",
-                "--memory", "1g", "--pids-limit", "256",
-                "--env", "HOME=/tmp", "--env", "XDG_CONFIG_HOME=/tmp/.config",
-                "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-                image, *command,
-            ],
+            docker_case_args(case, image, network, command),
             case.get("timeout_seconds", 90),
         )
         output = (result.stdout or "") + (result.stderr or "")

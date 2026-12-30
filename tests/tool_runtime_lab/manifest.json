@@ -24,7 +24,10 @@
         "{target_alias}"
       ],
       "expected_output_regex": "(?m)3000/tcp\\s+open",
-      "timeout_seconds": 90
+      "timeout_seconds": 90,
+      "capabilities": [
+        "NET_RAW"
+      ]
     },
     {
       "id": "whatweb_http_fingerprint",
