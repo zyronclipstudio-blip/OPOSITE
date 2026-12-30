@@ -294,6 +294,14 @@ _PAUSED_TOOLS = set()
         # Impacket is installed in /opt/toolsenv, not the final image's system Python.
         self.assertIn('fixture_python = "/opt/toolsenv/bin/python" if fixture_type == "smb" else "python3"', Path("scripts/run_tool_runtime_lab.py").read_text(encoding="utf-8"))
 
+    def test_smb_fixture_uses_standard_port_with_minimal_bind_capability(self):
+        script = Path("scripts/run_tool_runtime_lab.py").read_text(encoding="utf-8")
+        self.assertIn("listenPort=445", script)
+        self.assertIn('"--cap-add=NET_BIND_SERVICE"', script)
+        self.assertIn('"--cap-drop=ALL"', script)
+        case = next(item for item in load_manifest()["cases"] if item["id"] == "enum4linux_local_smb_share_enum")
+        self.assertEqual(case["command"], ["enum4linux-ng", "-A", "{target_alias}"])
+
     def test_generated_service_fixture_scripts_are_valid_python(self):
         from types import SimpleNamespace
         from unittest.mock import patch
