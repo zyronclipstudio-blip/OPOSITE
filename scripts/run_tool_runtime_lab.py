@@ -421,17 +421,17 @@ def create_tls_fixture() -> tempfile.TemporaryDirectory:
     (root / "server.key").chmod(0o644)
     (root / "server.crt").chmod(0o644)
     (root / "server.py").write_text(
-        "import http.server, ssl, threading\\n"
-        "class Health(http.server.BaseHTTPRequestHandler):\\n"
-        " def do_GET(self):\\n"
-        "  self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\\n"
-        " def log_message(self, *args): pass\\n"
-        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\\n"
-        "server = http.server.HTTPServer(('0.0.0.0', 8443), http.server.SimpleHTTPRequestHandler)\\n"
-        "context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)\\n"
-        "context.load_cert_chain('/tls/server.crt', '/tls/server.key')\\n"
-        "server.socket = context.wrap_socket(server.socket, server_side=True)\\n"
-        "server.serve_forever()\\n",
+        "import http.server, ssl, threading\n"
+        "class Health(http.server.BaseHTTPRequestHandler):\n"
+        " def do_GET(self):\n"
+        "  self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\n"
+        " def log_message(self, *args): pass\n"
+        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\n"
+        "server = http.server.HTTPServer(('0.0.0.0', 8443), http.server.SimpleHTTPRequestHandler)\n"
+        "context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)\n"
+        "context.load_cert_chain('/tls/server.crt', '/tls/server.key')\n"
+        "server.socket = context.wrap_socket(server.socket, server_side=True)\n"
+        "server.serve_forever()\n",
         encoding="utf-8",
     )
     return temporary
@@ -443,29 +443,29 @@ def create_smtp_fixture() -> tempfile.TemporaryDirectory:
     root = Path(temporary.name)
     root.chmod(0o755)
     (root / "server.py").write_text(
-        "import http.server, socketserver, threading\\n"
-        "class Health(http.server.BaseHTTPRequestHandler):\\n"
-        " def do_GET(self):\\n"
-        "  self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\\n"
-        " def log_message(self, *args): pass\\n"
-        "class SMTP(socketserver.StreamRequestHandler):\\n"
-        " def handle(self):\\n"
-        "  self.wfile.write(b'220 oposite-smtp-fixture ESMTP\\\\r\\\\n')\\n"
-        "  while True:\\n"
-        "   line = self.rfile.readline()\\n"
-        "   if not line: break\\n"
-        "   parts = line.decode('ascii', 'ignore').strip().split()\\n"
-        "   command = parts[0].upper() if parts else ''\\n"
-        "   user = parts[1] if len(parts) > 1 else ''\\n"
-        "   if command in ('EHLO', 'HELO'): response = b'250 oposite-smtp-fixture\\\\r\\\\n'\\n"
-        "   elif command == 'VRFY' and user in ('root', 'admin'): response = b'250 2.1.5 User exists\\\\r\\\\n'\\n"
-        "   elif command == 'VRFY': response = b'550 5.1.1 User unknown\\\\r\\\\n'\\n"
-        "   elif command == 'QUIT': self.wfile.write(b'221 2.0.0 Bye\\\\r\\\\n'); break\\n"
-        "   else: response = b'250 OK\\\\r\\\\n'\\n"
-        "   self.wfile.write(response)\\n"
-        "class Server(socketserver.ThreadingTCPServer): allow_reuse_address = True\\n"
-        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\\n"
-        "Server(('0.0.0.0',2525),SMTP).serve_forever()\\n",
+        "import http.server, socketserver, threading\n"
+        "class Health(http.server.BaseHTTPRequestHandler):\n"
+        " def do_GET(self):\n"
+        "  self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\n"
+        " def log_message(self, *args): pass\n"
+        "class SMTP(socketserver.StreamRequestHandler):\n"
+        " def handle(self):\n"
+        "  self.wfile.write(b'220 oposite-smtp-fixture ESMTP\\\\r\\\\n')\n"
+        "  while True:\n"
+        "   line = self.rfile.readline()\n"
+        "   if not line: break\n"
+        "   parts = line.decode('ascii', 'ignore').strip().split()\n"
+        "   command = parts[0].upper() if parts else ''\n"
+        "   user = parts[1] if len(parts) > 1 else ''\n"
+        "   if command in ('EHLO', 'HELO'): response = b'250 oposite-smtp-fixture\\\\r\\\\n'\n"
+        "   elif command == 'VRFY' and user in ('root', 'admin'): response = b'250 2.1.5 User exists\\\\r\\\\n'\n"
+        "   elif command == 'VRFY': response = b'550 5.1.1 User unknown\\\\r\\\\n'\n"
+        "   elif command == 'QUIT': self.wfile.write(b'221 2.0.0 Bye\\\\r\\\\n'); break\n"
+        "   else: response = b'250 OK\\\\r\\\\n'\n"
+        "   self.wfile.write(response)\n"
+        "class Server(socketserver.ThreadingTCPServer): allow_reuse_address = True\n"
+        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\n"
+        "Server(('0.0.0.0',2525),SMTP).serve_forever()\n",
         encoding="utf-8",
     )
     return temporary
@@ -477,28 +477,28 @@ def create_ftp_fixture() -> tempfile.TemporaryDirectory:
     root = Path(temporary.name)
     root.chmod(0o755)
     (root / "server.py").write_text(
-        "import http.server, socketserver, threading\\n"
-        "class Health(http.server.BaseHTTPRequestHandler):\\n"
-        " def do_GET(self):\\n"
-        "  self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\\n"
-        " def log_message(self, *args): pass\\n"
-        "class FTP(socketserver.StreamRequestHandler):\\n"
-        " def handle(self):\\n"
-        "  self.wfile.write(b'220 (vsFTPd 3.0.3)\\\\r\\\\n')\\n"
-        "  while True:\\n"
-        "   line = self.rfile.readline()\\n"
-        "   if not line: break\\n"
-        "   cmd = line.decode('ascii', 'ignore').strip().upper()\\n"
-        "   if cmd.startswith('SYST'): response = b'215 UNIX Type: L8\\\\r\\\\n'\\n"
-        "   elif cmd.startswith('FEAT'): response = b'211-Features\\\\r\\\\n UTF8\\\\r\\\\n211 End\\\\r\\\\n'\\n"
-        "   elif cmd.startswith('USER'): response = b'331 Please specify the password.\\\\r\\\\n'\\n"
-        "   elif cmd.startswith('PASS'): response = b'530 Login incorrect.\\\\r\\\\n'\\n"
-        "   elif cmd.startswith('QUIT'): self.wfile.write(b'221 Goodbye.\\\\r\\\\n'); break\\n"
-        "   else: response = b'200 OK\\\\r\\\\n'\\n"
-        "   self.wfile.write(response)\\n"
-        "class Server(socketserver.ThreadingTCPServer): allow_reuse_address = True\\n"
-        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\\n"
-        "Server(('0.0.0.0',2121),FTP).serve_forever()\\n",
+        "import http.server, socketserver, threading\n"
+        "class Health(http.server.BaseHTTPRequestHandler):\n"
+        " def do_GET(self):\n"
+        "  self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\n"
+        " def log_message(self, *args): pass\n"
+        "class FTP(socketserver.StreamRequestHandler):\n"
+        " def handle(self):\n"
+        "  self.wfile.write(b'220 (vsFTPd 3.0.3)\\\\r\\\\n')\n"
+        "  while True:\n"
+        "   line = self.rfile.readline()\n"
+        "   if not line: break\n"
+        "   cmd = line.decode('ascii', 'ignore').strip().upper()\n"
+        "   if cmd.startswith('SYST'): response = b'215 UNIX Type: L8\\\\r\\\\n'\n"
+        "   elif cmd.startswith('FEAT'): response = b'211-Features\\\\r\\\\n UTF8\\\\r\\\\n211 End\\\\r\\\\n'\n"
+        "   elif cmd.startswith('USER'): response = b'331 Please specify the password.\\\\r\\\\n'\n"
+        "   elif cmd.startswith('PASS'): response = b'530 Login incorrect.\\\\r\\\\n'\n"
+        "   elif cmd.startswith('QUIT'): self.wfile.write(b'221 Goodbye.\\\\r\\\\n'); break\n"
+        "   else: response = b'200 OK\\\\r\\\\n'\n"
+        "   self.wfile.write(response)\n"
+        "class Server(socketserver.ThreadingTCPServer): allow_reuse_address = True\n"
+        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\n"
+        "Server(('0.0.0.0',2121),FTP).serve_forever()\n",
         encoding="utf-8",
     )
     return temporary
@@ -510,18 +510,18 @@ def create_smb_fixture() -> tempfile.TemporaryDirectory:
     root = Path(temporary.name)
     root.chmod(0o755)
     (root / "server.py").write_text(
-        "import http.server, threading, time\\n"
-        "from impacket.smbserver import SimpleSMBServer\\n"
-        "class Health(http.server.BaseHTTPRequestHandler):\\n"
-        " def do_GET(self):\\n"
-        "  self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\\n"
-        " def log_message(self, *args): pass\\n"
-        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\\n"
-        "server = SimpleSMBServer(listenAddress='0.0.0.0', listenPort=1445)\\n"
-        "server.addShare('public', '/tmp', 'OPOSITE disposable test share', 'yes')\\n"
-        "server.setSMB2Support(True)\\n"
-        "server.start()\\n"
-        "while True: time.sleep(60)\\n",
+        "import http.server, threading, time\n"
+        "from impacket.smbserver import SimpleSMBServer\n"
+        "class Health(http.server.BaseHTTPRequestHandler):\n"
+        " def do_GET(self):\n"
+        "  self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\n"
+        " def log_message(self, *args): pass\n"
+        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\n"
+        "server = SimpleSMBServer(listenAddress='0.0.0.0', listenPort=1445)\n"
+        "server.addShare('public', '/tmp', 'OPOSITE disposable test share', 'yes')\n"
+        "server.setSMB2Support(True)\n"
+        "server.start()\n"
+        "while True: time.sleep(60)\n",
         encoding="utf-8",
     )
     return temporary
