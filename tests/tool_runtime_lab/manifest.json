@@ -30,6 +30,12 @@
       "image": "tools_image",
       "fixture_type": "smb",
       "ready_url": "http://{target_alias}:8081/"
+    },
+    "whois_fixture": {
+      "target_alias": "whois-fixture",
+      "image": "tools_image",
+      "fixture_type": "whois",
+      "ready_url": "http://{target_alias}:8081/"
     }
   },
   "cases": [
@@ -392,6 +398,22 @@
       "timeout_seconds": 150
     },
     {
+      "id": "whois_local_synthetic_record",
+      "tool": "whois_scan",
+      "binary": "whois",
+      "profile": "whois_fixture",
+      "command": [
+        "whois",
+        "-h",
+        "{target_alias}",
+        "-p",
+        "4343",
+        "example.test"
+      ],
+      "expected_output_regex": "(?i)Registrar:\\s+OPOSITE LAB REGISTRAR",
+      "timeout_seconds": 60
+    },
+    {
       "id": "sslyze_local_certificate_and_tls_audit",
       "tool": "cert_scan",
       "binary": "sslyze",
@@ -586,7 +608,6 @@
     "waf_bypass_scan",
     "webapp_fuzz_scan",
     "websocket_scan",
-    "whois_scan",
     "winpeas_local_enum_scan",
     "wordpress_scan",
     "xss_scan",
