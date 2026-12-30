@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           docker network create oposite-tool-lab
-          docker run -d --name oposite-juice-shop --network oposite-tool-lab \
+          docker run -d --name oposite-juice-shop --network oposite-tool-lab --network-alias juice-shop \
             -p 127.0.0.1:3000:3000 bkimminich/juice-shop:v17.1.1
           ready=0
           for attempt in $(seq 1 60); do
