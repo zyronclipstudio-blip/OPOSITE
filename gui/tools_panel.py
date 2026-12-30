@@ -132,13 +132,13 @@ def _enable_dark_titlebar(win: tk.Toplevel):
 
 
 def _add_exit_controls(win: tk.Toplevel):
-    _enable_dark_titlebar(win)
     """
     Same "always a visible way out" rule as the main app's windows:
     Escape, Alt+Left, and a small arrow button in the corner. Kept as
     a standalone function here (rather than imported from
     oposite_gui.py) so this file has no dependency back on it.
     """
+    _enable_dark_titlebar(win)
     win.bind("<Escape>", lambda _e: win.destroy())
     win.bind("<Alt-Left>", lambda _e: win.destroy())
     back_btn = tk.Button(
