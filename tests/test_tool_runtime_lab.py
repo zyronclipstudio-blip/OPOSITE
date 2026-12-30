@@ -302,6 +302,20 @@ _PAUSED_TOOLS = set()
         case = next(item for item in load_manifest()["cases"] if item["id"] == "enum4linux_local_smb_share_enum")
         self.assertEqual(case["command"], ["enum4linux-ng", "-A", "{target_alias}"])
 
+    def test_second_web_and_dns_batch_has_real_local_cases(self):
+        manifest = load_manifest()
+        expected = {
+            "spider_scan", "js_endpoint_scan", "js_secret_scan", "robots_scan",
+            "cms_scan", "cors_scan", "waf_bypass_scan", "dns_scan",
+            "dnssec_scan", "exposed_files_scan", "redirect_scan",
+        }
+        coverage = validate_manifest(manifest)
+        self.assertTrue(expected.issubset(coverage["tested_tools"]))
+        cases = {case["tool"]: case for case in manifest["cases"]}
+        for tool in expected:
+            self.assertEqual(cases[tool]["profile"], "juice_shop_http")
+            self.assertIn("{target_alias}", " ".join(cases[tool]["command"]))
+
     def test_generated_service_fixture_scripts_are_valid_python(self):
         from types import SimpleNamespace
         from unittest.mock import patch
