@@ -521,7 +521,7 @@ def create_whois_fixture() -> tempfile.TemporaryDirectory:
         "  self.wfile.write(b'Domain Name: EXAMPLE.TEST\\r\\nRegistrar: OPOSITE LAB REGISTRAR\\r\\nCreation Date: 2026-01-01\\r\\nName Server: NS1.EXAMPLE.TEST\\r\\n')\n"
         "class Server(socketserver.ThreadingTCPServer): allow_reuse_address = True\n"
         "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\n"
-        "Server(('0.0.0.0',4343),Whois).serve_forever()\n"
+        "Server(('0.0.0.0',4343),Whois).serve_forever()\n",
         encoding="utf-8",
     )
     return temporary
