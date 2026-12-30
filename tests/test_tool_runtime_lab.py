@@ -43,7 +43,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             {case["tool"] for case in workspace_cases},
             {
                 "code_scan", "python_code_scan", "iac_scan", "secret_scan",
-                "verified_secret_scan", "go_code_scan", "node_code_scan",
+                "verified_secret_scan", "go_code_scan", "node_code_scan", "dns_toolkit_scan",
             },
         )
         for case in workspace_cases:
@@ -175,10 +175,20 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         case = next(item for item in manifest["cases"] if item["id"] == "dnsx_internal_alias_resolution")
         self.assertEqual(case["tool"], "dns_toolkit_scan")
         self.assertEqual(case["binary"], "dnsx")
-        self.assertEqual(case["command"][-1], "{target_alias}")
+        self.assertEqual(case["command"][-1], "{workspace_path}/dns/domains.txt")
+        self.assertEqual(case["workspace_fixture"], "tests/tool_runtime_lab/fixtures/source-audit")
         self.assertIn("juice-shop", case["expected_output_regex"])
         self.assertIn("dns_toolkit_scan", validate_manifest(manifest)["tested_tools"])
         self.assertNotIn("dns_toolkit_scan", validate_manifest(manifest)["pending_tools"])
+
+    def test_dnsx_uses_read_only_fixture_for_internal_dns_resolution(self):
+        manifest = load_manifest()
+        case = next(item for item in manifest["cases"] if item["id"] == "dnsx_internal_alias_resolution")
+        fixture = Path(__file__).resolve().parent / "tool_runtime_lab/fixtures/source-audit/dns/domains.txt"
+        self.assertEqual(fixture.read_text(encoding="utf-8").strip(), "juice-shop")
+        self.assertIn("-l", case["command"])
+        self.assertEqual(case["binary"], "dnsx")
+        self.assertIn("dns_toolkit_scan", validate_manifest(manifest)["tested_tools"])
 
     def test_manifest_is_valid_against_the_real_registry(self):
         manifest = load_manifest()

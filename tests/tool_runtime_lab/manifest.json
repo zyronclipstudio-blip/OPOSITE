@@ -278,11 +278,12 @@
         "-silent",
         "-a",
         "-resp",
-        "-d",
-        "{target_alias}"
+        "-l",
+        "{workspace_path}/dns/domains.txt"
       ],
       "expected_output_regex": "(?i)juice-shop\\s+\\[A\\]\\s+\\[\\d{1,3}(?:\\.\\d{1,3}){3}\\]",
-      "timeout_seconds": 60
+      "timeout_seconds": 60,
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit"
     }
   ],
   "unverified_tools": [
