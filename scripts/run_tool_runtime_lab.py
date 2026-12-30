@@ -155,13 +155,6 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
             or not isinstance(workspace_fixture, str)
         ):
             raise ValueError(f"Case {cid} may generate dummy AWS credentials only for a workspace secret-scanner fixture")
-        required_exit_code = case.get("required_exit_code")
-        if required_exit_code is not None and (
-            isinstance(required_exit_code, bool)
-            or not isinstance(required_exit_code, int)
-            or required_exit_code not in accepted_exit_codes
-        ):
-            raise ValueError(f"Case {cid} required_exit_code must be included in accepted_exit_codes")
         sensitive_output = case.get("sensitive_output", False)
         if not isinstance(sensitive_output, bool) or (
             sensitive_output and tool not in {"secret_scan", "verified_secret_scan"}
@@ -176,6 +169,13 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
             or 0 not in accepted_exit_codes
         ):
             raise ValueError(f"Case {cid} accepted_exit_codes must be unique exit codes including 0")
+        required_exit_code = case.get("required_exit_code")
+        if required_exit_code is not None and (
+            isinstance(required_exit_code, bool)
+            or not isinstance(required_exit_code, int)
+            or required_exit_code not in accepted_exit_codes
+        ):
+            raise ValueError(f"Case {cid} required_exit_code must be included in accepted_exit_codes")
         capabilities = case.get("capabilities", [])
         if (
             not isinstance(capabilities, list)
