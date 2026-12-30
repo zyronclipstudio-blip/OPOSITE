@@ -90,8 +90,8 @@ _ACCENT_OK = "#57c995"    # green - success only
 # kept separately for the few places where monospace genuinely matters:
 # the terminal output itself and raw scan results, where columns and
 # indentation need to actually line up.
-_FONT = ("Segoe UI", 11)
-_FONT_BOLD = ("Segoe UI", 11, "bold")
+_FONT = ("Segoe UI", 10)
+_FONT_BOLD = ("Segoe UI", 10, "bold")
 _MONO_FONT = ("Consolas", 11)
 _MONO_FONT_BOLD = ("Consolas", 11, "bold")
 
@@ -101,6 +101,7 @@ class OpositeApp:
         self.root = root
         self.root.title("OPOSITE")
         self.root.configure(bg=_BG)
+        theme.configure_fonts(self.root)
         self.root.geometry("1120x720")
         self.root.minsize(860, 540)
         self._set_window_icon()
