@@ -156,7 +156,7 @@ class DesktopWorkspace:
             command=self._open_folder,
         ).pack(side=tk.RIGHT)
         tk.Button(
-            self.sidebar, text="＋  Open Folder", bg=_PANEL_ALT, fg=_GOLD,
+            self.sidebar, text="＋  Open Project Folder", bg=_PANEL_ALT, fg=_GOLD,
             activebackground=_PANEL, activeforeground=_GOLD, relief=tk.FLAT,
             anchor="w", font=_UI_BOLD, command=self._open_folder,
         ).pack(fill=tk.X, padx=10, pady=(0, 8))
@@ -414,7 +414,7 @@ class DesktopWorkspace:
         actions = tk.Frame(welcome, bg=_BG)
         actions.pack(anchor="w", fill=tk.X)
         for title, detail, command in (
-            ("Open Folder", "Browse a local code or project folder", self._open_folder),
+            ("Open Project Folder", "Browse local project files. Tool installations are managed separately.", self._open_folder),
             ("Browse Tools", "Find a scanner and read its plain-English help", self.app._open_tools_panel),
             ("Authorize Target", "Manage websites you own or have permission to test", self.app._open_scope_manager),
             ("Guided Audit", "Choose a target and let OPOSITE suggest a safe workflow", self.app._open_audit_wizard),
@@ -450,7 +450,7 @@ class DesktopWorkspace:
         ).pack(anchor="w")
 
     def _open_folder(self):
-        selected = filedialog.askdirectory(parent=self.root, title="Open a local workspace folder")
+        selected = filedialog.askdirectory(parent=self.root, title="Open a local project folder")
         if not selected:
             return
         folder = Path(selected).expanduser().resolve()
