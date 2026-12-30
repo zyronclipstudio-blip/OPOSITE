@@ -8,6 +8,7 @@ from scripts.run_tool_runtime_lab import (
     case_result_passed, load_manifest, materialize_workspace_fixture,
     registry_inventory, safe_output_excerpt,
     validate_manifest, normalize_terminal_output,
+    create_tls_fixture, create_smtp_fixture, create_ftp_fixture, create_smb_fixture,
 )
 from scripts.install_pre_push_hook import HOOK_CONTENT
 
@@ -276,6 +277,28 @@ _PAUSED_TOOLS = set()
         manifest["cases"].append(case)
         coverage = validate_manifest(manifest)
         self.assertIn("port_scan", coverage["tested_tools"])
+
+    def test_generated_service_fixture_scripts_are_valid_python(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        def fake_openssl(command, **kwargs):
+            Path(command[command.index("-keyout") + 1]).write_text("test-key")
+            Path(command[command.index("-out") + 1]).write_text("test-cert")
+            return SimpleNamespace(returncode=0, stderr="")
+
+        fixtures = []
+        try:
+            with patch("scripts.run_tool_runtime_lab.subprocess.run", side_effect=fake_openssl):
+                fixtures.append(create_tls_fixture())
+            fixtures.extend((create_smtp_fixture(), create_ftp_fixture(), create_smb_fixture()))
+            for fixture in fixtures:
+                with self.subTest(fixture=fixture.name):
+                    source = (Path(fixture.name) / "server.py").read_text(encoding="utf-8")
+                    compile(source, "server.py", "exec")
+        finally:
+            for fixture in fixtures:
+                fixture.cleanup()
 
     def test_tls_profile_uses_ephemeral_local_fixture(self):
         manifest = load_manifest()
