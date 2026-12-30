@@ -35,51 +35,73 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check -r requirements.txt pyinstaller
           if ($LASTEXITCODE -ne 0) { throw "Desktop dependencies could not be installed." }
-          choco install ffmpeg --no-progress -y
-          if ($LASTEXITCODE -ne 0) { throw "FFmpeg could not be installed for the demo capture." }
           python -m unittest tests.test_tool_wiring_completeness tests.test_gui_tool_operations tests.test_tool_availability -v
           if ($LASTEXITCODE -ne 0) { throw "One or more catalogue-wide tool checks failed." }
           python -m PyInstaller --clean --noconfirm --name OPOSITE --onedir --windowed --icon assets\icon.ico --version-file assets\version_info.txt --add-data "assets;assets" --paths . gui\oposite_gui.py
           if ($LASTEXITCODE -ne 0) { throw "PyInstaller could not build OPOSITE." }
           if (-not (Test-Path "dist\OPOSITE\OPOSITE.exe")) { throw "OPOSITE.exe was not produced." }
 
-      - name: Launch OPOSITE and capture the real desktop window
+      - name: Launch OPOSITE and capture only its main window
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           Add-Type -AssemblyName System.Drawing
-          Add-Type -AssemblyName System.Windows.Forms
-          $app = Start-Process -FilePath (Resolve-Path "dist\OPOSITE\OPOSITE.exe").Path -PassThru
-          $shell = New-Object -ComObject WScript.Shell
+          Add-Type @"
+          using System;
+          using System.Runtime.InteropServices;
+          public static class OpositeMainCapture {
+            [StructLayout(LayoutKind.Sequential)]
+            public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int command);
+            [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
+            public static void Raise(IntPtr hWnd) {
+              SetWindowPos(hWnd, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
+              ShowWindow(hWnd, 9);
+              SetForegroundWindow(hWnd);
+            }
+          }
+          "@
 
-          # The first-run authorization notice is intentionally modal.
-          # Dismiss only its acknowledgement in this isolated CI profile.
-          Start-Sleep -Seconds 3
-          $null = $shell.AppActivate($app.Id)
-          $shell.SendKeys("{ENTER}")
-          Start-Sleep -Seconds 2
-          $null = $shell.AppActivate($app.Id)
-          $shell.SendKeys("{ENTER}")
-          Start-Sleep -Seconds 3
+          # Accept the first-run notice only in the disposable Actions profile.
+          $termsDir = Join-Path $env:USERPROFILE ".oposite"
+          New-Item -ItemType Directory -Force -Path $termsDir | Out-Null
+          Set-Content -Path (Join-Path $termsDir "accepted_terms") -Value "accepted" -Encoding ascii
 
+          $appPath = (Resolve-Path "dist\OPOSITE\OPOSITE.exe").Path
+          $app = Start-Process -FilePath $appPath -PassThru
+          Start-Sleep -Seconds 9
           $app.Refresh()
           if ($app.HasExited) { throw "OPOSITE exited during GUI startup." }
-          if ($app.MainWindowTitle -ne "OPOSITE") {
-            throw "Expected the real OPOSITE window; got '$($app.MainWindowTitle)'."
+          if ($app.MainWindowTitle -ne "OPOSITE" -or $app.MainWindowHandle -eq 0) {
+            throw "Expected the real OPOSITE main window; got '$($app.MainWindowTitle)'."
           }
 
-          New-Item -ItemType Directory -Force -Path "visual-artifacts" | Out-Null
-          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+          $main = $app.MainWindowHandle
+          [OpositeMainCapture]::Raise($main)
+          $rect = New-Object OpositeMainCapture+RECT
+          if (-not [OpositeMainCapture]::GetWindowRect($main, [ref]$rect)) {
+            throw "Could not read the OPOSITE main-window bounds."
+          }
+          $width = $rect.Right - $rect.Left
+          $height = $rect.Bottom - $rect.Top
+          $bitmap = New-Object System.Drawing.Bitmap($width, $height)
           $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-          $bitmap.Save((Join-Path $PWD "visual-artifacts\oposite-desktop.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics.CopyFromScreen(
+            (New-Object System.Drawing.Point($rect.Left, $rect.Top)),
+            [System.Drawing.Point]::Empty,
+            (New-Object System.Drawing.Size($width, $height))
+          )
+          New-Item -ItemType Directory -Force -Path "visual-artifacts" | Out-Null
+          $screenshot = Join-Path $PWD "visual-artifacts\oposite-desktop.png"
+          $bitmap.Save($screenshot, [System.Drawing.Imaging.ImageFormat]::Png)
           $graphics.Dispose()
           $bitmap.Dispose()
-
-          if ((Get-Item "visual-artifacts\oposite-desktop.png").Length -lt 10000) {
-            throw "The captured desktop image is unexpectedly small."
+          if ((Get-Item $screenshot).Length -lt 10000) {
+            throw "The main-window screenshot is unexpectedly small."
           }
-          Write-Host "Captured the running OPOSITE desktop window."
+          Write-Host "Captured the OPOSITE window only ($width x $height)."
           Stop-Process -Id $app.Id -Force
 
       - name: Record the safe OPOSITE product demonstration
