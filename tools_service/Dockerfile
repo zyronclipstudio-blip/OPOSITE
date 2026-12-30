@@ -595,6 +595,7 @@ ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
 RUN /usr/local/go/bin/go version >/dev/null \
     && /usr/local/bin/trufflehog --version >/dev/null \
     && /usr/local/bin/nxc smb -h >/dev/null \
+    && /opt/toolsenv/bin/python -c 'from impacket.smbserver import SimpleSMBServer' \
     && /usr/local/bin/theHarvester -h >/dev/null \
     && /usr/local/bin/observatory --help >/dev/null \
     && /usr/local/bin/rustscan --version >/dev/null \
