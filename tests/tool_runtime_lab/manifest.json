@@ -181,6 +181,49 @@
         1
       ],
       "timeout_seconds": 120
+    },
+    {
+      "id": "gitleaks_dummy_aws_credential_fixture",
+      "tool": "secret_scan",
+      "binary": "gitleaks",
+      "profile": "juice_shop_http",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "gitleaks",
+        "detect",
+        "--source",
+        "{workspace_path}/secrets",
+        "--redact=100",
+        "--no-git"
+      ],
+      "expected_output_regex": "(?i)(AWS Access Key|AWS Secret Key|aws-access-key-id|aws-secret-access-key)",
+      "timeout_seconds": 90,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "trufflehog_unverified_dummy_aws_credential_fixture",
+      "tool": "verified_secret_scan",
+      "binary": "trufflehog",
+      "profile": "juice_shop_http",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "trufflehog",
+        "filesystem",
+        "{workspace_path}/secrets",
+        "--json",
+        "--no-update",
+        "--no-verification"
+      ],
+      "expected_output_regex": "(?i)\"DetectorName\":\"AWS\"",
+      "timeout_seconds": 120,
+      "accepted_exit_codes": [
+        0,
+        1,
+        183
+      ]
     }
   ],
   "unverified_tools": [
@@ -297,7 +340,6 @@
     "ruby_code_scan",
     "sccm_attack_path_scan",
     "screenshot_scan",
-    "secret_scan",
     "secrets_dump_scan",
     "security_grade_scan",
     "smart_directory_scan",
@@ -317,7 +359,6 @@
     "typosquat_scan",
     "ultra_fast_port_scan",
     "username_scan",
-    "verified_secret_scan",
     "vhost_scan",
     "vpn_scan",
     "vuln_scan",

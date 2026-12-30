@@ -39,7 +39,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         workspace_cases = [case for case in manifest["cases"] if "workspace_fixture" in case]
         self.assertEqual(
             {case["tool"] for case in workspace_cases},
-            {"code_scan", "python_code_scan", "iac_scan"},
+            {"code_scan", "python_code_scan", "iac_scan", "secret_scan", "verified_secret_scan"},
         )
         for case in workspace_cases:
             with self.subTest(case=case["id"]):
@@ -54,6 +54,22 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
                 self.assertTrue(mount.endswith(",dst=/workspace,readonly"))
                 self.assertEqual(args[args.index("--name") + 1], "isolated-net-" + case["id"])
                 self.assertIn("--rm", args)
+
+    def test_secret_scanners_use_dummy_credentials_without_live_verification(self):
+        manifest = load_manifest()
+        cases = {case["tool"]: case for case in manifest["cases"]}
+        gitleaks = cases["secret_scan"]
+        trufflehog = cases["verified_secret_scan"]
+        self.assertEqual(gitleaks["binary"], "gitleaks")
+        self.assertIn("--redact=100", gitleaks["command"])
+        self.assertIn("--no-git", gitleaks["command"])
+        self.assertEqual(trufflehog["binary"], "trufflehog")
+        self.assertIn("--no-verification", trufflehog["command"])
+        self.assertIn("--no-update", trufflehog["command"])
+        self.assertTrue(all("dummy_aws_credential" in case["id"] for case in (gitleaks, trufflehog)))
+        self.assertTrue({"secret_scan", "verified_secret_scan"}.issubset(
+            validate_manifest(manifest)["tested_tools"]
+        ))
 
     def test_workspace_fixture_cannot_escape_fixture_root(self):
         manifest = load_manifest()
