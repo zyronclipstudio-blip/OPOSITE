@@ -419,7 +419,7 @@ class ToolsPanel(tk.Toplevel):
         else:
             row["status_var"].set("Not downloaded")
             row["status_label"].configure(fg=_MUTED)
-            row["install_btn"].pack(in_=row["actions"], side=tk.RIGHT, padx=(8, 0))
+            row["install_btn"].pack(side=tk.RIGHT, padx=(8, 0))
             # Run still works when not installed - it'll offer to
             # install first, same as the typed-phrase path does.
             row["run_btn"].configure(state=tk.NORMAL)
