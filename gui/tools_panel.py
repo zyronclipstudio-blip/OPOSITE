@@ -193,7 +193,8 @@ class ToolsPanel(tk.Toplevel):
         header.pack(fill=tk.X, side=tk.TOP)
         header.pack_propagate(False)
         title_block = tk.Frame(header, bg=_PANEL)
-        title_block.pack(side=tk.LEFT, fill=tk.Y, padx=18, pady=12)
+        # Keep the title clear of the back button placed at the header's left edge.
+        title_block.pack(side=tk.LEFT, fill=tk.Y, padx=(48, 18), pady=12)
         tk.Label(
             title_block, text="Tools", bg=_PANEL, fg=_FG,
             font=theme.UI_FONT_HEADING,
