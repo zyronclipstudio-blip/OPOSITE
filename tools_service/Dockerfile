@@ -477,6 +477,7 @@ RUN set -eux; \
       done; \
     done; \
     upgrade_if_installed /opt/toolsenv/bin/python "asteval==1.0.9"; \
+    upgrade_if_installed /opt/toolsenv/bin/python "ujson==6.0.0"; \
     upgrade_if_installed /opt/toolsenv/bin/python "mcp==1.30.0"; \
     uv pip install --python /opt/toolsenv/bin/python --no-cache --upgrade \
       "opentelemetry-api==1.46.2" \
