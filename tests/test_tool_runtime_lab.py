@@ -304,6 +304,16 @@ _PAUSED_TOOLS = set()
             for fixture in fixtures:
                 fixture.cleanup()
 
+    def test_protocol_runtime_cases_use_supported_local_arguments(self):
+        manifest = load_manifest()
+        cases = {case["id"]: case for case in manifest["cases"]}
+        self.assertIn("127.0.0.11:53", cases["dnsx_internal_alias_resolution"]["command"])
+        self.assertIn("127.0.0.11:53", cases["naabu_internal_tcp_connect_port_3000"]["command"])
+        self.assertNotIn("--regular", cases["sslyze_local_certificate_and_tls_audit"]["command"])
+        self.assertIn("--certinfo", cases["sslyze_local_certificate_and_tls_audit"]["command"])
+        self.assertIn("NET_RAW", cases["nmap_ftp_service_fingerprint"]["capabilities"])
+        dockerfile = Path(__file__).resolve().parents[1] / "tools_service/Dockerfile"
+        self.assertIn("exec /opt/toolsenv/bin/python3", dockerfile.read_text(encoding="utf-8"))
     def test_whois_profile_uses_local_synthetic_registration_service(self):
         manifest = load_manifest()
         profile = manifest["profiles"]["whois_fixture"]
