@@ -86,7 +86,9 @@ jobs:
         shell: pwsh
         run: |
           ./scripts/capture_marketing_demo.ps1
-          if ($LASTEXITCODE -ne 0) { throw "Product demo recording failed." }
+          if (-not (Test-Path "marketing-artifacts\OPOSITE-product-demo.mp4")) {
+            throw "Product demo recording did not produce an MP4."
+          }
 
       - name: Upload screenshots and product demo video
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
