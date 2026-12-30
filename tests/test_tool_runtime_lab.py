@@ -278,6 +278,10 @@ _PAUSED_TOOLS = set()
         coverage = validate_manifest(manifest)
         self.assertIn("port_scan", coverage["tested_tools"])
 
+    def test_smb_fixture_uses_tools_virtualenv_python(self):
+        # Impacket is installed in /opt/toolsenv, not the final image's system Python.
+        self.assertIn('fixture_python = "/opt/toolsenv/bin/python" if fixture_type == "smb" else "python3"', Path("scripts/run_tool_runtime_lab.py").read_text(encoding="utf-8"))
+
     def test_generated_service_fixture_scripts_are_valid_python(self):
         from types import SimpleNamespace
         from unittest.mock import patch
