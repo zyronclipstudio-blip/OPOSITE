@@ -188,8 +188,6 @@ class DesktopWorkspace:
             editor_area, orient=tk.VERTICAL, bg=_BORDER, sashwidth=5,
             sashrelief=tk.FLAT, bd=0, opaqueresize=True,
         )
-        self.editor_and_terminal.pack(fill=tk.BOTH, expand=True)
-
         self.editor = tk.Frame(self.editor_and_terminal, bg=_BG)
         self.editor_and_terminal.add(self.editor, minsize=210, stretch="always")
 
@@ -247,6 +245,11 @@ class DesktopWorkspace:
         self.app.entry.bind("<Control-l>", self._clear_terminal)
         self.app.entry.bind("<Control-L>", self._clear_terminal)
         self.app.entry.focus_set()
+
+        # Pack the resizable work area only after reserving the command bar.
+        # Tk packs children in order; putting the expanding pane first let it
+        # consume the space needed by this fixed-height input on Windows.
+        self.editor_and_terminal.pack(fill=tk.BOTH, expand=True)
 
         self.app.status_var = tk.StringVar(value="")
         self.app.status_label = tk.Label(
