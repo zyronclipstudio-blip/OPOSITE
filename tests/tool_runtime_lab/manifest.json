@@ -127,10 +127,10 @@
         "semgrep",
         "scan",
         "--config",
-        "/workspace/rules.yml",
+        "{workspace_path}/rules.yml",
         "--json",
         "--quiet",
-        "/workspace/python"
+        "{workspace_path}/python"
       ],
       "expected_output_regex": "oposite-fixture-eval",
       "timeout_seconds": 90
@@ -144,7 +144,7 @@
       "command": [
         "bandit",
         "-r",
-        "/workspace/python",
+        "{workspace_path}/python",
         "-f",
         "json"
       ],
@@ -164,7 +164,7 @@
       "command": [
         "checkov",
         "-d",
-        "/workspace/terraform",
+        "{workspace_path}/terraform",
         "-o",
         "json",
         "--compact",
