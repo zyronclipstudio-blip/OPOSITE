@@ -8,7 +8,7 @@ from scripts.run_tool_runtime_lab import (
     case_result_passed, load_manifest, materialize_workspace_fixture,
     registry_inventory, safe_output_excerpt,
     validate_manifest, normalize_terminal_output,
-    create_tls_fixture, create_smtp_fixture, create_ftp_fixture, create_smb_fixture,
+    create_tls_fixture, create_smtp_fixture, create_ftp_fixture, create_smb_fixture, create_whois_fixture,
 )
 from scripts.install_pre_push_hook import HOOK_CONTENT
 
@@ -295,7 +295,7 @@ _PAUSED_TOOLS = set()
         try:
             with patch("scripts.run_tool_runtime_lab.subprocess.run", side_effect=fake_openssl):
                 fixtures.append(create_tls_fixture())
-            fixtures.extend((create_smtp_fixture(), create_ftp_fixture(), create_smb_fixture()))
+            fixtures.extend((create_smtp_fixture(), create_ftp_fixture(), create_smb_fixture(), create_whois_fixture()))
             for fixture in fixtures:
                 with self.subTest(fixture=fixture.name):
                     source = (Path(fixture.name) / "server.py").read_text(encoding="utf-8")
@@ -304,6 +304,15 @@ _PAUSED_TOOLS = set()
             for fixture in fixtures:
                 fixture.cleanup()
 
+    def test_whois_profile_uses_local_synthetic_registration_service(self):
+        manifest = load_manifest()
+        profile = manifest["profiles"]["whois_fixture"]
+        case = next(item for item in manifest["cases"] if item["id"] == "whois_local_synthetic_record")
+        self.assertEqual(profile["fixture_type"], "whois")
+        self.assertEqual(case["binary"], "whois")
+        self.assertIn("4343", case["command"])
+        self.assertIn("Registrar", case["expected_output_regex"])
+        self.assertIn("whois_scan", validate_manifest(manifest)["tested_tools"])
     def test_tls_profile_uses_ephemeral_local_fixture(self):
         manifest = load_manifest()
         profile = manifest["profiles"]["tls_fixture"]
