@@ -97,11 +97,25 @@ jobs:
             [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
             [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
             [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+            [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc callback, IntPtr extraData);
+            [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+            [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam);
+            public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
             [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
             public static void Click(int x, int y) {
               SetCursorPos(x, y);
               mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero);
               mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
+            }
+            public static void CloseChildWindows(int pid, IntPtr mainHandle) {
+              EnumWindows((hWnd, lParam) => {
+                uint owner;
+                GetWindowThreadProcessId(hWnd, out owner);
+                if (owner == (uint)pid && hWnd != mainHandle) {
+                  PostMessage(hWnd, 0x0010, IntPtr.Zero, IntPtr.Zero);
+                }
+                return true;
+              }, IntPtr.Zero);
             }
           }
           "@
@@ -128,8 +142,8 @@ jobs:
             [OpositeDesktopInput]::Click(($rect.Left + [int]($width * $ratio)), ($rect.Top + 60))
             Save-Screen "$name.png"
             # All inspected panels are non-destructive; close the active panel and return to the workspace.
-            [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
-            Start-Sleep -Milliseconds 250
+            [OpositeDesktopInput]::CloseChildWindows($app.Id, $app.MainWindowHandle)
+            Start-Sleep -Milliseconds 400
           }
           Open-Nav "tools" 0.675
           Open-Nav "scope" 0.740
@@ -154,11 +168,25 @@ jobs:
             [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
             [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
             [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+            [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc callback, IntPtr extraData);
+            [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+            [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam);
+            public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
             [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
             public static void Click(int x, int y) {
               SetCursorPos(x, y);
               mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero);
               mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
+            }
+            public static void CloseChildWindows(int pid, IntPtr mainHandle) {
+              EnumWindows((hWnd, lParam) => {
+                uint owner;
+                GetWindowThreadProcessId(hWnd, out owner);
+                if (owner == (uint)pid && hWnd != mainHandle) {
+                  PostMessage(hWnd, 0x0010, IntPtr.Zero, IntPtr.Zero);
+                }
+                return true;
+              }, IntPtr.Zero);
             }
           }
           "@
@@ -181,7 +209,7 @@ jobs:
           $bitmap.Save((Join-Path $captureDir "tools-search-password.png"), [System.Drawing.Imaging.ImageFormat]::Png)
           $graphics.Dispose()
           $bitmap.Dispose()
-          [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+          [OpositeInteractionInput]::CloseChildWindows($app.Id, $app.MainWindowHandle)
           Start-Sleep -Milliseconds 400
 
           # History also opens with its search field focused. Use a unique query
