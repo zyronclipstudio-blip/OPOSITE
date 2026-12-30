@@ -195,9 +195,12 @@ class DesktopWorkspace:
 
         terminal = tk.Frame(self.editor_and_terminal, bg=_PANEL, height=205)
         self.editor_and_terminal.add(terminal, minsize=125, height=205, stretch="never")
+        terminal.grid_columnconfigure(0, weight=1)
+        terminal.grid_rowconfigure(1, weight=1)
+
         terminal_head = tk.Frame(terminal, bg=_PANEL, height=30)
-        terminal_head.pack(side=tk.TOP, fill=tk.X)
-        terminal_head.pack_propagate(False)
+        terminal_head.grid(row=0, column=0, sticky="ew")
+        terminal_head.grid_propagate(False)
         tk.Label(
             terminal_head, text="PROBLEMS     OUTPUT     TERMINAL",
             bg=_PANEL, fg=_FG, font=("Segoe UI", 8, "bold"),
@@ -207,12 +210,9 @@ class DesktopWorkspace:
             bg=_PANEL, fg=_GREEN, font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.RIGHT, padx=12)
 
-        # Pack the command row before the expanding output widget. Tk's
-        # packer gives the first expanding widget all remaining space;
-        # creating the prompt afterwards silently hid the input row.
         prompt = tk.Frame(terminal, bg=_PANEL_ALT, height=40)
-        prompt.pack(side=tk.BOTTOM, fill=tk.X)
-        prompt.pack_propagate(False)
+        prompt.grid(row=2, column=0, sticky="ew")
+        prompt.grid_propagate(False)
         tk.Label(
             prompt, text="oposite >", bg=_PANEL_ALT, fg=_GOLD,
             font=("Consolas", 10, "bold"), padx=10,
@@ -232,7 +232,7 @@ class DesktopWorkspace:
             wrap=tk.WORD, state=tk.DISABLED, borderwidth=0, relief=tk.FLAT,
             padx=12, pady=8,
         )
-        self.app.output.pack(fill=tk.BOTH, expand=True, padx=(1, 1), pady=(0, 1))
+        self.app.output.grid(row=1, column=0, sticky="nsew", padx=(1, 1), pady=(0, 1))
         self.app.output.vbar.configure(
             bg=_PANEL, troughcolor=_BG, activebackground=_PANEL_ALT,
             relief=tk.FLAT, bd=0, highlightthickness=0, width=10,
