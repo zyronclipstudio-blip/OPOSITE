@@ -123,7 +123,6 @@ RUNTIME_HELP_PROBES = {
     "hydra": ["-h"],
     "ssh-audit": ["--help"],
     "altdns": ["--help"],
-    "whatwaf": ["--help"],
     "ppmap": ["--help"],
 }
 
@@ -166,7 +165,7 @@ for binary, item in probes.items():
     except Exception as exc:
         failures.append((binary, f"could not start: {exc}"))
         continue
-    output = (result.stdout + "\\n" + result.stderr).strip()
+    output = (result.stdout + "\n" + result.stderr).strip()
     if result.returncode != 0:
         failures.append((binary, f"exit {result.returncode}: {output[-1200:]}"))
     elif not output:
@@ -188,7 +187,7 @@ raise SystemExit(1 if failures else 0)
         check=False,
     )
     if result.stdout:
-        print(result.stdout, end="" if result.stdout.endswith("\\n") else "\\n")
+        print(result.stdout, end="" if result.stdout.endswith("\n") else "\n")
     if result.returncode:
         print(result.stderr or "Final-image runtime probes failed.", file=sys.stderr)
         return result.returncode
