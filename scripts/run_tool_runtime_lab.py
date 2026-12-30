@@ -1,0 +1,299 @@
+#!/usr/bin/env python3
+"""Run OPOSITE executables against disposable, isolated Docker lab targets."""
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import re
+import subprocess
+import sys
+import time
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST = ROOT / "tests/tool_runtime_lab/manifest.json"
+REGISTRY = ROOT / "engine/registry.py"
+DEFAULT_REPORT = ROOT / "artifacts/tool-runtime-lab-results.json"
+
+
+class LabError(RuntimeError):
+    pass
+
+
+def _literal_dict(tree: ast.Module, name: str) -> ast.Dict:
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets):
+            if isinstance(node.value, ast.Dict):
+                return node.value
+    raise ValueError(f"Could not find literal {name} in engine/registry.py")
+
+
+def registry_inventory(path: Path = REGISTRY) -> tuple[dict[str, str | None], set[str]]:
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    binary_dict = _literal_dict(tree, "_BINARY_NAMES")
+    binaries: dict[str, str | None] = {}
+    for key, value in zip(binary_dict.keys, binary_dict.values):
+        if isinstance(key, ast.Constant) and isinstance(key.value, str) and isinstance(value, ast.Constant):
+            if value.value is None or isinstance(value.value, str):
+                binaries[key.value] = value.value
+            else:
+                raise ValueError(f"Invalid binary mapping for {key.value}")
+    registered = {
+        key.value for key in _literal_dict(tree, "_REGISTRY").keys
+        if isinstance(key, ast.Constant) and isinstance(key.value, str)
+    }
+    paused: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "_PAUSED_TOOLS" for t in node.targets):
+            if isinstance(node.value, (ast.Set, ast.List, ast.Tuple)):
+                paused = {x.value for x in node.value.elts if isinstance(x, ast.Constant) and isinstance(x.value, str)}
+            break
+    missing = registered - binaries.keys()
+    if not registered or missing:
+        raise ValueError(f"Registry/binary inventory mismatch; missing mappings: {sorted(missing)}")
+    return {name: binaries[name] for name in sorted(registered)}, paused
+
+
+def load_manifest(path: Path = MANIFEST) -> dict[str, Any]:
+    value = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value, dict):
+        raise ValueError("Manifest root must be an object")
+    return value
+
+
+def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> dict[str, Any]:
+    if data.get("schema_version") != 1:
+        raise ValueError("Unsupported tool-lab manifest schema")
+    if not all(isinstance(data.get(k), str) and data[k] for k in ("tool_image", "target_image")):
+        raise ValueError("Manifest must declare tool_image and target_image")
+    profiles, cases = data.get("profiles"), data.get("cases")
+    if not isinstance(profiles, dict) or len(profiles) != 1 or not isinstance(cases, list) or not cases:
+        raise ValueError("Manifest must contain exactly one active target profile and at least one case")
+    binaries, paused = registry_inventory(registry_path)
+    ids: set[str] = set()
+    covered: set[str] = set()
+    for case in cases:
+        if not isinstance(case, dict):
+            raise ValueError("Each test case must be an object")
+        cid, tool, binary, profile_id, pattern = (
+            case.get(k) for k in ("id", "tool", "binary", "profile", "expected_output_regex")
+        )
+        if not all(isinstance(v, str) and v for v in (cid, tool, binary, profile_id, pattern)):
+            raise ValueError("Each case requires id, tool, binary, profile and expected_output_regex")
+        if cid in ids:
+            raise ValueError(f"Duplicate case id: {cid}")
+        ids.add(cid)
+        if tool not in binaries or tool in paused:
+            raise ValueError(f"Case {cid} points to an unknown or paused tool: {tool}")
+        if binaries[tool] != binary:
+            raise ValueError(f"Binary mismatch for {tool}: manifest={binary}, registry={binaries[tool]}")
+        profile = profiles.get(profile_id)
+        alias = profile.get("target_alias") if isinstance(profile, dict) else None
+        if not isinstance(alias, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", alias):
+            raise ValueError(f"Invalid or missing target alias in profile {profile_id}")
+        command = case.get("command")
+        if not isinstance(command, list) or not command or any(not isinstance(x, str) or not x for x in command):
+            raise ValueError(f"Case {cid} has an invalid command array")
+        if command[0] != binary or not any("{target_alias}" in x for x in command):
+            raise ValueError(f"Case {cid} must invoke its registered binary against the lab alias")
+        if any("{target_alias}" not in x and re.search(r"https?://|\b(?:\d{1,3}\.){3}\d{1,3}\b", x) for x in command):
+            raise ValueError(f"Case {cid} includes a non-lab network destination")
+        try:
+            re.compile(pattern)
+        except re.error as exc:
+            raise ValueError(f"Case {cid} has invalid expected_output_regex: {exc}") from exc
+        timeout = case.get("timeout_seconds", 90)
+        if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 600:
+            raise ValueError(f"Case {cid} timeout_seconds must be from 1 to 600")
+        covered.add(tool)
+    return {
+        "registered_tools": binaries,
+        "paused_tools": paused,
+        "tested_tools": covered,
+        "pending_tools": set(binaries) - covered,
+    }
+
+
+def docker(args: list[str], timeout: int = 180) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(
+            ["docker", *args], cwd=ROOT, capture_output=True, text=True, timeout=timeout, check=False
+        )
+    except FileNotFoundError as exc:
+        raise LabError("Docker CLI not found. Install Docker Desktop/Engine with Linux containers enabled.") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise LabError(f"Docker command timed out: {' '.join(args)}") from exc
+
+
+def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, network: str) -> dict[str, Any]:
+    command = [x.replace("{target_alias}", profile["target_alias"]) for x in case["command"]]
+    started = time.monotonic()
+    try:
+        result = docker(
+            [
+                "run", "--rm", "--network", network, "--read-only",
+                "--tmpfs", "/tmp:rw,noexec,nosuid,size=128m",
+                "--memory", "1g", "--pids-limit", "256",
+                "--env", "HOME=/tmp", "--env", "XDG_CONFIG_HOME=/tmp/.config",
+                "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+                image, *command,
+            ],
+            case.get("timeout_seconds", 90),
+        )
+        output = (result.stdout or "") + (result.stderr or "")
+        matched = re.search(case["expected_output_regex"], output, re.I | re.M) is not None
+        passed = result.returncode == 0 and matched
+        reason = "" if passed else (
+            f"Tool exited {result.returncode}" if result.returncode else "Expected result was not found"
+        )
+        return {
+            "id": case["id"], "tool": case["tool"], "binary": case["binary"],
+            "status": "passed" if passed else "failed", "exit_code": result.returncode,
+            "expected_output_matched": matched, "duration_seconds": round(time.monotonic() - started, 2),
+            "output_excerpt": output[-5000:], "reason": reason,
+        }
+    except LabError as exc:
+        return {
+            "id": case["id"], "tool": case["tool"], "binary": case["binary"],
+            "status": "failed", "expected_output_matched": False,
+            "duration_seconds": round(time.monotonic() - started, 2), "output_excerpt": "", "reason": str(exc),
+        }
+
+
+def target_is_ready(image: str, network: str, alias: str) -> bool:
+    probe = (
+        "import time, urllib.request\n"
+        f"url='http://{alias}:3000/'\n"
+        "last=None\n"
+        "for _ in range(45):\n"
+        "    try:\n"
+        "        urllib.request.urlopen(url,timeout=2).read(1)\n"
+        "        break\n"
+        "    except Exception as exc:\n"
+        "        last=exc\n"
+        "        time.sleep(2)\n"
+        "else:\n"
+        "    raise SystemExit(str(last))\n"
+    )
+    return docker(["run", "--rm", "--network", network, image, "python3", "-c", probe], 100).returncode == 0
+
+
+def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict[str, Any]:
+    image, target_image = data["tool_image"], data["target_image"]
+    profile = next(iter(data["profiles"].values()))
+    suffix = uuid.uuid4().hex[:10]
+    network, target = f"oposite-lab-{suffix}", f"oposite-juice-shop-{suffix}"
+    network_created = target_created = False
+    results: list[dict[str, Any]] = []
+    error, cleanup_errors = "", []
+    started = datetime.now(timezone.utc).isoformat()
+    try:
+        if build:
+            print(f"BUILD {image}", flush=True)
+            built = docker(["build", "-f", "tools_service/Dockerfile", "-t", image, "."], 3600)
+            if built.returncode:
+                raise LabError((built.stderr or built.stdout)[-4000:])
+        elif docker(["image", "inspect", image]).returncode:
+            raise LabError(f"Tools image {image!r} is missing; build it or omit --skip-build")
+
+        pulled = docker(["pull", target_image], 600)
+        if pulled.returncode:
+            raise LabError(pulled.stderr.strip() or "Could not pull the pinned disposable target image")
+        net = docker(["network", "create", "--driver", "bridge", "--internal", network])
+        if net.returncode:
+            raise LabError(net.stderr.strip() or "Could not create isolated internal Docker network")
+        network_created = True
+        target_run = docker([
+            "run", "-d", "--name", target, "--network", network,
+            "--network-alias", profile["target_alias"], target_image,
+        ], 120)
+        if target_run.returncode:
+            raise LabError(target_run.stderr.strip() or "Could not start disposable target")
+        target_created = True
+        if not target_is_ready(image, network, profile["target_alias"]):
+            raise LabError("Disposable Juice Shop target did not become ready")
+
+        for case in data["cases"]:
+            print(f"RUN {case['id']} ({case['tool']})", flush=True)
+            result = execute_case(case, data["profiles"][case["profile"]], image, network)
+            results.append(result)
+            print(f"{result['status'].upper()} {case['id']}: {result['reason'] or 'expected result found'}", flush=True)
+    except LabError as exc:
+        error = str(exc)
+    finally:
+        for label, command in (("target", ["rm", "-f", target]), ("network", ["network", "rm", network])):
+            if (label == "target" and target_created) or (label == "network" and network_created):
+                try:
+                    removed = docker(command, 60)
+                    if removed.returncode:
+                        cleanup_errors.append(f"Could not remove {label}: {(removed.stderr or removed.stdout).strip()}")
+                except LabError as exc:
+                    cleanup_errors.append(f"Could not remove {label}: {exc}")
+        for label, command in (("target", ["container", "inspect", target]), ("network", ["network", "inspect", network])):
+            try:
+                if docker(command, 30).returncode == 0:
+                    cleanup_errors.append(f"Disposable {label} remains after cleanup: {command[-1]}")
+            except LabError as exc:
+                cleanup_errors.append(f"Could not verify {label} cleanup: {exc}")
+
+    passed = sum(item["status"] == "passed" for item in results)
+    failed = sum(item["status"] == "failed" for item in results)
+    return {
+        "started_at": started, "finished_at": datetime.now(timezone.utc).isoformat(),
+        "lab_status": "passed" if not error and not cleanup_errors and not failed and len(results) == len(data["cases"]) else "failed",
+        "tool_image": image, "target_image": target_image,
+        "target_network_is_internal": True, "target_published_to_host": False, "results": results,
+        "summary": {
+            "cases_total": len(data["cases"]), "cases_passed": passed, "cases_failed": failed,
+            "catalogue_tools_total": len(coverage["registered_tools"]),
+            "catalogue_tools_with_real_lab_case": len(coverage["tested_tools"]),
+            "catalogue_tools_not_yet_lab_tested": len(coverage["pending_tools"]),
+            "pending_tools": sorted(coverage["pending_tools"]),
+            "paused_tools": sorted(coverage["paused_tools"]),
+        },
+        "error": error, "cleanup_errors": cleanup_errors,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--validate-only", action="store_true", help="Check manifest/registry without Docker")
+    parser.add_argument("--skip-build", action="store_true", help="Use an already-built tools image")
+    parser.add_argument("--report", type=Path, default=DEFAULT_REPORT)
+    args = parser.parse_args(argv)
+    try:
+        data = load_manifest()
+        coverage = validate_manifest(data)
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(f"TOOL LAB CONFIGURATION ERROR: {exc}", file=sys.stderr)
+        return 2
+    print(
+        f"CATALOGUE COVERAGE: {len(coverage['tested_tools'])}/{len(coverage['registered_tools'])} tools have real lab cases; "
+        f"{len(coverage['pending_tools'])} remain explicitly unverified.",
+        flush=True,
+    )
+    if args.validate_only:
+        print("Manifest validation passed. No tool execution was performed.")
+        return 0
+    report = run_lab(data, coverage, build=not args.skip_build)
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"REPORT: {args.report}", flush=True)
+    print(
+        f"RESULT: {report['summary']['cases_passed']} passed, {report['summary']['cases_failed']} failed; "
+        f"{report['summary']['catalogue_tools_not_yet_lab_tested']} tools remain unverified.",
+        flush=True,
+    )
+    if report["error"]:
+        print(f"LAB ERROR: {report['error']}", file=sys.stderr)
+    for item in report["cleanup_errors"]:
+        print(f"CLEANUP ERROR: {item}", file=sys.stderr)
+    return 0 if report["lab_status"] == "passed" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
