@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install or remove the OPOSITE Docker-backed local pre-push hook."""
+"""Install or remove the OPOSITE local pre-push verification hook."""
 from __future__ import annotations
 
 import argparse
@@ -13,15 +13,30 @@ HOOK_CONTENT = """#!/bin/sh
 set -eu
 repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
-if command -v py >/dev/null 2>&1; then
-  py -3 scripts/run_tool_runtime_lab.py
-elif command -v python3 >/dev/null 2>&1; then
-  python3 scripts/run_tool_runtime_lab.py
-else
-  python scripts/run_tool_runtime_lab.py
-fi
+run_fast_checks() {
+  if command -v py >/dev/null 2>&1; then
+    py -3 -m unittest tests.test_tool_wiring_completeness tests.test_gui_tool_operations tests.test_tool_availability tests.test_tool_runtime_lab -v
+    py -3 scripts/run_tool_runtime_lab.py --validate-only
+    if [ "\${OPOSITE_FULL_LAB:-0}" = "1" ]; then
+      py -3 scripts/run_tool_runtime_lab.py
+    fi
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 -m unittest tests.test_tool_wiring_completeness tests.test_gui_tool_operations tests.test_tool_availability tests.test_tool_runtime_lab -v
+    python3 scripts/run_tool_runtime_lab.py --validate-only
+    if [ "\${OPOSITE_FULL_LAB:-0}" = "1" ]; then
+      python3 scripts/run_tool_runtime_lab.py
+    fi
+  else
+    python -m unittest tests.test_tool_wiring_completeness tests.test_gui_tool_operations tests.test_tool_availability tests.test_tool_runtime_lab -v
+    python scripts/run_tool_runtime_lab.py --validate-only
+    if [ "\${OPOSITE_FULL_LAB:-0}" = "1" ]; then
+      python scripts/run_tool_runtime_lab.py
+    fi
+  fi
+}
+run_fast_checks
 """
-
+ 
 
 def hook_directory() -> Path:
     result = subprocess.run(
@@ -69,8 +84,9 @@ def main() -> int:
         print(f"Could not mark hook executable: {exc}", file=sys.stderr)
         return 1
     print(f"Installed OPOSITE pre-push hook: {hook}")
-    print("Pushes now run the Docker-backed isolated tool lab before Git sends commits.")
-    print("Requires Python 3.11+ and Docker with Linux containers enabled.")
+    print("Every push runs the fast tool, wiring, availability and manifest checks.")
+    print("Set OPOSITE_FULL_LAB=1 before git push to also build and run the disposable Docker lab.")
+    print("Full lab testing also runs in GitHub Actions for relevant pull requests.")
     print("Uninstall with: py -3 scripts/install_pre_push_hook.py --uninstall")
     return 0
 

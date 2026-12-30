@@ -11,7 +11,6 @@ on:
       - 'scripts/run_tool_runtime_lab.py'
       - 'tests/tool_runtime_lab/**'
       - 'tests/test_tool_runtime_lab.py'
-      - 'docs/tool-runtime-testing.md'
       - '.github/workflows/tool-runtime-lab-smoke.yml'
 
 permissions:

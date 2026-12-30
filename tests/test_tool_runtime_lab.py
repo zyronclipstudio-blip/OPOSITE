@@ -7,9 +7,18 @@ from scripts.run_tool_runtime_lab import (
     docker_case_args, load_manifest, registry_inventory, validate_manifest,
     normalize_terminal_output,
 )
+from scripts.install_pre_push_hook import HOOK_CONTENT
 
 
 class ToolRuntimeLabManifestTests(unittest.TestCase):
+    def test_pre_push_hook_runs_fast_suite_and_keeps_full_docker_lab_opt_in(self):
+        self.assertIn("tests.test_tool_runtime_lab", HOOK_CONTENT)
+        self.assertIn("tests.test_tool_wiring_completeness", HOOK_CONTENT)
+        self.assertIn("--validate-only", HOOK_CONTENT)
+        self.assertIn("OPOSITE_FULL_LAB", HOOK_CONTENT)
+        self.assertIn('= "1"', HOOK_CONTENT)
+        self.assertNotIn("docker build", HOOK_CONTENT)
+
     def test_web_lab_covers_header_and_waf_fingerprinting(self):
         coverage = validate_manifest(load_manifest())
         self.assertTrue({"headers_scan", "waf_scan"}.issubset(coverage["tested_tools"]))

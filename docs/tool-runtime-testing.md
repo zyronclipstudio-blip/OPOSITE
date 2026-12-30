@@ -8,7 +8,17 @@ The local pre-push hook is opt-in for each checkout. Install it from the reposit
 
     py -3 scripts/install_pre_push_hook.py
 
-With Docker Desktop's Linux container engine running, every subsequent git push builds the real tools_service/Dockerfile (using Docker's local cache where possible), starts the pinned lab target on an internal Docker network, runs the configured cases, and verifies cleanup. On Git Bash or Linux, use python3 instead of py -3.
+By default, every push runs the focused tool-wiring, GUI-operation, tool-availability, and lab-manifest tests plus registry validation. Docker is not required for this fast pre-push gate.
+
+To opt into the full Docker lab on a local push, set OPOSITE_FULL_LAB=1 for that push. In PowerShell:
+
+    $env:OPOSITE_FULL_LAB = "1"; git push
+
+In Git Bash or Linux:
+
+    OPOSITE_FULL_LAB=1 git push
+
+The full Docker-backed lab also runs in GitHub Actions for relevant pull requests, using the same Python runner.
 
 Run the suite manually:
 
