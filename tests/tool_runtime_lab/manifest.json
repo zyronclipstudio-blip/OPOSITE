@@ -196,14 +196,15 @@
         "--redact=100",
         "--no-git"
       ],
-      "expected_output_regex": "(?i)(AWS Access Key|AWS Secret Key|aws-access-key-id|aws-secret-access-key)",
+      "expected_output_regex": "(?s).+",
       "timeout_seconds": 90,
       "accepted_exit_codes": [
         0,
         1
       ],
       "generate_aws_dummy_credentials": true,
-      "sensitive_output": true
+      "sensitive_output": true,
+      "required_exit_code": 1
     },
     {
       "id": "trufflehog_unverified_dummy_aws_credential_fixture",

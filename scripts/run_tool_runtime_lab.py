@@ -155,6 +155,13 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
             or not isinstance(workspace_fixture, str)
         ):
             raise ValueError(f"Case {cid} may generate dummy AWS credentials only for a workspace secret-scanner fixture")
+        required_exit_code = case.get("required_exit_code")
+        if required_exit_code is not None and (
+            isinstance(required_exit_code, bool)
+            or not isinstance(required_exit_code, int)
+            or required_exit_code not in accepted_exit_codes
+        ):
+            raise ValueError(f"Case {cid} required_exit_code must be included in accepted_exit_codes")
         sensitive_output = case.get("sensitive_output", False)
         if not isinstance(sensitive_output, bool) or (
             sensitive_output and tool not in {"secret_scan", "verified_secret_scan"}
@@ -268,6 +275,14 @@ def materialize_workspace_fixture(
         raise
 
 
+def case_result_passed(case: dict[str, Any], exit_code: int, output_matched: bool) -> bool:
+    """Apply normal accepted exits plus an optional exact finding/result exit code."""
+    if exit_code not in case.get("accepted_exit_codes", [0]) or not output_matched:
+        return False
+    required_exit_code = case.get("required_exit_code")
+    return required_exit_code is None or exit_code == required_exit_code
+
+
 def safe_output_excerpt(case: dict[str, Any], output: str) -> str:
     """Never put generated credential scan output in CI artifacts."""
     if case.get("sensitive_output"):
@@ -352,7 +367,7 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
         output = (result.stdout or "") + (result.stderr or "")
         normalized_output = normalize_terminal_output(output)
         matched = re.search(case["expected_output_regex"], normalized_output, re.I | re.M) is not None
-        passed = result.returncode in case.get("accepted_exit_codes", [0]) and matched
+        passed = case_result_passed(case, result.returncode, matched)
         reason = "" if passed else (
             f"Tool exited {result.returncode}" if result.returncode else "Expected result was not found"
         )

@@ -5,7 +5,8 @@ from pathlib import Path
 
 from scripts.run_tool_runtime_lab import (
     cleanup_case_container, docker_case_args, generate_dummy_aws_credentials,
-    load_manifest, materialize_workspace_fixture, registry_inventory, safe_output_excerpt,
+    case_result_passed, load_manifest, materialize_workspace_fixture,
+    registry_inventory, safe_output_excerpt,
     validate_manifest, normalize_terminal_output,
 )
 from scripts.install_pre_push_hook import HOOK_CONTENT
@@ -64,6 +65,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertEqual(gitleaks["binary"], "gitleaks")
         self.assertIn("--redact=100", gitleaks["command"])
         self.assertIn("--no-git", gitleaks["command"])
+        self.assertEqual(gitleaks["required_exit_code"], 1)
         self.assertEqual(trufflehog["binary"], "trufflehog")
         self.assertIn("--no-verification", trufflehog["command"])
         self.assertIn("--no-update", trufflehog["command"])
@@ -80,6 +82,16 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertTrue({"secret_scan", "verified_secret_scan"}.issubset(
             validate_manifest(manifest)["tested_tools"]
         ))
+
+    def test_required_finding_exit_code_must_match_to_pass(self):
+        manifest = load_manifest()
+        case = next(item for item in manifest["cases"] if item["tool"] == "secret_scan")
+        self.assertTrue(case_result_passed(case, 1, True))
+        self.assertFalse(case_result_passed(case, 0, True))
+        self.assertFalse(case_result_passed(case, 1, False))
+        case["required_exit_code"] = 2
+        with self.assertRaisesRegex(ValueError, "required_exit_code must be included"):
+            validate_manifest(manifest)
 
     def test_generated_aws_test_credentials_match_scanner_patterns(self):
         access_key_id, secret_access_key = generate_dummy_aws_credentials()
