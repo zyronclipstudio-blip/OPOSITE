@@ -517,10 +517,13 @@ class OpositeApp:
         if running:
             self._busy_label = label
             self._busy_dots = 0
-            self.status_label.pack(fill=tk.X, side=tk.BOTTOM, before=self.entry.master)
+            # The command entry now lives in its own bottom bar, outside
+            # the terminal pane. Keep the busy indicator in the terminal's
+            # grid instead of trying to pack it beside that external frame.
+            self.status_label.grid()
             self._animate_busy()
         else:
-            self.status_label.pack_forget()
+            self.status_label.grid_remove()
 
     def _animate_busy(self):
         if not getattr(self, "_busy", False):
