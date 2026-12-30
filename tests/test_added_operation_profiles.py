@@ -1,6 +1,7 @@
 """Regression tests for the additional Naabu, Subfinder, Checkov and GoSpider profiles."""
 
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -143,10 +144,14 @@ class AddedAdapterCommandTests(unittest.TestCase):
             )
         self.assertTrue(result.ok)
         command = run.call_args.args[0]
-        self.assertEqual(command, [
+        self.assertEqual(command[:8], [
             "gospider", "-s", "https://example.com", "-d", "4", "-q",
-            "-u", "mobi", "--sitemap",
+            "-u", "mobi",
         ])
+        self.assertEqual(command[8], "-o")
+        self.assertTrue(command[9].startswith("/tmp/oposite_gospider_"))
+        self.assertEqual(command[10], "--sitemap")
+        self.assertFalse(Path(command[9]).exists(), "GoSpider temporary output directory must be removed")
         self.assertEqual(result.findings, ["https://example.com/a"])
 
 

@@ -95,7 +95,7 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
         profile_image = profile.get("image", data["target_image"])
         if profile_image == "tools_image":
             if profile.get("fixture_type") not in {"tls", "smtp", "ftp", "smb", "whois", "web"}:
-                raise ValueError(f"Profile {profile_id} may use the local tools image only for the TLS fixture")
+                raise ValueError(f"Profile {profile_id} may use the local tools image only for approved disposable fixture types")
         elif not isinstance(profile_image, str) or "@sha256:" not in profile_image:
             raise ValueError(f"Profile {profile_id} must use a digest-pinned target image")
         ready_url = profile.get("ready_url", f"http://{{target_alias}}:3000/")
