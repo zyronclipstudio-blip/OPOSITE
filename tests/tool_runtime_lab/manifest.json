@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "tool_image": "oposite-tools-service:lab",
+  "target_image": "bkimminich/juice-shop:v17.1.1@sha256:9e437b456e444ff001d1663e4f6f05c796fe02f1058dd2651d6791a15b43dfeb",
+  "profiles": {
+    "juice_shop_http": {
+      "target_alias": "juice-shop",
+      "description": "Disposable OWASP Juice Shop HTTP service on an internal Docker-only network."
+    }
+  },
+  "cases": [
+    {
+      "id": "nmap_tcp_connect_port_3000",
+      "tool": "port_scan",
+      "binary": "nmap",
+      "profile": "juice_shop_http",
+      "command": ["nmap", "-sT", "-Pn", "-p", "3000", "-T2", "{target_alias}"],
+      "expected_output_regex": "(?m)3000/tcp\\s+open",
+      "timeout_seconds": 90
+    },
+    {
+      "id": "whatweb_http_fingerprint",
+      "tool": "tech_scan",
+      "binary": "whatweb",
+      "profile": "juice_shop_http",
+      "command": ["whatweb", "--color=never", "-a", "1", "http://{target_alias}:3000"],
+      "expected_output_regex": "(?i)\\[200 OK\\].*Title\\[OWASP Juice Shop\\]",
+      "timeout_seconds": 90
+    },
+    {
+      "id": "httpx_http_status_and_title",
+      "tool": "probe_scan",
+      "binary": "httpx",
+      "profile": "juice_shop_http",
+      "command": ["httpx", "-silent", "-status-code", "-title", "-u", "http://{target_alias}:3000"],
+      "expected_output_regex": "(?i)\\[200\\].*OWASP Juice Shop",
+      "timeout_seconds": 90
+    }
+  ]
+}
