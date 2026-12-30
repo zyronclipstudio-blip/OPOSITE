@@ -594,9 +594,10 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
             if fixture_type in {"tls", "smtp", "ftp", "smb"}:
                 fixture_dir = {"tls": create_tls_fixture, "smtp": create_smtp_fixture, "ftp": create_ftp_fixture, "smb": create_smb_fixture}[fixture_type]()
                 target_fixture_dirs.append(fixture_dir)
+                fixture_python = "/opt/toolsenv/bin/python" if fixture_type == "smb" else "python3"
                 target_args.extend([
                     "--mount", f"type=bind,src={Path(fixture_dir.name).resolve()},dst=/tls,readonly",
-                    image, "python3", "/tls/server.py",
+                    image, fixture_python, "/tls/server.py",
                 ])
             else:
                 target_args.append(target_image)
