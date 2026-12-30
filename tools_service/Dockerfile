@@ -484,6 +484,8 @@ RUN set -eux; \
       "opentelemetry-instrumentation-requests==0.67b2" \
       "opentelemetry-instrumentation-threading==0.67b2" \
       "opentelemetry-semantic-conventions==0.67b2"; \
+    uv pip install --python /opt/toolsenv/bin/python --no-cache requests-file; \
+    /opt/toolsenv/bin/python -c 'from requests_file import FileAdapter'; \
     uv pip check --python /opt/toolsenv/bin/python; \
     /opt/semgrep-venv/bin/python -c 'import click, jsonschema, mcp, wcmatch; from opentelemetry import trace; from opentelemetry.sdk.trace import TracerProvider; print("Semgrep dependency imports passed")'; \
     uv pip check --python /opt/semgrep-venv/bin/python; \
