@@ -504,6 +504,28 @@ def create_ftp_fixture() -> tempfile.TemporaryDirectory:
     return temporary
 
 
+def create_whois_fixture() -> tempfile.TemporaryDirectory:
+    """Create a local WHOIS-like TCP service with synthetic registration data."""
+    temporary = tempfile.TemporaryDirectory(prefix="oposite-whois-fixture-")
+    root = Path(temporary.name)
+    root.chmod(0o755)
+    (root / "server.py").write_text(
+        "import http.server, socketserver, threading\n"
+        "class Health(http.server.BaseHTTPRequestHandler):\n"
+        " def do_GET(self):\n"
+        "  self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\n"
+        " def log_message(self, *args): pass\n"
+        "class Whois(socketserver.StreamRequestHandler):\n"
+        " def handle(self):\n"
+        "  self.rfile.readline()\n"
+        "  self.wfile.write(b'Domain Name: EXAMPLE.TEST\\r\\nRegistrar: OPOSITE LAB REGISTRAR\\r\\nCreation Date: 2026-01-01\\r\\nName Server: NS1.EXAMPLE.TEST\\r\\n')\n"
+        "class Server(socketserver.ThreadingTCPServer): allow_reuse_address = True\n"
+        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\n"
+        "Server(('0.0.0.0',4343),Whois).serve_forever()\n"
+        encoding="utf-8",
+    )
+    return temporary
+
 def create_smb_fixture() -> tempfile.TemporaryDirectory:
     """Create an anonymous, read-only Impacket SMB share and local health endpoint."""
     temporary = tempfile.TemporaryDirectory(prefix="oposite-smb-fixture-")
@@ -592,7 +614,7 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
             ]
             fixture_type = profile.get("fixture_type")
             if fixture_type in {"tls", "smtp", "ftp", "smb"}:
-                fixture_dir = {"tls": create_tls_fixture, "smtp": create_smtp_fixture, "ftp": create_ftp_fixture, "smb": create_smb_fixture}[fixture_type]()
+                fixture_dir = {"tls": create_tls_fixture, "smtp": create_smtp_fixture, "ftp": create_ftp_fixture, "smb": create_smb_fixture, "whois": create_whois_fixture}[fixture_type]()
                 target_fixture_dirs.append(fixture_dir)
                 fixture_python = "/opt/toolsenv/bin/python" if fixture_type == "smb" else "python3"
                 target_args.extend([
