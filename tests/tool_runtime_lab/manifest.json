@@ -267,6 +267,22 @@
         0,
         1
       ]
+    },
+    {
+      "id": "dnsx_internal_alias_resolution",
+      "tool": "dns_toolkit_scan",
+      "binary": "dnsx",
+      "profile": "juice_shop_http",
+      "command": [
+        "dnsx",
+        "-silent",
+        "-a",
+        "-resp",
+        "-d",
+        "{target_alias}"
+      ],
+      "expected_output_regex": "(?i)juice-shop\\s+\\[A\\]\\s+\\[\\d{1,3}(?:\\.\\d{1,3}){3}\\]",
+      "timeout_seconds": 60
     }
   ],
   "unverified_tools": [
@@ -329,7 +345,6 @@
     "dependency_scan",
     "directory_scan",
     "dns_scan",
-    "dns_toolkit_scan",
     "dnssec_scan",
     "docker_host_scan",
     "dom_webapp_scan",

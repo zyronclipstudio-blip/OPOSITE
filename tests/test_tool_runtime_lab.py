@@ -170,6 +170,16 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "including 0"):
             validate_manifest(manifest)
 
+    def test_dnsx_resolves_only_the_internal_docker_alias(self):
+        manifest = load_manifest()
+        case = next(item for item in manifest["cases"] if item["id"] == "dnsx_internal_alias_resolution")
+        self.assertEqual(case["tool"], "dns_toolkit_scan")
+        self.assertEqual(case["binary"], "dnsx")
+        self.assertEqual(case["command"][-1], "{target_alias}")
+        self.assertIn("juice-shop", case["expected_output_regex"])
+        self.assertIn("dns_toolkit_scan", validate_manifest(manifest)["tested_tools"])
+        self.assertNotIn("dns_toolkit_scan", validate_manifest(manifest)["pending_tools"])
+
     def test_manifest_is_valid_against_the_real_registry(self):
         manifest = load_manifest()
         coverage = validate_manifest(manifest)
