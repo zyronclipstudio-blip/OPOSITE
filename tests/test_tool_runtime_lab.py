@@ -251,6 +251,11 @@ _PAUSED_TOOLS = set()
                 self.assertEqual(case["binary"], binaries[case["tool"]])
                 self.assertEqual(case["command"][0], case["binary"])
 
+    def test_tool_executable_with_dot_suffix_is_not_mistaken_for_external_host(self):
+        manifest = load_manifest()
+        testssl = next(case for case in manifest["cases"] if case["id"] == "testssl_local_tls_protocol_audit")
+        self.assertEqual(testssl["command"][0], "testssl.sh")
+        self.assertIn("tls_scan", validate_manifest(manifest)["tested_tools"])
     def test_a_case_cannot_be_repointed_at_an_external_target(self):
         manifest = load_manifest()
         manifest["cases"][1]["command"].append("example.com")
