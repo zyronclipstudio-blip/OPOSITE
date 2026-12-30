@@ -210,6 +210,23 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertIn("directory_scan", validate_manifest(manifest)["tested_tools"])
         self.assertIn("vuln_scan", validate_manifest(manifest)["tested_tools"])
 
+    def test_web_fixture_crawlers_and_javascript_scanners_use_compatible_inputs(self):
+        cases = {case["id"]: case for case in load_manifest()["cases"]}
+        spider = cases["gospider_local_same_origin_crawl"]
+        self.assertEqual(
+            spider["command"],
+            ["gospider", "-s", "http://{target_alias}/", "-d", "1", "--debug"],
+        )
+        for case_id in (
+            "linkfinder_local_javascript_endpoint_discovery",
+            "secretfinder_local_javascript_secret_patterns",
+        ):
+            with self.subTest(case=case_id):
+                command = cases[case_id]["command"]
+                self.assertIn("http://{target_alias}/assets/app.js", command)
+        whatwaf = cases["whatwaf_local_waf_fingerprint"]
+        self.assertIn("--skip-update", whatwaf["command"])
+
     def test_manifest_is_valid_against_the_real_registry(self):
         manifest = load_manifest()
         coverage = validate_manifest(manifest)
