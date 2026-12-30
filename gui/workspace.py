@@ -26,8 +26,8 @@ _MUTED = "#8b98a7"
 _GOLD = theme.get_accent()
 _GREEN = "#57c995"
 _MONO = ("Consolas", 10)
-_UI = ("Segoe UI", 9)
-_UI_BOLD = ("Segoe UI", 9, "bold")
+_UI = theme.UI_FONT
+_UI_BOLD = theme.UI_FONT_BOLD
 _MAX_PREVIEW_BYTES = 1_000_000
 _IGNORED_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".idea"}
 _SENSITIVE_NAMES = {
@@ -111,11 +111,11 @@ class DesktopWorkspace:
         self.app._header = top
         tk.Label(
             top, text="OPOSITE", bg=_PANEL, fg=_GOLD,
-            font=("Segoe UI", 12, "bold"), padx=14,
+            font=("Segoe UI", 13, "bold"), padx=14,
         ).pack(side=tk.LEFT)
         tk.Label(
             top, text="SECURITY WORKSPACE", bg=_PANEL, fg=_MUTED,
-            font=("Segoe UI", 8, "bold"),
+            font=("Segoe UI", 9, "bold"),
         ).pack(side=tk.LEFT, padx=(2, 20))
 
         top_actions = tk.Frame(top, bg=_PANEL)
@@ -225,7 +225,7 @@ class DesktopWorkspace:
         self.app.status_var = tk.StringVar(value="")
         self.app.status_label = tk.Label(
             terminal, textvariable=self.app.status_var, bg=_PANEL,
-            fg="#e0a63e", font=("Segoe UI", 8), anchor="w", padx=10,
+            fg="#e0a63e", font=theme.UI_FONT_SMALL, anchor="w", padx=10,
         )
 
         prompt = tk.Frame(terminal, bg=_PANEL_ALT, height=36)
@@ -380,16 +380,16 @@ class DesktopWorkspace:
         welcome.pack(fill=tk.BOTH, expand=True, padx=36, pady=26)
         tk.Label(
             welcome, text="OPOSITE", bg=_BG, fg=_GOLD,
-            font=("Segoe UI", 24, "bold"),
+            font=theme.UI_FONT_TITLE,
         ).pack(anchor="w", pady=(8, 2))
         tk.Label(
             welcome, text="Security workspace", bg=_BG, fg=_FG,
-            font=("Segoe UI", 15),
+            font=("Segoe UI", 16),
         ).pack(anchor="w")
         tk.Label(
             welcome,
             text="A local-first workspace for authorized security testing. Your tools run on this Windows PC.",
-            bg=_BG, fg=_MUTED, font=("Segoe UI", 10), wraplength=620,
+            bg=_BG, fg=_MUTED, font=theme.UI_FONT, wraplength=620,
             justify=tk.LEFT,
         ).pack(anchor="w", pady=(10, 24))
         tk.Label(
