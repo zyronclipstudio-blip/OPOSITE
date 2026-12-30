@@ -71,9 +71,28 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
     if not all(isinstance(data.get(k), str) and data[k] for k in ("tool_image", "target_image")):
         raise ValueError("Manifest must declare tool_image and target_image")
     profiles, cases = data.get("profiles"), data.get("cases")
-    if not isinstance(profiles, dict) or len(profiles) != 1 or not isinstance(cases, list) or not cases:
-        raise ValueError("Manifest must contain exactly one active target profile and at least one case")
+    if not isinstance(profiles, dict) or not profiles or not isinstance(cases, list) or not cases:
+        raise ValueError("Manifest must contain one or more target profiles and at least one case")
     binaries, paused = registry_inventory(registry_path)
+    aliases: set[str] = set()
+    for profile_id, profile in profiles.items():
+        if not isinstance(profile_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,30}", profile_id):
+            raise ValueError("Target profile IDs must contain only letters, numbers, underscores, or hyphens")
+        if not isinstance(profile, dict):
+            raise ValueError(f"Target profile {profile_id} must be an object")
+        alias = profile.get("target_alias")
+        if not isinstance(alias, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", alias):
+            raise ValueError(f"Invalid or missing target alias in profile {profile_id}")
+        if alias in aliases:
+            raise ValueError(f"Duplicate target alias: {alias}")
+        aliases.add(alias)
+        profile_image = profile.get("image", data["target_image"])
+        if not isinstance(profile_image, str) or "@sha256:" not in profile_image:
+            raise ValueError(f"Profile {profile_id} must use a digest-pinned target image")
+        ready_url = profile.get("ready_url", f"http://{{target_alias}}:3000/")
+        match = re.fullmatch(r"https?://\{target_alias\}:([1-9][0-9]{0,4})/?", ready_url) if isinstance(ready_url, str) else None
+        if not match or int(match.group(1)) > 65535:
+            raise ValueError(f"Profile {profile_id} must define a safe HTTP readiness URL using only its target alias")
     ids: set[str] = set()
     covered: set[str] = set()
     for case in cases:
@@ -184,10 +203,11 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
         }
 
 
-def target_is_ready(image: str, network: str, alias: str) -> bool:
+def target_is_ready(image: str, network: str, ready_url: str, alias: str) -> bool:
+    resolved_url = ready_url.replace("{target_alias}", alias)
     probe = (
         "import time, urllib.request\n"
-        f"url='http://{alias}:3000/'\n"
+        f"url='{resolved_url}'\n"
         "last=None\n"
         "for _ in range(45):\n"
         "    try:\n"
@@ -203,11 +223,10 @@ def target_is_ready(image: str, network: str, alias: str) -> bool:
 
 
 def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict[str, Any]:
-    image, target_image = data["tool_image"], data["target_image"]
-    profile = next(iter(data["profiles"].values()))
+    image, default_target_image = data["tool_image"], data["target_image"]
     suffix = uuid.uuid4().hex[:10]
-    network, target = f"oposite-lab-{suffix}", f"oposite-juice-shop-{suffix}"
-    network_created = target_created = False
+    network = f"oposite-lab-{suffix}"
+    target_names: list[str] = []
     results: list[dict[str, Any]] = []
     error, cleanup_errors = "", []
     started = datetime.now(timezone.utc).isoformat()
@@ -220,22 +239,34 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
         elif docker(["image", "inspect", image]).returncode:
             raise LabError(f"Tools image {image!r} is missing; build it or omit --skip-build")
 
-        pulled = docker(["pull", target_image], 600)
-        if pulled.returncode:
-            raise LabError(pulled.stderr.strip() or "Could not pull the pinned disposable target image")
+        pulled_images: set[str] = set()
+        for profile_id, profile in data["profiles"].items():
+            target_image = profile.get("image", default_target_image)
+            if target_image not in pulled_images:
+                pulled = docker(["pull", target_image], 600)
+                if pulled.returncode:
+                    raise LabError(pulled.stderr.strip() or f"Could not pull target image for {profile_id}")
+                pulled_images.add(target_image)
+
         net = docker(["network", "create", "--driver", "bridge", "--internal", network])
         if net.returncode:
             raise LabError(net.stderr.strip() or "Could not create isolated internal Docker network")
-        network_created = True
-        target_run = docker([
-            "run", "-d", "--name", target, "--network", network,
-            "--network-alias", profile["target_alias"], target_image,
-        ], 120)
-        if target_run.returncode:
-            raise LabError(target_run.stderr.strip() or "Could not start disposable target")
-        target_created = True
-        if not target_is_ready(image, network, profile["target_alias"]):
-            raise LabError("Disposable Juice Shop target did not become ready")
+
+        for profile_id, profile in data["profiles"].items():
+            target = f"oposite-lab-{profile_id}-{suffix}"
+            target_names.append(target)
+            target_image = profile.get("image", default_target_image)
+            alias = profile["target_alias"]
+            print(f"START TARGET {profile_id}: {target_image}", flush=True)
+            target_run = docker([
+                "run", "-d", "--name", target, "--network", network,
+                "--network-alias", alias, target_image,
+            ], 120)
+            if target_run.returncode:
+                raise LabError(target_run.stderr.strip() or f"Could not start target profile {profile_id}")
+            ready_url = profile.get("ready_url", "http://{target_alias}:3000/")
+            if not target_is_ready(image, network, ready_url, alias):
+                raise LabError(f"Target profile {profile_id} did not become ready")
 
         for case in data["cases"]:
             print(f"RUN {case['id']} ({case['tool']})", flush=True)
@@ -245,19 +276,27 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
     except LabError as exc:
         error = str(exc)
     finally:
-        for label, command in (("target", ["rm", "-f", target]), ("network", ["network", "rm", network])):
+        # Names are unique to this run; always attempt removal even after partial startup.
+        for target in target_names:
             try:
-                # Names are unique to this run, so unconditional removal also
-                # catches a container/network created just before a CLI error.
-                docker(command, 60)
+                docker(["rm", "-f", target], 60)
             except LabError as exc:
-                cleanup_errors.append(f"Could not remove {label}: {exc}")
-        for label, command in (("target", ["container", "inspect", target]), ("network", ["network", "inspect", network])):
+                cleanup_errors.append(f"Could not remove target {target}: {exc}")
+        try:
+            docker(["network", "rm", network], 60)
+        except LabError as exc:
+            cleanup_errors.append(f"Could not remove network: {exc}")
+        for target in target_names:
             try:
-                if docker(command, 30).returncode == 0:
-                    cleanup_errors.append(f"Disposable {label} remains after cleanup: {command[-1]}")
+                if docker(["container", "inspect", target], 30).returncode == 0:
+                    cleanup_errors.append(f"Disposable target remains after cleanup: {target}")
             except LabError as exc:
-                cleanup_errors.append(f"Could not verify {label} cleanup: {exc}")
+                cleanup_errors.append(f"Could not verify target cleanup for {target}: {exc}")
+        try:
+            if docker(["network", "inspect", network], 30).returncode == 0:
+                cleanup_errors.append(f"Disposable network remains after cleanup: {network}")
+        except LabError as exc:
+            cleanup_errors.append(f"Could not verify network cleanup: {exc}")
 
     passed = sum(item["status"] == "passed" for item in results)
     failed = sum(item["status"] == "failed" for item in results)
@@ -267,7 +306,7 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
     return {
         "started_at": started, "finished_at": datetime.now(timezone.utc).isoformat(),
         "lab_status": lab_status, "catalogue_coverage_status": coverage_status,
-        "tool_image": image, "target_image": target_image,
+        "tool_image": image, "target_profiles": list(data["profiles"]),
         "target_network_is_internal": True, "target_published_to_host": False, "results": results,
         "summary": {
             "cases_total": len(data["cases"]), "cases_passed": passed, "cases_failed": failed,
