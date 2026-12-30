@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.run_tool_runtime_lab import load_manifest, registry_inventory, validate_manifest
+from scripts.run_tool_runtime_lab import load_manifest, registry_inventory, validate_manifest, normalize_terminal_output
 
 
 class ToolRuntimeLabManifestTests(unittest.TestCase):
@@ -55,6 +55,12 @@ _PAUSED_TOOLS = set()
         manifest["cases"][1]["command"].append("example.com")
         with self.assertRaisesRegex(ValueError, "non-lab network destination"):
             validate_manifest(manifest)
+
+    def test_terminal_color_codes_are_removed_before_output_matching(self):
+        raw = "http://juice-shop:3000 [\x1b[32m200\x1b[0m] [\x1b[36mOWASP Juice Shop\x1b[0m]"
+        normalized = normalize_terminal_output(raw)
+        self.assertIn("[200]", normalized)
+        self.assertIn("[OWASP Juice Shop]", normalized)
 
     def test_binary_mismatch_is_rejected(self):
         manifest = load_manifest()
