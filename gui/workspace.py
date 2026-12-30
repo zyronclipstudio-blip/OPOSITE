@@ -15,13 +15,13 @@ from tkinter import filedialog, messagebox, scrolledtext, ttk
 from gui import theme
 
 
-_BG = "#0a0a08"
-_PANEL = "#151511"
-_PANEL_ALT = "#1c1b16"
-_SURFACE = "#10100d"
-_BORDER = "#302d23"
-_FG = "#eeeae0"
-_MUTED = "#938d7e"
+_BG = "#0b0e12"
+_PANEL = "#11161d"
+_PANEL_ALT = "#171e27"
+_SURFACE = "#0f141a"
+_BORDER = "#27313d"
+_FG = "#e8edf3"
+_MUTED = "#8b98a7"
 _GOLD = theme.get_accent()
 _GREEN = "#57c995"
 _MONO = ("Consolas", 10)
@@ -109,7 +109,7 @@ class DesktopWorkspace:
         # Existing update/offline banners are positioned relative to this header.
         self.app._header = top
         tk.Label(
-            top, text="◉  OPOSITE", bg=_PANEL, fg=_GOLD,
+            top, text="OPOSITE", bg=_PANEL, fg=_GOLD,
             font=("Segoe UI", 12, "bold"), padx=14,
         ).pack(side=tk.LEFT)
         tk.Label(
@@ -240,24 +240,24 @@ class DesktopWorkspace:
         self.app.entry.bind("<Control-L>", self._clear_terminal)
         self.app.entry.focus_set()
 
-        status = tk.Frame(self.root, bg=_GOLD, height=23)
+        status = tk.Frame(self.root, bg=_PANEL, height=25, highlightthickness=1, highlightbackground=_BORDER)
         status.pack(side=tk.BOTTOM, fill=tk.X)
         status.pack_propagate(False)
         tk.Label(
-            status, text="OPOSITE", bg=_GOLD, fg="#17140b",
+            status, text="OPOSITE", bg=_PANEL, fg=_GOLD,
             font=("Segoe UI", 8, "bold"), padx=9,
         ).pack(side=tk.LEFT)
         self.path_status = tk.Label(
-            status, text="No folder open", bg=_GOLD, fg="#17140b",
+            status, text="No folder open", bg=_PANEL, fg=_MUTED,
             font=("Segoe UI", 8), anchor="w",
         )
         self.path_status.pack(side=tk.LEFT, padx=(6, 16))
         tk.Label(
-            status, text="GUARDIAN ACTIVE", bg=_GOLD, fg="#17140b",
+            status, text="GUARDIAN ACTIVE", bg=_PANEL, fg=_GREEN,
             font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.RIGHT, padx=10)
         tk.Label(
-            status, text="LOCAL  •  WINDOWS", bg=_GOLD, fg="#17140b",
+            status, text="LOCAL  •  WINDOWS", bg=_PANEL, fg=_MUTED,
             font=("Segoe UI", 8), padx=8,
         ).pack(side=tk.RIGHT)
 
@@ -293,23 +293,68 @@ class DesktopWorkspace:
         )
 
     def _action(self, parent, label: str, command):
-        tk.Button(
-            parent, text=label, bg=_PANEL, fg=_FG, activebackground=_PANEL_ALT,
-            activeforeground=_GOLD, relief=tk.FLAT, bd=0, padx=9, font=_UI,
-            command=command,
-        ).pack(side=tk.LEFT, padx=1)
+        button = tk.Button(
+            parent, text=label, bg=_PANEL, fg=_MUTED,
+            activebackground=_PANEL_ALT, activeforeground=_FG,
+            relief=tk.FLAT, bd=0, padx=12, pady=6,
+            font=_UI_BOLD, cursor="hand2", command=command,
+        )
+        button.pack(side=tk.LEFT, padx=2, pady=4)
+        button.bind("<Enter>", lambda _event, b=button: b.configure(bg=_PANEL_ALT, fg=_FG))
+        button.bind("<Leave>", lambda _event, b=button: b.configure(bg=_PANEL, fg=_MUTED))
+        return button
 
     def _activity_button(self, glyph: str, label: str, command, active: bool = False):
-        button = tk.Button(
-            self.activity, text=glyph, bg="#29251a" if active else _PANEL,
-            fg=_GOLD if active else _MUTED, activebackground="#29251a",
-            activeforeground=_GOLD, relief=tk.FLAT, bd=0, width=3,
-            height=2, font=("Segoe UI Symbol", 13), command=command,
+        # Draw every activity icon with the same Canvas strokes. Unicode
+        # symbols vary between Windows font fallbacks and were visibly uneven.
+        canvas = tk.Canvas(
+            self.activity, width=44, height=44,
+            bg="#202a35" if active else _PANEL,
+            highlightthickness=0, bd=0, cursor="hand2",
         )
-        button.pack(pady=(7, 1))
-        button.bind("<Enter>", lambda _event, b=button, name=label: b.configure(cursor="hand2"))
-        button.bind("<Leave>", lambda _event, b=button: b.configure(cursor=""))
-        return button
+        canvas.pack(pady=(7, 1))
+        ink = _GOLD if active else _MUTED
+        stroke = 1.8
+        if active:
+            canvas.create_rectangle(0, 5, 3, 39, fill=_GOLD, outline="")
+        cx, cy = 23, 22
+        if label == "Explorer":
+            canvas.create_rectangle(12, 11, 33, 33, outline=ink, width=stroke)
+            canvas.create_line(12, 17, 33, 17, fill=ink, width=stroke)
+            canvas.create_line(18, 22, 29, 22, fill=ink, width=stroke)
+            canvas.create_line(18, 27, 27, 27, fill=ink, width=stroke)
+        elif label == "History":
+            canvas.create_oval(11, 10, 34, 33, outline=ink, width=stroke)
+            canvas.create_line(cx, 15, cx, 22, 29, 26, fill=ink, width=stroke, capstyle=tk.ROUND)
+        elif label == "Tools":
+            canvas.create_rectangle(10, 12, 35, 32, outline=ink, width=stroke)
+            canvas.create_line(15, 19, 19, 22, 15, 25, fill=ink, width=stroke)
+            canvas.create_line(22, 25, 29, 25, fill=ink, width=stroke)
+        elif label == "Scope":
+            canvas.create_oval(11, 10, 34, 33, outline=ink, width=stroke)
+            canvas.create_oval(17, 16, 28, 27, outline=ink, width=stroke)
+            canvas.create_line(cx, 7, cx, 13, fill=ink, width=stroke)
+            canvas.create_line(cx, 30, cx, 36, fill=ink, width=stroke)
+            canvas.create_line(8, cy, 14, cy, fill=ink, width=stroke)
+            canvas.create_line(32, cy, 38, cy, fill=ink, width=stroke)
+        elif label == "Help":
+            canvas.create_oval(11, 10, 34, 33, outline=ink, width=stroke)
+            canvas.create_text(cx, cy, text="?", fill=ink, font=("Segoe UI", 15, "bold"))
+        elif label == "Settings":
+            canvas.create_oval(12, 11, 33, 32, outline=ink, width=stroke)
+            canvas.create_oval(19, 18, 26, 25, outline=ink, width=stroke)
+            for angle in range(0, 360, 45):
+                import math
+                import math as _math
+                x1 = cx + 11 * _math.cos(_math.radians(angle))
+                y1 = cy + 11 * _math.sin(_math.radians(angle))
+                x2 = cx + 15 * _math.cos(_math.radians(angle))
+                y2 = cy + 15 * _math.sin(_math.radians(angle))
+                canvas.create_line(x1, y1, x2, y2, fill=ink, width=stroke)
+        canvas.bind("<Button-1>", lambda _event: command())
+        canvas.bind("<Enter>", lambda _event: canvas.configure(bg="#202a35"))
+        canvas.bind("<Leave>", lambda _event: canvas.configure(bg="#202a35" if active else _PANEL))
+        return canvas
 
     def _focus_explorer(self):
         self.sidebar.focus_set()
