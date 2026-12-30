@@ -502,7 +502,7 @@ def run(tool: str, target: str, options: dict | None = None) -> ToolResult:
             target=target,
             ok=False,
             raw_output="",
-            error=f"'{tool}' is paused and unavailable until its required consent controls are implemented.",
+            error=f"'{tool}' is paused and unavailable pending its required runtime and safety review.",
         )
 
     access_error = tier_access_error(tool)
@@ -551,11 +551,15 @@ def is_registered(tool: str) -> bool:
     return tool in _REGISTRY
 
 
-# Explicitly paused tools are visible in registry metadata but cannot be
-# requested through integrations until their additional consent requirements
-# are implemented. Keep this separate from binary availability: some tools
-# are pure Python and do not need a local executable.
-_PAUSED_TOOLS = {"phone_scan", "default_creds_scan"}
+# Explicitly paused tools remain visible in the catalogue but cannot execute.
+# Some are awaiting additional consent controls; others need a maintained or
+# dedicated runtime. Keep this separate from binary availability.
+_PAUSED_TOOLS = {
+    "phone_scan",
+    "default_creds_scan",
+    "metadata_scan",
+    "proto_pollution_scan",
+}
 
 
 def list_registered() -> list[str]:
