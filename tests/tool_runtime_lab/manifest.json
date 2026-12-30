@@ -126,6 +126,10 @@
       "command": [
         "semgrep",
         "scan",
+        "--disable-version-check",
+        "--metrics=off",
+        "--jobs",
+        "1",
         "--config",
         "{workspace_path}/rules.yml",
         "--json",
@@ -133,7 +137,7 @@
         "{workspace_path}/python"
       ],
       "expected_output_regex": "oposite-fixture-eval",
-      "timeout_seconds": 90
+      "timeout_seconds": 150
     },
     {
       "id": "bandit_python_eval_fixture",

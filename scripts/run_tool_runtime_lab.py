@@ -222,15 +222,19 @@ def docker_case_args(
     network: str,
     command: list[str],
     workspace_path: Path | str | None = None,
+    container_name: str | None = None,
 ) -> list[str]:
     """Build a bounded scanner container command with read-only fixture mounts."""
-    args = [
-        "run", "--rm", "--network", network, "--read-only",
+    args = ["run", "--rm"]
+    if container_name:
+        args.extend(["--name", container_name])
+    args.extend([
+        "--network", network, "--read-only",
         "--tmpfs", "/tmp:rw,noexec,nosuid,size=128m",
         "--memory", "1g", "--pids-limit", "256",
         "--env", "HOME=/tmp", "--env", "XDG_CONFIG_HOME=/tmp/.config",
         "--cap-drop", "ALL",
-    ]
+    ])
     for capability in case.get("capabilities", []):
         if capability not in ALLOWED_CASE_CAPABILITIES:
             raise ValueError(f"Unsupported Linux capability: {capability}")
@@ -245,6 +249,23 @@ def docker_case_args(
     return args
 
 
+def cleanup_case_container(container_name: str) -> str | None:
+    """Stop a timed-out case container so it cannot pin the private lab network."""
+    try:
+        inspected = docker(["container", "inspect", container_name], 30)
+        if inspected.returncode != 0:
+            return None
+        removed = docker(["rm", "-f", container_name], 60)
+        if removed.returncode == 0:
+            return None
+        remaining = docker(["container", "inspect", container_name], 30)
+        if remaining.returncode != 0:
+            return None
+        return removed.stderr.strip() or f"Container {container_name} still exists after forced removal."
+    except LabError as exc:
+        return str(exc)
+
+
 def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, network: str) -> dict[str, Any]:
     workspace_fixture = case.get("workspace_fixture")
     workspace_path = (ROOT / workspace_fixture).resolve() if workspace_fixture else None
@@ -252,10 +273,13 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
         x.replace("{target_alias}", profile["target_alias"]).replace("{workspace_path}", "/workspace")
         for x in case["command"]
     ]
+    safe_case_id = re.sub(r"[^A-Za-z0-9_.-]", "-", case["id"])[:40]
+    container_name = f"{network}-{safe_case_id}"
     started = time.monotonic()
+    result_record: dict[str, Any]
     try:
         result = docker(
-            docker_case_args(case, image, network, command, workspace_path),
+            docker_case_args(case, image, network, command, workspace_path, container_name),
             case.get("timeout_seconds", 90),
         )
         output = (result.stdout or "") + (result.stderr or "")
@@ -265,18 +289,25 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
         reason = "" if passed else (
             f"Tool exited {result.returncode}" if result.returncode else "Expected result was not found"
         )
-        return {
+        result_record = {
             "id": case["id"], "tool": case["tool"], "binary": case["binary"],
             "status": "passed" if passed else "failed", "exit_code": result.returncode,
             "expected_output_matched": matched, "duration_seconds": round(time.monotonic() - started, 2),
             "output_excerpt": output[-5000:], "reason": reason,
         }
     except LabError as exc:
-        return {
+        result_record = {
             "id": case["id"], "tool": case["tool"], "binary": case["binary"],
             "status": "failed", "expected_output_matched": False,
             "duration_seconds": round(time.monotonic() - started, 2), "output_excerpt": "", "reason": str(exc),
         }
+    cleanup_error = cleanup_case_container(container_name)
+    if cleanup_error:
+        result_record["status"] = "failed"
+        result_record["cleanup_error"] = cleanup_error
+        existing_reason = result_record.get("reason", "")
+        result_record["reason"] = "; ".join(value for value in (existing_reason, cleanup_error) if value)
+    return result_record
 
 
 def target_is_ready(image: str, network: str, ready_url: str, alias: str) -> bool:

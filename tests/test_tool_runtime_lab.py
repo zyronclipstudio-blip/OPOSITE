@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 
 from scripts.run_tool_runtime_lab import (
-    docker_case_args, load_manifest, registry_inventory, validate_manifest,
-    normalize_terminal_output,
+    cleanup_case_container, docker_case_args, load_manifest, registry_inventory,
+    validate_manifest, normalize_terminal_output,
 )
 from scripts.install_pre_push_hook import HOOK_CONTENT
 
@@ -48,9 +48,11 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
                 args = docker_case_args(
                     case, "tools:lab", "isolated-net", case["command"],
                     workspace_path=Path(__file__).resolve().parents[1] / case["workspace_fixture"],
+                    container_name="isolated-net-" + case["id"],
                 )
                 mount = args[args.index("--mount") + 1]
                 self.assertTrue(mount.endswith(",dst=/workspace,readonly"))
+                self.assertEqual(args[args.index("--name") + 1], "isolated-net-" + case["id"])
 
     def test_workspace_fixture_cannot_escape_fixture_root(self):
         manifest = load_manifest()
@@ -162,6 +164,34 @@ _PAUSED_TOOLS = set()
         manifest["cases"][0]["capabilities"] = ["NET_RAW", "NET_RAW"]
         with self.assertRaisesRegex(ValueError, "unsupported or duplicate"):
             validate_manifest(manifest)
+
+    def test_timed_out_case_container_is_force_removed(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        with patch("scripts.run_tool_runtime_lab.docker") as docker_mock:
+            docker_mock.side_effect = [
+                SimpleNamespace(returncode=0, stderr=""),
+                SimpleNamespace(returncode=0, stderr=""),
+            ]
+            self.assertIsNone(cleanup_case_container("isolated-lab-semgrep"))
+            self.assertEqual(docker_mock.call_count, 2)
+            self.assertEqual(docker_mock.call_args_list[1].args[0], ["rm", "-f", "isolated-lab-semgrep"])
+
+    def test_case_cleanup_failure_is_reported_only_if_container_remains(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        with patch("scripts.run_tool_runtime_lab.docker") as docker_mock:
+            docker_mock.side_effect = [
+                SimpleNamespace(returncode=0, stderr=""),
+                SimpleNamespace(returncode=1, stderr="daemon refused removal"),
+                SimpleNamespace(returncode=0, stderr=""),
+            ]
+            self.assertEqual(
+                cleanup_case_container("isolated-lab-semgrep"),
+                "daemon refused removal",
+            )
 
     def test_nmap_case_receives_only_its_declared_capability(self):
         case = {"capabilities": ["NET_RAW"]}
