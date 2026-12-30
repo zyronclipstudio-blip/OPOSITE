@@ -187,7 +187,8 @@ for binary, item in probes.items():
         binary == "hydra"
         and result.returncode == 255
         and "Hydra" in output
-        and "Usage:" in output
+        and "Hydra is a tool" in output
+        and "Examples:" in output
     )
     if result.returncode != 0 and not (
         result.returncode in allowed_nonzero and expected_hydra_usage
