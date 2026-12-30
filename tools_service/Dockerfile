@@ -1,11 +1,7 @@
 # ---------------------------------------------------------------------------
-# STAGE 1: builder - everything needed to COMPILE/INSTALL the tools, but
-# none of which is needed to RUN them. The entire Go toolchain,
-# build-essential, dev headers, git, curl/wget/unzip/gnupg etc. only exist
-# in this stage and never reach the final image. This is the fix for the
-# tools-service image being too heavy to actually deploy (it built and
-# pushed fine every time, but Railway could never start the container -
-# confirmed by a minimal test image deploying fine on the same service).
+# STAGE 1: builder - tools and dependencies are built here. Build-only
+# packages stay in this stage. The pinned Go runtime is copied to the final
+# image because Gosec invokes the Go toolchain when it loads source packages.
 # ---------------------------------------------------------------------------
 FROM python:3.14-slim AS builder
 
@@ -531,11 +527,10 @@ RUN find /opt/tools -maxdepth 2 -type d -name ".git" -exec rm -rf {} + \
     && rm -rf /var/cache/apt /root/.cache/pip /opt/toolsenv/.cache
 
 # ---------------------------------------------------------------------------
-# STAGE 2: final - a fresh slim image with ONLY what's needed to run the
-# tools: their runtime interpreters/libs (perl, ruby, nodejs - no -dev
-# packages, no build-essential, no Go toolchain, no git/curl/wget/unzip),
-# plus the compiled binaries, the isolated Python venv, and the cloned
-# script repos copied over from the builder stage above.
+# STAGE 2: final - a fresh slim image with the runtimes required by the
+# registered tools (perl, ruby, nodejs, and the pinned Go toolchain used by
+# Gosec). Build-essential, dev headers, git, curl/wget/unzip and other
+# build-only utilities stay out of this stage.
 # ---------------------------------------------------------------------------
 FROM python:3.14-slim
 
@@ -575,6 +570,7 @@ RUN python3 -m pip install --no-cache-dir fastapi "uvicorn[standard]" \
 COPY --from=builder /usr/local/bin /usr/local/bin
 COPY --from=builder /opt/cloudbrute /opt/cloudbrute
 COPY --from=builder /opt/node24 /opt/node24
+COPY --from=builder /usr/local/go /usr/local/go
 COPY --from=builder /opt/toolsenv /opt/toolsenv
 COPY --from=builder /opt/semgrep-venv /opt/semgrep-venv
 COPY --from=builder /opt/checkov-venv /opt/checkov-venv
@@ -593,10 +589,11 @@ COPY tools_service/allowed_commands.json /app/allowed_commands.json
 COPY tools_service/paramspider_wrapper.py /usr/local/bin/paramspider-isolated
 RUN chmod +x /usr/local/bin/paramspider-isolated
 
-ENV PATH="/opt/node24/bin:${PATH}"
+ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
 
 # Smoke-test key tools in the FINAL runtime image, not just the builder stage.
-RUN /usr/local/bin/trufflehog --version >/dev/null \
+RUN /usr/local/go/bin/go version >/dev/null \
+    && /usr/local/bin/trufflehog --version >/dev/null \
     && /usr/local/bin/nxc smb -h >/dev/null \
     && /usr/local/bin/theHarvester -h >/dev/null \
     && /usr/local/bin/observatory --help >/dev/null \
