@@ -123,10 +123,12 @@ jobs:
             $bitmap.Dispose()
           }
           function Open-Nav([string]$name, [double]$ratio) {
+            $app.Refresh()
+            if ($app.HasExited) { throw "OPOSITE exited before opening $name." }
             [OpositeDesktopInput]::Click(($rect.Left + [int]($width * $ratio)), ($rect.Top + 60))
             Save-Screen "$name.png"
             # All inspected panels are non-destructive; close the active panel and return to the workspace.
-            [System.Windows.Forms.SendKeys]::SendWait("%{F4}")
+            [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
             Start-Sleep -Milliseconds 250
           }
           Open-Nav "tools" 0.715
