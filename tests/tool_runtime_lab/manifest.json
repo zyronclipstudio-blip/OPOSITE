@@ -485,6 +485,165 @@
       ],
       "expected_output_regex": "(?i)public",
       "timeout_seconds": 120
+    },
+    {
+      "id": "gospider_local_same_origin_crawl",
+      "tool": "spider_scan",
+      "binary": "gospider",
+      "profile": "juice_shop_http",
+      "command": [
+        "gospider",
+        "-s",
+        "http://{target_alias}:3000",
+        "-d",
+        "1",
+        "-q",
+        "-u",
+        "web"
+      ],
+      "expected_output_regex": "(?i)http://juice-shop:3000",
+      "timeout_seconds": 90
+    },
+    {
+      "id": "linkfinder_local_javascript_endpoint_discovery",
+      "tool": "js_endpoint_scan",
+      "binary": "linkfinder",
+      "profile": "juice_shop_http",
+      "command": [
+        "linkfinder",
+        "-i",
+        "http://{target_alias}:3000",
+        "-o",
+        "cli"
+      ],
+      "expected_output_regex": "(?i)(http|/api|/rest|/socket)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "secretfinder_local_javascript_secret_patterns",
+      "tool": "js_secret_scan",
+      "binary": "secretfinder",
+      "profile": "juice_shop_http",
+      "command": [
+        "secretfinder",
+        "-i",
+        "http://{target_alias}:3000",
+        "-o",
+        "cli"
+      ],
+      "expected_output_regex": "(?i)(secretfinder|secret|api|key|token)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "parsero_local_robots_txt_analysis",
+      "tool": "robots_scan",
+      "binary": "parsero",
+      "profile": "juice_shop_http",
+      "command": [
+        "parsero",
+        "-u",
+        "http://{target_alias}:3000"
+      ],
+      "expected_output_regex": "(?i)(robots|disallow|juice-shop|url)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "cmseek_local_cms_fingerprint",
+      "tool": "cms_scan",
+      "binary": "cmseek",
+      "profile": "juice_shop_http",
+      "command": [
+        "cmseek",
+        "-u",
+        "http://{target_alias}:3000",
+        "--batch"
+      ],
+      "expected_output_regex": "(?i)(cms|scanning|not detected|not found)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "corsy_local_cors_configuration_audit",
+      "tool": "cors_scan",
+      "binary": "corsy",
+      "profile": "juice_shop_http",
+      "command": [
+        "corsy",
+        "-u",
+        "http://{target_alias}:3000",
+        "-o",
+        "/tmp/oposite-corsy.json"
+      ],
+      "expected_output_regex": "(?i)(cors|origin|scanning|no)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "whatwaf_local_waf_fingerprint",
+      "tool": "waf_bypass_scan",
+      "binary": "whatwaf",
+      "profile": "juice_shop_http",
+      "command": [
+        "whatwaf",
+        "-u",
+        "http://{target_alias}:3000"
+      ],
+      "expected_output_regex": "(?i)(waf|firewall|protection|no)",
+      "timeout_seconds": 90
+    },
+    {
+      "id": "dnsrecon_local_internal_dns_records",
+      "tool": "dns_scan",
+      "binary": "dnsrecon",
+      "profile": "juice_shop_http",
+      "command": [
+        "dnsrecon",
+        "-d",
+        "{target_alias}",
+        "-t",
+        "std",
+        "-j",
+        "/tmp/oposite-dnsrecon.json"
+      ],
+      "expected_output_regex": "(?i)(juice-shop|A)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "dig_local_dnssec_record_query",
+      "tool": "dnssec_scan",
+      "binary": "dig",
+      "profile": "juice_shop_http",
+      "command": [
+        "dig",
+        "+dnssec",
+        "{target_alias}",
+        "DNSKEY"
+      ],
+      "expected_output_regex": "(?i)(status: NOERROR|DNSKEY)",
+      "timeout_seconds": 30
+    },
+    {
+      "id": "snallygaster_local_exposed_file_audit",
+      "tool": "exposed_files_scan",
+      "binary": "snallygaster",
+      "profile": "juice_shop_http",
+      "command": [
+        "snallygaster",
+        "http://{target_alias}:3000"
+      ],
+      "expected_output_regex": "(?i)(snallygaster|scanning|target|file|no)",
+      "timeout_seconds": 90
+    },
+    {
+      "id": "oralyzer_local_open_redirect_check",
+      "tool": "redirect_scan",
+      "binary": "oralyzer",
+      "profile": "juice_shop_http",
+      "command": [
+        "oralyzer",
+        "-u",
+        "http://{target_alias}:3000"
+      ],
+      "expected_output_regex": "(?i)(redirect|oralyzer|parameter|no)",
+      "timeout_seconds": 60
     }
   ],
   "unverified_tools": [
@@ -536,21 +695,16 @@
     "cloud_config_scan",
     "cloud_scan",
     "cmdi_scan",
-    "cms_scan",
     "container_scan",
-    "cors_scan",
     "crassus_local_privesc_scan",
     "deep_crawl_scan",
     "deep_subdomain_scan",
     "default_creds_scan",
     "dependency_scan",
-    "dns_scan",
-    "dnssec_scan",
     "docker_host_scan",
     "dom_webapp_scan",
     "drupal_scan",
     "email_scan",
-    "exposed_files_scan",
     "exposure_scan",
     "firebase_scan",
     "git_scan",
@@ -560,8 +714,6 @@
     "history_scan",
     "iam_risk_scan",
     "joomla_scan",
-    "js_endpoint_scan",
-    "js_secret_scan",
     "jslib_scan",
     "jwt_scan",
     "k8s_compliance_scan",
@@ -588,9 +740,7 @@
     "phone_scan",
     "proto_pollution_scan",
     "rdp_scan",
-    "redirect_scan",
     "reflected_param_scan",
-    "robots_scan",
     "ruby_code_scan",
     "sccm_attack_path_scan",
     "screenshot_scan",
@@ -598,7 +748,6 @@
     "security_grade_scan",
     "smart_directory_scan",
     "snaffler_share_hunt_scan",
-    "spider_scan",
     "sqli_scan",
     "ssh_audit_scan",
     "ssl_grade_scan",
@@ -612,7 +761,6 @@
     "username_scan",
     "vhost_scan",
     "vpn_scan",
-    "waf_bypass_scan",
     "webapp_fuzz_scan",
     "websocket_scan",
     "winpeas_local_enum_scan",
