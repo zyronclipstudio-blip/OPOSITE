@@ -102,8 +102,8 @@ class OpositeApp:
         self.root.title("OPOSITE")
         self.root.configure(bg=_BG)
         theme.configure_fonts(self.root)
-        self.root.geometry("1120x720")
-        self.root.minsize(860, 540)
+        self.root.geometry("1000x650")
+        self.root.minsize(820, 520)
         self._set_window_icon()
         self.root.after(250, self._enable_dark_titlebar)
 
