@@ -155,8 +155,8 @@ RUN $TOOLSENV_PIP install --no-cache-dir shcheck \
     && ln -sf /opt/toolsenv/bin/shcheck.py /usr/local/bin/shcheck
 # Cement's current compatible release still imports the removed Python imp module.
 # Provide only the reload compatibility symbol this CLI imports.
-RUN $TOOLSENV_PIP install --no-cache-dir droopescan \
-    && printf 'from importlib import reload\n' > /opt/toolsenv/lib/python3.14/site-packages/imp.py \
+RUN $TOOLSENV_PIP install --no-cache-dir droopescan \\
+    && printf '%b' 'from importlib.machinery import PathFinder\nfrom importlib.util import find_spec, module_from_spec, spec_from_file_location\nimport os, sys\ndef find_module(name, path=None):\n    spec = PathFinder.find_spec(name, path) if path is not None else find_spec(name)\n    if spec is None or spec.origin is None: raise ImportError(name)\n    return None, spec.origin, (".py", "r", 1)\ndef load_module(name, file, pathname, description):\n    package = os.path.basename(pathname) == "__init__.py"\n    spec = spec_from_file_location(name, pathname, submodule_search_locations=[os.path.dirname(pathname)] if package else None)\n    if spec is None or spec.loader is None: raise ImportError(name)\n    module = module_from_spec(spec)\n    sys.modules[name] = module\n    spec.loader.exec_module(module)\n    return module\n' > /opt/toolsenv/lib/python3.14/site-packages/imp.py \\
     && ln -sf /opt/toolsenv/bin/droopescan /usr/local/bin/droopescan
 RUN $TOOLSENV_PIP install --no-cache-dir parsero \
     && ln -sf /opt/toolsenv/bin/parsero /usr/local/bin/parsero
@@ -298,7 +298,7 @@ RUN $TOOLSENV_PIP install --no-cache-dir git-dumper \
 # neither was ever installed on its own, so those tools were crashing
 # with ModuleNotFoundError. Install both once, system-wide in toolsenv,
 # so every script that imports them can find them.
-RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier
+RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier simplejson
 # whatwaf's own setup.py interactively prompts (raw_input) and can't run
 # non-interactively, so skip it and just clone the repo + run the script
 # directly instead of installing it as a package. Deps go into toolsenv too.
