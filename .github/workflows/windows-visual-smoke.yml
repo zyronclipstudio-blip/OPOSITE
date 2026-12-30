@@ -140,7 +140,6 @@ jobs:
           $app.Refresh()
           if ($app.HasExited) { throw "OPOSITE exited while inspecting navigation screens." }
           Save-Screen "workspace-after-navigation.png"
-          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
 
       - name: Test safe search interactions in Tools and History
         shell: pwsh
