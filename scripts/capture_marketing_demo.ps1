@@ -32,8 +32,8 @@ if ($app.HasExited -or $app.MainWindowTitle -ne "OPOSITE") { throw "OPOSITE did 
 # is installed, and no scan or network operation is started.
 $ffmpeg = (Get-Command ffmpeg -ErrorAction Stop).Source
 $record = Start-Process -FilePath $ffmpeg -ArgumentList @(
-  "-y", "-f", "gdigrab", "-framerate", "20", "-draw_mouse", "1",
-  "-i", "desktop", "-video_size", "1024x676", "-t", "28", "-c:v", "libx264", "-preset", "ultrafast",
+  "-y", "-f", "gdigrab", "-framerate", "20",  "-draw_mouse", "1", "-video_size", "1024x676",
+  "-i", "desktop", "-t", "28", "-c:v", "libx264", "-preset", "ultrafast",
   "-pix_fmt", "yuv420p", "-movflags", "+faststart",
   "marketing-artifacts\OPOSITE-product-demo.mp4"
 ) -PassThru -WindowStyle Hidden
