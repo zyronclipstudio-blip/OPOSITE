@@ -481,8 +481,6 @@
       "command": [
         "enum4linux-ng",
         "-A",
-        "-P",
-        "1445",
         "{target_alias}"
       ],
       "expected_output_regex": "(?i)public",
