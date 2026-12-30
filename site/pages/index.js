@@ -4,12 +4,6 @@ import { useEffect, useState } from "react";
 
 const API_BASE = ""; // Same-origin API: this site is served by the Railway FastAPI app.
 
-const EXAMPLES = [
-  "check example.com for open ports",
-  "look for leaked api keys on example.com",
-  "check dnssec for example.com",
-];
-
 const CATEGORY_RULES = [
   { name: "Discovery & recon", keywords: ["Discovery", "Recon", "Enumeration", "Crawl", "OSINT", "Harvesting", "Probing", "Lookup", "Mapping", "Dump", "Gathering", "Search", "Leak"] },
   { name: "Scanning & testing", keywords: ["Scan", "Testing", "Test", "Fuzz", "Brute-Forcing"] },
@@ -20,7 +14,7 @@ const CATEGORY_ORDER = ["Discovery & recon", "Scanning & testing", "Checks & aud
 
 function categorize(name) {
   for (const rule of CATEGORY_RULES) {
-    if (rule.keywords.some((k) => name.includes(k))) return rule.name;
+    if (rule.keywords.some((keyword) => name.includes(keyword))) return rule.name;
   }
   return "Other";
 }
@@ -28,10 +22,12 @@ function categorize(name) {
 function groupByCategory(list) {
   const groups = {};
   for (const tool of list) {
-    const cat = categorize(tool.name);
-    (groups[cat] = groups[cat] || []).push(tool);
+    const category = categorize(tool.name);
+    (groups[category] = groups[category] || []).push(tool);
   }
-  return CATEGORY_ORDER.filter((cat) => groups[cat]).map((cat) => [cat, groups[cat].slice().sort((a, b) => a.name.localeCompare(b.name))]);
+  return CATEGORY_ORDER
+    .filter((category) => groups[category])
+    .map((category) => [category, groups[category].slice().sort((a, b) => a.name.localeCompare(b.name))]);
 }
 
 function RingMark({ size = 18 }) {
@@ -43,6 +39,24 @@ function RingMark({ size = 18 }) {
   );
 }
 
+function ToolGroups({ items }) {
+  return groupByCategory(items).map(([category, tools]) => (
+    <section className="tool-category" key={category}>
+      <h3>{category}</h3>
+      <div className="tool-grid">
+        {tools.map((tool) => (
+          <article className="tool-item" key={tool.id}>
+            <div className="tool-name">
+              <strong>{tool.name}</strong>
+              {tool.paused ? <small className="tool-status">Temporarily paused</small> : null}
+            </div>
+            {tool.summary ? <p>{tool.summary}</p> : null}
+          </article>
+        ))}
+      </div>
+    </section>
+  ));
+}
 
 export default function Home() {
   const [tab, setTab] = useState("standard");
@@ -123,12 +137,12 @@ export default function Home() {
   ];
 
   return (
-    <div>
+    <div className="site-shell">
       <Head>
         <title>OPOSITE — plain-English security testing</title>
         <meta name="description" content="Download OPOSITE for Windows. Run the desktop terminal locally, including offline for local features." />
         <link rel="icon" type="image/png" href="/favicon.png" />
-        <meta name="theme-color" content="#0a0906" />
+        <meta name="theme-color" content="#090b0f" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
         <link
@@ -137,645 +151,395 @@ export default function Home() {
         />
       </Head>
 
-      <div className="noise" aria-hidden="true" />
-      <div className="gleam" aria-hidden="true" />
+      <div className="page-glow" aria-hidden="true" />
+      <div className="page-grid" aria-hidden="true" />
 
-      <main>
-        <div className="dashboard">
-          <div className="main-panel">
-            <section className="hero">
-              <div className="logo-row">
-                <img src="/favicon.png" alt="OPOSITE logo" />
-              </div>
-              <h1>OPOSITE</h1>
-              <p className="tagline">A plain-English interface for security testing and bug bounty work.</p>
-              <p className="subtagline">
-                Download the Windows desktop app. The terminal runs locally; tools that need the internet will tell you.
-              </p>
+      <header className="site-header">
+        <Link href="/" className="brand" aria-label="OPOSITE home">
+          <img src="/favicon.png" alt="OPOSITE logo" />
+          <span>OPOSITE</span>
+        </Link>
+        <nav className="site-nav" aria-label="Main navigation">
+          <a href="#how-it-works">How it works</a>
+          <a href="#tool-catalogue">Tool catalogue</a>
+          <Link href="/legal">Authorized use</Link>
+        </nav>
+        <Link href="/download" className="header-download">Download for Windows <span aria-hidden="true">↗</span></Link>
+      </header>
 
-              <div className="launch-row">
-                <Link href="/download" className="btn">
-                  Download OPOSITE for Windows
-                </Link>
-              </div>
-
-              <p className="note hero-note">
-                Only point it at systems you own or have permission to test —{" "}
-                <Link href="/legal" className="inline-link">
-                  read the full policy
-                </Link>
-                .
-              </p>
-            </section>
-
-            <section className="steps" aria-label="How OPOSITE works">
-              <div className="step">
-                <span className="step-num">01</span>
-                <h3>Say what you want, plainly</h3>
-                <p>&ldquo;Check example.com for open ports&rdquo; — no syntax, no flags to memorise.</p>
-              </div>
-              <div className="step-divider" aria-hidden="true" />
-              <div className="step">
-                <span className="step-num">02</span>
-                <h3>Review higher-risk actions</h3>
-                <p>Passive checks run after scope validation. Active and intrusive checks show the planned action and require your approval.</p>
-              </div>
-              <div className="step-divider" aria-hidden="true" />
-              <div className="step">
-                <span className="step-num">03</span>
-                <h3>Get the answer, explained</h3>
-                <p>Results come back in plain language, with jargon defined inline, not a wall of raw output.</p>
-              </div>
-            </section>
-
-            <section className="card">
-              <ul className="feature-list">
-                {features.map((f) => (
-                  <li key={f}>
-                    <RingMark />
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
+      <main className="site-main">
+        <section className="hero">
+          <div className="hero-copy">
+            <div className="eyebrow"><span className="eyebrow-dot" /> WINDOWS DESKTOP APP</div>
+            <h1>OPOSITE<span className="hero-period">.</span></h1>
+            <p className="tagline">A plain-English interface for security testing and bug bounty work.</p>
+            <p className="subtagline">
+              Download the Windows desktop app. The terminal runs locally; tools that need the internet will tell you.
+            </p>
+            <div className="hero-actions">
+              <Link href="/download" className="btn-primary">Download OPOSITE for Windows <span aria-hidden="true">↗</span></Link>
+              <a href="#how-it-works" className="btn-quiet">See how it works <span aria-hidden="true">↓</span></a>
+            </div>
+            <p className="permission-note">
+              Only point it at systems you own or have permission to test —{" "}
+              <Link href="/legal" className="inline-link">read the full policy</Link>.
+            </p>
+            <div className="hero-facts" aria-label="Product details">
+              <span><i aria-hidden="true" /> Windows 10 and 11</span>
+              <span><i aria-hidden="true" /> Local-first workflow</span>
+              <span><i aria-hidden="true" /> Free public beta</span>
+            </div>
           </div>
 
-          <aside className="sidebar">
-            <div className="card sidebar-card">
-              <div className="card-head">
-                <h2>Integrated tool catalogue</h2>
-                <p className="note">
-                  Type what you want checked in the terminal — OPOSITE picks the right one from
-                  this list.
-                </p>
-                <p className="note">
-                  All released Standard and Pro tools are free during public beta. Pro Max has not been released, and checkout is disabled.
-                </p>
+          <div className="hero-visual">
+            <div className="visual-label"><span>PRODUCT OVERVIEW</span><span>ILLUSTRATIVE PREVIEW</span></div>
+            <div className="app-preview">
+              <div className="preview-titlebar">
+                <div className="window-dots" aria-hidden="true"><i /><i /><i /></div>
+                <div className="preview-wordmark"><img src="/favicon.png" alt="" /> OPOSITE <span>/ WORKSPACE</span></div>
+                <span className="preview-window-mark">DESKTOP</span>
               </div>
-              <div className="tool-tabs">
-                <button className={"tool-tab" + (tab === "standard" ? " active" : "")} onClick={() => setTab("standard")}>
-                  Standard ({catalog.standard.length})
-                </button>
-                <button className={"tool-tab" + (tab === "pro" ? " active" : "")} onClick={() => setTab("pro")}>
-                  Pro ({catalog.pro.length}, free beta)
-                </button>
-                <button className={"tool-tab" + (tab === "pro_max" ? " active" : "")} onClick={() => setTab("pro_max")} disabled={catalog.pro_max.length === 0}>
-                  Pro Max ({catalog.pro_max.length})
-                </button>
-              </div>
-              <div className={"tool-pane" + (tab === "standard" ? " active" : "")}>
-                {catalogState === "loading" ? <p className="note">Loading the current tool catalogue…</p> : null}
-                {catalogState === "error" ? <p className="note">The tool catalogue could not be loaded. Refresh the page to try again.</p> : null}
-                
-                {groupByCategory(catalog.standard).map(([cat, tools]) => (
-                  <div key={cat} className="tool-category">
-                    <h3>{cat}</h3>
-                    <div className="tool-grid">
-                      {tools.map((tool) => (
-                        <div key={tool.id}>
-                          <strong>{tool.name}</strong>
-                          {tool.paused ? <small className="tool-status">Temporarily paused</small> : null}
-                          {tool.summary ? <p>{tool.summary}</p> : null}
-                        </div>
-                      ))}
-                    </div>
+              <div className="preview-layout">
+                <aside className="preview-sidebar" aria-hidden="true">
+                  <div className="preview-side-label">WORKSPACE</div>
+                  <div className="preview-nav-item selected"><span className="preview-nav-icon">⌂</span> Overview</div>
+                  <div className="preview-nav-item"><span className="preview-nav-icon">◎</span> Authorized scope</div>
+                  <div className="preview-nav-item"><span className="preview-nav-icon">▤</span> Results</div>
+                  <div className="preview-nav-item"><span className="preview-nav-icon">⚙</span> Settings</div>
+                  <div className="preview-sidebar-bottom"><span className="local-indicator" /> LOCAL WORKSPACE</div>
+                </aside>
+                <div className="preview-content">
+                  <div className="preview-overline">YOUR SECURITY WORKSPACE</div>
+                  <h2>Start with what you need to check.</h2>
+                  <p className="preview-description">Describe the task in everyday language. Review the action before it runs.</p>
+                  <div className="request-card">
+                    <span className="request-label">PLAIN-ENGLISH REQUEST</span>
+                    <p>Check the security headers for my authorized domain.</p>
+                    <div className="request-bottom"><span>Describe a check in your own words</span><span className="request-arrow">↗</span></div>
                   </div>
-                ))}
-              </div>
-              <div className={"tool-pane" + (tab === "pro" ? " active" : "")}>
-                {catalogState === "loading" ? <p className="note">Loading the current tool catalogue…</p> : null}
-                {catalogState === "error" ? <p className="note">The tool catalogue could not be loaded. Refresh the page to try again.</p> : null}
-                
-                {groupByCategory(catalog.pro).map(([cat, tools]) => (
-                  <div key={cat} className="tool-category">
-                    <h3>{cat}</h3>
-                    <div className="tool-grid">
-                      {tools.map((tool) => (
-                        <div key={tool.id}>
-                          <strong>{tool.name}</strong>
-                          {tool.paused ? <small className="tool-status">Temporarily paused</small> : null}
-                          {tool.summary ? <p>{tool.summary}</p> : null}
-                        </div>
-                      ))}
-                    </div>
+                  <div className="preview-process">
+                    <div><span>01</span><strong>Review scope</strong></div>
+                    <div><span>02</span><strong>Confirm action</strong></div>
+                    <div><span>03</span><strong>Understand results</strong></div>
                   </div>
-                ))}
-              </div>
-              <div className={"tool-pane" + (tab === "pro_max" ? " active" : "")}>
-                {catalogState === "loading" ? <p className="note">Loading the current tool catalogue…</p> : null}
-                {catalogState === "error" ? <p className="note">The tool catalogue could not be loaded. Refresh the page to try again.</p> : null}
-                {catalogState === "ready" && catalog.pro_max.length === 0 ? <p className="note">Pro Max tools have not been released yet.</p> : null}
-                {groupByCategory(catalog.pro_max).map(([cat, tools]) => (
-                  <div key={cat} className="tool-category">
-                    <h3>{cat}</h3>
-                    <div className="tool-grid">
-                      {tools.map((tool) => (
-                        <div key={tool.id}>
-                          <strong>{tool.name}</strong>
-                          {tool.paused ? <small className="tool-status">Temporarily paused</small> : null}
-                          {tool.summary ? <p>{tool.summary}</p> : null}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
+                </div>
               </div>
             </div>
-          </aside>
-        </div>
+            <p className="preview-caption">A visual overview, not a live terminal. OPOSITE runs locally on your Windows PC.</p>
+          </div>
+        </section>
 
-        <footer>
+        <section className="workflow-section" id="how-it-works" aria-labelledby="workflow-title">
+          <div className="section-heading">
+            <div>
+              <p className="section-kicker">A CLEARER WORKFLOW</p>
+              <h2 id="workflow-title">From request to result.</h2>
+            </div>
+            <p className="section-summary">A focused workflow that keeps scope, actions, and results understandable.</p>
+          </div>
+          <div className="workflow-grid">
+            <article className="workflow-card">
+              <span className="step-number">01</span>
+              <h3>Say what you want, plainly</h3>
+              <p>&ldquo;Check example.com for open ports&rdquo; — no syntax, no flags to memorise.</p>
+            </article>
+            <article className="workflow-card">
+              <span className="step-number">02</span>
+              <h3>Review higher-risk actions</h3>
+              <p>Passive checks run after scope validation. Active and intrusive checks show the planned action and require your approval.</p>
+            </article>
+            <article className="workflow-card">
+              <span className="step-number">03</span>
+              <h3>Get the answer, explained</h3>
+              <p>Results come back in plain language, with jargon defined inline, not a wall of raw output.</p>
+            </article>
+          </div>
+        </section>
+
+        <section className="principles-card" aria-label="OPOSITE features">
+          <div className="principles-intro">
+            <p className="section-kicker">BUILT AROUND CLARITY</p>
+            <h2>Powerful tools.<br /><span>Clear decisions.</span></h2>
+          </div>
+          <ul className="feature-list">
+            {features.map((feature) => (
+              <li key={feature}><RingMark /><span>{feature}</span></li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="catalogue-section" id="tool-catalogue" aria-labelledby="catalogue-title">
+          <div className="section-heading catalogue-heading">
+            <div>
+              <p className="section-kicker">INTEGRATED TOOLING</p>
+              <h2 id="catalogue-title">Integrated tool catalogue</h2>
+              <p className="catalogue-description">Type what you want checked in the terminal — OPOSITE picks the right one from this list.</p>
+            </div>
+            <div className="beta-note">
+              <span className="beta-dot" />
+              <div><strong>Public beta</strong><small>All released Standard and Pro tools are free. Pro Max has not been released, and checkout is disabled.</small></div>
+            </div>
+          </div>
+
+          <div className="catalogue-card">
+            <div className="catalogue-toolbar">
+              <div className="catalogue-tabs" role="tablist" aria-label="Tool tiers">
+                <button type="button" role="tab" aria-selected={tab === "standard"} className={"tool-tab" + (tab === "standard" ? " active" : "")} onClick={() => setTab("standard")}>
+                  Standard <span>{catalog.standard.length}</span>
+                </button>
+                <button type="button" role="tab" aria-selected={tab === "pro"} className={"tool-tab" + (tab === "pro" ? " active" : "")} onClick={() => setTab("pro")}>
+                  Pro <span>{catalog.pro.length}</span>
+                </button>
+                <button type="button" role="tab" aria-selected={tab === "pro_max"} className={"tool-tab" + (tab === "pro_max" ? " active" : "")} onClick={() => setTab("pro_max")} disabled={catalog.pro_max.length === 0}>
+                  Pro Max <span>{catalog.pro_max.length}</span>
+                </button>
+              </div>
+              <span className="catalogue-count">
+                {catalogState === "ready" ? `${catalog[tab].length} tools in this tier` : "Catalogue status"}
+              </span>
+            </div>
+
+            <div className="catalogue-content">
+              {catalogState === "loading" ? <p className="catalogue-message">Loading the current tool catalogue…</p> : null}
+              {catalogState === "error" ? <p className="catalogue-message">The tool catalogue could not be loaded. Refresh the page to try again.</p> : null}
+              {catalogState === "ready" && tab === "pro_max" && catalog.pro_max.length === 0 ? <p className="catalogue-message">Pro Max tools have not been released yet.</p> : null}
+              {catalogState === "ready" ? <ToolGroups items={catalog[tab]} /> : null}
+            </div>
+          </div>
+        </section>
+
+        <footer className="site-footer">
           <span>Proudly built by Zyron</span>
           <div className="footer-links">
             <Link href="/legal">Authorized use policy</Link>
-            <a href="https://github.com/zyronclipstudio-blip/OPOSITE" target="_blank" rel="noopener noreferrer">
-              github.com/zyronclipstudio-blip/OPOSITE
-            </a>
+            <a href="https://github.com/zyronclipstudio-blip/OPOSITE" target="_blank" rel="noopener noreferrer">github.com/zyronclipstudio-blip/OPOSITE</a>
           </div>
         </footer>
       </main>
 
       <style jsx global>{`
         :root {
-          --bg: #0a0906;
-          --panel: #15120c;
-          --panel-border: #2b2419;
-          --text: #ece4d3;
-          --muted: #948a71;
-          --gold: #c7a033;
-          --gold-bright: #e9c96c;
+          color-scheme: dark;
+          --bg: #090b0f;
+          --surface: #11151b;
+          --surface-raised: #151b23;
+          --line: #29323e;
+          --text: #f4f6f8;
+          --muted: #a1aab6;
+          --muted-soft: #74808d;
+          --gold: #d4b15d;
+          --gold-light: #f0d98e;
         }
-        * {
-          box-sizing: border-box;
-        }
-        html,
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; background: var(--bg); }
         body {
           margin: 0;
           background: var(--bg);
           color: var(--text);
-        }
-        body {
-          font-family: "Work Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+          font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
           -webkit-font-smoothing: antialiased;
         }
-        h1,
-        h2 {
-          font-family: "Fraunces", Georgia, serif;
-          font-weight: 600;
-          margin: 0;
+        a { color: inherit; }
+        button { font: inherit; }
+        .site-shell { min-height: 100vh; position: relative; overflow: hidden; isolation: isolate; }
+        .page-glow {
+          position: absolute; z-index: -2; pointer-events: none;
+          width: 1100px; height: 850px; top: -510px; left: 50%; transform: translateX(-50%);
+          background: radial-gradient(ellipse, rgba(212,177,93,.15), transparent 68%);
         }
-
-        .noise {
-          position: fixed;
-          inset: 0;
-          pointer-events: none;
-          z-index: 0;
-          background:
-            radial-gradient(ellipse 900px 500px at 50% -10%, rgba(199, 160, 51, 0.1), transparent 60%),
-            repeating-linear-gradient(transparent 0, transparent 27px, rgba(255, 255, 255, 0.014) 28px);
+        .page-grid {
+          position: absolute; z-index: -1; inset: 0; pointer-events: none; opacity: .17;
+          background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+          background-size: 54px 54px;
+          mask-image: linear-gradient(to bottom, black, transparent 72%);
         }
-
-        /* The signature diagonal light-gleam, same cut as the Z mark -
-           a single quiet sweep across the hero, not repeated anywhere
-           else on the page. */
-        .gleam {
-          position: fixed;
-          top: -20%;
-          left: -10%;
-          width: 140%;
-          height: 60%;
-          pointer-events: none;
-          z-index: 0;
-          background: linear-gradient(
-            115deg,
-            transparent 42%,
-            rgba(233, 201, 108, 0.1) 49%,
-            rgba(233, 201, 108, 0.22) 50%,
-            rgba(233, 201, 108, 0.1) 51%,
-            transparent 58%
-          );
+        .site-header {
+          width: min(1240px, calc(100% - 64px)); min-height: 82px; margin: 0 auto;
+          display: flex; align-items: center; justify-content: space-between; gap: 28px;
+          border-bottom: 1px solid rgba(255,255,255,.08);
         }
-
-        main {
-          position: relative;
-          z-index: 1;
-          max-width: 620px;
-          width: 100%;
-          margin: 0 auto;
-          padding: clamp(48px, 10vh, 96px) 20px 60px;
-        }
-        @media (min-width: 980px) {
-          main {
-            max-width: 1180px;
-          }
-        }
-
-        .dashboard {
-          display: block;
-        }
-        @media (min-width: 980px) {
-          .dashboard {
-            display: grid;
-            grid-template-columns: 1fr 340px;
-            gap: 40px;
-            align-items: start;
-          }
-        }
-        .main-panel {
-          min-width: 0;
-        }
-        .sidebar {
-          min-width: 0;
-        }
-        @media (min-width: 980px) {
-          .sidebar {
-            position: sticky;
-            top: 40px;
-          }
-          .sidebar-card {
-            margin-bottom: 0;
-          }
-        }
-
-        .hero {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          text-align: center;
-          margin-bottom: 44px;
-        }
-        .logo-row img {
-          width: 92px;
-          height: 92px;
-          border-radius: 20px;
-          animation: logoGlow 4.2s ease-in-out infinite;
-          margin-bottom: 20px;
-        }
-        @keyframes logoGlow {
-          0%,
-          100% {
-            box-shadow: 0 0 0 rgba(199, 160, 51, 0);
-          }
-          50% {
-            box-shadow: 0 0 34px 4px rgba(199, 160, 51, 0.45);
-          }
-        }
-        h1 {
-          font-size: clamp(2.1rem, 7vw, 2.8rem);
-          letter-spacing: 0.2px;
-        }
-        .tagline {
-          color: var(--text);
-          font-size: clamp(0.98rem, 3.6vw, 1.08rem);
-          max-width: 38ch;
-          margin: 14px 0 6px;
-          line-height: 1.5;
-        }
-        .subtagline {
-          color: var(--gold-bright);
-          font-size: 0.86rem;
-          font-weight: 500;
-          max-width: 36ch;
-          margin: 0 0 28px;
-          line-height: 1.5;
-        }
-
-        .launch-row {
-          margin-top: 6px;
-        }
-
-        .cta-row {
-          display: flex;
-          gap: 12px;
-          margin-top: 26px;
-          flex-wrap: wrap;
-          justify-content: center;
-          width: 100%;
-        }
-        .btn,
-        .btn-secondary {
-          flex: 1 1 200px;
-          text-align: center;
-        }
-        .btn {
-          display: inline-block;
-          background: var(--gold);
-          color: #1a1304;
-          font-weight: 600;
-          text-decoration: none;
-          padding: 13px 22px;
-          border-radius: 8px;
-          font-size: 1rem;
-        }
-        .btn:hover {
-          background: var(--gold-bright);
-        }
-        .btn-secondary {
-          display: inline-block;
-          background: transparent;
-          color: var(--text);
-          border: 1px solid var(--panel-border);
-          text-decoration: none;
-          padding: 12px 20px;
-          border-radius: 8px;
-          font-size: 0.95rem;
-        }
-        .btn-secondary:hover {
-          border-color: var(--gold);
-          color: var(--gold-bright);
-        }
-        .note {
-          color: var(--muted);
-          font-size: 0.88rem;
-          line-height: 1.55;
-          max-width: 46ch;
-          margin: 18px auto 0;
-        }
-        .hero-note {
-          margin-top: 26px;
-        }
-
-        .steps {
-          position: relative;
-          z-index: 1;
-          display: grid;
-          grid-template-columns: 1fr auto 1fr auto 1fr;
-          gap: 0 18px;
-          margin: 72px 0 56px;
-          align-items: start;
-        }
-        .step {
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-        }
-        .step-num {
-          font-family: "Fraunces", Georgia, serif;
-          color: var(--gold);
-          font-size: 0.82rem;
-          font-weight: 600;
-          letter-spacing: 0.04em;
-        }
-        .step h3 {
-          font-family: "Fraunces", Georgia, serif;
-          font-size: 0.98rem;
-          font-weight: 600;
-          margin: 0;
-          color: var(--text);
-        }
-        .step p {
-          color: var(--muted);
-          font-size: 0.82rem;
-          line-height: 1.5;
-          margin: 0;
-        }
-        .step-divider {
-          width: 1px;
-          align-self: stretch;
-          background: var(--panel-border);
-          margin-top: 4px;
-        }
-        @media (max-width: 640px) {
-          .steps {
-            grid-template-columns: 1fr;
-            gap: 20px;
-          }
-          .step-divider {
-            display: none;
-          }
-        }
-
-        .card {
-          position: relative;
-          z-index: 1;
-          background: var(--panel);
-          border: 1px solid var(--panel-border);
-          border-radius: 12px;
-          padding: 28px 26px;
-          margin-bottom: 18px;
-        }
-        .card-head h2 {
-          font-size: 1.3rem;
-          margin-bottom: 8px;
-        }
-        .card-head .note {
-          margin: 0 0 18px;
-          max-width: none;
-        }
-
-        .feature-list {
-          list-style: none;
-          margin: 0;
-          padding: 0;
-          display: flex;
-          flex-direction: column;
-          gap: 16px;
-        }
-        .feature-list li {
-          display: flex;
-          align-items: flex-start;
-          gap: 14px;
-          color: var(--text);
-          font-size: 0.98rem;
-          line-height: 1.5;
-        }
-        .feature-list li > svg {
-          color: var(--gold);
+        .brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font-size: .92rem; font-weight: 800; letter-spacing: .12em; flex-shrink: 0; }
+        .brand img { display: block; width: 38px; height: 38px; border-radius: 10px; }
+        .site-nav { display: flex; align-items: center; gap: clamp(20px, 3vw, 38px); }
+        .site-nav a, .btn-quiet { text-decoration: none; color: var(--muted); font-size: .84rem; transition: color .18s ease; }
+        .site-nav a:hover, .btn-quiet:hover, .footer-links a:hover { color: var(--gold-light); }
+        .header-download {
+          display: inline-flex; align-items: center; gap: 10px; padding: 11px 15px;
+          color: var(--text); text-decoration: none; border: 1px solid #3a414b; border-radius: 8px;
+          font-size: .8rem; font-weight: 650; transition: border-color .18s ease, background .18s ease;
           flex-shrink: 0;
-          margin-top: 2px;
         }
-
-        .tool-tabs {
-          display: flex;
-          gap: 8px;
-          margin-bottom: 16px;
+        .header-download:hover { border-color: var(--gold); background: rgba(212,177,93,.07); }
+        .header-download span { color: var(--gold-light); }
+        .site-main { width: min(1240px, calc(100% - 64px)); margin: 0 auto; padding: 0 0 36px; }
+        .hero {
+          display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+          gap: clamp(42px, 6vw, 84px); align-items: center; padding: 80px 0 88px;
         }
-        .tool-tab {
-          background: transparent;
-          border: 1px solid var(--panel-border);
-          color: var(--muted);
-          font: inherit;
-          font-size: 0.88rem;
-          padding: 8px 15px;
-          border-radius: 7px;
-          cursor: pointer;
+        .hero-copy { min-width: 0; }
+        .eyebrow {
+          display: inline-flex; align-items: center; gap: 9px; padding: 8px 11px;
+          border: 1px solid rgba(212,177,93,.27); border-radius: 999px;
+          color: var(--gold-light); background: rgba(212,177,93,.055);
+          font-size: .66rem; font-weight: 750; letter-spacing: .16em;
         }
-        .tool-tab.active {
-          background: var(--gold);
-          border-color: var(--gold);
-          color: #1a1304;
-          font-weight: 600;
+        .eyebrow-dot, .beta-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 13px rgba(212,177,93,.65); }
+        h1 { margin: 28px 0 17px; font-size: clamp(4.1rem, 8vw, 7rem); line-height: .94; letter-spacing: -.09em; font-weight: 850; }
+        .hero-period { color: var(--gold); }
+        .tagline { max-width: 34ch; color: var(--text); margin: 0; font-size: clamp(1.2rem, 2.2vw, 1.55rem); line-height: 1.5; letter-spacing: -.04em; font-weight: 550; }
+        .subtagline { max-width: 52ch; margin: 15px 0 0; color: var(--muted); font-size: .94rem; line-height: 1.8; }
+        .hero-actions { display: flex; align-items: center; gap: 23px; flex-wrap: wrap; margin-top: 28px; }
+        .btn-primary {
+          display: inline-flex; align-items: center; gap: 19px; min-height: 49px; padding: 0 18px;
+          border-radius: 8px; background: var(--gold); color: #17130a; text-decoration: none;
+          font-size: .84rem; font-weight: 750; box-shadow: 0 10px 28px rgba(212,177,93,.14);
+          transition: background .18s ease, transform .18s ease, box-shadow .18s ease;
         }
-        .tool-category {
-          margin-bottom: 18px;
+        .btn-primary:hover { background: var(--gold-light); transform: translateY(-2px); box-shadow: 0 13px 30px rgba(212,177,93,.2); }
+        .btn-primary span { font-size: 1rem; }
+        .btn-quiet { display: inline-flex; align-items: center; gap: 8px; }
+        .permission-note { margin: 25px 0 0; color: var(--muted-soft); font-size: .76rem; line-height: 1.7; }
+        .inline-link { color: var(--gold-light); text-decoration: underline; text-decoration-color: rgba(240,217,142,.4); text-underline-offset: 3px; }
+        .hero-facts { display: flex; gap: 17px 21px; flex-wrap: wrap; margin-top: 35px; padding-top: 19px; border-top: 1px solid var(--line); }
+        .hero-facts span { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: .7rem; }
+        .hero-facts i { width: 5px; height: 5px; display: inline-block; border-radius: 50%; background: var(--gold); }
+        .hero-visual { min-width: 0; }
+        .visual-label { display: flex; justify-content: space-between; gap: 14px; margin: 0 0 11px; color: var(--muted-soft); font-size: .59rem; font-weight: 750; letter-spacing: .14em; }
+        .app-preview {
+          overflow: hidden; border: 1px solid #39414b; border-radius: 14px;
+          background: #0e1218; box-shadow: 0 30px 90px rgba(0,0,0,.4), 0 0 0 7px rgba(255,255,255,.015);
         }
-        .tool-category h3 {
-          font-size: 0.72rem;
-          letter-spacing: 0.04em;
-          color: var(--gold-bright);
-          margin: 0 0 4px;
-          font-weight: 500;
+        .preview-titlebar { min-height: 46px; padding: 0 15px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #252d37; background: #121820; }
+        .window-dots { display: flex; gap: 5px; }
+        .window-dots i { display: block; width: 6px; height: 6px; border-radius: 50%; background: #56616e; }
+        .window-dots i:first-child { background: #a17d42; }
+        .preview-wordmark { display: inline-flex; align-items: center; gap: 7px; color: #e9edf1; font-size: .58rem; font-weight: 800; letter-spacing: .09em; }
+        .preview-wordmark img { width: 17px; height: 17px; border-radius: 4px; }
+        .preview-wordmark span { color: #77818d; font-weight: 550; }
+        .preview-window-mark { color: #7f8a96; font-size: .52rem; letter-spacing: .1em; }
+        .preview-layout { display: grid; grid-template-columns: 145px minmax(0, 1fr); min-height: 340px; }
+        .preview-sidebar { display: flex; flex-direction: column; gap: 7px; padding: 20px 12px 13px; border-right: 1px solid #252d37; background: #0c1016; }
+        .preview-side-label { margin: 1px 7px 12px; color: #77818e; font-size: .53rem; font-weight: 750; letter-spacing: .13em; }
+        .preview-nav-item { padding: 10px 8px; border-radius: 6px; color: #8c97a3; font-size: .62rem; white-space: nowrap; }
+        .preview-nav-item.selected { background: rgba(212,177,93,.11); color: #f0d98e; }
+        .preview-nav-icon { display: inline-block; width: 19px; color: #d4b15d; font-size: .78rem; }
+        .preview-sidebar-bottom { display: flex; align-items: center; gap: 7px; margin: auto 4px 0; padding-top: 14px; border-top: 1px solid #242c36; color: #7e8995; font-size: .49rem; letter-spacing: .06em; }
+        .local-indicator { width: 5px; height: 5px; border-radius: 50%; background: #8caf8e; }
+        .preview-content { min-width: 0; padding: clamp(19px, 3vw, 29px); }
+        .preview-overline { color: var(--gold-light); font-size: .55rem; font-weight: 750; letter-spacing: .14em; }
+        .preview-content h2 { max-width: 380px; margin: 13px 0 7px; color: #f1f3f6; font-size: clamp(1.05rem, 2vw, 1.4rem); line-height: 1.25; letter-spacing: -.045em; }
+        .preview-description { max-width: 370px; margin: 0; color: #8c97a3; font-size: .68rem; line-height: 1.65; }
+        .request-card { margin-top: 23px; padding: 14px; border: 1px solid #3a414a; border-radius: 9px; background: linear-gradient(145deg, #151b23, #11161d); }
+        .request-label { color: #d8bd76; font-size: .51rem; font-weight: 750; letter-spacing: .12em; }
+        .request-card p { margin: 12px 0 19px; color: #dce2e8; font-size: .76rem; line-height: 1.5; }
+        .request-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid #2b333d; color: #788491; font-size: .53rem; }
+        .request-arrow { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 6px; background: var(--gold); color: #19150d; font-size: .8rem; }
+        .preview-process { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 13px; }
+        .preview-process div { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 10px 9px; border: 1px solid #29323c; border-radius: 7px; background: rgba(255,255,255,.015); }
+        .preview-process span { color: var(--gold-light); font-size: .5rem; font-weight: 750; }
+        .preview-process strong { color: #c4cdd6; font-size: .55rem; font-weight: 600; }
+        .preview-caption { margin: 13px 0 0; color: var(--muted-soft); font-size: .67rem; line-height: 1.5; }
+        .workflow-section, .catalogue-section { padding-top: 42px; }
+        .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 30px; margin-bottom: 23px; }
+        .section-kicker { margin: 0 0 11px; color: var(--gold-light); font-size: .63rem; font-weight: 750; letter-spacing: .16em; }
+        .section-heading h2, .principles-intro h2 { margin: 0; font-size: clamp(1.75rem, 4vw, 2.55rem); line-height: 1.12; letter-spacing: -.065em; font-weight: 750; }
+        .section-summary { max-width: 380px; margin: 0 0 3px; color: var(--muted); font-size: .82rem; line-height: 1.7; }
+        .workflow-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        .workflow-card { min-height: 190px; padding: 25px 24px; border: 1px solid var(--line); border-radius: 11px; background: linear-gradient(145deg, #141a22, #10151b); transition: transform .18s ease, border-color .18s ease; }
+        .workflow-card:hover { transform: translateY(-3px); border-color: #49515d; }
+        .step-number { color: var(--gold-light); font-size: .67rem; font-weight: 800; letter-spacing: .13em; }
+        .workflow-card h3 { margin: 19px 0 8px; font-size: 1.03rem; letter-spacing: -.035em; }
+        .workflow-card p { max-width: 42ch; margin: 0; color: var(--muted); font-size: .79rem; line-height: 1.75; }
+        .principles-card { display: grid; grid-template-columns: .72fr 1.28fr; gap: 40px; align-items: center; margin-top: 22px; padding: 31px 34px; border: 1px solid #35404b; border-radius: 13px; background: linear-gradient(120deg, rgba(212,177,93,.09), rgba(18,23,30,.96) 42%); }
+        .principles-intro h2 { font-size: clamp(1.55rem, 3vw, 2rem); }
+        .principles-intro h2 span { color: var(--gold-light); }
+        .feature-list { display: flex; flex-direction: column; gap: 13px; margin: 0; padding: 0; list-style: none; }
+        .feature-list li { display: flex; align-items: flex-start; gap: 12px; color: #dce2e8; font-size: .8rem; line-height: 1.6; }
+        .feature-list svg { flex: 0 0 auto; margin-top: 1px; color: var(--gold-light); }
+        .catalogue-section { padding-top: 76px; }
+        .catalogue-heading { align-items: center; margin-bottom: 22px; }
+        .catalogue-description { margin: 11px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.65; }
+        .beta-note { display: flex; gap: 11px; align-items: flex-start; max-width: 360px; padding: 13px 15px; border: 1px solid rgba(212,177,93,.2); border-radius: 9px; background: rgba(212,177,93,.045); }
+        .beta-dot { flex: 0 0 auto; margin-top: 5px; width: 6px; height: 6px; }
+        .beta-note strong, .beta-note small { display: block; }
+        .beta-note strong { margin-bottom: 4px; color: #e7d7ae; font-size: .72rem; }
+        .beta-note small { color: var(--muted); font-size: .66rem; line-height: 1.55; }
+        .catalogue-card { overflow: hidden; border: 1px solid #303a46; border-radius: 13px; background: #10151c; box-shadow: 0 20px 65px rgba(0,0,0,.18); }
+        .catalogue-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 15px 18px; border-bottom: 1px solid var(--line); background: #141a22; }
+        .catalogue-tabs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .tool-tab { display: inline-flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; font-size: .72rem; font-weight: 650; transition: color .18s ease, background .18s ease, border-color .18s ease; }
+        .tool-tab span { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 5px; background: rgba(255,255,255,.06); color: #aab4bf; font-size: .62rem; }
+        .tool-tab:hover:not(:disabled) { color: var(--text); background: rgba(255,255,255,.035); }
+        .tool-tab.active { border-color: rgba(212,177,93,.28); background: rgba(212,177,93,.1); color: var(--gold-light); }
+        .tool-tab.active span { background: rgba(212,177,93,.15); color: var(--gold-light); }
+        .tool-tab:disabled { opacity: .45; cursor: not-allowed; }
+        .catalogue-count { color: var(--muted-soft); font-size: .66rem; }
+        .catalogue-content { min-height: 150px; padding: 21px; }
+        .catalogue-message { margin: 6px 0; color: var(--muted); font-size: .82rem; }
+        .tool-category { min-width: 0; overflow: hidden; border: 1px solid #29323d; border-radius: 9px; background: rgba(255,255,255,.012); }
+        .tool-category h3 { margin: 0; padding: 12px 14px; border-bottom: 1px solid #29323d; color: var(--gold-light); font-size: .73rem; font-weight: 750; letter-spacing: .01em; }
+        .tool-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; padding: 4px 14px 8px; }
+        .tool-item { min-width: 0; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.055); }
+        .tool-name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+        .tool-item strong { color: #e7ebef; font-size: .73rem; font-weight: 650; }
+        .tool-item p { margin: 5px 0 0; color: var(--muted-soft); font-size: .67rem; line-height: 1.55; }
+        .tool-status { color: var(--gold-light); font-size: .58rem; }
+        .site-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 58px; padding-top: 19px; border-top: 1px solid var(--line); color: var(--muted-soft); font-size: .72rem; }
+        .footer-links { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+        .footer-links a { color: var(--muted); text-decoration: none; transition: color .18s ease; }
+        a:focus-visible, button:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 4px; }
+        @media (max-width: 1020px) {
+          .hero { grid-template-columns: 1fr; gap: 42px; padding-top: 61px; }
+          .hero-copy { max-width: 760px; }
+          .hero-visual { max-width: 780px; width: 100%; }
+          .site-main, .site-header { width: min(100% - 48px, 820px); }
+          .principles-card { grid-template-columns: 1fr 1.3fr; }
         }
-        .tool-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 2px 18px;
+        @media (max-width: 700px) {
+          .site-header { min-height: 72px; width: calc(100% - 36px); gap: 12px; }
+          .brand { font-size: .82rem; gap: 9px; }
+          .brand img { width: 33px; height: 33px; }
+          .site-nav { display: none; }
+          .header-download { padding: 10px 11px; font-size: .7rem; }
+          .site-main { width: calc(100% - 36px); }
+          .hero { padding: 54px 0 61px; gap: 35px; }
+          h1 { font-size: clamp(3.5rem, 18vw, 5.2rem); }
+          .tagline { font-size: 1.15rem; }
+          .hero-actions { gap: 17px; }
+          .hero-facts { gap: 12px 17px; }
+          .preview-layout { grid-template-columns: 104px minmax(0, 1fr); min-height: 300px; }
+          .preview-sidebar { padding: 16px 8px 11px; }
+          .preview-nav-item { padding: 9px 5px; font-size: .54rem; }
+          .preview-nav-icon { width: 15px; font-size: .66rem; }
+          .preview-content { padding: 18px 14px; }
+          .preview-content h2 { font-size: 1.05rem; }
+          .preview-process { gap: 5px; }
+          .preview-process div { padding: 8px 6px; }
+          .preview-process strong { font-size: .48rem; }
+          .section-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
+          .workflow-grid { grid-template-columns: 1fr; }
+          .workflow-card { min-height: 0; padding: 22px; }
+          .principles-card { grid-template-columns: 1fr; gap: 24px; padding: 24px 21px; }
+          .catalogue-section { padding-top: 60px; }
+          .catalogue-heading { align-items: flex-start; }
+          .beta-note { max-width: none; }
+          .catalogue-toolbar { align-items: flex-start; flex-direction: column; }
+          .catalogue-content { padding: 13px; }
+          .tool-category h3 { padding: 11px; }
+          .tool-grid { grid-template-columns: 1fr; padding: 3px 11px 7px; }
+          .site-footer { flex-direction: column; align-items: flex-start; margin-top: 43px; }
+          .footer-links { gap: 12px 18px; }
         }
-        @media (max-width: 480px) {
-          .tool-grid {
-            grid-template-columns: 1fr;
-          }
-        }
-        @media (min-width: 980px) {
-          .tool-grid {
-            grid-template-columns: 1fr;
-          }
-          .tool-pane.active {
-            max-height: 58vh;
-            overflow-y: auto;
-            padding-right: 6px;
-          }
-        }
-         .tool-grid div {
-          color: var(--text);
-          font-size: 0.86rem;
-          padding: 7px 0;
-          border-bottom: 1px solid var(--panel-border);
-        }
-        .tool-grid p { color: var(--muted); font-size: 0.76rem; line-height: 1.45; margin: 5px 0 2px; }
-        .tool-status { display: inline-block; margin-left: 8px; color: var(--gold-bright); font-size: 0.7rem; }
-        .tool-tab:disabled { opacity: 0.45; cursor: not-allowed; }
-        .tool-pane {
-          display: none;
-        }
-        .tool-pane.active {
-          display: block;
-        }
-
-        footer {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 8px;
-          margin-top: 32px;
-          color: var(--muted);
-          font-size: 0.82rem;
-        }
-        footer a {
-          color: var(--muted);
-        }
-        footer a:hover {
-          color: var(--gold-bright);
-        }
-        .footer-links {
-          display: flex;
-          gap: 18px;
-          flex-wrap: wrap;
-        }
-        .inline-link {
-          color: var(--gold-bright);
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .logo-row img,
-          .cursor {
-            animation: none;
-          }
-        }
-
-        /* Premium, restrained website refresh: preserve OPOSITE's identity and gold accent. */
-        :root {
-          --bg: #090b0f;
-          --panel: #11151b;
-          --panel-border: #252c35;
-          --text: #f4f6f8;
-          --muted: #a1aab6;
-          --gold: #d4b15d;
-          --gold-bright: #f0d98e;
-        }
-        html, body { background: var(--bg); color: var(--text); }
-        body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-        h1, h2, .step-num, .step h3, .tool-category h3 {
-          font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        }
-        main { max-width: 1240px; padding-top: clamp(54px, 8vh, 88px); }
-        @media (min-width: 980px) {
-          .dashboard { grid-template-columns: minmax(0, 1fr) 360px; gap: clamp(36px, 5vw, 68px); }
-        }
-        .noise {
-          background:
-            radial-gradient(ellipse 900px 540px at 50% -14%, rgba(212,177,93,.10), transparent 65%),
-            linear-gradient(180deg, rgba(255,255,255,.018), transparent 38%);
-        }
-        .gleam { opacity: .32; }
-        .hero { margin-bottom: 54px; }
-        .logo-row img {
-          width: 76px; height: 76px; border-radius: 19px;
-          animation: none; margin-bottom: 23px;
-          box-shadow: 0 12px 36px rgba(0,0,0,.28);
-        }
-        h1 {
-          font-size: clamp(2.8rem, 7vw, 4.65rem);
-          line-height: 1.02; letter-spacing: -.075em; font-weight: 800;
-        }
-        .tagline {
-          font-size: clamp(1.08rem, 2.3vw, 1.28rem);
-          letter-spacing: -.025em; line-height: 1.55; max-width: 42ch;
-        }
-        .subtagline {
-          color: var(--muted); font-size: .94rem; line-height: 1.7;
-          max-width: 52ch; margin-top: 9px;
-        }
-        .btn {
-          padding: 15px 25px; border-radius: 10px; font-size: .94rem;
-          font-weight: 700; letter-spacing: -.01em;
-          box-shadow: 0 8px 24px rgba(212,177,93,.13);
-          transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
-        }
-        .btn:hover { background: var(--gold-bright); transform: translateY(-2px); box-shadow: 0 12px 30px rgba(212,177,93,.2); }
-        .note { color: var(--muted); }
-        .steps { margin: 72px 0 58px; gap: 0 24px; }
-        .step { gap: 9px; }
-        .step-num { font-size: .75rem; font-weight: 700; }
-        .step h3 { font-size: .96rem; letter-spacing: -.025em; }
-        .step p { line-height: 1.7; }
-        .card {
-          background: linear-gradient(145deg, rgba(20,25,32,.98), rgba(14,18,24,.98));
-          border: 1px solid var(--panel-border); border-radius: 18px;
-          padding: 28px; box-shadow: 0 18px 55px rgba(0,0,0,.16);
-        }
-        .card-head h2 { font-size: 1.18rem; letter-spacing: -.04em; font-weight: 700; }
-        .feature-list { gap: 18px; }
-        .feature-list li { font-size: .91rem; line-height: 1.65; }
-        .feature-list li > svg { color: var(--gold-bright); }
-        .tool-tabs { gap: 7px; flex-wrap: wrap; }
-        .tool-tab {
-          border-color: #303844; color: #b6bfca; border-radius: 8px;
-          padding: 9px 12px; font-size: .78rem; transition: all .18s ease;
-        }
-        .tool-tab.active { background: var(--gold); border-color: var(--gold); color: #17130a; }
-        .tool-grid div { border-color: #252d37; padding: 9px 0; line-height: 1.5; }
-        .tool-category h3 { font-weight: 700; letter-spacing: -.01em; }
-        footer { border-top: 1px solid #252c35; padding-top: 20px; }
-        footer a { text-decoration: none; }
-        footer a:hover, .inline-link { color: var(--gold-bright); }
-        a:focus-visible, button:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 4px; }
-        @media (max-width: 979px) {
-          main { max-width: 760px; }
-          .dashboard { gap: 28px; }
-        }
-        @media (max-width: 640px) {
-          main { padding-top: 46px; }
-          .hero { margin-bottom: 38px; }
-          .steps { margin: 48px 0 38px; }
-          .card { padding: 22px 19px; border-radius: 15px; }
-          .footer-links { gap: 12px; }
+        @media (max-width: 390px) {
+          .header-download { font-size: .64rem; gap: 6px; }
+          .preview-sidebar { display: none; }
+          .preview-layout { grid-template-columns: 1fr; }
+          .visual-label { font-size: .52rem; }
+          .tool-tab { padding: 8px 9px; gap: 6px; }
         }
         @media (prefers-reduced-motion: reduce) {
-          .btn, .tool-tab { transition: none; }
+          *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
         }
-
       `}</style>
     </div>
   );
