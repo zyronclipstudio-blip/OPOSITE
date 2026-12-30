@@ -500,14 +500,10 @@
       "command": [
         "gospider",
         "-s",
-        "http://{target_alias}",
+        "http://{target_alias}/",
         "-d",
         "1",
-        "-q",
-        "-u",
-        "web",
-        "-o",
-        "/tmp/oposite-gospider"
+        "--debug"
       ],
       "expected_output_regex": "(?i)(http://web-fixture|/admin|/assets/app.js)",
       "timeout_seconds": 90
@@ -520,7 +516,7 @@
       "command": [
         "linkfinder",
         "-i",
-        "http://{target_alias}",
+        "http://{target_alias}/assets/app.js",
         "-o",
         "cli"
       ],
@@ -535,7 +531,7 @@
       "command": [
         "secretfinder",
         "-i",
-        "http://{target_alias}",
+        "http://{target_alias}/assets/app.js",
         "-o",
         "cli"
       ],
@@ -592,7 +588,8 @@
       "command": [
         "whatwaf",
         "-u",
-        "http://{target_alias}"
+        "http://{target_alias}",
+        "--skip-update"
       ],
       "expected_output_regex": "(?i)(waf|firewall|protection|no)",
       "timeout_seconds": 90
