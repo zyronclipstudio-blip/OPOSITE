@@ -201,7 +201,7 @@ class MCPApprovedExecutionTests(unittest.TestCase):
             - set(FILE_WORKSPACE_TOOLS)
             - (set(REPO_FILE_TOOLS) - set(REMOTE_REPO_TOOLS))
             - mcp_module.LOCAL_PROFILE_TOOLS
-            - {"phone_scan", "default_creds_scan"}
+            - {tool for tool in registry.list_registered() if registry.is_paused(tool)}
         )
         self.assertEqual(set(specs), expected)
         self.assertGreater(len(specs), 80)
