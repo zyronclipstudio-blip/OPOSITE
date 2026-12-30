@@ -177,7 +177,7 @@ export default function Home() {
               Download the Windows desktop app. The terminal runs locally; tools that need the internet will tell you.
             </p>
             <div className="hero-actions">
-              <Link href="/download" className="btn-primary">Download OPOSITE for Windows <span aria-hidden="true">↗</span></Link>
+              <Link href="/download" className="btn">Download OPOSITE for Windows <span aria-hidden="true">↗</span></Link>
               <a href="#how-it-works" className="btn-quiet">See how it works <span aria-hidden="true">↓</span></a>
             </div>
             <p className="permission-note">
@@ -389,14 +389,14 @@ export default function Home() {
         .tagline { max-width: 34ch; color: var(--text); margin: 0; font-size: clamp(1.2rem, 2.2vw, 1.55rem); line-height: 1.5; letter-spacing: -.04em; font-weight: 550; }
         .subtagline { max-width: 52ch; margin: 15px 0 0; color: var(--muted); font-size: .94rem; line-height: 1.8; }
         .hero-actions { display: flex; align-items: center; gap: 23px; flex-wrap: wrap; margin-top: 28px; }
-        .btn-primary {
+        .btn {
           display: inline-flex; align-items: center; gap: 19px; min-height: 49px; padding: 0 18px;
           border-radius: 8px; background: var(--gold); color: #17130a; text-decoration: none;
           font-size: .84rem; font-weight: 750; box-shadow: 0 10px 28px rgba(212,177,93,.14);
           transition: background .18s ease, transform .18s ease, box-shadow .18s ease;
         }
-        .btn-primary:hover { background: var(--gold-light); transform: translateY(-2px); box-shadow: 0 13px 30px rgba(212,177,93,.2); }
-        .btn-primary span { font-size: 1rem; }
+        .btn:hover { background: var(--gold-light); transform: translateY(-2px); box-shadow: 0 13px 30px rgba(212,177,93,.2); }
+        .btn span { font-size: 1rem; }
         .btn-quiet { display: inline-flex; align-items: center; gap: 8px; }
         .permission-note { margin: 25px 0 0; color: var(--muted-soft); font-size: .76rem; line-height: 1.7; }
         .inline-link { color: var(--gold-light); text-decoration: underline; text-decoration-color: rgba(240,217,142,.4); text-underline-offset: 3px; }
