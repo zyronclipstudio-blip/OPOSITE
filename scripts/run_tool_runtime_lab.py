@@ -417,9 +417,11 @@ def create_tls_fixture() -> tempfile.TemporaryDirectory:
     if generated.returncode:
         temporary.cleanup()
         raise LabError(generated.stderr.strip() or "Could not create ephemeral TLS test certificate")
+    (root / "server.key").chmod(0o644)
+    (root / "server.crt").chmod(0o644)
     (root / "server.py").write_text(
         "import http.server, ssl\\n"
-        "server = http.server.HTTPServer(('0.0.0.0', 443), http.server.SimpleHTTPRequestHandler)\\n"
+        "server = http.server.HTTPServer(('0.0.0.0', 8443), http.server.SimpleHTTPRequestHandler)\\n"
         "context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)\\n"
         "context.load_cert_chain('/tls/server.crt', '/tls/server.key')\\n"
         "server.socket = context.wrap_socket(server.socket, server_side=True)\\n"
@@ -455,7 +457,7 @@ def create_smtp_fixture() -> tempfile.TemporaryDirectory:
         "   else: response = b'250 OK\\\\r\\\\n'\\n"
         "   self.wfile.write(response)\\n"
         "class Server(socketserver.ThreadingTCPServer): allow_reuse_address = True\\n"
-        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',80),Health).serve_forever(),daemon=True).start()\\n"
+        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\\n"
         "Server(('0.0.0.0',2525),SMTP).serve_forever()\\n",
         encoding="utf-8",
     )
@@ -487,8 +489,8 @@ def create_ftp_fixture() -> tempfile.TemporaryDirectory:
         "   else: response = b'200 OK\\\\r\\\\n'\\n"
         "   self.wfile.write(response)\\n"
         "class Server(socketserver.ThreadingTCPServer): allow_reuse_address = True\\n"
-        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',80),Health).serve_forever(),daemon=True).start()\\n"
-        "Server(('0.0.0.0',21),FTP).serve_forever()\\n",
+        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\\n"
+        "Server(('0.0.0.0',2121),FTP).serve_forever()\\n",
         encoding="utf-8",
     )
     return temporary
@@ -505,8 +507,8 @@ def create_smb_fixture() -> tempfile.TemporaryDirectory:
         " def do_GET(self):\\\\n"
         "  self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\\\\n"
         " def log_message(self, *args): pass\\\\n"
-        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',80),Health).serve_forever(),daemon=True).start()\\\\n"
-        "server = SimpleSMBServer(listenAddress='0.0.0.0', listenPort=445)\\\\n"
+        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\\\\n"
+        "server = SimpleSMBServer(listenAddress='0.0.0.0', listenPort=1445)\\\\n"
         "server.addShare('public', '/tmp', 'OPOSITE disposable test share', 'yes')\\\\n"
         "server.setSMB2Support(True)\\\\n"
         "server.start()\\\\n"
