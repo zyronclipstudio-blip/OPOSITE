@@ -191,6 +191,13 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertEqual(case["binary"], "dnsx")
         self.assertIn("dns_toolkit_scan", validate_manifest(manifest)["tested_tools"])
 
+    def test_dnsx_uses_only_the_docker_embedded_internal_resolver(self):
+        manifest = load_manifest()
+        case = next(item for item in manifest["cases"] if item["id"] == "dnsx_internal_alias_resolution")
+        resolver_index = case["command"].index("-r")
+        self.assertEqual(case["command"][resolver_index + 1], "127.0.0.11:53")
+        self.assertIn("dns_toolkit_scan", validate_manifest(manifest)["tested_tools"])
+
     def test_http_scanners_can_use_both_a_local_target_and_fixture_wordlist(self):
         manifest = load_manifest()
         cases = {case["id"]: case for case in manifest["cases"]}
