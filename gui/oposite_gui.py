@@ -104,7 +104,7 @@ class OpositeApp:
         self.root.geometry("1120x720")
         self.root.minsize(860, 540)
         self._set_window_icon()
-        self._enable_dark_titlebar()
+        self.root.after(250, self._enable_dark_titlebar)
 
         self._build_layout()
 
