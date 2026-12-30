@@ -44,7 +44,7 @@ The tool-runtime workflow builds the actual tools image with Buildx, then invoke
 - Target and scanner containers share a Docker bridge created with the internal flag. No target port is published to the host and the lab network has no external route.
 - Scanner containers use a read-only root filesystem, a bounded temporary filesystem, a memory/process limit, dropped Linux capabilities, and no-new-privileges. Individual cases may request a narrowly allow-listed capability; currently only the Nmap TCP-connect case requests NET_RAW, while all other cases retain a fully dropped capability set.
 - Test commands are argument arrays, never shell strings. Manifest validation requires the exact executable mapped by engine/registry.py and the lab's Docker DNS alias.
-- Target containers and the temporary network are removed in a finally block; cleanup is checked before the run can pass.
+- Target containers, individually named scanner containers, and the temporary network are removed and checked after each run. If a scanner times out, the runner force-removes its named container before attempting to remove the network.
 
 ## Current coverage and next profiles
 

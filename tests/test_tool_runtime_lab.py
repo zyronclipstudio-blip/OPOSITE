@@ -53,6 +53,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
                 mount = args[args.index("--mount") + 1]
                 self.assertTrue(mount.endswith(",dst=/workspace,readonly"))
                 self.assertEqual(args[args.index("--name") + 1], "isolated-net-" + case["id"])
+                self.assertIn("--rm", args)
 
     def test_workspace_fixture_cannot_escape_fixture_root(self):
         manifest = load_manifest()

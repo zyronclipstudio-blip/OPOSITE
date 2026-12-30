@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
 import json
 import re
 import subprocess
@@ -273,8 +274,9 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
         x.replace("{target_alias}", profile["target_alias"]).replace("{workspace_path}", "/workspace")
         for x in case["command"]
     ]
-    safe_case_id = re.sub(r"[^A-Za-z0-9_.-]", "-", case["id"])[:40]
-    container_name = f"{network}-{safe_case_id}"
+    safe_case_id = re.sub(r"[^A-Za-z0-9_.-]", "-", case["id"])[:32]
+    case_digest = hashlib.sha256(case["id"].encode("utf-8")).hexdigest()[:8]
+    container_name = f"{network}-{safe_case_id}-{case_digest}"
     started = time.monotonic()
     result_record: dict[str, Any]
     try:
@@ -383,6 +385,9 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
     except LabError as exc:
         error = str(exc)
     finally:
+        for item in results:
+            if item.get("cleanup_error"):
+                cleanup_errors.append(f"Case {item['id']} container cleanup: {item['cleanup_error']}")
         # Names are unique to this run; always attempt removal even after partial startup.
         for target in target_names:
             try:
