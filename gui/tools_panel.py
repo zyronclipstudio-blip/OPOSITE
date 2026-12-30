@@ -64,6 +64,8 @@ from engine.workflows import recommend_next_steps
 
 _BG = "#0b0e12"
 _PANEL = "#11161d"
+_PANEL_ALT = "#171e27"
+_BORDER = "#27313d"
 _FG = "#e8edf3"
 _MUTED = "#8b98a7"
 _GOLD = theme.get_accent()
