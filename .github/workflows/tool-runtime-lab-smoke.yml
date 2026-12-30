@@ -8,6 +8,9 @@ on:
       - 'tools_service/build_go_tools.sh'
       - 'engine/adapters/**'
       - 'engine/registry.py'
+      - 'scripts/run_tool_runtime_lab.py'
+      - 'tests/tool_runtime_lab/**'
+      - 'tests/test_tool_runtime_lab.py'
       - '.github/workflows/tool-runtime-lab-smoke.yml'
 
 permissions:
@@ -15,6 +18,7 @@ permissions:
 
 jobs:
   isolated-tool-runtime:
+    name: Build OPOSITE tools and verify real lab cases
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
@@ -37,62 +41,19 @@ jobs:
           cache-from: type=gha,scope=oposite-tools
           cache-to: type=gha,mode=max,scope=oposite-tools
 
-      - name: Start disposable OWASP Juice Shop target
+      - name: Run real tools against the isolated disposable target
         shell: bash
         run: |
           set -euo pipefail
-          docker network create oposite-tool-lab
-          docker run -d --name oposite-juice-shop --network oposite-tool-lab --network-alias juice-shop \
-            -p 127.0.0.1:3000:3000 bkimminich/juice-shop:v17.1.1
-          ready=0
-          for attempt in $(seq 1 60); do
-            if curl --fail --silent http://127.0.0.1:3000/ >/dev/null; then
-              ready=1
-              break
-            fi
-            sleep 2
-          done
-          test "$ready" = "1"
+          python scripts/run_tool_runtime_lab.py \
+            --skip-build \
+            --report artifacts/tool-runtime-lab-results.json
 
-      - name: Run real low-impact scanners against the isolated lab only
-        shell: bash
-        run: |
-          set -euo pipefail
-          cleanup() {
-            docker rm -f oposite-juice-shop >/dev/null 2>&1 || true
-            docker network rm oposite-tool-lab >/dev/null 2>&1 || true
-          }
-          trap cleanup EXIT
-
-          echo "LAB_TARGET=juice-shop:3000 (disposable local Docker network)"
-          echo "TEST=nmap TCP connect check"
-          nmap_output="$(docker run --rm --network oposite-tool-lab oposite-tools-service:lab \
-            nmap -sT -Pn -p 3000 -T2 juice-shop)"
-          printf '%s\n' "$nmap_output"
-          grep -Eq '3000/tcp[[:space:]]+open' <<<"$nmap_output"
-
-          echo "TEST=WhatWeb one-request fingerprint"
-          whatweb_output="$(docker run --rm --network oposite-tool-lab oposite-tools-service:lab \
-            whatweb --color=never -a 1 http://juice-shop:3000)"
-          printf '%s\n' "$whatweb_output"
-          test -n "$whatweb_output"
-
-          echo "TEST=ProjectDiscovery httpx HTTP status/title probe"
-          httpx_output="$(docker run --rm --network oposite-tool-lab oposite-tools-service:lab \
-            httpx -silent -status-code -title -u http://juice-shop:3000)"
-          printf '%s\n' "$httpx_output"
-          grep -q '200' <<<"$httpx_output"
-
-      - name: Confirm lab target was removed
+      - name: Upload machine-readable runtime verification report
         if: always()
-        shell: bash
-        run: |
-          if docker container inspect oposite-juice-shop >/dev/null 2>&1; then
-            docker rm -f oposite-juice-shop
-            exit 1
-          fi
-          if docker network inspect oposite-tool-lab >/dev/null 2>&1; then
-            docker network rm oposite-tool-lab
-            exit 1
-          fi
-          echo "Disposable target and network are absent."
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: OPOSITE-Tool-Runtime-Lab-Report
+          path: artifacts/tool-runtime-lab-results.json
+          if-no-files-found: warn
+          retention-days: 7
