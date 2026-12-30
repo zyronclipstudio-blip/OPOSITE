@@ -58,9 +58,10 @@ Start-Sleep -Seconds 4
 $shell.SendKeys("{ESC}")
 Start-Sleep -Seconds 2
 
-# Show the real dashboard without adding a target or starting a scan.
+# Return to the main workspace for a clean closing shot. The dashboard is
+# a separate utility window, so it is intentionally left out of this
+# product-flow recording rather than covering the main desktop interface.
 $null = $shell.AppActivate($app.Id)
-[DemoInput]::Click(850, 60)
 Start-Sleep -Seconds 4
 Wait-Process -Id $record.Id -Timeout 40
 if ($record.ExitCode -ne 0) { throw "FFmpeg failed to create the product demo video." }
