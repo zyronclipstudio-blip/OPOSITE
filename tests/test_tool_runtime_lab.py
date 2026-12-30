@@ -43,7 +43,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             {case["tool"] for case in workspace_cases},
             {
                 "code_scan", "python_code_scan", "iac_scan", "secret_scan",
-                "verified_secret_scan", "go_code_scan", "node_code_scan", "dns_toolkit_scan", "directory_scan", "vuln_scan",
+                "verified_secret_scan", "go_code_scan", "node_code_scan", "dns_toolkit_scan", "directory_scan", "vuln_scan", "smtp_enum_scan",
             },
         )
         for case in workspace_cases:
@@ -286,6 +286,19 @@ _PAUSED_TOOLS = set()
         self.assertTrue({"quick_tls_scan", "cert_scan"}.issubset(
             validate_manifest(manifest)["tested_tools"]
         ))
+
+    def test_smtp_fixture_is_local_and_uses_synthetic_usernames(self):
+        manifest = load_manifest()
+        profile = manifest["profiles"]["smtp_fixture"]
+        case = next(item for item in manifest["cases"] if item["id"] == "smtp_user_enum_local_vrfy_fixture")
+        self.assertEqual(profile["image"], "tools_image")
+        self.assertEqual(profile["fixture_type"], "smtp")
+        self.assertEqual(case["binary"], "smtp-user-enum")
+        self.assertIn("{target_alias}", case["command"])
+        self.assertIn("{workspace_path}/smtp/users.txt", case["command"])
+        users = Path(__file__).resolve().parent / "tool_runtime_lab/fixtures/source-audit/smtp/users.txt"
+        self.assertEqual(users.read_text(encoding="utf-8").splitlines(), ["root", "admin", "oposite-unknown"])
+        self.assertIn("smtp_enum_scan", validate_manifest(manifest)["tested_tools"])
 
     def test_profile_readiness_url_must_use_only_its_lab_alias(self):
         manifest = load_manifest()

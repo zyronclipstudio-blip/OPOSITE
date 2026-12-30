@@ -94,7 +94,7 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
         aliases.add(alias)
         profile_image = profile.get("image", data["target_image"])
         if profile_image == "tools_image":
-            if profile.get("fixture_type") != "tls":
+            if profile.get("fixture_type") not in {"tls", "smtp"}:
                 raise ValueError(f"Profile {profile_id} may use the local tools image only for the TLS fixture")
         elif not isinstance(profile_image, str) or "@sha256:" not in profile_image:
             raise ValueError(f"Profile {profile_id} must use a digest-pinned target image")
@@ -429,6 +429,39 @@ def create_tls_fixture() -> tempfile.TemporaryDirectory:
     return temporary
 
 
+def create_smtp_fixture() -> tempfile.TemporaryDirectory:
+    """Create a disposable SMTP VRFY fixture with synthetic users only."""
+    temporary = tempfile.TemporaryDirectory(prefix="oposite-smtp-fixture-")
+    root = Path(temporary.name)
+    (root / "server.py").write_text(
+        "import http.server, socketserver, threading\\n"
+        "class Health(http.server.BaseHTTPRequestHandler):\\n"
+        " def do_GET(self):\\n"
+        "  self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\\n"
+        " def log_message(self, *args): pass\\n"
+        "class SMTP(socketserver.StreamRequestHandler):\\n"
+        " def handle(self):\\n"
+        "  self.wfile.write(b'220 oposite-smtp-fixture ESMTP\\\\r\\\\n')\\n"
+        "  while True:\\n"
+        "   line = self.rfile.readline()\\n"
+        "   if not line: break\\n"
+        "   parts = line.decode('ascii', 'ignore').strip().split()\\n"
+        "   command = parts[0].upper() if parts else ''\\n"
+        "   user = parts[1] if len(parts) > 1 else ''\\n"
+        "   if command in ('EHLO', 'HELO'): response = b'250 oposite-smtp-fixture\\\\r\\\\n'\\n"
+        "   elif command == 'VRFY' and user in ('root', 'admin'): response = b'250 2.1.5 User exists\\\\r\\\\n'\\n"
+        "   elif command == 'VRFY': response = b'550 5.1.1 User unknown\\\\r\\\\n'\\n"
+        "   elif command == 'QUIT': self.wfile.write(b'221 2.0.0 Bye\\\\r\\\\n'); break\\n"
+        "   else: response = b'250 OK\\\\r\\\\n'\\n"
+        "   self.wfile.write(response)\\n"
+        "class Server(socketserver.ThreadingTCPServer): allow_reuse_address = True\\n"
+        "threading.Thread(target=lambda: http.server.HTTPServer(('0.0.0.0',80),Health).serve_forever(),daemon=True).start()\\n"
+        "Server(('0.0.0.0',2525),SMTP).serve_forever()\\n",
+        encoding="utf-8",
+    )
+    return temporary
+
+
 def target_is_ready(image: str, network: str, ready_url: str, alias: str) -> bool:
     resolved_url = ready_url.replace("{target_alias}", alias)
     probe = (
@@ -492,8 +525,9 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
                 "run", "-d", "--name", target, "--network", network,
                 "--network-alias", alias,
             ]
-            if profile.get("fixture_type") == "tls":
-                fixture_dir = create_tls_fixture()
+            fixture_type = profile.get("fixture_type")
+            if fixture_type in {"tls", "smtp"}:
+                fixture_dir = create_tls_fixture() if fixture_type == "tls" else create_smtp_fixture()
                 target_fixture_dirs.append(fixture_dir)
                 target_args.extend([
                     "--mount", f"type=bind,src={Path(fixture_dir.name).resolve()},dst=/tls,readonly",
