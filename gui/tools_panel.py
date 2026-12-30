@@ -77,8 +77,8 @@ _GREEN = "#57c995"
 # system sans-serif instead of monospace everywhere. Genuinely raw
 # output (the scan-result box in _show_result below) stays hardcoded
 # to Consolas since that's unrelated to these two constants.
-_FONT = ("Segoe UI", 10)
-_FONT_BOLD = ("Segoe UI", 11, "bold")
+_FONT = theme.UI_FONT
+_FONT_BOLD = theme.UI_FONT_BOLD
 
 
 def _display_name(tool_key: str, binary: str | None) -> str:
@@ -196,12 +196,12 @@ class ToolsPanel(tk.Toplevel):
         title_block.pack(side=tk.LEFT, fill=tk.Y, padx=18, pady=12)
         tk.Label(
             title_block, text="Tools", bg=_PANEL, fg=_FG,
-            font=("Segoe UI", 16, "bold"),
+            font=theme.UI_FONT_HEADING,
         ).pack(anchor="w")
         tk.Label(
             title_block,
             text="Browse the catalogue. Review a tool before running it.",
-            bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9),
+            bg=_PANEL, fg=_MUTED, font=theme.UI_FONT_SMALL,
         ).pack(anchor="w", pady=(2, 0))
 
         self._beginner_var = tk.BooleanVar(value=theme.get_beginner_mode())
@@ -213,7 +213,7 @@ class ToolsPanel(tk.Toplevel):
             cursor="hand2",
         ).pack(side=tk.RIGHT, padx=(8, 16), pady=18)
         tk.Button(
-            header, text="Glossary", font=("Segoe UI", 9, "bold"),
+            header, text="Glossary", font=theme.UI_FONT_BOLD,
             bg=_PANEL_ALT, fg=_FG, activebackground=_BORDER, activeforeground=_FG,
             relief=tk.FLAT, bd=0, padx=12, pady=7, cursor="hand2",
             command=self._open_glossary,
@@ -223,7 +223,7 @@ class ToolsPanel(tk.Toplevel):
         search_bar.pack(fill=tk.X, padx=16, pady=(14, 8))
         tk.Label(
             search_bar, text="SEARCH", bg=_BG, fg=_MUTED,
-            font=("Segoe UI", 8, "bold"),
+            font=("Segoe UI", 9, "bold"),
         ).pack(side=tk.LEFT, padx=(0, 10))
         self._search_var = tk.StringVar()
         search_entry = tk.Entry(
@@ -1042,7 +1042,7 @@ class ToolsPanel(tk.Toplevel):
                 card.pack(fill=tk.X, padx=7, pady=3)
                 tk.Label(
                     card, text=action.title, bg="#1a1913", fg=_FG,
-                    font=("Segoe UI", 10, "bold"), anchor="w",
+                    font=theme.UI_FONT_BOLD, anchor="w",
                 ).pack(fill=tk.X)
                 row = tk.Frame(card, bg="#1a1913")
                 row.pack(fill=tk.X, pady=(2, 0))
