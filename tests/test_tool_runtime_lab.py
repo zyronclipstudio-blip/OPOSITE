@@ -45,6 +45,11 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
 
     def test_new_registry_tools_cannot_be_silently_untracked(self):
         manifest = load_manifest()
+        manifest["cases"] = [
+            case for case in manifest["cases"]
+            if case["tool"] in {"port_scan", "tech_scan", "probe_scan"}
+        ]
+        manifest["unverified_tools"] = ["future_tool"]
         registry_text = """
 _REGISTRY = {"port_scan": None, "tech_scan": None, "probe_scan": None, "future_tool": None}
 _BINARY_NAMES = {"port_scan": "nmap", "tech_scan": "whatweb", "probe_scan": "httpx", "future_tool": "future-tool"}
