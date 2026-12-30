@@ -393,13 +393,14 @@ class OpositeApp:
         else:
             self.root.quit()
 
-    def _enable_dark_titlebar(self):
+    def _enable_dark_titlebar(self, window=None):
         """Ask Windows 10/11 to use dark native title-bar chrome."""
         if os.name != "nt":
             return
+        target = window or self.root
         try:
-            self.root.update_idletasks()
-            hwnd = ctypes.c_void_p(self.root.winfo_id())
+            target.update_idletasks()
+            hwnd = ctypes.c_void_p(target.winfo_id())
             value = ctypes.c_int(1)
             # Windows 11 uses attribute 20; older supported Windows 10
             # builds exposed the same setting as attribute 19.
@@ -541,6 +542,7 @@ class OpositeApp:
         button in the corner - not everyone thinks to try a keyboard
         shortcut on a window that doesn't show one.
         """
+        win.after(250, lambda target=win: self._enable_dark_titlebar(target))
         win.bind("<Escape>", lambda _e: win.destroy())
         win.bind("<Alt-Left>", lambda _e: win.destroy())
         back_btn = tk.Button(
