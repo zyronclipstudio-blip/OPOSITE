@@ -41,12 +41,6 @@ public static class DemoInput {
     ShowWindow(hWnd, 9);
     SetForegroundWindow(hWnd);
   }
-  public static bool FitToBounds(IntPtr hWnd, int x, int y, int width, int height) {
-    bool moved = SetWindowPos(hWnd, new IntPtr(-1), x, y, width, height, 0x0040);
-    ShowWindow(hWnd, 9);
-    SetForegroundWindow(hWnd);
-    return moved;
-  }
   public static void Click(int x, int y) {
     SetCursorPos(x, y);
     System.Threading.Thread.Sleep(120);
@@ -128,11 +122,6 @@ for ($attempt = 0; $attempt -lt 20 -and $tools -eq [IntPtr]::Zero; $attempt++) {
 }
 if ($tools -eq [IntPtr]::Zero) {
   throw "The Tools catalogue did not open during the product demo."
-}
-# Size the catalogue to the app window for a clean product shot. This changes
-# only the disposable demo window, not the user's normal Tools-panel geometry.
-if (-not [DemoInput]::FitToBounds($tools, $bounds.Left, $bounds.Top, $bounds.Right - $bounds.Left, $bounds.Bottom - $bounds.Top)) {
-  throw "Could not size the Tools catalogue to the OPOSITE window."
 }
 [DemoInput]::Raise($tools)
 Start-Sleep -Seconds 2
