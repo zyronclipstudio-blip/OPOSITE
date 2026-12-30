@@ -143,6 +143,11 @@ def docker(args: list[str], timeout: int = 180) -> subprocess.CompletedProcess[s
         raise LabError(f"Docker command timed out: {' '.join(args)}") from exc
 
 
+def normalize_terminal_output(value: str) -> str:
+    """Remove ANSI control sequences before checking expected scanner output."""
+    return re.sub(r"\x1B\[[0-?]*[ -/]*[@-~]", "", value)
+
+
 def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, network: str) -> dict[str, Any]:
     command = [x.replace("{target_alias}", profile["target_alias"]) for x in case["command"]]
     started = time.monotonic()
@@ -159,7 +164,8 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
             case.get("timeout_seconds", 90),
         )
         output = (result.stdout or "") + (result.stderr or "")
-        matched = re.search(case["expected_output_regex"], output, re.I | re.M) is not None
+        normalized_output = normalize_terminal_output(output)
+        matched = re.search(case["expected_output_regex"], normalized_output, re.I | re.M) is not None
         passed = result.returncode == 0 and matched
         reason = "" if passed else (
             f"Tool exited {result.returncode}" if result.returncode else "Expected result was not found"
