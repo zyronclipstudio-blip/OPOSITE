@@ -13,7 +13,9 @@ Picking a tool from a list is a different way to name what you want;
 it does not skip anything cli.py would have checked.
 """
 
+import ctypes
 import io
+import os
 import shutil
 import threading
 import tkinter as tk
@@ -103,7 +105,34 @@ def _searchable_text(tool_key: str, binary: str | None) -> str:
     return " ".join(parts).lower()
 
 
+def _enable_dark_titlebar(win: tk.Toplevel):
+    """Apply dark native title-bar chrome to a Windows secondary window."""
+    if os.name != "nt":
+        return
+
+    def apply():
+        try:
+            win.update_idletasks()
+            hwnd = ctypes.c_void_p(win.winfo_id())
+            value = ctypes.c_int(1)
+            for attribute in (20, 19):
+                result = ctypes.windll.dwmapi.DwmSetWindowAttribute(
+                    hwnd, ctypes.c_uint(attribute),
+                    ctypes.byref(value), ctypes.sizeof(value),
+                )
+                if result == 0:
+                    break
+        except Exception:
+            pass  # Native chrome is cosmetic; never block a dialog.
+
+    try:
+        win.after(250, apply)
+    except Exception:
+        pass
+
+
 def _add_exit_controls(win: tk.Toplevel):
+    _enable_dark_titlebar(win)
     """
     Same "always a visible way out" rule as the main app's windows:
     Escape, Alt+Left, and a small arrow button in the corner. Kept as
