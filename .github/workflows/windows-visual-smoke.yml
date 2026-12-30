@@ -83,7 +83,6 @@ jobs:
             throw "Screenshot is unexpectedly small; GUI capture may have failed."
           }
 
-          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
 
       - name: Inspect the real navigation screens without running tools
         shell: pwsh
@@ -139,6 +138,7 @@ jobs:
           $app.Refresh()
           if ($app.HasExited) { throw "OPOSITE exited while inspecting navigation screens." }
           Save-Screen "workspace-after-navigation.png"
+          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
 
       - name: Upload desktop screenshot and startup details
         if: always()
