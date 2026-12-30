@@ -93,7 +93,10 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
             raise ValueError(f"Duplicate target alias: {alias}")
         aliases.add(alias)
         profile_image = profile.get("image", data["target_image"])
-        if not isinstance(profile_image, str) or "@sha256:" not in profile_image:
+        if profile_image == "tools_image":
+            if profile.get("fixture_type") != "tls":
+                raise ValueError(f"Profile {profile_id} may use the local tools image only for the TLS fixture")
+        elif not isinstance(profile_image, str) or "@sha256:" not in profile_image:
             raise ValueError(f"Profile {profile_id} must use a digest-pinned target image")
         ready_url = profile.get("ready_url", f"http://{{target_alias}}:3000/")
         match = re.fullmatch(r"https?://\{target_alias\}:([1-9][0-9]{0,4})/?", ready_url) if isinstance(ready_url, str) else None
@@ -399,15 +402,43 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
         result_record["reason"] = "; ".join(value for value in (existing_reason, cleanup_error) if value)
     return result_record
 
+def create_tls_fixture() -> tempfile.TemporaryDirectory:
+    """Create an ephemeral self-signed certificate and a local HTTPS fixture server."""
+    temporary = tempfile.TemporaryDirectory(prefix="oposite-tls-fixture-")
+    root = Path(temporary.name)
+    generated = subprocess.run(
+        [
+            "openssl", "req", "-x509", "-newkey", "rsa:2048",
+            "-keyout", str(root / "server.key"), "-out", str(root / "server.crt"),
+            "-days", "1", "-nodes", "-subj", "/CN=oposite-tls-fixture",
+        ],
+        cwd=ROOT, capture_output=True, text=True, timeout=60, check=False,
+    )
+    if generated.returncode:
+        temporary.cleanup()
+        raise LabError(generated.stderr.strip() or "Could not create ephemeral TLS test certificate")
+    (root / "server.py").write_text(
+        "import http.server, ssl\\n"
+        "server = http.server.HTTPServer(('0.0.0.0', 443), http.server.SimpleHTTPRequestHandler)\\n"
+        "context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)\\n"
+        "context.load_cert_chain('/tls/server.crt', '/tls/server.key')\\n"
+        "server.socket = context.wrap_socket(server.socket, server_side=True)\\n"
+        "server.serve_forever()\\n",
+        encoding="utf-8",
+    )
+    return temporary
+
+
 def target_is_ready(image: str, network: str, ready_url: str, alias: str) -> bool:
     resolved_url = ready_url.replace("{target_alias}", alias)
     probe = (
-        "import time, urllib.request\n"
+        "import ssl, time, urllib.request\n"
         f"url='{resolved_url}'\n"
+        "context = ssl._create_unverified_context() if url.startswith('https://') else None\n"
         "last=None\n"
         "for _ in range(45):\n"
         "    try:\n"
-        "        urllib.request.urlopen(url,timeout=2).read(1)\n"
+        "        urllib.request.urlopen(url,context=context,timeout=2).read(1)\n"
         "        break\n"
         "    except Exception as exc:\n"
         "        last=exc\n"
@@ -423,6 +454,7 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
     suffix = uuid.uuid4().hex[:10]
     network = f"oposite-lab-{suffix}"
     target_names: list[str] = []
+    target_fixture_dirs: list[tempfile.TemporaryDirectory] = []
     results: list[dict[str, Any]] = []
     error, cleanup_errors = "", []
     started = datetime.now(timezone.utc).isoformat()
@@ -438,6 +470,8 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
         pulled_images: set[str] = set()
         for profile_id, profile in data["profiles"].items():
             target_image = profile.get("image", default_target_image)
+            if target_image == "tools_image":
+                continue
             if target_image not in pulled_images:
                 pulled = docker(["pull", target_image], 600)
                 if pulled.returncode:
@@ -454,10 +488,20 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
             target_image = profile.get("image", default_target_image)
             alias = profile["target_alias"]
             print(f"START TARGET {profile_id}: {target_image}", flush=True)
-            target_run = docker([
+            target_args = [
                 "run", "-d", "--name", target, "--network", network,
-                "--network-alias", alias, target_image,
-            ], 120)
+                "--network-alias", alias,
+            ]
+            if profile.get("fixture_type") == "tls":
+                fixture_dir = create_tls_fixture()
+                target_fixture_dirs.append(fixture_dir)
+                target_args.extend([
+                    "--mount", f"type=bind,src={Path(fixture_dir.name).resolve()},dst=/tls,readonly",
+                    image, "python3", "/tls/server.py",
+                ])
+            else:
+                target_args.append(target_image)
+            target_run = docker(target_args, 120)
             if target_run.returncode:
                 raise LabError(target_run.stderr.strip() or f"Could not start target profile {profile_id}")
             ready_url = profile.get("ready_url", "http://{target_alias}:3000/")
@@ -491,6 +535,11 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
                     cleanup_errors.append(f"Disposable target remains after cleanup: {target}")
             except LabError as exc:
                 cleanup_errors.append(f"Could not verify target cleanup for {target}: {exc}")
+        for fixture_dir in target_fixture_dirs:
+            try:
+                fixture_dir.cleanup()
+            except OSError as exc:
+                cleanup_errors.append(f"Could not remove TLS fixture files: {exc}")
         try:
             if docker(["network", "inspect", network], 30).returncode == 0:
                 cleanup_errors.append(f"Disposable network remains after cleanup: {network}")

@@ -277,6 +277,16 @@ _PAUSED_TOOLS = set()
         coverage = validate_manifest(manifest)
         self.assertIn("port_scan", coverage["tested_tools"])
 
+    def test_tls_profile_uses_ephemeral_local_fixture(self):
+        manifest = load_manifest()
+        profile = manifest["profiles"]["tls_fixture"]
+        self.assertEqual(profile["image"], "tools_image")
+        self.assertEqual(profile["fixture_type"], "tls")
+        self.assertEqual(profile["ready_url"], "https://{target_alias}:443/")
+        self.assertTrue({"quick_tls_scan", "cert_scan"}.issubset(
+            validate_manifest(manifest)["tested_tools"]
+        ))
+
     def test_profile_readiness_url_must_use_only_its_lab_alias(self):
         manifest = load_manifest()
         manifest["profiles"]["juice_shop_http"]["ready_url"] = "http://example.com:3000/"
