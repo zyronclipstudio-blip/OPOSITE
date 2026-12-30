@@ -85,6 +85,61 @@ jobs:
 
           Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
 
+      - name: Inspect the real navigation screens without running tools
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          Add-Type @"
+          using System;
+          using System.Runtime.InteropServices;
+          public static class OpositeDesktopInput {
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+            public static void Click(int x, int y) {
+              SetCursorPos(x, y);
+              mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero);
+              mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
+            }
+          }
+          "@
+          $app = Get-Process OPOSITE -ErrorAction Stop | Select-Object -First 1
+          $rect = New-Object OpositeDesktopInput+RECT
+          if (-not [OpositeDesktopInput]::GetWindowRect($app.MainWindowHandle, [ref]$rect)) {
+            throw "Could not read the OPOSITE window position."
+          }
+          $width = $rect.Right - $rect.Left
+          $captureDir = Join-Path $PWD "visual-capture"
+          function Save-Screen([string]$name) {
+            Start-Sleep -Seconds 2
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+            $bitmap.Save((Join-Path $captureDir $name), [System.Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose()
+            $bitmap.Dispose()
+          }
+          function Open-Nav([string]$name, [double]$ratio) {
+            [OpositeDesktopInput]::Click(($rect.Left + [int]($width * $ratio)), ($rect.Top + 60))
+            Save-Screen "$name.png"
+            # All inspected panels are non-destructive; close the active panel and return to the workspace.
+            [System.Windows.Forms.SendKeys]::SendWait("%{F4}")
+            Start-Sleep -Milliseconds 700
+          }
+          Open-Nav "tools" 0.715
+          Open-Nav "scope" 0.770
+          Open-Nav "history" 0.828
+          Open-Nav "dashboard" 0.898
+          Open-Nav "settings" 0.972
+          # Confirm the app remains alive after all five navigation views.
+          $app.Refresh()
+          if ($app.HasExited) { throw "OPOSITE exited while inspecting navigation screens." }
+          Save-Screen "workspace-after-navigation.png"
+
       - name: Upload desktop screenshot and startup details
         if: always()
         uses: actions/upload-artifact@v4
