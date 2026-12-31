@@ -6,7 +6,11 @@ USER root
 RUN apt-get update && apt-get install -y --no-install-recommends python3-venv \
     && rm -rf /var/lib/apt/lists/* \
     && python3 -m venv /opt/oposite-venv \
-    && /opt/oposite-venv/bin/pip install --no-cache-dir fastapi "uvicorn[standard]"
+    && /opt/oposite-venv/bin/pip install --no-cache-dir fastapi "uvicorn[standard]" \
+    && HOME=/root /zap/zap.sh -cmd -silent -Xmx512m -addoninstall spider \
+    && cp /root/.ZAP/plugin/spider*.zap /zap/plugin/ \
+    && chown zap:zap /zap/plugin/spider*.zap \
+    && rm -rf /root/.ZAP
 
 WORKDIR /app
 COPY --chown=zap:zap guardian/ /app/guardian/
