@@ -13,6 +13,8 @@ on:
       - 'requirements.txt'
       - 'scripts/capture_marketing_demo.ps1'
       - 'tests/test_gui*.py'
+      - 'tests/test_desktop_ui_interactions.py'
+      - 'tests/test_update_manager.py'
       - 'tests/test_tool_wiring_completeness.py'
   workflow_dispatch:
 permissions:
@@ -25,7 +27,7 @@ concurrency:
 jobs:
   gui-visual-smoke:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Check out OPOSITE
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,7 +48,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Desktop dependencies could not be installed." }
           choco install ffmpeg --no-progress -y
           if ($LASTEXITCODE -ne 0) { throw "FFmpeg could not be installed for the product demo." }
-          python -m unittest tests.test_tool_wiring_completeness tests.test_gui_tool_operations tests.test_tool_availability tests.test_tool_runtime_lab -v
+          python -m unittest tests.test_desktop_ui_interactions tests.test_gui_workspace tests.test_update_manager tests.test_tool_wiring_completeness tests.test_gui_tool_operations tests.test_tool_availability tests.test_tool_runtime_lab -v
           if ($LASTEXITCODE -ne 0) { throw "One or more catalogue-wide tool checks failed." }
           python -m PyInstaller --clean --noconfirm --name OPOSITE --onedir --windowed --icon assets\icon.ico --version-file assets\version_info.txt --add-data "assets;assets" --paths . gui\oposite_gui.py
           if ($LASTEXITCODE -ne 0) { throw "PyInstaller could not build OPOSITE." }
