@@ -228,6 +228,14 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         whatwaf = cases["whatwaf_local_waf_fingerprint"]
         self.assertIn("--skip-update", whatwaf["command"])
 
+    def test_target_alias_accepts_dns_names_and_rejects_malformed_labels(self):
+        manifest = load_manifest()
+        manifest["profiles"]["web_fixture"]["target_alias"] = "web-fixture.test"
+        validate_manifest(manifest)
+        manifest["profiles"]["web_fixture"]["target_alias"] = "web..fixture.test"
+        with self.assertRaisesRegex(ValueError, "Invalid or missing target alias"):
+            validate_manifest(manifest)
+
     def test_manifest_is_valid_against_the_real_registry(self):
         manifest = load_manifest()
         coverage = validate_manifest(manifest)
