@@ -227,8 +227,9 @@ class OpositeApp:
             self._offline_label.destroy()
 
     def _show_update_available(self, latest_tag: str, download_url: str = "", download_digest: str = ""):
+        """Place a branded update action in the main workspace header."""
         if hasattr(self, "_update_btn") and self._update_btn.winfo_exists():
-            return  # already showing
+            return
         can_self_update = (
             isinstance(download_url, str) and bool(download_url)
             and isinstance(download_digest, str)
@@ -236,46 +237,241 @@ class OpositeApp:
             and len(download_digest) == 71
             and getattr(sys, "frozen", False)
         )
-        label = (
-            f"⬆  Update available ({latest_tag}) - tap to install it automatically"
-            if can_self_update
-            else f"⬆  Update available ({latest_tag}) - tap to get it"
-        )
-        action = (
-            (lambda: self._start_self_update(download_url, latest_tag, download_digest))
-            if can_self_update
-            else (lambda: webbrowser.open(_DOWNLOAD_PAGE))
-        )
+        host = getattr(self, "_header_actions", None) or self.root
         self._update_btn = tk.Button(
-            self.root, text=label,
-            font=("Segoe UI", 10, "bold"), bg=_ACCENT_OK, fg="#0a1a12",
-            activebackground="#5fd6a8", relief=tk.FLAT, bd=0,
-            padx=14, pady=8, cursor="hand2",
-            command=action,
+            host,
+            text="↻  UPDATE READY" if can_self_update else "↗  GET UPDATE",
+            font=("Segoe UI", 9, "bold"),
+            bg=_GOLD, fg="#17140b",
+            activebackground=theme.GOLD_SOFT, activeforeground="#17140b",
+            relief=tk.FLAT, bd=0, padx=13, pady=7, cursor="hand2",
+            command=lambda: self._open_update_center(
+                latest_tag, download_url, download_digest, can_self_update,
+            ),
         )
-        self._update_btn.pack(side=tk.TOP, fill=tk.X, after=self._header)
+        self._update_btn.pack(side=tk.RIGHT, padx=(8, 2), pady=5)
 
-    def _start_self_update(self, download_url: str, latest_tag: str, download_digest: str):
-        """
-        Real one-tap update: download the new .exe, then hand off to a
-        tiny batch script that waits for this process to fully exit
-        (so the file isn't locked), swaps it in, and relaunches - no
-        browser, no manual re-download, no remembering to delete old
-        copies. Falls back to the browser download page if any step
-        here fails, so a person is never stuck with a dead button.
-        """
-        if not messagebox.askyesno(
-            "Update OPOSITE",
-            f"Download and install {latest_tag} now? The app will close "
-            "for a few seconds and reopen on its own once it's done.",
-        ):
+    def _open_update_center(
+        self, latest_tag: str, download_url: str, download_digest: str,
+        can_self_update: bool,
+    ):
+        """Display the update stages and only claim progress the downloader reports."""
+        existing = getattr(self, "_update_dialog", None)
+        if existing is not None:
+            try:
+                if existing.winfo_exists():
+                    existing.lift()
+                    existing.focus_force()
+                    return
+            except tk.TclError:
+                pass
+
+        win = tk.Toplevel(self.root)
+        self._update_dialog = win
+        win.title("OPOSITE Update Center")
+        win.configure(bg=_BG)
+        win.geometry("760x500")
+        win.minsize(650, 440)
+        win.transient(self.root)
+        win.bind("<Escape>", lambda _event: self._close_update_center(win))
+        win.protocol("WM_DELETE_WINDOW", lambda: self._close_update_center(win))
+        self._enable_dark_titlebar(win)
+
+        page = tk.Frame(win, bg=_BG, padx=24, pady=20)
+        page.pack(fill=tk.BOTH, expand=True)
+
+        hero = tk.Frame(
+            page, bg=_CARD, highlightbackground=_CARD_BORDER,
+            highlightthickness=1, padx=22, pady=18,
+        )
+        hero.pack(fill=tk.X, pady=(0, 14))
+        tk.Label(
+            hero, text="OPOSITE  /  UPDATE CENTER", bg=_CARD,
+            fg=_GOLD_SOFT, font=("Segoe UI", 8, "bold"),
+        ).pack(anchor="w", pady=(0, 6))
+        tk.Label(
+            hero, text="A new version is ready.", bg=_CARD, fg=_FG,
+            font=("Segoe UI", 21, "bold"),
+        ).pack(anchor="w")
+        tk.Label(
+            hero, text=f"Version {latest_tag}  ·  Official OPOSITE release",
+            bg=_CARD, fg=_MUTED, font=theme.UI_FONT,
+        ).pack(anchor="w", pady=(5, 0))
+
+        stages = tk.Frame(page, bg=_BG)
+        stages.pack(fill=tk.X, pady=(0, 14))
+        for column in range(4):
+            stages.grid_columnconfigure(column, weight=1, uniform="update-stages")
+        stage_labels = []
+        for column, label in enumerate(("DOWNLOAD", "VERIFY", "INSTALL", "RESTART")):
+            stage = tk.Frame(
+                stages, bg=_CARD, highlightbackground=_CARD_BORDER,
+                highlightthickness=1, padx=8, pady=10,
+            )
+            stage.grid(
+                row=0, column=column, sticky="nsew",
+                padx=(0 if column == 0 else 5, 5 if column < 3 else 0),
+            )
+            label_widget = tk.Label(
+                stage, text=f"0{column + 1}  ·  {label}",
+                bg=_CARD, fg=_MUTED, font=("Segoe UI", 8, "bold"),
+                anchor="center",
+            )
+            label_widget.pack(fill=tk.X)
+            stage_labels.append(label_widget)
+
+        progress_card = tk.Frame(
+            page, bg=_CARD, highlightbackground=_CARD_BORDER,
+            highlightthickness=1, padx=18, pady=15,
+        )
+        progress_card.pack(fill=tk.BOTH, expand=True)
+        status_title = tk.Label(
+            progress_card, text="Ready to update", bg=_CARD, fg=_FG,
+            font=("Segoe UI", 12, "bold"), anchor="w",
+        )
+        status_title.pack(fill=tk.X)
+        status_detail = tk.Label(
+            progress_card,
+            text=(
+                "The official installer will be downloaded and its SHA-256 digest "
+                "verified before the existing installation is changed."
+            ),
+            bg=_CARD, fg=_MUTED, font=theme.UI_FONT,
+            justify=tk.LEFT, anchor="w", wraplength=650,
+        )
+        status_detail.pack(fill=tk.X, pady=(5, 14))
+        progress_canvas = tk.Canvas(
+            progress_card, height=8, bg=_CARD_ALT,
+            highlightthickness=0, bd=0,
+        )
+        progress_canvas.pack(fill=tk.X)
+        progress_caption = tk.Label(
+            progress_card, text="WAITING TO START",
+            bg=_CARD, fg=_MUTED, font=("Segoe UI", 8, "bold"),
+            anchor="w",
+        )
+        progress_caption.pack(fill=tk.X, pady=(9, 0))
+
+        actions = tk.Frame(page, bg=_BG)
+        actions.pack(fill=tk.X, pady=(14, 0))
+        action_button = tk.Button(
+            actions,
+            text="Download and verify update" if can_self_update else "Open official download page",
+            bg=_GOLD, fg="#17140b", activebackground=theme.GOLD_SOFT,
+            relief=tk.FLAT, bd=0, padx=16, pady=9,
+            font=("Segoe UI", 9, "bold"), cursor="hand2",
+        )
+        action_button.pack(side=tk.RIGHT)
+        close_button = tk.Button(
+            actions, text="Not now", bg=_CARD_ALT, fg=_FG,
+            activebackground=_CARD_HIGHLIGHT, activeforeground=_FG,
+            relief=tk.FLAT, bd=0, padx=14, pady=9,
+            font=theme.UI_FONT_BOLD, cursor="hand2",
+            command=lambda: self._close_update_center(win),
+        )
+        close_button.pack(side=tk.RIGHT, padx=(0, 8))
+
+        win._step_labels = stage_labels
+        win._status_title = status_title
+        win._status_detail = status_detail
+        win._progress_canvas = progress_canvas
+        win._progress_caption = progress_caption
+        win._action_button = action_button
+        win._close_button = close_button
+        win._pending_update = None
+        win._download_started = False
+        win._cancelled = False
+
+        if can_self_update:
+            action_button.configure(
+                command=lambda: self._begin_update_download(
+                    win, download_url, latest_tag, download_digest,
+                )
+            )
+        else:
+            close_button.pack_forget()
+            action_button.configure(command=lambda: webbrowser.open(_DOWNLOAD_PAGE))
+            progress_caption.configure(text="MANUAL INSTALLATION")
+            status_detail.configure(
+                text=(
+                    "Automatic installation is not available in this build. "
+                    "Open the official OPOSITE download page to get the Windows installer."
+                )
+            )
+
+    def _set_update_stage(self, win, active_index: int, title: str, detail: str):
+        if not win.winfo_exists():
             return
-        self._update_btn.configure(state=tk.DISABLED, text="Downloading update...")
+        names = ("DOWNLOAD", "VERIFY", "INSTALL", "RESTART")
+        for index, label in enumerate(win._step_labels):
+            if index < active_index:
+                marker, color = "✓", theme.SUCCESS
+            elif index == active_index:
+                marker, color = "●", _GOLD
+            else:
+                marker, color = "○", _MUTED
+            label.configure(text=f"{marker}  {names[index]}", fg=color)
+        win._status_title.configure(text=title)
+        win._status_detail.configure(text=detail)
+
+    def _render_update_progress(self, win, percent: float):
+        if not win.winfo_exists():
+            return
+        canvas = win._progress_canvas
+        width = max(0, canvas.winfo_width())
+        canvas.delete("all")
+        canvas.create_rectangle(0, 0, width, 8, fill=_CARD_ALT, outline="")
+        amount = max(0.0, min(100.0, float(percent)))
+        fill_width = max(0, min(width, int(width * amount / 100.0)))
+        if fill_width:
+            canvas.create_rectangle(0, 0, fill_width, 8, fill=_GOLD, outline="")
+
+    def _queue_update_download_progress(self, win, received: int, total: int | None):
+        received = max(0, int(received))
+        if total and total > 0:
+            percent = min(100.0, received * 100.0 / total)
+            caption = f"DOWNLOADING  ·  {percent:.0f}%"
+            detail = f"{received / 1048576:.1f} MB of {total / 1048576:.1f} MB received."
+        else:
+            percent = 0.0
+            caption = "DOWNLOADING  ·  SIZE NOT PROVIDED"
+            detail = f"{received / 1048576:.1f} MB received."
+        try:
+            self.root.after(
+                0,
+                lambda p=percent, c=caption, d=detail: self._apply_update_download_progress(
+                    win, p, c, d,
+                ),
+            )
+        except Exception:
+            pass
+
+    def _apply_update_download_progress(self, win, percent: float, caption: str, detail: str):
+        if not win.winfo_exists():
+            return
+        self._render_update_progress(win, percent)
+        win._progress_caption.configure(text=caption)
+        win._status_detail.configure(text=detail)
+
+    def _begin_update_download(self, win, download_url: str, latest_tag: str, download_digest: str):
+        if not win.winfo_exists() or win._download_started:
+            return
+        win._download_started = True
+        win._action_button.configure(state=tk.DISABLED, text="Downloading installer...")
+        win._close_button.configure(state=tk.DISABLED)
+        self._set_update_stage(
+            win, 0, "Downloading the official installer",
+            "Downloading from the OPOSITE GitHub release. Progress reflects bytes actually received.",
+        )
+        win._progress_caption.configure(text="CONNECTING TO OFFICIAL RELEASE")
+        win.after(80, lambda: self._render_update_progress(win, 0))
         threading.Thread(
-            target=self._self_update_worker, args=(download_url, latest_tag, download_digest), daemon=True,
+            target=self._prepare_update_worker,
+            args=(win, download_url, latest_tag, download_digest),
+            daemon=True,
         ).start()
 
-    def _self_update_worker(self, download_url: str, latest_tag: str, download_digest: str):
+    def _prepare_update_worker(self, win, download_url: str, latest_tag: str, download_digest: str):
         update_workspace = None
         script_path = None
         handoff_started = False
@@ -296,55 +492,50 @@ class OpositeApp:
                 verify_sha256_digest,
             )
 
-            data = download_release_asset(download_url)
+            data = download_release_asset(
+                download_url,
+                progress_callback=lambda received, total: self._queue_update_download_progress(
+                    win, received, total,
+                ),
+            )
             if len(data) < 1_000_000:
                 raise ValueError("Downloaded OPOSITE installer is too small to be valid.")
+
+            self.root.after(
+                0,
+                lambda: self._set_update_stage(
+                    win, 1, "Verifying the installer",
+                    "The download is complete. Checking the release SHA-256 digest before touching the installation.",
+                ),
+            )
             verify_sha256_digest(data, download_digest)
 
             with open(installer_path, "xb") as installer_file:
                 installer_file.write(data)
 
+            self.root.after(
+                0,
+                lambda: self._set_update_stage(
+                    win, 2, "Preparing the installation",
+                    "The package is verified. Preparing a handoff that preserves the current installation for rollback.",
+                ),
+            )
             script_contents = build_update_script(
-                exe_dir,
-                installer_path,
-                backup_dir,
-                os.getpid(),
+                exe_dir, installer_path, backup_dir, os.getpid(),
                 staging_parent=update_workspace,
             )
             with open(script_path, "w", encoding="utf-8-sig") as script_file:
                 script_file.write(script_contents)
 
-            # The handoff waits for OPOSITE to close, runs the same Windows
-            # installer silently in the existing install path, checks that
-            # the app and Inno uninstaller still launch, then removes its backup.
-            startupinfo = None
-            if hasattr(subprocess, "STARTUPINFO"):
-                startupinfo = subprocess.STARTUPINFO()
-                startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-                startupinfo.wShowWindow = 0
-
-            subprocess.Popen(
-                [
-                    "powershell.exe",
-                    "-NoProfile",
-                    "-NonInteractive",
-                    "-ExecutionPolicy",
-                    "Bypass",
-                    "-WindowStyle",
-                    "Hidden",
-                    "-File",
-                    script_path,
-                ],
-                creationflags=(
-                    getattr(subprocess, "CREATE_NO_WINDOW", 0)
-                    | getattr(subprocess, "DETACHED_PROCESS", 0)
-                ),
-                startupinfo=startupinfo,
-                close_fds=True,
-            )
+            pending = {
+                "workspace": update_workspace,
+                "installer": installer_path,
+                "script": script_path,
+                "version": latest_tag,
+            }
+            self.root.after(0, lambda state=pending: self._update_prepared(win, state))
             handoff_started = True
-            self.root.after(0, self.root.destroy)
-        except Exception as e:
+        except Exception as error:
             if not handoff_started:
                 if update_workspace and os.path.isdir(update_workspace):
                     shutil.rmtree(update_workspace, ignore_errors=True)
@@ -353,17 +544,111 @@ class OpositeApp:
                         os.remove(script_path)
                     except OSError:
                         pass
-            self.root.after(0, lambda error=e: self._self_update_failed(error))
+            try:
+                self.root.after(0, lambda failure=error: self._update_failed(win, failure))
+            except Exception:
+                pass
 
-    def _self_update_failed(self, error: Exception):
-        messagebox.showerror(
-            "Update failed",
-            f"Couldn't install the update automatically ({error}).\n\n"
-            "Opening the download page instead - you can grab it manually from there.",
+    def _update_prepared(self, win, pending: dict):
+        if not win.winfo_exists():
+            self._cleanup_prepared_update(pending)
+            return
+        win._pending_update = pending
+        self._render_update_progress(win, 100)
+        win._progress_caption.configure(text="PACKAGE DOWNLOADED AND VERIFIED")
+        self._set_update_stage(
+            win, 2, "Update verified. Ready to install.",
+            "The installer passed SHA-256 verification. Continue when ready. OPOSITE will close, keep a rollback copy, install the new version, and reopen automatically.",
         )
-        webbrowser.open(_DOWNLOAD_PAGE)
-        if hasattr(self, "_update_btn") and self._update_btn.winfo_exists():
-            self._update_btn.configure(state=tk.NORMAL, text="⬆  Update available - tap to get it")
+        win._action_button.configure(
+            state=tk.NORMAL, text="Install and restart OPOSITE",
+            command=lambda: self._apply_prepared_update(win),
+        )
+        win._close_button.configure(state=tk.NORMAL, text="Not now")
+
+    def _cleanup_prepared_update(self, pending: dict):
+        workspace = pending.get("workspace")
+        script = pending.get("script")
+        if workspace and os.path.isdir(workspace):
+            shutil.rmtree(workspace, ignore_errors=True)
+        if script and os.path.isfile(script):
+            try:
+                os.remove(script)
+            except OSError:
+                pass
+
+    def _apply_prepared_update(self, win):
+        pending = getattr(win, "_pending_update", None)
+        if not pending or not win.winfo_exists():
+            return
+        try:
+            script_path = pending["script"]
+            startupinfo = None
+            if hasattr(subprocess, "STARTUPINFO"):
+                startupinfo = subprocess.STARTUPINFO()
+                startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+                startupinfo.wShowWindow = 0
+            subprocess.Popen(
+                [
+                    "powershell.exe", "-NoProfile", "-NonInteractive",
+                    "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
+                    "-File", script_path,
+                ],
+                creationflags=(
+                    getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                    | getattr(subprocess, "DETACHED_PROCESS", 0)
+                ),
+                startupinfo=startupinfo,
+                close_fds=True,
+            )
+        except Exception as error:
+            self._update_failed(win, error)
+            return
+
+        win._pending_update = None
+        win._action_button.configure(state=tk.DISABLED, text="Restarting OPOSITE...")
+        win._close_button.configure(state=tk.DISABLED)
+        self._set_update_stage(
+            win, 3, "Preparing to restart OPOSITE",
+            "The installer is taking over. The app will close now and reopen automatically after the new installation passes its startup check.",
+        )
+        win._progress_caption.configure(text="HANDING OFF TO WINDOWS INSTALLER")
+        self._render_update_progress(win, 100)
+        self.root.after(1100, self.root.destroy)
+
+    def _update_failed(self, win, error: Exception):
+        if not win.winfo_exists():
+            return
+        pending = getattr(win, "_pending_update", None)
+        if pending:
+            self._cleanup_prepared_update(pending)
+            win._pending_update = None
+        win._status_title.configure(text="The update could not be prepared", fg=theme.DANGER)
+        win._status_detail.configure(
+            text=(
+                f"{error}\n\nYour current installation has not been replaced. "
+                "You can use the official download page instead."
+            )
+        )
+        win._progress_caption.configure(text="UPDATE NOT INSTALLED")
+        win._action_button.configure(
+            state=tk.NORMAL, text="Open official download page",
+            command=lambda: webbrowser.open(_DOWNLOAD_PAGE),
+        )
+        win._close_button.configure(state=tk.NORMAL, text="Close")
+
+    def _close_update_center(self, win):
+        if not win.winfo_exists():
+            return
+        if getattr(win, "_download_started", False) and getattr(win, "_pending_update", None) is None:
+            return
+        pending = getattr(win, "_pending_update", None)
+        if pending:
+            self._cleanup_prepared_update(pending)
+            win._pending_update = None
+        win.destroy()
+        if getattr(self, "_update_dialog", None) is win:
+            self._update_dialog = None
 
     def _terms_marker_path(self) -> str:
         home = os.path.expanduser("~")
