@@ -173,6 +173,9 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertEqual(wapiti[wapiti.index("-o") + 1], "/tmp/wapiti-report.txt")
         self.assertIn(3, cases["brakeman_local_rails_sql_injection_fixture"]["accepted_exit_codes"])
         self.assertEqual(cases["droopescan_local_drupal_fingerprint"]["expected_output_regex"], "(?i)(Scan finished|No interesting urls found)")
+        self.assertRegex(cases["ultra_fast_port_scan"]["expected_output_regex"], r"Open \\[0-9.\\]+:80")
+        self.assertIn("/reflect?q=oposite", " ".join(cases["waf_bypass_scan"]["command"]))
+        self.assertEqual(cases["smart_directory_scan"]["expected_output_regex"], "(?i)(/api/|/assets/)")
 
     def test_openapi_fixture_contains_a_generatable_query_parameter_example(self):
         import inspect
@@ -186,6 +189,8 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         from scripts.run_tool_runtime_lab import create_web_fixture
         source = inspect.getsource(create_web_fixture)
         self.assertIn('status_code = 404', source)
+        self.assertIn('path == "/api/"', source)
+        self.assertIn('path == "/assets/"', source)
         self.assertIn('self.send_response(status_code)', source)
         self.assertIn('elif path == "/":', source)
 

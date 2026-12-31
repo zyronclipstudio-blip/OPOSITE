@@ -542,6 +542,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == "/admin":
             body = b"OPOSITE disposable admin route\\n"
             content_type = "text/plain"
+        elif path == "/api/":
+            body = b"OPOSITE disposable API directory"
+            content_type = "text/plain"
+        elif path == "/assets/":
+            body = b"OPOSITE disposable assets directory"
+            content_type = "text/plain"
         elif path == "/api/v1/users":
             body = b'{"users": []}'
             content_type = "application/json"
