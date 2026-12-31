@@ -248,11 +248,11 @@ jobs:
             Start-Sleep -Milliseconds 500
           }
 
-          Open-Nav "tools" 23 175 "OPOSITE - Tools"
-          Open-Nav "scope" 23 227 "OPOSITE - authorized targets"
-          Open-Nav "history" 23 123 "OPOSITE - history"
+          Open-Nav "tools" 23 206 "OPOSITE - Tools"
+          Open-Nav "scope" 23 258 "OPOSITE - authorized targets"
+          Open-Nav "history" 23 154 "OPOSITE - history"
           Open-Nav "dashboard" -60 52 "OPOSITE - dashboard"
-          Open-Nav "settings" 23 -54 "OPOSITE - settings"
+          Open-Nav "settings" 23 -85 "OPOSITE - settings"
 
           $app.Refresh()
           if ($app.HasExited) { throw "OPOSITE exited while inspecting navigation screens." }
@@ -324,7 +324,7 @@ jobs:
           [OpositeSearchCapture]::Raise($main)
           [OpositeSearchCapture]::Click(
             ($rootBounds.Left + 23),
-            ($rootBounds.Top + 175)
+            ($rootBounds.Top + 206)
           )
           $tools = [IntPtr]::Zero
           for ($attempt = 0; $attempt -lt 20 -and $tools -eq [IntPtr]::Zero; $attempt++) {
@@ -357,7 +357,7 @@ jobs:
           [OpositeSearchCapture]::Raise($main)
           [OpositeSearchCapture]::Click(
             ($rootBounds.Left + 23),
-            ($rootBounds.Top + 123)
+            ($rootBounds.Top + 154)
           )
           $history = [IntPtr]::Zero
           for ($attempt = 0; $attempt -lt 20 -and $history -eq [IntPtr]::Zero; $attempt++) {

@@ -117,7 +117,7 @@ Start-Sleep -Seconds 5
 # duplicated header link.
 [DemoInput]::Click(
   ($bounds.Left + 23),
-  ($bounds.Top + 42 + 7 + 22 + (2 * 52))
+  ($bounds.Top + 206)
 )
 $tools = [IntPtr]::Zero
 for ($attempt = 0; $attempt -lt 20 -and $tools -eq [IntPtr]::Zero; $attempt++) {
