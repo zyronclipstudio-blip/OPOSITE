@@ -335,6 +335,14 @@ RUN npm install -g retire \
 # MDN's documented CLI requires Node.js 24 or newer.
 # Pin its production runtime and override the affected transitive glob release.
 # Trivy reports CVE-2026-162268 fixed in glob 15.0.14; pin that patched release.
+RUN git clone --depth 1 https://github.com/luisfontes19/xxexploiter /opt/tools/xxexploiter \
+    && cd /opt/tools/xxexploiter \
+    && npm ci --no-audit --no-fund \
+    && npm run build \
+    && npm prune --omit=dev --no-audit --no-fund \
+    && printf '#!/bin/sh\nexec /opt/node24/bin/node /opt/tools/xxexploiter/dist/cli.js "$@"\n' > /usr/local/bin/xxexploiter \
+    && chmod +x /usr/local/bin/xxexploiter
+
 RUN mkdir -p /opt/node24/lib/node_modules/oposite-mdn-observatory-runtime \
     && printf '%s\n' '{"private":true,"dependencies":{"@mdn/mdn-http-observatory":"1.7.2"},"overrides":{"glob":"15.0.14"}}' > /opt/node24/lib/node_modules/oposite-mdn-observatory-runtime/package.json \
     && npm install --prefix /opt/node24/lib/node_modules/oposite-mdn-observatory-runtime --omit=dev --no-audit --no-fund \
@@ -391,9 +399,7 @@ RUN git clone --depth 1 https://github.com/arxenix/firebase-scanner /opt/tools/f
     && printf '#!/bin/sh\nexec python3 /opt/tools/firebase-scanner/scanner.py "$@"\n' > /usr/local/bin/firebase-scanner \
     && chmod +x /usr/local/bin/firebase-scanner
 
-RUN git clone --depth 1 https://github.com/luisfontes19/xxexploiter /opt/tools/xxexploiter \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/xxexploiter/xxexploiter.py "$@"\n' > /usr/local/bin/xxexploiter \
-    && chmod +x /usr/local/bin/xxexploiter
+RUN test -s /opt/tools/xxexploiter/dist/cli.js && test -x /usr/local/bin/xxexploiter
 
 RUN git clone --depth 1 https://github.com/laramies/metagoofil /opt/tools/metagoofil \
     && printf '#!/bin/sh\nexec python3 /opt/tools/metagoofil/metagoofil.py "$@"\n' > /usr/local/bin/metagoofil \
@@ -550,6 +556,13 @@ RUN set -eux; \
     uv pip check --python /opt/toolsenv/bin/python; \
     /opt/toolsenv/bin/python -c 'from impacket import nmb, smb, smbconnection, smb3; from ldap3 import Server, Connection, DSA; import yaml'
 
+RUN git clone --depth 1 --branch v0.17.0 https://github.com/aquasecurity/kube-bench /opt/kube-bench-config
+
+RUN set -eux; \
+    mkdir -p /opt/perl5; \
+    PERL_MM_USE_DEFAULT=1 PERL_MM_OPT="INSTALL_BASE=/opt/perl5" cpan -T Encoding::BER; \
+    PERL5LIB=/opt/perl5/lib/perl5 perl -MEncoding::BER -e 'exit 0'
+
 # pip is build-only. Remove its vendored SBOM and launchers from every runtime
 # virtualenv, and remove the builder's global pip before copying executables.
 RUN set -eux; \
@@ -574,7 +587,7 @@ RUN find /opt/tools -maxdepth 2 -type d -name ".git" -exec rm -rf {} + \
 # ---------------------------------------------------------------------------
 # STAGE 2: final - a fresh slim image with ONLY what's needed to run the
 # tools: their runtime interpreters/libs (perl, ruby, nodejs - no -dev
-# packages, no build-essential, no Go toolchain, no git/curl/wget/unzip),
+# packages, no build-essential, no Go toolchain, no curl/wget/unzip; git is retained for git-dumper),
 # plus the compiled binaries, the isolated Python venv, and the cloned
 # script repos copied over from the builder stage above.
 # ---------------------------------------------------------------------------
@@ -582,6 +595,7 @@ FROM python:3.14-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     perl \
+    git \
     ruby \
     libcurl4 \
     ca-certificates \
@@ -601,6 +615,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libcap2-bin \
     && setcap cap_net_raw+eip /usr/bin/nmap \
     && useradd --system --create-home --home-dir /home/oposite --shell /usr/sbin/nologin oposite \
+    && mkdir -p /home/oposite/.local/share/hashcat/sessions \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -617,6 +632,8 @@ RUN python3 -m pip install --no-cache-dir fastapi "uvicorn[standard]" \
 COPY --from=builder /usr/local/bin /usr/local/bin
 COPY --from=builder /opt/cloudbrute /opt/cloudbrute
 COPY --from=builder /opt/node24 /opt/node24
+COPY --from=builder /opt/perl5 /opt/perl5
+COPY --from=builder /opt/kube-bench-config/cfg /etc/kube-bench/cfg
 COPY --from=builder /usr/local/go /usr/local/go
 COPY --from=builder /opt/toolsenv /opt/toolsenv
 COPY --from=builder /opt/semgrep-venv /opt/semgrep-venv
@@ -639,6 +656,7 @@ COPY tools_service/paramspider_wrapper.py /usr/local/bin/paramspider-isolated
 RUN chmod +x /usr/local/bin/paramspider-isolated
 
 ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
+ENV PERL5LIB="/opt/perl5/lib/perl5"
 
 # enum4linux-ng checks its four Samba client executables before it parses
 # arguments, including --help. Keep this smoke check in the final image,
@@ -658,6 +676,9 @@ RUN /usr/local/go/bin/go version >/dev/null \
     && /usr/local/bin/rustscan --version >/dev/null \
     && /usr/local/bin/trivy --version >/dev/null \
     && /usr/local/bin/wshawk --help >/dev/null \
+    && git --version >/dev/null \
+    && /usr/local/bin/xxexploiter --help >/dev/null \
+    && perl -MEncoding::BER -e 'exit 0' \
     && /usr/local/bin/semgrep --version >/dev/null \
     && /usr/local/bin/njsscan --help >/dev/null \
     && /usr/local/bin/mobsfscan --help >/dev/null \

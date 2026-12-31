@@ -84,3 +84,8 @@ This batch adds a synthetic HTTP Basic Auth target for a tightly bounded Hydra c
 
 
 The exposed-Git fixture is a real disposable bare repository with a commit and dumb-HTTP metadata. Git-dumper must retrieve repository objects from that internal fixture, not merely encounter a lone config file.
+
+
+### Batch 3 runtime corrections
+
+The 70-tool run isolated missing runtime dependencies and fixture setup. The image now builds XXEExploiter from its upstream Node CLI, retains Git for Git-Dumper, installs the Perl Encoding::BER module for RDP-Sec-Check, and includes the pinned kube-bench configuration. Hashcat receives a writable, bounded session tmpfs. Altdns now uses an explicit local wordlist; CloudSplaining writes to an existing temporary directory; Commix uses supported flags; SSH-audit treats its weak-algorithm findings as valid scan evidence while skipping the rate test. kube-bench remains a container-scope local check, not a Kubernetes cluster certification.

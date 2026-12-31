@@ -802,5 +802,19 @@ _PAUSED_TOOLS = set()
             self.assertIn(expected, inspect.getsource(factory))
 
 
+
+    def test_tool_specific_runtime_support_is_bounded(self):
+        runner = Path("scripts/run_tool_runtime_lab.py").read_text(encoding="utf-8")
+        dockerfile = Path("tools_service/Dockerfile").read_text(encoding="utf-8")
+        manifest = load_manifest()
+        kube = next(item for item in manifest["cases"] if item["binary"] == "kube-bench")
+        self.assertIn("/home/oposite/.local/share/hashcat/sessions", runner)
+        self.assertTrue(kube["local_only"])
+        self.assertTrue(kube["run_as_root"])
+        self.assertIn("npm ci --no-audit --no-fund", dockerfile)
+        self.assertIn("cpan -T Encoding::BER", dockerfile)
+        self.assertIn("kube-bench-config", dockerfile)
+        self.assertIn("git", dockerfile)
+
 if __name__ == "__main__":
     unittest.main()

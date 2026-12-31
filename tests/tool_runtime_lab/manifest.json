@@ -1081,7 +1081,9 @@
         "-i",
         "{workspace_path}/altdns/seeds.txt",
         "-o",
-        "/tmp/oposite-altdns-permutations.txt"
+        "/tmp/oposite-altdns-permutations.txt",
+        "-w",
+        "{workspace_path}/altdns/words.txt"
       ],
       "expected_output_regex": "(?i)(dev-api|staging-api|api-dev|permutation|subdomain)",
       "timeout_seconds": 60
@@ -1098,7 +1100,7 @@
         "--input-file",
         "{workspace_path}/iam/policy.json",
         "--output",
-        "/tmp/oposite-cloudsplaining-report"
+        "/tmp"
       ],
       "expected_output_regex": "(?i)(wildcard|privilege|policy|finding|report)",
       "timeout_seconds": 60
@@ -1130,8 +1132,6 @@
         "http://{target_alias}/cmdi?ip=127.0.0.1",
         "--batch",
         "--level",
-        "1",
-        "--risk",
         "1"
       ],
       "expected_output_regex": "(?i)(not injectable|not vulnerable|command injection|commix)",
@@ -1266,13 +1266,15 @@
       "profile": "ssh_fixture",
       "command": [
         "ssh-audit",
+        "--skip-rate-test",
         "{target_alias}"
       ],
-      "expected_output_regex": "(?i)(SSH-2\\.0|key exchange|encryption algorithms|server host key)",
+      "expected_output_regex": "(?i)(using broken|weak cipher|server host key|message authentication code algorithms)",
       "timeout_seconds": 45,
       "accepted_exit_codes": [
         0,
-        1
+        1,
+        3
       ]
     },
     {
@@ -1300,7 +1302,9 @@
         "kube-bench",
         "run",
         "--targets",
-        "node,policies"
+        "node,policies",
+        "--version",
+        "1.24"
       ],
       "expected_output_regex": "(?i)(\\[FAIL\\]|\\[WARN\\]|Summary|checks)",
       "timeout_seconds": 60,
@@ -1308,7 +1312,8 @@
         0,
         1
       ],
-      "local_only": true
+      "local_only": true,
+      "run_as_root": true
     },
     {
       "id": "rdp_security_check_local_negotiation_fixture",
