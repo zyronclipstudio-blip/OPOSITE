@@ -66,6 +66,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
                 "code_scan", "python_code_scan", "iac_scan", "secret_scan",
                 "verified_secret_scan", "go_code_scan", "node_code_scan", "dns_toolkit_scan", "directory_scan", "vuln_scan", "smtp_enum_scan", "jslib_scan", "param_scan",
                 "ruby_code_scan", "container_scan", "mobile_scan", "vhost_scan",
+                "subdomain_permutation_scan", "iam_risk_scan", "bruteforce_scan", "hash_crack_scan",
             },
         )
         for case in workspace_cases:
@@ -504,7 +505,7 @@ _PAUSED_TOOLS = set()
 
     def test_smb_fixture_uses_tools_virtualenv_python(self):
         # Impacket is installed in /opt/toolsenv, not the final image's system Python.
-        self.assertIn('fixture_python = "/opt/toolsenv/bin/python" if fixture_type == "smb" else "python3"', Path("scripts/run_tool_runtime_lab.py").read_text(encoding="utf-8"))
+        self.assertIn('"/opt/toolsenv/bin/python" if fixture_type in {"smb", "websocket"}', Path("scripts/run_tool_runtime_lab.py").read_text(encoding="utf-8"))
 
     def test_smb_fixture_uses_standard_port_with_minimal_bind_capability(self):
         script = Path("scripts/run_tool_runtime_lab.py").read_text(encoding="utf-8")
@@ -550,7 +551,7 @@ _PAUSED_TOOLS = set()
             compile(source, "server.py", "exec")
             runner = Path(__file__).resolve().parents[1] / "scripts/run_tool_runtime_lab.py"
             runner_text = runner.read_text(encoding="utf-8")
-            self.assertIn('if fixture_type in {"smb", "web"}:', runner_text)
+            self.assertIn('if fixture_type in {"smb", "web", "hydra", "ssh", "rdp"}:', runner_text)
             self.assertIn('"--cap-add=NET_BIND_SERVICE"', runner_text)
         finally:
             fixture.cleanup()

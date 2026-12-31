@@ -1227,9 +1227,9 @@
       "command": [
         "hydra",
         "-L",
-        "/workspace/hydra/users.txt",
+        "{workspace_path}/hydra/users.txt",
         "-P",
-        "/workspace/hydra/passwords.txt",
+        "{workspace_path}/hydra/passwords.txt",
         "-f",
         "{target_alias}",
         "http-get"
