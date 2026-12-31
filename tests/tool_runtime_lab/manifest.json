@@ -695,6 +695,53 @@
       ],
       "expected_output_regex": "CVE-2012-6708",
       "timeout_seconds": 60
+    },
+    {
+      "id": "arjun_local_search_parameter_discovery",
+      "tool": "param_scan",
+      "binary": "arjun",
+      "profile": "web_fixture",
+      "command": [
+        "arjun",
+        "-u",
+        "http://{target_alias}/search",
+        "--stable"
+      ],
+      "expected_output_regex": "(?i)(parameter|q)",
+      "timeout_seconds": 150
+    },
+    {
+      "id": "dalfox_local_reflected_xss_fixture",
+      "tool": "xss_scan",
+      "binary": "dalfox",
+      "profile": "web_fixture",
+      "command": [
+        "dalfox",
+        "url",
+        "http://{target_alias}/reflect?q=oposite"
+      ],
+      "expected_output_regex": "(?i)(POC|VULN|reflected)",
+      "timeout_seconds": 120
+    },
+    {
+      "id": "sqlmap_local_boolean_sqli_fixture",
+      "tool": "sqli_scan",
+      "binary": "sqlmap",
+      "profile": "web_fixture",
+      "command": [
+        "sqlmap",
+        "-u",
+        "http://{target_alias}/sqli?id=1",
+        "--batch",
+        "--level=1",
+        "--risk=1",
+        "--technique=B",
+        "--timeout=5",
+        "--retries=1",
+        "--threads=1"
+      ],
+      "expected_output_regex": "(?i)(is vulnerable|Parameter: id|injection point)",
+      "timeout_seconds": 150
     }
   ],
   "unverified_tools": [
@@ -784,7 +831,6 @@
     "oob_scan",
     "origin_ip_scan",
     "osint_scan",
-    "param_scan",
     "passive_param_scan",
     "phone_scan",
     "proto_pollution_scan",
@@ -797,7 +843,6 @@
     "security_grade_scan",
     "smart_directory_scan",
     "snaffler_share_hunt_scan",
-    "sqli_scan",
     "ssh_audit_scan",
     "ssl_grade_scan",
     "ssrf_scan",
@@ -814,7 +859,6 @@
     "websocket_scan",
     "winpeas_local_enum_scan",
     "wordpress_scan",
-    "xss_scan",
     "xxe_scan",
     "zap_scan"
   ]

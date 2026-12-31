@@ -511,15 +511,24 @@ def create_ftp_fixture() -> tempfile.TemporaryDirectory:
 
 
 def create_web_fixture() -> tempfile.TemporaryDirectory:
-    """Create a small HTTP target with deterministic robots, JavaScript and file-leak fixtures."""
+    """Create deterministic HTTP, reflection, parameter and SQLi fixtures on an isolated network."""
     temporary = tempfile.TemporaryDirectory(prefix="oposite-web-fixture-")
     root = Path(temporary.name)
     root.chmod(0o755)
     (root / "server.py").write_text(
-        """import http.server, threading
+        """import http.server, sqlite3, threading
+from urllib.parse import parse_qs, urlsplit
+
+database = sqlite3.connect(":memory:", check_same_thread=False)
+database.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT)")
+database.executemany("INSERT INTO items (id, name) VALUES (?, ?)", [(1, "fixture-one"), (2, "fixture-two")])
+database.commit()
+
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        path = self.path.split("?", 1)[0]
+        parsed = urlsplit(self.path)
+        path = parsed.path
+        params = parse_qs(parsed.query, keep_blank_values=True)
         if path == "/robots.txt":
             body = b"User-agent: *\\nDisallow: /admin\\n"
             content_type = "text/plain"
@@ -535,6 +544,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == "/api/v1/users":
             body = b'{"users": []}'
             content_type = "application/json"
+        elif path == "/search":
+            value = params.get("q", [""])[0]
+            body = ("search-result:" + value).encode() if value else b"no query supplied"
+            content_type = "text/plain"
+        elif path == "/reflect":
+            value = params.get("q", [""])[0].encode()
+            body = b"<html><body>Search result: " + value + b"</body></html>"
+            content_type = "text/html"
+        elif path == "/sqli":
+            value = params.get("id", ["1"])[0]
+            try:
+                rows = database.execute(f"SELECT name FROM items WHERE id = {value}").fetchall()
+                body = ("rows:" + ",".join(row[0] for row in rows)).encode()
+            except sqlite3.Error:
+                body = b"database error"
+            content_type = "text/plain"
         else:
             body = b'<html><head><script src="/assets/app.js"></script></head><body><a href="/admin">Admin</a></body></html>'
             content_type = "text/html"
@@ -559,7 +584,6 @@ http.server.ThreadingHTTPServer(("0.0.0.0", 80), Handler).serve_forever()
         encoding="utf-8",
     )
     return temporary
-
 
 def create_whois_fixture() -> tempfile.TemporaryDirectory:
     """Create a local WHOIS-like TCP service with synthetic registration data."""

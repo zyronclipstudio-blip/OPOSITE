@@ -440,6 +440,10 @@ _PAUSED_TOOLS = set()
             self.assertIn("Disallow: /admin", source)
             self.assertIn("googleApiKey", source)
             self.assertIn("/.git/config", source)
+            self.assertIn('path == "/search"', source)
+            self.assertIn('path == "/reflect"', source)
+            self.assertIn('path == "/sqli"', source)
+            self.assertIn("sqlite3.connect", source)
             self.assertIn('("0.0.0.0", 80)', source)
             compile(source, "server.py", "exec")
             runner = Path(__file__).resolve().parents[1] / "scripts/run_tool_runtime_lab.py"
@@ -448,6 +452,19 @@ _PAUSED_TOOLS = set()
             self.assertIn('"--cap-add=NET_BIND_SERVICE"', runner_text)
         finally:
             fixture.cleanup()
+
+    def test_third_web_batch_has_real_parameter_xss_and_sqli_cases(self):
+        manifest = load_manifest()
+        expected = {"param_scan", "xss_scan", "sqli_scan"}
+        coverage = validate_manifest(manifest)
+        self.assertTrue(expected.issubset(coverage["tested_tools"]))
+        cases = {case["tool"]: case for case in manifest["cases"]}
+        self.assertEqual(cases["param_scan"]["profile"], "web_fixture")
+        self.assertEqual(cases["xss_scan"]["profile"], "web_fixture")
+        self.assertEqual(cases["sqli_scan"]["profile"], "web_fixture")
+        self.assertIn("/search", " ".join(cases["param_scan"]["command"]))
+        self.assertIn("/reflect", " ".join(cases["xss_scan"]["command"]))
+        self.assertIn("/sqli?id=1", " ".join(cases["sqli_scan"]["command"]))
 
     def test_tool_launchers_use_their_installed_python_and_valid_entrypoints(self):
         dockerfile = Path(__file__).resolve().parents[1] / "tools_service/Dockerfile"
