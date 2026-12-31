@@ -11,6 +11,7 @@ from scripts.run_tool_runtime_lab import (
     validate_manifest, normalize_terminal_output,
     create_tls_fixture, create_smtp_fixture, create_ftp_fixture, create_smb_fixture, create_whois_fixture, create_web_fixture,
     create_hydra_fixture, create_ssh_fixture, create_websocket_fixture, create_rdp_fixture,
+    execute_case_queue,
 )
 from scripts.install_pre_push_hook import HOOK_CONTENT
 
@@ -43,6 +44,44 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         grouped_batches = list(iter_case_batches(grouped_cases, 2))
         self.assertEqual([[case["tool"] for case in batch] for batch in grouped_batches],
                          [["tool-a", "tool-a", "tool-b"], ["tool-c"]])
+
+    def test_continuous_queue_keeps_workers_bounded_and_records_failures_without_stopping(self):
+        import threading
+        import time
+
+        cases = [
+            {"id": f"case-{index}", "tool": f"tool-{index}", "binary": "fake", "profile": "local"}
+            for index in range(8)
+        ]
+        profiles = {"local": {}}
+        lock = threading.Lock()
+        active = 0
+        peak = 0
+
+        def fake_execute(case, profile, image, network):
+            nonlocal active, peak
+            with lock:
+                active += 1
+                peak = max(peak, active)
+            try:
+                time.sleep(0.02)
+                if case["id"] == "case-2":
+                    raise RuntimeError("injected case failure")
+                return {"id": case["id"], "tool": case["tool"], "binary": "fake",
+                        "status": "passed", "expected_output_matched": True,
+                        "duration_seconds": 0.02, "output_excerpt": "", "reason": ""}
+            finally:
+                with lock:
+                    active -= 1
+
+        with mock.patch("scripts.run_tool_runtime_lab.execute_case", side_effect=fake_execute):
+            results = execute_case_queue(cases, profiles, "image", "network", workers_limit=3)
+
+        self.assertEqual(len(results), len(cases))
+        self.assertEqual({result["id"] for result in results}, {case["id"] for case in cases})
+        self.assertEqual(sum(result["status"] == "failed" for result in results), 1)
+        self.assertLessEqual(peak, 3)
+        self.assertGreater(peak, 1)
 
     def test_pre_push_hook_runs_fast_suite_and_keeps_full_docker_lab_opt_in(self):
         self.assertIn("tests.test_tool_runtime_lab", HOOK_CONTENT)
