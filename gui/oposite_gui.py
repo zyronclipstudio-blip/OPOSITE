@@ -380,6 +380,7 @@ class OpositeApp:
         win._close_button = close_button
         win._pending_update = None
         win._download_started = False
+        win._download_active = False
         win._cancelled = False
 
         if can_self_update:
@@ -457,6 +458,7 @@ class OpositeApp:
         if not win.winfo_exists() or win._download_started:
             return
         win._download_started = True
+        win._download_active = True
         win._action_button.configure(state=tk.DISABLED, text="Downloading installer...")
         win._close_button.configure(state=tk.DISABLED)
         self._set_update_stage(
@@ -554,6 +556,7 @@ class OpositeApp:
             self._cleanup_prepared_update(pending)
             return
         win._pending_update = pending
+        win._download_active = False
         self._render_update_progress(win, 100)
         win._progress_caption.configure(text="PACKAGE DOWNLOADED AND VERIFIED")
         self._set_update_stage(
@@ -619,6 +622,7 @@ class OpositeApp:
     def _update_failed(self, win, error: Exception):
         if not win.winfo_exists():
             return
+        win._download_active = False
         pending = getattr(win, "_pending_update", None)
         if pending:
             self._cleanup_prepared_update(pending)
@@ -640,7 +644,7 @@ class OpositeApp:
     def _close_update_center(self, win):
         if not win.winfo_exists():
             return
-        if getattr(win, "_download_started", False) and getattr(win, "_pending_update", None) is None:
+        if getattr(win, "_download_active", False):
             return
         pending = getattr(win, "_pending_update", None)
         if pending:
