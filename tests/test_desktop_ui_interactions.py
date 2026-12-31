@@ -70,8 +70,8 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
 
     def _top_levels(self):
         return [
-            child for child in self.root.winfo_children()
-            if isinstance(child, tk.Toplevel) and child.winfo_exists()
+            widget for widget in self._walk(self.root)
+            if isinstance(widget, tk.Toplevel) and widget.winfo_exists()
         ]
 
     def _pump_until(self, predicate, timeout=8.0):
