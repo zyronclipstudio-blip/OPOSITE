@@ -30,6 +30,7 @@ DEFAULT_BATCH_SIZE = 20
 DEFAULT_WORKERS = 10
 MAX_BATCH_SIZE = 20
 MAX_WORKERS = 10
+TARGET_READY_WORKERS = 5
 
 
 class LabError(RuntimeError):
@@ -430,7 +431,11 @@ def docker_case_args(
     home = "/home/oposite" if case.get("tool") == "wordpress_scan" else "/tmp"
     args.extend([
         "--network", network, "--read-only",
-        "--tmpfs", "/tmp:rw,noexec,nosuid,size=128m",
+        "--tmpfs", (
+            "/tmp:rw,nosuid,size=256m,mode=1777"
+            if case.get("tool") in {"zap_scan", "dom_webapp_scan"}
+            else "/tmp:rw,noexec,nosuid,size=128m"
+        ),
         "--memory", "1g", "--pids-limit", "256",
         "--env", f"HOME={home}", "--env", "XDG_CONFIG_HOME=/tmp/.config",
         "--cap-drop", "ALL",
@@ -1013,6 +1018,45 @@ def target_is_ready(image: str, network: str, ready_url: str, alias: str) -> boo
     return docker(["run", "--rm", "--network", network, image, "python3", "-c", probe], 100).returncode == 0
 
 
+def check_target_readiness(
+    image: str,
+    network: str,
+    checks: list[tuple[str, str, str, str]],
+    max_workers: int = TARGET_READY_WORKERS,
+) -> list[str]:
+    """Probe every started disposable target concurrently with a bounded helper pool."""
+    if isinstance(max_workers, bool) or not isinstance(max_workers, int) or not 1 <= max_workers <= MAX_WORKERS:
+        raise ValueError(f"max_workers must be between 1 and {MAX_WORKERS}")
+    if not checks:
+        return []
+
+    failures: list[str] = []
+    with ThreadPoolExecutor(
+        max_workers=min(max_workers, len(checks)), thread_name_prefix="oposite-ready"
+    ) as executor:
+        future_checks = {
+            executor.submit(target_is_ready, image, network, ready_url, alias): (profile_id, target)
+            for profile_id, target, ready_url, alias in checks
+        }
+        for future in as_completed(future_checks):
+            profile_id, target = future_checks[future]
+            try:
+                ready = future.result()
+                failure_reason = "readiness URL did not respond"
+            except Exception as exc:
+                ready = False
+                failure_reason = f"readiness probe error: {type(exc).__name__}: {exc}"
+            if ready:
+                continue
+            target_logs = docker(["logs", target], 30)
+            log_excerpt = ((target_logs.stdout or "") + (target_logs.stderr or ""))[-2000:]
+            failures.append(
+                f"Target profile {profile_id} failed readiness ({failure_reason}); "
+                f"container logs: {log_excerpt or '[no container logs]'}"
+            )
+    return failures
+
+
 def iter_case_batches(cases: list[dict[str, Any]], batch_size: int = DEFAULT_BATCH_SIZE):
     """Yield ordered batches of distinct tools, keeping every tool's cases together."""
     if isinstance(batch_size, bool) or not isinstance(batch_size, int) or not 1 <= batch_size <= MAX_BATCH_SIZE:
@@ -1134,6 +1178,8 @@ def run_lab(
         if net.returncode:
             raise LabError(net.stderr.strip() or "Could not create isolated internal Docker network")
 
+        readiness_checks: list[tuple[str, str, str, str]] = []
+        target_preparation_started = time.monotonic()
         for profile_id, profile in data["profiles"].items():
             target = f"oposite-lab-{profile_id}-{suffix}"
             target_names.append(target)
@@ -1175,13 +1221,17 @@ def run_lab(
             if target_run.returncode:
                 raise LabError(target_run.stderr.strip() or f"Could not start target profile {profile_id}")
             ready_url = profile.get("ready_url", "http://{target_alias}:3000/")
-            if not target_is_ready(image, network, ready_url, alias):
-                target_logs = docker(["logs", target], 30)
-                log_excerpt = ((target_logs.stdout or "") + (target_logs.stderr or ""))[-2000:]
-                raise LabError(
-                    f"Target profile {profile_id} did not become ready; "
-                    f"container logs: {log_excerpt or '[no container logs]'}"
-                )
+            readiness_checks.append((profile_id, target, ready_url, alias))
+
+        readiness_failures = check_target_readiness(image, network, readiness_checks)
+        if readiness_failures:
+            raise LabError("; ".join(readiness_failures))
+        print(
+            f"TARGET PREPARATION COMPLETE: {len(readiness_checks)} targets in "
+            f"{time.monotonic() - target_preparation_started:.2f}s; "
+            f"up to {min(TARGET_READY_WORKERS, len(readiness_checks))} concurrent readiness probes",
+            flush=True,
+        )
 
         print(
             f"QUEUED {len(data['cases'])} isolated lab cases in {len(batches)} batches "
