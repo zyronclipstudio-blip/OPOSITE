@@ -587,6 +587,7 @@ COPY --from=builder /opt/netexec-venv /opt/netexec-venv
 COPY --from=builder /opt/mobsfscan-venv /opt/mobsfscan-venv
 COPY --from=builder /opt/njsscan-venv /opt/njsscan-venv
 COPY --from=builder /opt/tools /opt/tools
+COPY --from=builder /root/.whatwaf /home/oposite/.whatwaf
 COPY --from=builder /var/lib/gems /var/lib/gems
 
 COPY guardian /app/guardian
