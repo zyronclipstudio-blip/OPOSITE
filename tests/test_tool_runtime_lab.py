@@ -139,9 +139,8 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
 
         self.assertIn("smbclient", final_stage)
         self.assertIn("samba-common-bin", final_stage)
-        for dependency in ("nmblookup", "net", "rpcclient", "smbclient"):
-            with self.subTest(dependency=dependency):
-                self.assertIn(f'command -v "{dependency}"', final_stage)
+        self.assertIn("for dependency in nmblookup net rpcclient smbclient; do", final_stage)
+        self.assertIn('command -v "$dependency"', final_stage)
         self.assertIn("COPY --from=builder /opt/toolsenv /opt/toolsenv", final_stage)
         self.assertIn("from ldap3 import Server, Connection, DSA; import yaml", final_stage)
         self.assertIn("/usr/local/bin/enum4linux-ng --help >/dev/null", final_stage)

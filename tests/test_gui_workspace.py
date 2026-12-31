@@ -125,6 +125,8 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
         self.assertIn('Wait-ForSection "Run history"', workflow)
         self.assertNotIn("($rootBounds.Top + 175)", workflow)
         self.assertNotIn("($rootBounds.Top + 123)", workflow)
+        self.assertIn('if ($expectedSection -eq "Tools catalogue")', workflow)
+        self.assertIn("Start-Sleep -Seconds 2", workflow)
 
         demo = (ROOT / "scripts" / "capture_marketing_demo.ps1").read_text(encoding="utf-8")
         self.assertIn("ClickClient($main, 23, 175)", demo)

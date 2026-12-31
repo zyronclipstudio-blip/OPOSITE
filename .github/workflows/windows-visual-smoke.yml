@@ -263,6 +263,11 @@ jobs:
             [OpositeNavCapture]::Raise($main)
             [OpositeNavCapture]::ClickClient($main, $clickX, $clickY)
             Wait-ForSection $expectedSection
+            if ($expectedSection -eq "Tools catalogue") {
+              # The workspace section marker is written before the catalogue's
+              # batched card population finishes. Let its initial cards render.
+              Start-Sleep -Seconds 2
+            }
             $app.Refresh()
             if ($app.HasExited) { throw "OPOSITE exited after opening $name." }
             Save-Window $name $main
