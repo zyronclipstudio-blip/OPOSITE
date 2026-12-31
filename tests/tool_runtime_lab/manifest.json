@@ -38,7 +38,7 @@
       "ready_url": "http://{target_alias}:8081/"
     },
     "web_fixture": {
-      "target_alias": "web-fixture",
+      "target_alias": "web-fixture.test",
       "image": "tools_image",
       "fixture_type": "web",
       "ready_url": "http://{target_alias}:8081/"
@@ -505,7 +505,7 @@
         "1",
         "--debug"
       ],
-      "expected_output_regex": "(?i)(http://web-fixture|/admin|/assets/app.js)",
+      "expected_output_regex": "(?i)(http://web-fixture.test|/admin|/assets/app.js)",
       "timeout_seconds": 90
     },
     {
@@ -634,7 +634,7 @@
         "snallygaster",
         "{target_alias}"
       ],
-      "expected_output_regex": "(?i)(git_config|git/config|http://web-fixture|exposed)",
+      "expected_output_regex": "(?i)(git_config|git/config|http://web-fixture.test|exposed)",
       "timeout_seconds": 90
     },
     {
