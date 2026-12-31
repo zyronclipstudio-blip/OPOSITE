@@ -176,6 +176,11 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
             or not isinstance(workspace_fixture, str)
         ):
             raise ValueError(f"Case {cid} may use a writable workspace only for the isolated Hashcat or Altdns fixture")
+        writable_log_file = case.get("writable_log_file", False)
+        if not isinstance(writable_log_file, bool) or (
+            writable_log_file and (tool != "ssrf_scan" or not isinstance(workspace_fixture, str))
+        ):
+            raise ValueError(f"Case {cid} may use a writable log file only for the SSRFmap workspace fixture")
         expected_output_file = case.get("expected_output_file")
         if expected_output_file is not None:
             if (
@@ -309,6 +314,7 @@ def materialize_workspace_fixture(
     """Stage disposable fixture copies for generated secrets and tools needing writable input."""
     needs_copy = bool(
         case.get("generate_aws_dummy_credentials") or case.get("writable_workspace")
+        or case.get("writable_log_file")
     )
     if not needs_copy:
         return None, workspace_path
@@ -331,6 +337,11 @@ def materialize_workspace_fixture(
                 raise LabError(f"Case {case['id']} is missing the Altdns output directory")
             output_file.touch(exist_ok=True)
             output_file.chmod(0o666)
+        if case.get("writable_log_file") and case.get("tool") == "ssrf_scan":
+            log_file = staged_workspace / "ssrfmap" / "SSRFmap.log"
+            log_file.parent.mkdir(parents=True, exist_ok=True)
+            log_file.touch(exist_ok=True)
+            log_file.chmod(0o666)
         if case.get("generate_aws_dummy_credentials"):
             credentials_file = staged_workspace / "secrets" / "dummy-credentials.env"
             content = credentials_file.read_text(encoding="utf-8")
@@ -396,6 +407,16 @@ def docker_case_args(
     if case.get("tool") == "wordpress_scan":
         # Preserve the image-baked WPScan database while allowing its runtime cache to be written.
         args.extend(["--tmpfs", "/home/oposite/.cache/wpscan/cache:rw,noexec,nosuid,size=32m"])
+    if case.get("writable_log_file") and case.get("tool") == "ssrf_scan":
+        if workspace_path is None:
+            raise ValueError("SSRFmap writable log fixture requires a staged workspace")
+        log_file = Path(workspace_path).resolve() / "ssrfmap" / "SSRFmap.log"
+        if not log_file.is_file():
+            raise ValueError("SSRFmap writable log fixture file is missing")
+        args.extend([
+            "--mount", f"type=bind,src={log_file},dst=/opt/tools/ssrfmap/SSRFmap.log",
+            "--tmpfs", "/opt/tools/ssrfmap/loot:rw,noexec,nosuid,size=32m,mode=1777",
+        ])
     for capability in case.get("capabilities", []):
         if capability not in ALLOWED_CASE_CAPABILITIES:
             raise ValueError(f"Unsupported Linux capability: {capability}")
