@@ -93,6 +93,7 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
         self.assertIn("READ-ONLY PREVIEW", source)
         self.assertIn("LOCAL EXECUTION", source)
         self.assertIn("GUARDIAN GATE ON", source)
+        self.assertIn("ACTIVE TARGET:", source)
         self.assertIn("self.app._header = top", source)
         self.assertIn('self._action(top_actions, "Dashboard", self.app._open_dashboard)', source)
         self.assertNotIn('self._action(top_actions, "Tools"', source)

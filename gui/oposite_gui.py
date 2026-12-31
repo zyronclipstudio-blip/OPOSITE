@@ -580,8 +580,15 @@ class OpositeApp:
         try:
             if isinstance(target, str) and target in guardian.load_scope():
                 self.active_target = target
+                self._refresh_active_target_status(target)
         except Exception:
             pass  # display state must never affect Guardian or tool execution
+
+    def _refresh_active_target_status(self, target: str | None):
+        """Update the visible active-target label without changing Guardian scope."""
+        status_var = getattr(self, "_active_target_status_var", None)
+        if status_var is not None:
+            status_var.set(f"ACTIVE TARGET: {target or 'none'}")
 
     def _log_from_tools_panel(self, text: str):
         # Tools panel runs its scans on its own worker thread, so this
@@ -1189,6 +1196,9 @@ class OpositeApp:
                 try:
                     if intent.target in guardian.load_scope():
                         self.active_target = intent.target
+                        self.root.after(
+                            0, lambda target=intent.target: self._refresh_active_target_status(target)
+                        )
                 except Exception:
                     # Target display state must never affect Guardian or execution.
                     pass

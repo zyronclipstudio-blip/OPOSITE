@@ -270,6 +270,14 @@ class DesktopWorkspace:
             font=("Segoe UI", 8), anchor="w",
         )
         self.path_status.pack(side=tk.LEFT, padx=(6, 16))
+        self.app._active_target_status_var = tk.StringVar(
+            value=f"ACTIVE TARGET: {getattr(self.app, 'active_target', None) or 'none'}"
+        )
+        tk.Label(
+            status, textvariable=self.app._active_target_status_var,
+            bg=_PANEL, fg=_MUTED, font=("Segoe UI", 8),
+            anchor="w", width=34,
+        ).pack(side=tk.LEFT, padx=(0, 8))
         tk.Label(
             status, text="GUARDIAN GATE ON", bg=_PANEL, fg=_GREEN,
             font=("Segoe UI", 8, "bold"),
