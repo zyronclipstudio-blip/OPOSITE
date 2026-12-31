@@ -701,21 +701,21 @@ def create_hydra_fixture() -> tempfile.TemporaryDirectory:
     root = Path(temporary.name)
     root.chmod(0o755)
     (root / "server.py").write_text(
-        "import base64, http.server, threading\\n"
-        "class Handler(http.server.BaseHTTPRequestHandler):\\n"
-        " def do_GET(self):\\n"
-        "  expected = \"Basic \" + base64.b64encode(b'admin:admin').decode()\\n"
-        "  if self.headers.get('Authorization') == expected:\\n"
-        "   body=b'OPOSITE disposable authenticated fixture'; self.send_response(200)\\n"
-        "  else:\\n"
-        "   body=b'authentication required'; self.send_response(401); self.send_header('WWW-Authenticate','Basic realm=OPOSITE-LAB')\\n"
-        "  self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body)\\n"
-        " def log_message(self,*args): pass\\n"
-        "class Health(http.server.BaseHTTPRequestHandler):\\n"
-        " def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\\n"
-        " def log_message(self,*args): pass\\n"
-        "threading.Thread(target=lambda:http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\\n"
-        "http.server.HTTPServer(('0.0.0.0',80),Handler).serve_forever()\\n",
+        "import base64, http.server, threading\n"
+        "class Handler(http.server.BaseHTTPRequestHandler):\n"
+        " def do_GET(self):\n"
+        "  expected = \"Basic \" + base64.b64encode(b'admin:admin').decode()\n"
+        "  if self.headers.get('Authorization') == expected:\n"
+        "   body=b'OPOSITE disposable authenticated fixture'; self.send_response(200)\n"
+        "  else:\n"
+        "   body=b'authentication required'; self.send_response(401); self.send_header('WWW-Authenticate','Basic realm=OPOSITE-LAB')\n"
+        "  self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body)\n"
+        " def log_message(self,*args): pass\n"
+        "class Health(http.server.BaseHTTPRequestHandler):\n"
+        " def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\n"
+        " def log_message(self,*args): pass\n"
+        "threading.Thread(target=lambda:http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\n"
+        "http.server.HTTPServer(('0.0.0.0',80),Handler).serve_forever()\n",
         encoding="utf-8",
     )
     return temporary
@@ -727,27 +727,27 @@ def create_ssh_fixture() -> tempfile.TemporaryDirectory:
     root = Path(temporary.name)
     root.chmod(0o755)
     (root / "server.py").write_text(
-        "import http.server, socket, threading, time\\n"
-        "import paramiko\\n"
-        "host_key=paramiko.RSAKey.generate(2048)\\n"
-        "class Health(http.server.BaseHTTPRequestHandler):\\n"
-        " def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\\n"
-        " def log_message(self,*args): pass\\n"
-        "class Server(paramiko.ServerInterface):\\n"
-        " def check_auth_none(self,username): return paramiko.AUTH_FAILED\\n"
-        " def get_allowed_auths(self,username): return 'password'\\n"
-        " def check_channel_request(self,kind,chanid): return paramiko.OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED\\n"
-        "def serve(conn):\\n"
-        " transport=paramiko.Transport(conn); transport.add_server_key(host_key)\\n"
-        " try: transport.start_server(server=Server()); time.sleep(3)\\n"
-        " except Exception: pass\\n"
-        " finally: transport.close(); conn.close()\\n"
-        "def loop():\\n"
-        " sock=socket.socket(); sock.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); sock.bind(('0.0.0.0',22)); sock.listen(20)\\n"
-        " while True:\\n"
-        "  conn,_=sock.accept(); threading.Thread(target=serve,args=(conn,),daemon=True).start()\\n"
-        "threading.Thread(target=lambda:http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\\n"
-        "loop()\\n",
+        "import http.server, socket, threading, time\n"
+        "import paramiko\n"
+        "host_key=paramiko.RSAKey.generate(2048)\n"
+        "class Health(http.server.BaseHTTPRequestHandler):\n"
+        " def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\n"
+        " def log_message(self,*args): pass\n"
+        "class Server(paramiko.ServerInterface):\n"
+        " def check_auth_none(self,username): return paramiko.AUTH_FAILED\n"
+        " def get_allowed_auths(self,username): return 'password'\n"
+        " def check_channel_request(self,kind,chanid): return paramiko.OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED\n"
+        "def serve(conn):\n"
+        " transport=paramiko.Transport(conn); transport.add_server_key(host_key)\n"
+        " try: transport.start_server(server=Server()); time.sleep(3)\n"
+        " except Exception: pass\n"
+        " finally: transport.close(); conn.close()\n"
+        "def loop():\n"
+        " sock=socket.socket(); sock.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); sock.bind(('0.0.0.0',22)); sock.listen(20)\n"
+        " while True:\n"
+        "  conn,_=sock.accept(); threading.Thread(target=serve,args=(conn,),daemon=True).start()\n"
+        "threading.Thread(target=lambda:http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\n"
+        "loop()\n",
         encoding="utf-8",
     )
     return temporary
@@ -759,17 +759,17 @@ def create_websocket_fixture() -> tempfile.TemporaryDirectory:
     root = Path(temporary.name)
     root.chmod(0o755)
     (root / "server.py").write_text(
-        "import asyncio, http.server, threading\\n"
-        "import websockets\\n"
-        "async def echo(ws):\\n"
-        " async for message in ws: await ws.send(message)\\n"
-        "async def serve_ws():\\n"
-        " async with websockets.serve(echo,'0.0.0.0',8765): await asyncio.Future()\\n"
-        "class Health(http.server.BaseHTTPRequestHandler):\\n"
-        " def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\\n"
-        " def log_message(self,*args): pass\\n"
-        "threading.Thread(target=lambda:http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\\n"
-        "asyncio.run(serve_ws())\\n",
+        "import asyncio, http.server, threading\n"
+        "import websockets\n"
+        "async def echo(ws):\n"
+        " async for message in ws: await ws.send(message)\n"
+        "async def serve_ws():\n"
+        " async with websockets.serve(echo,'0.0.0.0',8765): await asyncio.Future()\n"
+        "class Health(http.server.BaseHTTPRequestHandler):\n"
+        " def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\n"
+        " def log_message(self,*args): pass\n"
+        "threading.Thread(target=lambda:http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\n"
+        "asyncio.run(serve_ws())\n",
         encoding="utf-8",
     )
     return temporary
@@ -781,20 +781,20 @@ def create_rdp_fixture() -> tempfile.TemporaryDirectory:
     root = Path(temporary.name)
     root.chmod(0o755)
     (root / "server.py").write_text(
-        "import http.server, socket, threading\\n"
-        "response=bytes.fromhex('030000130ed000001234000200080003000000')\\n"
-        "def loop():\\n"
-        " sock=socket.socket(); sock.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); sock.bind(('0.0.0.0',3389)); sock.listen(10)\\n"
-        " while True:\\n"
-        "  conn,_=sock.accept()\\n"
-        "  try: conn.recv(4096); conn.sendall(response)\\n"
-        "  except OSError: pass\\n"
-        "  finally: conn.close()\\n"
-        "class Health(http.server.BaseHTTPRequestHandler):\\n"
-        " def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\\n"
-        " def log_message(self,*args): pass\\n"
-        "threading.Thread(target=lambda:http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\\n"
-        "loop()\\n",
+        "import http.server, socket, threading\n"
+        "response=bytes.fromhex('030000130ed000001234000200080003000000')\n"
+        "def loop():\n"
+        " sock=socket.socket(); sock.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); sock.bind(('0.0.0.0',3389)); sock.listen(10)\n"
+        " while True:\n"
+        "  conn,_=sock.accept()\n"
+        "  try: conn.recv(4096); conn.sendall(response)\n"
+        "  except OSError: pass\n"
+        "  finally: conn.close()\n"
+        "class Health(http.server.BaseHTTPRequestHandler):\n"
+        " def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b'ready')\n"
+        " def log_message(self,*args): pass\n"
+        "threading.Thread(target=lambda:http.server.HTTPServer(('0.0.0.0',8081),Health).serve_forever(),daemon=True).start()\n"
+        "loop()\n",
         encoding="utf-8",
     )
     return temporary
