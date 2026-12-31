@@ -328,9 +328,7 @@ RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
 # ---------------------------------------------------------------------------
 # Ruby gems and Node/npm global tools.
 # ---------------------------------------------------------------------------
-RUN gem install wpscan --no-document \
-    && XDG_CACHE_HOME=/root/.cache wpscan --update \
-    && test -d /root/.cache/wpscan/db
+RUN gem install wpscan --no-document
 RUN gem install brakeman --no-document
 RUN npm install -g retire \
     && test -x /opt/node24/bin/retire
@@ -622,6 +620,9 @@ RUN find /opt/tools -maxdepth 2 -type d -name ".git" -exec rm -rf {} + \
 # plus the compiled binaries, the isolated Python venv, and the cloned
 # script repos copied over from the builder stage above.
 # ---------------------------------------------------------------------------
+RUN timeout 180s env XDG_CACHE_HOME=/root/.cache wpscan --update \
+    && test -d /root/.cache/wpscan/db
+
 FROM python:3.14-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
