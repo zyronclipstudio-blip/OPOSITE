@@ -353,6 +353,32 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
         statuses = self.app.agent_center.agent_status()
         self.assertTrue(any(item["succeeded"] for item in statuses))
 
+    def test_tool_catalogue_rows_fit_viewport_without_clipping_actions(self):
+        self.app._open_tools_panel()
+        panel = self.app._tools_panel
+        from engine import registry
+
+        expected = set(registry._REGISTRY)
+        self.assertTrue(
+            self._pump_until(lambda: set(panel._rows) == expected, timeout=10),
+            "Tool rows did not finish rendering.",
+        )
+        self.root.update()
+        viewport_width = panel._catalogue_canvas.winfo_width()
+        self.assertGreater(viewport_width, 0)
+        self.assertEqual(
+            panel.list_frame.winfo_width(),
+            viewport_width,
+            "The embedded catalogue must resize with the viewport.",
+        )
+        for tool_key, row in panel._rows.items():
+            with self.subTest(tool=tool_key):
+                right_edge = row["frame"].winfo_rootx() + row["frame"].winfo_width()
+                for button in row["actions"].winfo_children():
+                    if isinstance(button, tk.Button) and button.winfo_ismapped():
+                        button_right = button.winfo_rootx() + button.winfo_width()
+                        self.assertLessEqual(button_right, right_edge + 1)
+
     def test_tool_catalogue_header_buttons_are_wired(self):
         self.app._open_tools_panel()
         panel = self.app._tools_panel
