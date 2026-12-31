@@ -18,7 +18,7 @@ In Git Bash or Linux:
 
     OPOSITE_FULL_LAB=1 git push
 
-The full Docker-backed lab also runs in GitHub Actions for relevant pull requests, using the same Python runner.
+The full Docker-backed lab also runs in GitHub Actions for relevant branch pushes, using the same Python runner. Its status is attached to the pushed commit and appears in the associated pull request. Manual dispatch is available for deliberate full runs.
 
 Run the suite manually:
 
@@ -34,9 +34,27 @@ Remove the local hook installed by this project:
 
 The installer never overwrites a different pre-push hook.
 
-## GitHub Actions
+## GitHub Actions and independent CI lanes
 
-The tool-runtime workflow builds the actual tools image with Buildx, then invokes the same Python runner. It runs for relevant pull-request changes and can also be started manually. A short-lived JSON artifact records each case's exit code, expected-result match, output excerpt, cleanup status, and catalogue coverage.
+The tool-runtime workflow builds the actual tools image with Buildx, then invokes the same Python runner. A short-lived JSON artifact records each case's exit code, expected-result match, output excerpt, cleanup status, and catalogue coverage.
+
+CI is divided into independent lanes so unrelated changes do not rebuild every platform and image:
+
+| Lane | Triggered by relevant changes to |
+|---|---|
+| Python regression | Backend, engine, parser, tools-service Python, shared modules, and tests |
+| Tool runtime lab | Tool adapters/registry, tools-service runtime, and lab manifest/runner |
+| ZAP worker image | ZAP Dockerfile and worker configuration |
+| Backend image | Root Dockerfile, backend, and Guardian |
+| Website build | `site/**` |
+| MCP checks | MCP/authentication code, tests, migrations, and integration UI |
+| Windows GUI smoke | GUI, engine/parser integration, assets, and GUI tests |
+| Windows installer build | Installer/build scripts, updater, installer tests, and packaged MCP utilities |
+| Repository malware scan | Main-branch updates; manually dispatchable on a review branch |
+
+These workflows use branch-push path filters rather than pull-request path filters. GitHub evaluates pull-request path filters against the entire PR diff from its base, so a small follow-up commit can otherwise restart every workflow whose path matched an earlier change in the PR. Push filters evaluate the files changed in that push instead. The checks remain visible on the PR commit. Each lane also supports manual dispatch where appropriate. The repository malware scan is kept off ordinary feature-branch pushes because it scans the whole repository; run it manually before merge or let it run on main.
+
+Docker image lanes use separate Buildx cache scopes. A tools-image change does not itself trigger the website, backend, MCP, or Windows installer lanes.
 
 ## Safety model
 
