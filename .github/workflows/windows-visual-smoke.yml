@@ -227,11 +227,10 @@ jobs:
             $rootBounds = Get-WindowBounds $main
             # Tools, Scope, History and Settings now use the single left
             # activity rail. Dashboard remains in the top header.
+            $clickX = if ($xOffset -lt 0) { $rootBounds.Right + $xOffset } else { $rootBounds.Left + $xOffset }
+            $clickY = if ($yOffset -lt 0) { $rootBounds.Bottom + $yOffset } else { $rootBounds.Top + $yOffset }
             [OpositeNavCapture]::Raise($main)
-            [OpositeNavCapture]::Click(
-              ($rootBounds.Left + $xOffset),
-              ($rootBounds.Top + $yOffset)
-            )
+            [OpositeNavCapture]::Click($clickX, $clickY)
             $handle = [IntPtr]::Zero
             for ($attempt = 0; $attempt -lt 20 -and $handle -eq [IntPtr]::Zero; $attempt++) {
               Start-Sleep -Milliseconds 250
@@ -248,7 +247,7 @@ jobs:
           Open-Nav "tools" 23 175 "OPOSITE - Tools"
           Open-Nav "scope" 23 227 "OPOSITE - authorized targets"
           Open-Nav "history" 23 123 "OPOSITE - history"
-          Open-Nav "dashboard" 940 52 "OPOSITE - dashboard"
+          Open-Nav "dashboard" -60 52 "OPOSITE - dashboard"
           Open-Nav "settings" 23 -54 "OPOSITE - settings"
 
           $app.Refresh()
