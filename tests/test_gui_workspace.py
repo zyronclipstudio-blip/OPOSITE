@@ -111,6 +111,9 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
                 body = app_source[start:next_method if next_method >= 0 else len(app_source)]
                 self.assertIn("self.workspace.show_section(", body)
                 self.assertNotIn("tk.Toplevel(", body)
+                self.assertIn('bg="#171b20"', body)
+                self.assertIn('highlightbackground="#5b4924"', body)
+                self.assertIn("content.pack(fill=tk.BOTH, expand=True", body)
         self.assertIn("height=145", source)
         tools_source = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
         self.assertIn("class ToolsPanel(tk.Frame):", tools_source)
