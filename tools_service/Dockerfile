@@ -347,11 +347,11 @@ RUN git clone --depth 1 https://github.com/hisxo/gitGraber /opt/tools/gitgraber 
     && chmod +x /usr/local/bin/gitgraber
 
 RUN git clone --depth 1 https://github.com/GerbenJavado/LinkFinder /opt/tools/linkfinder \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/linkfinder/linkfinder.py "$@"\n' > /usr/local/bin/linkfinder \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/linkfinder/linkfinder.py "$@"\n' > /usr/local/bin/linkfinder \
     && chmod +x /usr/local/bin/linkfinder
 
 RUN git clone --depth 1 https://github.com/m4ll0k/SecretFinder /opt/tools/secretfinder \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/secretfinder/SecretFinder.py "$@"\n' > /usr/local/bin/secretfinder \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/secretfinder/SecretFinder.py "$@"\n' > /usr/local/bin/secretfinder \
     && chmod +x /usr/local/bin/secretfinder
 
 RUN git clone --depth 1 https://github.com/codingo/NoSQLMap /opt/tools/nosqlmap \

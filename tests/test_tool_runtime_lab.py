@@ -61,13 +61,13 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
                 self.assertEqual(args[args.index("--name") + 1], "isolated-net-" + case["id"])
                 self.assertIn("--rm", args)
 
-    def test_final_tools_image_keeps_the_go_runtime_required_by_gosec(self):
+    def test_final_tools_image_smoke_tests_the_compiled_gosec_binary(self):
         dockerfile = Path(__file__).resolve().parents[1] / "tools_service/Dockerfile"
         content = dockerfile.read_text(encoding="utf-8")
         final_stage = content.split("FROM python:3.14-slim", 2)[-1]
-        self.assertIn("COPY --from=builder /usr/local/go /usr/local/go", final_stage)
-        self.assertIn('ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"', final_stage)
-        self.assertIn("/usr/local/go/bin/go version", final_stage)
+        self.assertIn("/usr/local/bin/gosec -h >/dev/null", final_stage)
+        self.assertNotIn("COPY --from=builder /usr/local/go /usr/local/go", final_stage)
+        self.assertNotIn("/usr/local/go/bin", final_stage)
 
     def test_go_and_node_scanners_use_realistic_local_source_fixtures(self):
         manifest = load_manifest()
