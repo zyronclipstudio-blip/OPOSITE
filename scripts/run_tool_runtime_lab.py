@@ -714,6 +714,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == "/wp/readme.html":
             body = b"<html><body><h1>WordPress</h1><br />Version 6.4.3</body></html>"
             content_type = "text/html"
+        elif path == "/wp/wp-content/":
+            body = b"<html><body><a href='/wp/wp-content/plugins/'>plugins</a><a href='/wp/wp-content/themes/'>themes</a></body></html>"
+            content_type = "text/html"
+        elif path in {"/wp/wp-content/plugins/", "/wp/wp-content/themes/"}:
+            body = b"<html><body>OPOSITE disposable WordPress fixture directory</body></html>"
+            content_type = "text/html"
         elif path == "/wp/wp-includes/version.php":
             body = b"<?php $wp_version = '6.4.3'; ?>"
             content_type = "text/plain"
@@ -971,6 +977,41 @@ def iter_case_batches(cases: list[dict[str, Any]], batch_size: int = DEFAULT_BAT
         yield [case for tool in batch_tools for case in grouped[tool]]
 
 
+def execute_case_queue(
+    cases: list[dict[str, Any]], profiles: dict[str, Any], image: str,
+    network: str, workers_limit: int = DEFAULT_WORKERS,
+) -> list[dict[str, Any]]:
+    """Run every case through one bounded worker pool; failures never stop queued cases."""
+    if isinstance(workers_limit, bool) or not isinstance(workers_limit, int) or not 1 <= workers_limit <= MAX_WORKERS:
+        raise ValueError(f"workers_limit must be between 1 and {MAX_WORKERS}")
+    if not cases:
+        return []
+    results: list[dict[str, Any]] = []
+    with ThreadPoolExecutor(max_workers=min(workers_limit, len(cases)), thread_name_prefix="oposite-lab") as executor:
+        future_cases = {
+            executor.submit(execute_case, case, profiles[case["profile"]], image, network): case
+            for case in cases
+        }
+        for future in as_completed(future_cases):
+            case = future_cases[future]
+            try:
+                result = future.result()
+            except Exception as exc:
+                result = {
+                    "id": case["id"], "tool": case["tool"], "binary": case["binary"],
+                    "status": "failed", "expected_output_matched": False,
+                    "duration_seconds": 0.0, "output_excerpt": safe_output_excerpt(case, ""),
+                    "reason": f"Unexpected test worker error: {type(exc).__name__}: {exc}",
+                }
+            results.append(result)
+            print(
+                f"{result['status'].upper()} {case['id']}: "
+                f"{result['reason'] or 'expected result found'}",
+                flush=True,
+            )
+    return results
+
+
 def run_lab(
     data: dict[str, Any], coverage: dict[str, Any], build: bool,
     batch_size: int = DEFAULT_BATCH_SIZE, workers_limit: int = DEFAULT_WORKERS,
@@ -1065,45 +1106,20 @@ def run_lab(
             flush=True,
         )
         for batch_number, batch in enumerate(batches, start=1):
-            workers = min(workers_limit, len(batch))
             print(
-                f"START BATCH {batch_number}/{len(batches)}: "
-                f"{len({case.get('tool') or case.get('id') for case in batch})} tools / {len(batch)} cases, {workers} workers",
+                f"QUEUED GROUP {batch_number}/{len(batches)}: "
+                f"{len({case.get('tool') or case.get('id') for case in batch})} tools / {len(batch)} cases",
                 flush=True,
             )
-            with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="oposite-lab") as executor:
-                future_cases = {
-                    executor.submit(
-                        execute_case,
-                        case,
-                        data["profiles"][case["profile"]],
-                        image,
-                        network,
-                    ): case
-                    for case in batch
-                }
-                for future in as_completed(future_cases):
-                    case = future_cases[future]
-                    try:
-                        result = future.result()
-                    except Exception as exc:
-                        result = {
-                            "id": case["id"],
-                            "tool": case["tool"],
-                            "binary": case["binary"],
-                            "status": "failed",
-                            "expected_output_matched": False,
-                            "duration_seconds": 0.0,
-                            "output_excerpt": safe_output_excerpt(case, ""),
-                            "reason": f"Unexpected test worker error: {type(exc).__name__}: {exc}",
-                        }
-                    results.append(result)
-                    print(
-                        f"{result['status'].upper()} {case['id']}: "
-                        f"{result['reason'] or 'expected result found'}",
-                        flush=True,
-                    )
-            print(f"FINISHED BATCH {batch_number}/{len(batches)}", flush=True)
+        print(
+            f"START CONTINUOUS QUEUE: {len(data['cases'])} cases, "
+            f"{min(workers_limit, len(data['cases']))} workers; no batch barriers",
+            flush=True,
+        )
+        results.extend(execute_case_queue(
+            data["cases"], data["profiles"], image, network, workers_limit
+        ))
+        print(f"FINISHED CONTINUOUS QUEUE: {len(results)}/{len(data['cases'])} cases accounted for", flush=True)
     except LabError as exc:
         error = str(exc)
     finally:
