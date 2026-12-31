@@ -698,6 +698,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == "/wp/wp-json/":
             body = b'{"name":"OPOSITE disposable WordPress fixture","url":"http://web-fixture.test/wp/","namespaces":["wp/v2"]}'
             content_type = "application/json"
+        elif path == "/wp/readme.html":
+            body = b"<html><body><h1>WordPress</h1><br />Version 6.4.3</body></html>"
+            content_type = "text/html"
+        elif path == "/wp/wp-includes/version.php":
+            body = b"<?php $wp_version = '6.4.3'; ?>"
+            content_type = "text/plain"
         elif path == "/drupal/":
             body = b'<html><head><meta name="Generator" content="Drupal 7"></head><body>Drupal disposable fixture</body></html>'
             content_type = "text/html"
