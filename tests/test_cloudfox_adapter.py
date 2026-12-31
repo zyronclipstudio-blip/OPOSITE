@@ -62,7 +62,7 @@ class CloudFoxAdapterTests(unittest.TestCase):
                         cloudfox_adapter,
                         "run",
                         return_value=SimpleNamespace(
-                            returncode=0, stdout="fixture result\\n", stderr=""
+                            returncode=0, stdout="fixture result\n", stderr=""
                         ),
                     ) as run,
                 ):
