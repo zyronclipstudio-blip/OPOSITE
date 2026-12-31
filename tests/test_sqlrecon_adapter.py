@@ -52,7 +52,7 @@ class SQLReconAdapterTests(unittest.TestCase):
                         sqlrecon_adapter,
                         "run",
                         return_value=SimpleNamespace(
-                            returncode=0, stdout="read-only fixture result\\n", stderr=""
+                            returncode=0, stdout="read-only fixture result\n", stderr=""
                         ),
                     ) as run,
                 ):
