@@ -413,8 +413,9 @@ RUN git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/tools/jwt_tool 
     && chmod +x /usr/local/bin/jwt_tool
 
 RUN git clone --depth 1 https://github.com/cddmp/enum4linux-ng /opt/tools/enum4linux-ng \
-    && printf '#!/bin/sh\nexec python3 "/opt/tools/enum4linux-ng/enum4linux-ng.py" "$@"\n' > /usr/local/bin/enum4linux-ng \
-    && chmod +x /usr/local/bin/enum4linux-ng
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 "/opt/tools/enum4linux-ng/enum4linux-ng.py" "$@"\n' > /usr/local/bin/enum4linux-ng \
+    && chmod +x /usr/local/bin/enum4linux-ng \
+    && /usr/local/bin/enum4linux-ng --help >/dev/null
 
 RUN git clone --depth 1 https://github.com/epinna/tplmap /opt/tools/tplmap \
     && printf '#!/bin/sh\nexec python3 /opt/tools/tplmap/tplmap.py "$@"\n' > /usr/local/bin/tplmap \
