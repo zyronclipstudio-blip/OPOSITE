@@ -276,7 +276,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             validate_manifest(manifest)["tested_tools"]
         ))
 
-    def test_batch_one_adds_nine_distinct_real_runtime_tools_and_keeps_wpscan_pending(self):
+    def test_batch_one_adds_nine_tools_and_keeps_wpscan_partially_verified(self):
         manifest = load_manifest()
         expected = {
             "ultra_fast_port_scan", "smart_directory_scan", "webapp_fuzz_scan",
@@ -284,11 +284,12 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             "mobile_scan", "vhost_scan",
         }
         coverage = validate_manifest(manifest)
-        self.assertEqual(len(manifest["cases"]), 71)
+        self.assertEqual(len(manifest["cases"]), 72)
         self.assertEqual(len(coverage["tested_tools"]), 70)
         self.assertTrue(expected.issubset(coverage["tested_tools"]))
         self.assertTrue(expected.isdisjoint(coverage["pending_tools"]))
         self.assertIn("wordpress_scan", coverage["pending_tools"])
+        self.assertEqual(coverage["partial_tools"], {"wordpress_scan": "discovery_only"})
         for case in manifest["cases"]:
             if case["tool"] in expected:
                 with self.subTest(case=case["id"]):
@@ -573,10 +574,12 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
     def test_manifest_is_valid_against_the_real_registry(self):
         manifest = load_manifest()
         coverage = validate_manifest(manifest)
-        self.assertEqual(
-            coverage["tested_tools"],
-            {case["tool"] for case in manifest["cases"]},
-        )
+        fully_verified_cases = {
+            case["tool"] for case in manifest["cases"]
+            if case.get("verification_scope", "full") == "full"
+        }
+        self.assertEqual(coverage["tested_tools"], fully_verified_cases)
+        self.assertEqual(coverage["partial_tools"], {"wordpress_scan": "discovery_only"})
         self.assertTrue(coverage["tested_tools"].issubset(coverage["registered_tools"]))
 
     def test_every_registered_tool_is_accounted_for_as_tested_or_pending(self):
