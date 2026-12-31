@@ -121,7 +121,7 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
             raise ValueError(f"Binary mismatch for {tool}: manifest={binary}, registry={binaries[tool]}")
         profile = profiles.get(profile_id)
         alias = profile.get("target_alias") if isinstance(profile, dict) else None
-        if not isinstance(alias, str) or not re.fullmatch(r"(?=.{1,253}\\Z)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(?:\\.(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?))*", alias):
+        if not isinstance(alias, str) or not re.fullmatch(r"(?=.{1,253}\Z)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(?:\.(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?))*", alias):
             raise ValueError(f"Invalid or missing target alias in profile {profile_id}")
         command = case.get("command")
         if not isinstance(command, list) or not command or any(not isinstance(x, str) or not x for x in command):
