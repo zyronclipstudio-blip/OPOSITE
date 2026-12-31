@@ -172,7 +172,12 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
                     self.assertNotIn("tk.Toplevel(", body)
                 self.assertIn("bg=_CARD", body)
                 self.assertIn("highlightbackground=_CARD_BORDER", body)
-                self.assertIn("content.pack(fill=tk.BOTH, expand=True", body)
+                if section == "_open_settings":
+                    self.assertIn("grid.pack(fill=tk.BOTH, expand=True)", body)
+                    self.assertIn("def make_card(", body)
+                    self.assertIn("card.grid(", body)
+                else:
+                    self.assertIn("content.pack(fill=tk.BOTH, expand=True", body)
         self.assertIn("height=145", source)
         tools_source = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
         self.assertIn("class ToolsPanel(tk.Frame):", tools_source)
