@@ -83,11 +83,12 @@ _CARD_BORDER = theme.CARD_BORDER
 _CARD_ALT = theme.CARD_ALT
 _CARD_HIGHLIGHT = theme.CARD_HIGHLIGHT
 _FG = theme.FG
+_MUTED = theme.MUTED
 _GOLD = theme.get_accent()  # brand accent - title, prompt; user-pickable
 _ACCENT = _GOLD           # kept as an alias so older references still work
-_ACCENT_WARN = "#d6a85f"  # amber - warnings, prompts
-_ACCENT_ERR = "#e06060"   # red - errors
-_ACCENT_OK = "#57c995"    # green - success only
+_ACCENT_WARN = theme.WARNING  # amber - warnings, prompts
+_ACCENT_ERR = theme.DANGER   # red - errors
+_ACCENT_OK = theme.SUCCESS    # green - success only
 # Segoe UI (Windows' own clean system sans-serif) for all the actual
 # interface chrome - buttons, labels, dialogs, headers - instead of a
 # monospace font everywhere, which read as thin/dated. _MONO_FONT is
@@ -486,7 +487,7 @@ class OpositeApp:
             row = tk.Frame(card, bg=_CARD_ALT)
             row.pack(fill=tk.X, pady=(2, 0))
             tk.Label(
-                row, text=action.reason, bg=_CARD_ALT, fg="#aaa38f",
+                row, text=action.reason, bg=_CARD_ALT, fg=_MUTED,
                 font=("Segoe UI", 9), justify=tk.LEFT, anchor="w",
                 wraplength=650,
             ).pack(side=tk.LEFT, fill=tk.X, expand=True)
@@ -637,7 +638,7 @@ class OpositeApp:
         ).pack(fill=tk.X, padx=16, pady=(16, 4))
         tk.Label(
             win, text="A domain or URL you own or have permission to test.",
-            bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9), anchor="w",
+            bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9), anchor="w",
         ).pack(fill=tk.X, padx=16)
 
         recents = theme.get_recent_targets()
@@ -656,14 +657,14 @@ class OpositeApp:
         tk.Label(
             win, text="What kind of site is this? (optional - just a hint, "
                  "doesn't change what runs)",
-            bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9), anchor="w",
+            bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9), anchor="w",
         ).pack(fill=tk.X, padx=16, pady=(4, 2))
         kind_var = tk.StringVar(value="Not sure")
         kind_menu = tk.OptionMenu(win, kind_var, "Not sure", "WordPress", "An API", "Plain website")
         kind_menu.configure(bg=_PANEL, fg=_FG, highlightthickness=0, font=("Segoe UI", 9))
         kind_menu.pack(fill=tk.X, padx=16, pady=(0, 10))
         kind_hint_label = tk.Label(
-            win, text="", bg=_PANEL, fg="#9a9484",
+            win, text="", bg=_PANEL, fg=_MUTED,
             font=("Segoe UI", 9), wraplength=480, justify=tk.LEFT, anchor="w",
         )
         kind_hint_label.pack(fill=tk.X, padx=16)
@@ -703,7 +704,7 @@ class OpositeApp:
             ).pack(fill=tk.X, padx=16, pady=2)
 
         status_label = tk.Label(
-            win, text="", bg=_PANEL, fg="#e0a63e", font=("Segoe UI", 9),
+            win, text="", bg=_PANEL, fg=theme.WARNING, font=("Segoe UI", 9),
             anchor="w", justify=tk.LEFT, wraplength=480,
         )
         status_label.pack(fill=tk.X, padx=16, pady=(10, 0))
@@ -770,7 +771,7 @@ class OpositeApp:
         ).pack(fill=tk.X, padx=14, pady=(14, 2))
         tk.Label(
             content, text="Only domains/URLs listed here can be scanned - this is Guardian's hard gate.",
-            bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9), anchor="w", justify=tk.LEFT,
+            bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9), anchor="w", justify=tk.LEFT,
             wraplength=390,
         ).pack(fill=tk.X, padx=14, pady=(0, 10))
 
@@ -1042,7 +1043,7 @@ class OpositeApp:
                 font=_FONT_BOLD, anchor="w",
             ).pack(fill=tk.X)
             tk.Label(
-                card, text=detail, bg=_CARD_ALT, fg="#9a9484",
+                card, text=detail, bg=_CARD_ALT, fg=_MUTED,
                 font=("Segoe UI", 8), anchor="w", justify=tk.LEFT,
                 wraplength=300,
             ).pack(fill=tk.X, pady=(3, 6))
@@ -1261,7 +1262,7 @@ class OpositeApp:
         tk.Label(
             content, text="All released Standard and Pro tools are free during beta. "
                       "No license key or payment is required.",
-            bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9),
+            bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9),
             wraplength=400, justify=tk.LEFT, anchor="w",
         ).pack(fill=tk.X, padx=16, pady=(0, 16))
 
@@ -1271,7 +1272,7 @@ class OpositeApp:
         tk.Label(
             content, text="A clean, shareable write-up of everything OPOSITE has "
                  "run so far - useful for a bounty submission or a client.",
-            bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9), wraplength=380,
+            bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9), wraplength=380,
             justify=tk.LEFT, anchor="w",
         ).pack(fill=tk.X, padx=16, pady=(0, 10))
         tk.Button(
@@ -1283,7 +1284,7 @@ class OpositeApp:
         tk.Label(
             content, text="\"Explain more\" (beginner mode) lives inside the Tools "
                  "panel's header, next to Glossary.",
-            bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9), wraplength=380,
+            bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9), wraplength=380,
             justify=tk.LEFT, anchor="w",
         ).pack(fill=tk.X, padx=16, pady=(24, 0))
 
