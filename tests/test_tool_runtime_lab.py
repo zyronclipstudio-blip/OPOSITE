@@ -133,9 +133,12 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
                         container_name="isolated-net-" + case["id"],
                     )
                     mount = next(
-                        value for index, value in enumerate(args[:-1])
-                        if value == "--mount" and args[index + 1].endswith("dst=/workspace")
-                        or value == "--mount" and args[index + 1].endswith("dst=/workspace,readonly")
+                        args[index + 1]
+                        for index, value in enumerate(args[:-1])
+                        if value == "--mount" and (
+                            args[index + 1].endswith("dst=/workspace")
+                            or args[index + 1].endswith("dst=/workspace,readonly")
+                        )
                     )
                     if case.get("writable_workspace"):
                         self.assertIn(case["tool"], {"hash_crack_scan", "subdomain_permutation_scan"})
