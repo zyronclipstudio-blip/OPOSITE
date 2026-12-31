@@ -117,7 +117,8 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
         self.assertNotIn('self._action(top_actions, "Scope"', source)
         self.assertNotIn('self._action(top_actions, "History"', source)
         self.assertNotIn('self._action(top_actions, "Settings"', source)
-        self.assertIn('highlightbackground="#5b4924"', source)
+        self.assertIn("_CARD_BORDER = theme.CARD_BORDER", source)
+        self.assertIn('CARD_BORDER = "#5b4924"', (ROOT / "gui" / "theme.py").read_text(encoding="utf-8"))
         self.assertIn("def show_section(self, title: str, subtitle: str):", source)
         section_source = source[source.index("    def show_section("):source.index("    def _show_welcome(")]
         self.assertIn("return page", section_source)

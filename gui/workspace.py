@@ -217,11 +217,11 @@ class DesktopWorkspace:
         terminal_head.grid_propagate(False)
         tk.Label(
             terminal_head, text="PROBLEMS     OUTPUT     TERMINAL",
-            bg=_PANEL, fg=_FG, font=("Segoe UI", 8, "bold"),
+            bg=_CARD, fg=_FG, font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.LEFT, padx=14)
         tk.Label(
             terminal_head, text="LOCAL EXECUTION",
-            bg=_PANEL, fg=_GREEN, font=("Segoe UI", 8, "bold"),
+            bg=_CARD, fg=_GREEN, font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.RIGHT, padx=12)
 
         self.app.output = scrolledtext.ScrolledText(
@@ -323,7 +323,7 @@ class DesktopWorkspace:
         except tk.TclError:
             pass
         style.configure(
-            "Treeview", background=_PANEL_ALT, fieldbackground=_PANEL_ALT,
+            "Treeview", background=_CARD_ALT, fieldbackground=_CARD_ALT,
             foreground=_FG, borderwidth=0, relief=tk.FLAT, rowheight=25, font=_UI,
         )
         # Remove the default bright Windows tree outline; the sidebar
@@ -334,20 +334,20 @@ class DesktopWorkspace:
             foreground=[("selected", "#f7e6b2")],
         )
         style.configure(
-            "Treeview.Heading", background=_PANEL, foreground=_MUTED,
+            "Treeview.Heading", background=_CARD, foreground=_MUTED,
             relief=tk.FLAT, font=_UI_BOLD,
         )
 
     def _action(self, parent, label: str, command):
         button = tk.Button(
             parent, text=label, bg=_PANEL, fg=_MUTED,
-            activebackground=_PANEL_ALT, activeforeground=_FG,
+            activebackground=_CARD_ALT, activeforeground=_FG,
             relief=tk.FLAT, bd=0, padx=12, pady=6,
             font=_UI_BOLD, cursor="hand2", command=command,
         )
         button.pack(side=tk.LEFT, padx=2, pady=4)
-        button.bind("<Enter>", lambda _event, b=button: b.configure(bg=_PANEL_ALT, fg=_FG))
-        button.bind("<Leave>", lambda _event, b=button: b.configure(bg=_PANEL, fg=_MUTED))
+        button.bind("<Enter>", lambda _event, b=button: b.configure(bg=_CARD_ALT, fg=_FG))
+        button.bind("<Leave>", lambda _event, b=button: b.configure(bg=_CARD, fg=_MUTED))
         return button
 
     def _activity_button(self, glyph: str, label: str, command, active: bool = False):
@@ -434,11 +434,11 @@ class DesktopWorkspace:
         for child in self.editor.winfo_children():
             child.destroy()
         welcome = tk.Frame(self.editor, bg=_BG)
-        welcome.pack(fill=tk.BOTH, expand=True, padx=36, pady=26)
+        welcome.pack(fill=tk.BOTH, expand=True, padx=22, pady=12)
         tk.Label(
             welcome, text="OPOSITE", bg=_BG, fg=_GOLD,
             font=theme.UI_FONT_TITLE,
-        ).pack(anchor="w", pady=(8, 2))
+        ).pack(anchor="w", pady=(2, 0))
         tk.Label(
             welcome, text="Security workspace", bg=_BG, fg=_FG,
             font=("Segoe UI", 16),
@@ -448,50 +448,56 @@ class DesktopWorkspace:
             text="A local-first workspace for authorized security testing. Your tools run on this Windows PC.",
             bg=_BG, fg=_MUTED, font=theme.UI_FONT, wraplength=620,
             justify=tk.LEFT,
-        ).pack(anchor="w", pady=(10, 24))
+        ).pack(anchor="w", pady=(6, 12))
         tk.Label(
             welcome, text="GET STARTED", bg=_BG, fg=_GOLD,
             font=("Segoe UI", 8, "bold"),
-        ).pack(anchor="w", pady=(0, 8))
+        ).pack(anchor="w", pady=(0, 4))
 
-        # A single warm graphite card groups the first-run actions. Gold
-        # is used for the edge and action accents, not as a full bright fill.
+        # Keep all four first-run actions visible above the terminal, even
+        # at the minimum supported desktop window size. Each card is equal
+        # weight, graphite-filled, and outlined with the shared gold token.
         actions = tk.Frame(
             welcome, bg=_CARD, highlightbackground=_CARD_BORDER,
-            highlightthickness=1, padx=10, pady=8,
+            highlightthickness=1, padx=7, pady=6,
         )
         actions.pack(anchor="w", fill=tk.X)
-        for title, detail, command in (
+        actions.grid_columnconfigure(0, weight=1, uniform="welcome-actions")
+        actions.grid_columnconfigure(1, weight=1, uniform="welcome-actions")
+        action_items = (
             ("Open Project Folder", "Browse local project files. Tool installations are managed separately.", self._open_folder),
-            ("Browse Tools", "Find a scanner and read its plain-English help", self.app._open_tools_panel),
-            ("Authorize Target", "Manage websites you own or have permission to test", self.app._open_scope_manager),
-            ("Guided Audit", "Choose a target and let OPOSITE suggest a safe workflow", self.app._open_audit_wizard),
-        ):
+            ("Browse Tools", "Find a scanner and read its plain-English help.", self.app._open_tools_panel),
+            ("Authorize Target", "Manage websites you own or have permission to test.", self.app._open_scope_manager),
+            ("Guided Audit", "Choose a target and let OPOSITE suggest a safe workflow.", self.app._open_audit_wizard),
+        )
+        for index, (title, detail, command) in enumerate(action_items):
             row = tk.Frame(
                 actions, bg=_CARD_ALT, highlightbackground=_CARD_BORDER,
-                highlightthickness=1, cursor="hand2",
+                highlightthickness=1, cursor="hand2", padx=8, pady=6,
             )
-            row.pack(fill=tk.X, pady=4)
-            tk.Frame(row, bg=_GOLD, width=3).pack(side=tk.LEFT, fill=tk.Y)
+            row.grid(
+                row=index // 2, column=index % 2, sticky="nsew",
+                padx=4, pady=4,
+            )
+            tk.Frame(row, bg=_GOLD, width=3).pack(side=tk.LEFT, fill=tk.Y, padx=(0, 8))
+            body = tk.Frame(row, bg=_CARD_ALT)
+            body.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
             tk.Button(
-                row, text=title, bg=_CARD_ALT, fg=_GOLD, activebackground="#30353b",
-                activeforeground=_GOLD, relief=tk.FLAT, bd=0, width=18, anchor="w",
-                font=_UI_BOLD, cursor="hand2", command=command,
-            ).pack(side=tk.LEFT, padx=(10, 4), pady=10)
+                body, text=f"{title}  ›", bg=_CARD_ALT, fg=_GOLD,
+                activebackground="#30353b", activeforeground=_GOLD,
+                relief=tk.FLAT, bd=0, anchor="w", font=_UI_BOLD,
+                cursor="hand2", command=command,
+            ).pack(fill=tk.X, anchor="w")
             detail_label = tk.Label(
-                row, text=detail, bg=_CARD_ALT, fg=_MUTED, font=_UI, anchor="w",
-                cursor="hand2",
+                body, text=detail, bg=_CARD_ALT, fg=_MUTED, font=_UI,
+                anchor="w", justify=tk.LEFT, wraplength=260, cursor="hand2",
             )
-            detail_label.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4, pady=10)
-            arrow = tk.Label(row, text="›", bg=_CARD_ALT, fg=_GOLD,
-                             font=("Segoe UI", 18), padx=14, cursor="hand2")
-            arrow.pack(side=tk.RIGHT)
+            detail_label.pack(fill=tk.X, anchor="w", pady=(2, 0))
             detail_label.bind("<Button-1>", lambda _event, fn=command: fn())
-            arrow.bind("<Button-1>", lambda _event, fn=command: fn())
         tk.Label(
             welcome, text="TERMINAL", bg=_BG, fg=_GOLD,
             font=("Segoe UI", 8, "bold"),
-        ).pack(anchor="w", pady=(24, 6))
+        ).pack(anchor="w", pady=(10, 3))
         tk.Label(
             welcome, text="Try:  help     •     list tools     •     show authorized targets",
             bg=_BG, fg=_MUTED, font=_MONO,
@@ -591,17 +597,17 @@ class DesktopWorkspace:
         for key in self._open_files:
             name = Path(key).name
             active = key == self._active_file
-            tab = tk.Frame(self.tab_strip, bg=_SURFACE if active else _PANEL)
+            tab = tk.Frame(self.tab_strip, bg=_CARD_ALT if active else _CARD)
             tab.pack(side=tk.LEFT)
             button = tk.Button(
-                tab, text=name, bg=_SURFACE if active else _PANEL,
-                fg=_FG if active else _MUTED, activebackground=_SURFACE,
+                tab, text=name, bg=_CARD_ALT if active else _CARD,
+                fg=_FG if active else _MUTED, activebackground=_CARD_ALT,
                 activeforeground=_GOLD, relief=tk.FLAT, bd=0, padx=10, pady=9,
                 font=_UI, command=lambda k=key: self._select_file(k),
             )
             button.pack(side=tk.LEFT)
             close = tk.Button(
-                tab, text="×", bg=_SURFACE if active else _PANEL,
+                tab, text="×", bg=_CARD_ALT if active else _CARD,
                 fg=_MUTED, activebackground="#3b321b", activeforeground=_GOLD,
                 relief=tk.FLAT, bd=0, padx=7, pady=9, font=_UI,
                 command=lambda k=key: self.close_file(k),
@@ -617,14 +623,14 @@ class DesktopWorkspace:
     def _render_file(self, key: str):
         for child in self.editor.winfo_children():
             child.destroy()
-        bar = tk.Frame(self.editor, bg=_PANEL_ALT, height=28)
+        bar = tk.Frame(self.editor, bg=_CARD, height=28)
         bar.pack(side=tk.TOP, fill=tk.X)
         bar.pack_propagate(False)
         tk.Label(
-            bar, text=f"  {key}", bg=_PANEL_ALT, fg=_MUTED, font=_UI,
+            bar, text=f"  {key}", bg=_CARD, fg=_MUTED, font=_UI,
         ).pack(side=tk.LEFT, fill=tk.Y)
         tk.Label(
-            bar, text="READ-ONLY PREVIEW", bg=_PANEL_ALT, fg=_GOLD,
+            bar, text="READ-ONLY PREVIEW", bg=_CARD, fg=_GOLD,
             font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.RIGHT, padx=12)
         view = scrolledtext.ScrolledText(
