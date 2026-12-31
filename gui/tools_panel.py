@@ -147,7 +147,7 @@ def _add_exit_controls(win: tk.Toplevel):
     win.bind("<Alt-Left>", lambda _e: win.destroy())
     back_btn = tk.Button(
         win, text="←", font=("Segoe UI", 12, "bold"),
-        bg=_PANEL, fg=_GOLD, activebackground="#241f14",
+        bg=_PANEL, fg=_GOLD, activebackground=theme.CARD_HIGHLIGHT,
         activeforeground=_GOLD, relief=tk.FLAT, bd=0,
         width=2, command=win.destroy,
     )
@@ -700,7 +700,7 @@ class ToolsPanel(tk.Frame):
                     ).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(4, 8), pady=5)
                     tk.Button(
                         row, text="Copy", font=("Segoe UI", 9, "bold"),
-                        bg=_BG, fg=_GOLD, activebackground="#241f14",
+                        bg=_BG, fg=_GOLD, activebackground=theme.CARD_HIGHLIGHT,
                         activeforeground=_GOLD, relief=tk.GROOVE, padx=10,
                         command=lambda value=command: copy_command(value),
                     ).pack(side=tk.RIGHT, padx=4, pady=4)
@@ -764,7 +764,7 @@ class ToolsPanel(tk.Frame):
             example_label.configure(text=example_var.get())
             tk.Button(
                 dialog, text="Copy example", font=("Segoe UI", 9, "bold"),
-                bg=_BG, fg=_GOLD, activebackground="#241f14",
+                bg=_BG, fg=_GOLD, activebackground=theme.CARD_HIGHLIGHT,
                 activeforeground=_GOLD, relief=tk.GROOVE, padx=10,
                 command=lambda: copy_command(example_var.get()),
             ).pack(anchor="e", padx=16, pady=(0, 8))
