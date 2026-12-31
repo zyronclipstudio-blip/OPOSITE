@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: oposite-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: oposite-${{ github.workflow_ref }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
