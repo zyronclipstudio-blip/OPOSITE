@@ -305,6 +305,66 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         finally:
             temporary.cleanup()
 
+    def test_zap_cases_get_exec_enabled_private_tmpfs_for_java_runtime(self):
+        for tool in ("zap_scan", "dom_webapp_scan"):
+            with self.subTest(tool=tool):
+                args = docker_case_args(
+                    {"tool": tool}, "zap-tools:lab", "isolated-net", ["zap-baseline.py"]
+                )
+                tmpfs_args = [
+                    args[index + 1] for index, value in enumerate(args[:-1]) if value == "--tmpfs"
+                ]
+                self.assertEqual(tmpfs_args[0], "/tmp:rw,nosuid,size=256m,mode=1777")
+                self.assertIn("--read-only", args)
+                self.assertEqual(args[args.index("--cap-drop") + 1], "ALL")
+                self.assertIn("no-new-privileges", args)
+                self.assertIn("1g", args)
+                self.assertIn("256", args)
+
+        ordinary_args = docker_case_args(
+            {"tool": "nmap"}, "tools:lab", "isolated-net", ["nmap", "-sT"]
+        )
+        ordinary_tmpfs = [
+            ordinary_args[index + 1]
+            for index, value in enumerate(ordinary_args[:-1]) if value == "--tmpfs"
+        ]
+        self.assertEqual(ordinary_tmpfs[0], "/tmp:rw,noexec,nosuid,size=128m")
+
+    def test_target_readiness_probes_run_concurrently_with_a_hard_worker_limit(self):
+        import threading
+        import time
+        from scripts.run_tool_runtime_lab import check_target_readiness
+
+        active = 0
+        peak = 0
+        lock = threading.Lock()
+
+        def fake_target_is_ready(image, network, ready_url, alias):
+            nonlocal active, peak
+            with lock:
+                active += 1
+                peak = max(peak, active)
+            time.sleep(0.05)
+            with lock:
+                active -= 1
+            return True
+
+        checks = [
+            (f"profile-{index}", f"target-{index}", "http://{target_alias}:8081/", f"target-{index}.test")
+            for index in range(6)
+        ]
+        with mock.patch("scripts.run_tool_runtime_lab.target_is_ready", side_effect=fake_target_is_ready):
+            failures = check_target_readiness("tools:lab", "isolated-net", checks, max_workers=3)
+
+        self.assertEqual(failures, [])
+        self.assertEqual(peak, 3)
+
+    def test_target_readiness_rejects_invalid_worker_limits(self):
+        from scripts.run_tool_runtime_lab import check_target_readiness
+
+        with self.assertRaisesRegex(ValueError, "max_workers"):
+            check_target_readiness("tools:lab", "isolated-net", [], max_workers=0)
+
     def test_wpscan_case_uses_the_baked_metadata_cache_home(self):
         case = next(
             item for item in load_manifest()["cases"]
