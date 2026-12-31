@@ -339,6 +339,52 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
                 help_dialog.destroy()
                 self.root.update()
 
+    def test_verified_update_can_be_handed_to_the_restart_installer(self):
+        from gui import oposite_gui
+
+        with mock.patch.object(oposite_gui.sys, "frozen", True, create=True):
+            self.app._open_update_center(
+                "v1.999",
+                "https://github.com/zyronclipstudio-blip/OPOSITE/releases/download/v1.999/OPOSITE-Setup.exe",
+                "sha256:" + "a" * 64,
+                True,
+            )
+            self.root.update()
+            win = self.app._update_dialog
+            with tempfile.TemporaryDirectory() as directory:
+                script = Path(directory, "apply-update.ps1")
+                script.write_text("Write-Output 'test handoff'", encoding="utf-8")
+                pending = {
+                    "workspace": directory,
+                    "installer": str(Path(directory, "OPOSITE-Setup.exe")),
+                    "script": str(script),
+                    "version": "v1.999",
+                }
+                self.app._update_prepared(win, pending)
+                self.root.update()
+                self.assertEqual(
+                    win._action_button.cget("text"),
+                    "Install and restart OPOSITE",
+                )
+                self.assertEqual(
+                    win._progress_caption.cget("text"),
+                    "PACKAGE DOWNLOADED AND VERIFIED",
+                )
+                with (
+                    mock.patch("gui.oposite_gui.subprocess.Popen") as spawn,
+                    mock.patch.object(self.root, "after", return_value="scheduled") as schedule,
+                ):
+                    win._action_button.invoke()
+                    spawn.assert_called_once()
+                    schedule.assert_called_once_with(1100, self.root.destroy)
+                self.assertEqual(win._action_button.cget("text"), "Restarting OPOSITE...")
+                self.assertEqual(
+                    win._progress_caption.cget("text"),
+                    "HANDING OFF TO WINDOWS INSTALLER",
+                )
+                win.destroy()
+                self.app._update_dialog = None
+
     def test_update_header_opens_the_branded_update_center(self):
         from gui import oposite_gui
 
