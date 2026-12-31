@@ -252,7 +252,7 @@ jobs:
           Open-Nav "scope" 23 258 "OPOSITE - authorized targets"
           Open-Nav "history" 23 154 "OPOSITE - history"
           Open-Nav "dashboard" -60 52 "OPOSITE - dashboard"
-          Open-Nav "settings" 23 -85 "OPOSITE - settings"
+          Open-Nav "settings" 23 -56 "OPOSITE - settings"
 
           $app.Refresh()
           if ($app.HasExited) { throw "OPOSITE exited while inspecting navigation screens." }
