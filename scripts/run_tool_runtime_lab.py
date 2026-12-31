@@ -386,14 +386,14 @@ def docker_case_args(
     if container_name:
         args.extend(["--name", container_name])
     args.extend([
+    home = "/home/oposite" if case.get("tool") == "wordpress_scan" else "/tmp"
+    args.extend([
         "--network", network, "--read-only",
         "--tmpfs", "/tmp:rw,noexec,nosuid,size=128m",
         "--memory", "1g", "--pids-limit", "256",
-        "--env", "HOME=/tmp", "--env", "XDG_CONFIG_HOME=/tmp/.config",
+        "--env", f"HOME={home}", "--env", "XDG_CONFIG_HOME=/tmp/.config",
         "--cap-drop", "ALL",
     ])
-    if case.get("tool") == "wordpress_scan":
-        args.extend(["--env", "HOME=/home/oposite"])
     for capability in case.get("capabilities", []):
         if capability not in ALLOWED_CASE_CAPABILITIES:
             raise ValueError(f"Unsupported Linux capability: {capability}")
@@ -471,7 +471,7 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
                     f"Expected tool output was not created in the disposable workspace: "
                     f"{relative_output}; tool output: {output[-2500:]}"
                 )
-            output += "\\n" + copied_output.read_text(encoding="utf-8", errors="replace")
+            output += "\n" + copied_output.read_text(encoding="utf-8", errors="replace")
         normalized_output = normalize_terminal_output(output)
         matched = re.search(case["expected_output_regex"], normalized_output, re.I | re.M) is not None
         passed = case_result_passed(case, result.returncode, matched)

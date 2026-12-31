@@ -181,6 +181,16 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         finally:
             temporary.cleanup()
 
+    def test_wpscan_case_uses_the_baked_metadata_cache_home(self):
+        case = next(
+            item for item in load_manifest()["cases"]
+            if item["id"] == "wpscan_local_wordpress_core_discovery_only"
+        )
+        args = docker_case_args(case, "tools:lab", "isolated-net")
+        envs = [args[index + 1] for index, value in enumerate(args[:-1]) if value == "--env"]
+        self.assertIn("HOME=/home/oposite", envs)
+        self.assertNotIn("HOME=/tmp", envs)
+
     def test_wpscan_discovery_is_not_misreported_as_vulnerability_verification(self):
         coverage = validate_manifest(load_manifest())
         self.assertIn("wordpress_scan", coverage["partial_tools"])
