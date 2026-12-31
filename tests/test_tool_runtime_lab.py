@@ -212,6 +212,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
 
     def test_web_fixture_crawlers_and_javascript_scanners_use_compatible_inputs(self):
         cases = {case["id"]: case for case in load_manifest()["cases"]}
+        self.assertEqual(load_manifest()["profiles"]["web_fixture"]["target_alias"], "web-fixture.test")
         spider = cases["gospider_local_same_origin_crawl"]
         self.assertEqual(
             spider["command"],
