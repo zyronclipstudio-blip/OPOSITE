@@ -218,6 +218,25 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
                 self.app.workspace.explorer_empty.winfo_ismapped(),
                 "The empty explorer card should disappear after opening a folder.",
             )
+            root_item = str(Path(directory).resolve())
+            readme_item = next(
+                item for item in self.app.workspace.tree.get_children(root_item)
+                if self.app.workspace.tree.item(item, "text") == "README.txt"
+            )
+            self.app.workspace.tree.selection_set(readme_item)
+            self.app.workspace.tree.event_generate("<<TreeviewSelect>>")
+            self.root.update()
+            self.assertEqual(
+                self.app.workspace._active_file,
+                str(Path(directory, "README.txt").resolve()),
+            )
+            close_tab = next(
+                widget for widget in self._walk(self.app.workspace.tab_strip)
+                if isinstance(widget, tk.Button) and widget.cget("text") == "×"
+            )
+            close_tab.invoke()
+            self.root.update()
+            self.assertIsNone(self.app.workspace._active_file)
 
     def test_scope_add_remove_and_schedule_controls_are_wired(self):
         state = ["owned.example"]
@@ -254,6 +273,34 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             self.assertTrue(buttons["Schedule weekly recheck"].cget("command"))
             buttons["Schedule weekly recheck"].invoke()
             show_info.assert_called()
+
+        from gui import oposite_gui
+        with (
+            mock.patch("gui.oposite_gui.guardian.load_scope", return_value=["owned.example"]),
+            mock.patch("gui.oposite_gui.platform.system", return_value="Windows"),
+            mock.patch.object(oposite_gui.sys, "frozen", True, create=True),
+            mock.patch.object(oposite_gui.sys, "executable", r"C:\OPOSITE\OPOSITE.exe"),
+            mock.patch("gui.oposite_gui.subprocess.run") as create_task,
+            mock.patch("gui.oposite_gui.messagebox.showinfo"),
+        ):
+            self.app._open_scope_manager()
+            self.root.update()
+            page = self.app.workspace.editor
+            listbox = next(widget for widget in self._walk(page) if isinstance(widget, tk.Listbox))
+            schedule = next(
+                widget for widget in self._walk(page)
+                if isinstance(widget, tk.Button)
+                and widget.cget("text") == "Schedule weekly recheck"
+            )
+            listbox.selection_set(0)
+            schedule.invoke()
+            create_task.assert_called_once()
+            command = create_task.call_args.args[0]
+            self.assertEqual(command[:4], ["schtasks", "/create", "/f", "/sc"])
+            self.assertIn("weekly", command)
+            self.assertIn(r"C:\OPOSITE\OPOSITE.exe", command[-1])
+            self.assertTrue(create_task.call_args.kwargs["check"])
+            self.assertTrue(create_task.call_args.kwargs["capture_output"])
 
     def test_history_search_and_compare_controls_render_records(self):
         entries = [
@@ -426,11 +473,17 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             set_mode.assert_called_once_with(not initial)
         glossary.invoke()
         self.root.update()
-        self.assertTrue(any(
-            isinstance(window, tk.Toplevel)
-            and "glossary" in window.title().casefold()
-            for window in self._top_levels()
-        ))
+        glossary_window = next(
+            window for window in self._top_levels()
+            if "glossary" in window.title().casefold()
+        )
+        back = next(
+            widget for widget in self._walk(glossary_window)
+            if isinstance(widget, tk.Button) and widget.cget("text") == "←"
+        )
+        back.invoke()
+        self.root.update()
+        self.assertFalse(glossary_window.winfo_exists())
 
     def test_status_footer_reflects_active_target_and_guardian_state(self):
         workspace = self.app.workspace
@@ -535,8 +588,13 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
                             "Enter a target first.",
                             "An empty target must stop before a scan can start.",
                         )
-                    run_dialog.destroy()
+                    back_button = next(
+                        widget for widget in self._walk(run_dialog)
+                        if isinstance(widget, tk.Button) and widget.cget("text") == "←"
+                    )
+                    back_button.invoke()
                     self.root.update()
+                    self.assertFalse(run_dialog.winfo_exists())
 
                 help_button.invoke()
                 self.root.update()
@@ -548,8 +606,27 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
                     None,
                 )
                 self.assertIsNotNone(help_dialog, "Help did not open its explanation dialog.")
-                help_dialog.destroy()
+                copy_buttons = [
+                    widget for widget in self._walk(help_dialog)
+                    if isinstance(widget, tk.Button)
+                    and widget.cget("text") in {"Copy", "Copy example"}
+                ]
+                self.assertTrue(copy_buttons, "Every tool help page needs a copyable example.")
+                with (
+                    mock.patch.object(help_dialog, "clipboard_clear") as clipboard_clear,
+                    mock.patch.object(help_dialog, "clipboard_append") as clipboard_append,
+                ):
+                    for copy_button in copy_buttons:
+                        copy_button.invoke()
+                    self.assertEqual(clipboard_clear.call_count, len(copy_buttons))
+                    self.assertEqual(clipboard_append.call_count, len(copy_buttons))
+                got_it = next(
+                    widget for widget in self._walk(help_dialog)
+                    if isinstance(widget, tk.Button) and widget.cget("text") == "Got it"
+                )
+                got_it.invoke()
                 self.root.update()
+                self.assertFalse(help_dialog.winfo_exists())
 
     def test_manual_update_fallback_opens_official_download_page(self):
         from gui import oposite_gui
