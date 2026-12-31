@@ -131,8 +131,15 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
         command = case.get("command")
         if not isinstance(command, list) or not command or any(not isinstance(x, str) or not x for x in command):
             raise ValueError(f"Case {cid} has an invalid command array")
-        uses_target_alias = any("{target_alias}" in x for x in command)
-        uses_workspace_path = any("{workspace_path}" in x for x in command)
+        stdin_value = case.get("stdin")
+        if stdin_value is not None and not isinstance(stdin_value, str):
+            raise ValueError(f"Case {cid} stdin must be a string when supplied")
+        uses_target_alias = any("{target_alias}" in x for x in command) or (
+            isinstance(stdin_value, str) and "{target_alias}" in stdin_value
+        )
+        uses_workspace_path = any("{workspace_path}" in x for x in command) or (
+            isinstance(stdin_value, str) and "{workspace_path}" in stdin_value
+        )
         workspace_fixture = case.get("workspace_fixture")
         if command[0] != binary or not (uses_target_alias or uses_workspace_path):
             raise ValueError(f"Case {cid} must invoke its registered binary against exactly one lab target or workspace fixture")
@@ -205,6 +212,12 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
             for x in command[1:]
         ):
             raise ValueError(f"Case {cid} includes a non-lab network destination")
+        if isinstance(stdin_value, str) and (
+            "{target_alias}" not in stdin_value
+            and "{workspace_path}" not in stdin_value
+            and re.search(external_url_pattern, stdin_value)
+        ):
+            raise ValueError(f"Case {cid} stdin includes a non-lab network destination")
         try:
             re.compile(pattern)
         except re.error as exc:

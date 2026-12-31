@@ -1032,10 +1032,10 @@
     {
       "id": "netexec_local_anonymous_smb_enumeration",
       "tool": "ad_scan",
-      "binary": "nxc",
+      "binary": "crackmapexec",
       "profile": "smb_fixture",
       "command": [
-        "nxc",
+        "crackmapexec",
         "smb",
         "{target_alias}"
       ],
