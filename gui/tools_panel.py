@@ -75,7 +75,7 @@ _GOLD_SOFT = theme.GOLD_SOFT
 _CARD = theme.CARD
 _CARD_BORDER = theme.CARD_BORDER
 _CARD_ALT = theme.CARD_ALT
-_GREEN = "#57c995"
+_GREEN = theme.SUCCESS
 # Segoe UI for all interface chrome, matching oposite_gui.py - a clean
 # system sans-serif instead of monospace everywhere. Genuinely raw
 # output (the scan-result box in _show_result below) stays hardcoded
@@ -1027,7 +1027,7 @@ class ToolsPanel(tk.Frame):
         if recommended_steps:
             next_frame = tk.Frame(
                 win, bg=_PANEL, highlightthickness=1,
-                highlightbackground="#29271f",
+                highlightbackground=_CARD_BORDER,
             )
             next_frame.pack(fill=tk.X, padx=10, pady=(10, 6))
             tk.Label(
