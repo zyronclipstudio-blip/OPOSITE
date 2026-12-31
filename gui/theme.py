@@ -25,17 +25,22 @@ UI_FONT_TITLE = (UI_FONT_FAMILY, 24, "bold")
 
 # Shared OPOSITE desktop palette. Major panes use warm graphite cards with
 # a restrained gold edge; gold remains an accent rather than a bright fill.
-BG = "#0b0e12"
-PANEL = "#11161d"
-PANEL_ALT = "#171e27"
-SURFACE = "#0f141a"
-BORDER = "#27313d"
-CARD = "#171b20"
-CARD_BORDER = "#5b4924"
-CARD_ALT = "#20252b"
-FG = "#e8edf3"
-MUTED = "#8b98a7"
-GOLD_SOFT = "#e4c77a"
+BG = "#090c10"
+PANEL = "#10151c"
+PANEL_ALT = "#151c25"
+SURFACE = "#0d1218"
+BORDER = "#293340"
+CARD = "#151a20"
+CARD_BORDER = "#6b5528"
+CARD_ALT = "#1c242d"
+FG = "#edf1f6"
+MUTED = "#91a0af"
+GOLD_SOFT = "#ead18c"
+CARD_HIGHLIGHT = "#2b2417"
+CARD_SHADOW = "#07090c"
+SUCCESS = "#62c99b"
+WARNING = "#e3b45e"
+DANGER = "#e47770"
 
 
 def configure_fonts(root):
