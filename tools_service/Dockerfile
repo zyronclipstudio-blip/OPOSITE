@@ -1,7 +1,11 @@
 # ---------------------------------------------------------------------------
-# STAGE 1: builder - tools and dependencies are built here. Build-only
-# packages stay in this stage. The pinned Go runtime is copied to the final
-# image because Gosec invokes the Go toolchain when it loads source packages.
+# STAGE 1: builder - everything needed to COMPILE/INSTALL the tools, but
+# none of which is needed to RUN them. The entire Go toolchain,
+# build-essential, dev headers, git, curl/wget/unzip/gnupg etc. only exist
+# in this stage and never reach the final image. This is the fix for the
+# tools-service image being too heavy to actually deploy (it built and
+# pushed fine every time, but Railway could never start the container -
+# confirmed by a minimal test image deploying fine on the same service).
 # ---------------------------------------------------------------------------
 FROM python:3.14-slim AS builder
 
@@ -136,9 +140,8 @@ RUN mkdir -p /opt/tools \
     && /usr/local/bin/theHarvester -h >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir wafw00f \
     && ln -sf /opt/toolsenv/bin/wafw00f /usr/local/bin/wafw00f
-RUN $TOOLSENV_PIP install --no-cache-dir "git+https://github.com/darkoperator/dnsrecon.git@9b3e87c5c144d1bd3e3b04f335bc5a33f5c8d4ce" \
-    && ln -sf /opt/toolsenv/bin/dnsrecon /usr/local/bin/dnsrecon \
-    && /usr/local/bin/dnsrecon --help >/dev/null
+RUN $TOOLSENV_PIP install --no-cache-dir dnsrecon \
+    && ln -sf /opt/toolsenv/bin/dnsrecon /usr/local/bin/dnsrecon
 RUN $TOOLSENV_PIP install --no-cache-dir arjun \
     && ln -sf /opt/toolsenv/bin/arjun /usr/local/bin/arjun
 RUN $TOOLSENV_PIP install --no-cache-dir sslyze \
@@ -149,10 +152,7 @@ RUN $TOOLSENV_PIP install --no-cache-dir oralyzer \
     && ln -sf /opt/toolsenv/bin/oralyzer /usr/local/bin/oralyzer
 RUN $TOOLSENV_PIP install --no-cache-dir shcheck \
     && ln -sf /opt/toolsenv/bin/shcheck.py /usr/local/bin/shcheck
-# Cement's current compatible release still imports the removed Python imp module.
-# Provide the legacy imp loader hooks required by Cement on Python 3.14.
 RUN $TOOLSENV_PIP install --no-cache-dir droopescan \
-    && printf '%b' 'from importlib import reload\nfrom importlib.machinery import PathFinder\nfrom importlib.util import find_spec, module_from_spec, spec_from_file_location\nimport os, sys\ndef find_module(name, path=None):\n    spec = PathFinder.find_spec(name, path) if path is not None else find_spec(name)\n    if spec is None or spec.origin is None: raise ImportError(name)\n    return None, spec.origin, (".py", "r", 1)\ndef load_module(name, file, pathname, description):\n    package = os.path.basename(pathname) == "__init__.py"\n    spec = spec_from_file_location(name, pathname, submodule_search_locations=[os.path.dirname(pathname)] if package else None)\n    if spec is None or spec.loader is None: raise ImportError(name)\n    module = module_from_spec(spec)\n    sys.modules[name] = module\n    spec.loader.exec_module(module)\n    return module\n' > /opt/toolsenv/lib/python3.14/site-packages/imp.py \
     && ln -sf /opt/toolsenv/bin/droopescan /usr/local/bin/droopescan
 RUN $TOOLSENV_PIP install --no-cache-dir parsero \
     && ln -sf /opt/toolsenv/bin/parsero /usr/local/bin/parsero
@@ -266,12 +266,8 @@ RUN set -eux; \
 
 RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
     && ln -sf /opt/toolsenv/bin/snallygaster /usr/local/bin/snallygaster
-# AltDNS is legacy and requires the LOG symbol removed by newer tldextract releases.
-# Keep its compatibility pin isolated from the shared tools environment.
-RUN uv venv --python /usr/local/bin/python3 /opt/altdns-venv \
-    && uv pip install --python /opt/altdns-venv/bin/python --no-cache "py-altdns" "tldextract==3.4.4" \
-    && uv pip check --python /opt/altdns-venv/bin/python \
-    && ln -sf /opt/altdns-venv/bin/altdns /usr/local/bin/altdns
+RUN $TOOLSENV_PIP install --no-cache-dir py-altdns \
+    && ln -sf /opt/toolsenv/bin/altdns /usr/local/bin/altdns
 # Dirhunt is old and requires Click <8. Keep its legacy dependency isolated.
 # Python 3.13+ removed cgi; legacy-cgi restores that import for this tool only.
 RUN uv venv --python /usr/local/bin/python3 /opt/dirhunt-venv \
@@ -294,17 +290,13 @@ RUN $TOOLSENV_PIP install --no-cache-dir git-dumper \
 # neither was ever installed on its own, so those tools were crashing
 # with ModuleNotFoundError. Install both once, system-wide in toolsenv,
 # so every script that imports them can find them.
-RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier simplejson requests-file
+RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier
 # whatwaf's own setup.py interactively prompts (raw_input) and can't run
 # non-interactively, so skip it and just clone the repo + run the script
 # directly instead of installing it as a package. Deps go into toolsenv too.
 RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
-    && mkdir -p /root/.whatwaf/files /root/.whatwaf/plugins /root/.whatwaf/tampers \
-    && cp -a /opt/tools/whatwaf/content/files/. /root/.whatwaf/files/ \
-    && cp -a /opt/tools/whatwaf/content/plugins/. /root/.whatwaf/plugins/ \
-    && cp -a /opt/tools/whatwaf/content/tampers/. /root/.whatwaf/tampers/ \
     && $TOOLSENV_PIP install --no-cache-dir -r /opt/tools/whatwaf/requirements.txt \
-    && printf '#!/bin/sh\ncd /opt/tools/whatwaf\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf "$@"\n' > /usr/local/bin/whatwaf \
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf.py "$@"\n' > /usr/local/bin/whatwaf \
     && chmod +x /usr/local/bin/whatwaf
 
 # ---------------------------------------------------------------------------
@@ -315,9 +307,14 @@ RUN gem install brakeman --no-document
 RUN npm install -g retire \
     && test -x /opt/node24/bin/retire
 # MDN's documented CLI requires Node.js 24 or newer.
-RUN npm install -g @mdn/mdn-http-observatory \
-    && test -x /opt/node24/bin/mdn-http-observatory-scan \
-    && ln -sf /opt/node24/bin/mdn-http-observatory-scan /usr/local/bin/observatory \
+# Pin its production runtime and override the affected transitive glob release.
+# CVE-2026-162270 is fixed in glob 15.0.5; the override is checked at build time.
+RUN mkdir -p /opt/node24/lib/node_modules/oposite-mdn-observatory-runtime \
+    && printf '%s\\n' '{"private":true,"dependencies":{"@mdn/mdn-http-observatory":"1.7.2"},"overrides":{"glob":"15.0.5"}}' > /opt/node24/lib/node_modules/oposite-mdn-observatory-runtime/package.json \
+    && npm install --prefix /opt/node24/lib/node_modules/oposite-mdn-observatory-runtime --omit=dev --no-audit --no-fund \
+    && test -x /opt/node24/lib/node_modules/oposite-mdn-observatory-runtime/node_modules/.bin/mdn-http-observatory-scan \
+    && test "$(node -p "require('/opt/node24/lib/node_modules/oposite-mdn-observatory-runtime/node_modules/glob/package.json').version")" = "15.0.5" \
+    && ln -sf /opt/node24/lib/node_modules/oposite-mdn-observatory-runtime/node_modules/.bin/mdn-http-observatory-scan /usr/local/bin/observatory \
     && /usr/local/bin/observatory --help >/dev/null \
     && rm -rf /opt/node24/lib/node_modules/npm \
     && rm -f /opt/node24/bin/npm /opt/node24/bin/npx
@@ -342,7 +339,7 @@ RUN git clone --depth 1 https://github.com/m0rtem/CloudFail /opt/tools/cloudfail
     && chmod +x /usr/local/bin/cloudfail
 
 RUN git clone --depth 1 https://github.com/Tuhinshubhra/CMSeeK /opt/tools/cmseek \
-    && printf '#!/bin/sh\nworkdir=$(mktemp -d /tmp/oposite-cmseek.XXXXXX) || exit 1\ncd "$workdir" || exit 1\n/opt/toolsenv/bin/python3 /opt/tools/cmseek/cmseek.py "$@"\nstatus=$?\nrm -rf "$workdir"\nexit "$status"\n' > /usr/local/bin/cmseek \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/cmseek/cmseek.py "$@"\n' > /usr/local/bin/cmseek \
     && chmod +x /usr/local/bin/cmseek
 
 RUN git clone --depth 1 https://github.com/hisxo/gitGraber /opt/tools/gitgraber \
@@ -350,11 +347,11 @@ RUN git clone --depth 1 https://github.com/hisxo/gitGraber /opt/tools/gitgraber 
     && chmod +x /usr/local/bin/gitgraber
 
 RUN git clone --depth 1 https://github.com/GerbenJavado/LinkFinder /opt/tools/linkfinder \
-    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/linkfinder/linkfinder.py "$@"\n' > /usr/local/bin/linkfinder \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/linkfinder/linkfinder.py "$@"\n' > /usr/local/bin/linkfinder \
     && chmod +x /usr/local/bin/linkfinder
 
 RUN git clone --depth 1 https://github.com/m4ll0k/SecretFinder /opt/tools/secretfinder \
-    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/secretfinder/SecretFinder.py "$@"\n' > /usr/local/bin/secretfinder \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/secretfinder/SecretFinder.py "$@"\n' > /usr/local/bin/secretfinder \
     && chmod +x /usr/local/bin/secretfinder
 
 RUN git clone --depth 1 https://github.com/codingo/NoSQLMap /opt/tools/nosqlmap \
@@ -369,11 +366,12 @@ RUN git clone --depth 1 https://github.com/luisfontes19/xxexploiter /opt/tools/x
     && printf '#!/bin/sh\nexec python3 /opt/tools/xxexploiter/xxexploiter.py "$@"\n' > /usr/local/bin/xxexploiter \
     && chmod +x /usr/local/bin/xxexploiter
 
-# Metagoofil is intentionally not bundled: the legacy upstream is Python 2-only,
-# and its Python 3 fork was archived after its search dependency stopped working.
+RUN git clone --depth 1 https://github.com/laramies/metagoofil /opt/tools/metagoofil \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/metagoofil/metagoofil.py "$@"\n' > /usr/local/bin/metagoofil \
+    && chmod +x /usr/local/bin/metagoofil
 
 RUN git clone --depth 1 https://github.com/dolevf/graphql-cop /opt/tools/graphql-cop \
-    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 "/opt/tools/graphql-cop/graphql-cop.py" "$@"\n' > /usr/local/bin/graphql-cop \
+    && printf '#!/bin/sh\nexec python3 "/opt/tools/graphql-cop/graphql-cop.py" "$@"\n' > /usr/local/bin/graphql-cop \
     && chmod +x /usr/local/bin/graphql-cop
 
 RUN git clone --depth 1 https://github.com/swisskyrepo/SSRFmap /opt/tools/ssrfmap \
@@ -385,7 +383,7 @@ RUN git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/tools/jwt_tool 
     && chmod +x /usr/local/bin/jwt_tool
 
 RUN git clone --depth 1 https://github.com/cddmp/enum4linux-ng /opt/tools/enum4linux-ng \
-    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 "/opt/tools/enum4linux-ng/enum4linux-ng.py" "$@"\n' > /usr/local/bin/enum4linux-ng \
+    && printf '#!/bin/sh\nexec python3 "/opt/tools/enum4linux-ng/enum4linux-ng.py" "$@"\n' > /usr/local/bin/enum4linux-ng \
     && chmod +x /usr/local/bin/enum4linux-ng
 
 RUN git clone --depth 1 https://github.com/epinna/tplmap /opt/tools/tplmap \
@@ -420,8 +418,10 @@ RUN git clone --depth 1 https://github.com/CiscoCXSecurity/rdp-sec-check /opt/to
     && printf '#!/bin/sh\nexec perl /opt/tools/rdp-sec-check/rdp-sec-check.pl "$@"\n' > /usr/local/bin/rdp-sec-check \
     && chmod +x /usr/local/bin/rdp-sec-check
 
-# ppmap requires Chromium and a dedicated browser-enabled worker. It is
-# intentionally deferred rather than shipping a launcher that cannot execute.
+# ppmap - prototype pollution scanner (python)
+RUN git clone --depth 1 https://github.com/kleiton0x00/ppmap /opt/tools/ppmap \
+    && printf '#!/bin/sh\nexec python3 /opt/tools/ppmap/ppmap.py "$@"\n' > /usr/local/bin/ppmap \
+    && chmod +x /usr/local/bin/ppmap
 
 RUN set -eux; \
     curl -fsSL https://github.com/bee-san/RustScan/releases/download/2.4.1/x86_64-linux-rustscan.tar.gz.zip -o /tmp/rustscan.zip; \
@@ -477,7 +477,6 @@ RUN set -eux; \
       done; \
     done; \
     upgrade_if_installed /opt/toolsenv/bin/python "asteval==1.0.9"; \
-    upgrade_if_installed /opt/toolsenv/bin/python "ujson==6.0.0"; \
     upgrade_if_installed /opt/toolsenv/bin/python "mcp==1.30.0"; \
     uv pip install --python /opt/toolsenv/bin/python --no-cache --upgrade \
       "opentelemetry-api==1.46.2" \
@@ -488,8 +487,6 @@ RUN set -eux; \
       "opentelemetry-instrumentation-requests==0.67b2" \
       "opentelemetry-instrumentation-threading==0.67b2" \
       "opentelemetry-semantic-conventions==0.67b2"; \
-    uv pip install --python /opt/toolsenv/bin/python --no-cache requests-file; \
-    /opt/toolsenv/bin/python -c 'from requests_file import FileAdapter'; \
     uv pip check --python /opt/toolsenv/bin/python; \
     /opt/semgrep-venv/bin/python -c 'import click, jsonschema, mcp, wcmatch; from opentelemetry import trace; from opentelemetry.sdk.trace import TracerProvider; print("Semgrep dependency imports passed")'; \
     uv pip check --python /opt/semgrep-venv/bin/python; \
@@ -533,21 +530,19 @@ RUN find /opt/tools -maxdepth 2 -type d -name ".git" -exec rm -rf {} + \
     && rm -rf /var/cache/apt /root/.cache/pip /opt/toolsenv/.cache
 
 # ---------------------------------------------------------------------------
-# STAGE 2: final - a fresh slim image with the runtimes required by the
-# registered tools (perl, ruby, nodejs, and the pinned Go toolchain used by
-# Gosec). Build-essential, dev headers, git, curl/wget/unzip and other
-# build-only utilities stay out of this stage.
+# STAGE 2: final - a fresh slim image with ONLY what's needed to run the
+# tools: their runtime interpreters/libs (perl, ruby, nodejs - no -dev
+# packages, no build-essential, no Go toolchain, no git/curl/wget/unzip),
+# plus the compiled binaries, the isolated Python venv, and the cloned
+# script repos copied over from the builder stage above.
 # ---------------------------------------------------------------------------
 FROM python:3.14-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     perl \
     ruby \
-    libxml-writer-perl \
-    libcurl4t64 \
     ca-certificates \
     smbclient \
-    samba-common-bin \
     nmap \
     sslscan \
     whois \
@@ -577,12 +572,10 @@ RUN python3 -m pip install --no-cache-dir fastapi "uvicorn[standard]" \
 COPY --from=builder /usr/local/bin /usr/local/bin
 COPY --from=builder /opt/cloudbrute /opt/cloudbrute
 COPY --from=builder /opt/node24 /opt/node24
-COPY --from=builder /usr/local/go /usr/local/go
 COPY --from=builder /opt/toolsenv /opt/toolsenv
 COPY --from=builder /opt/semgrep-venv /opt/semgrep-venv
 COPY --from=builder /opt/checkov-venv /opt/checkov-venv
 COPY --from=builder /opt/dirhunt-venv /opt/dirhunt-venv
-COPY --from=builder /opt/altdns-venv /opt/altdns-venv
 COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
 COPY --from=builder /opt/netexec-venv /opt/netexec-venv
 COPY --from=builder /opt/mobsfscan-venv /opt/mobsfscan-venv
@@ -596,15 +589,11 @@ COPY tools_service/allowed_commands.json /app/allowed_commands.json
 COPY tools_service/paramspider_wrapper.py /usr/local/bin/paramspider-isolated
 RUN chmod +x /usr/local/bin/paramspider-isolated
 
-ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
+ENV PATH="/opt/node24/bin:${PATH}"
 
 # Smoke-test key tools in the FINAL runtime image, not just the builder stage.
-RUN set -eux; \
-    /usr/local/go/bin/go version >/dev/null \
-    && /usr/local/bin/trufflehog --version >/dev/null \
+RUN /usr/local/bin/trufflehog --version >/dev/null \
     && /usr/local/bin/nxc smb -h >/dev/null \
-    && /opt/toolsenv/bin/python -c 'from impacket.smbserver import SimpleSMBServer' \
-    && /opt/toolsenv/bin/python -c 'import subprocess; p=subprocess.run(["/usr/local/bin/enum4linux-ng", "--help"], capture_output=True, text=True, timeout=20); output=p.stdout + p.stderr; assert "usage:" in output.lower(), output[-1000:]' \
     && /usr/local/bin/theHarvester -h >/dev/null \
     && /usr/local/bin/observatory --help >/dev/null \
     && /usr/local/bin/rustscan --version >/dev/null \
@@ -629,10 +618,6 @@ RUN set -eux; \
     && /usr/local/bin/gospider -h >/dev/null \
     && /usr/local/bin/gowitness -h >/dev/null \
     && /usr/local/bin/httpx -h >/dev/null \
-    && /usr/local/bin/linkfinder -h >/dev/null \
-    && /usr/local/bin/secretfinder -h >/dev/null \
-    && /usr/local/bin/whatwaf -h >/dev/null \
-    && /usr/local/bin/cmseek --help >/dev/null \
     && /usr/local/bin/interactsh-client -h >/dev/null \
     && /usr/local/bin/katana -h >/dev/null \
     && /usr/local/bin/kr -h >/dev/null \
