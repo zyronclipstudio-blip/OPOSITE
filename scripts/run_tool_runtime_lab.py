@@ -87,7 +87,7 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
         if not isinstance(profile, dict):
             raise ValueError(f"Target profile {profile_id} must be an object")
         alias = profile.get("target_alias")
-        if not isinstance(alias, str) or not re.fullmatch(r"(?=.{1,253}\\Z)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(?:\\.(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?))*", alias):
+        if not isinstance(alias, str) or not re.fullmatch(r"(?=.{1,253}\Z)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(?:\.(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?))*", alias):
             raise ValueError(f"Invalid or missing target alias in profile {profile_id}")
         if alias in aliases:
             raise ValueError(f"Duplicate target alias: {alias}")
