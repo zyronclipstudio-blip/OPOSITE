@@ -150,8 +150,17 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             self.root.update()
             self.assertEqual(self.app.workspace.current_path, Path(directory).resolve())
 
-            # Tools navigation is exercised separately through the activity rail.
-            # Scope replaces the welcome pane, so reacquire the welcome shortcut widgets.
+            buttons["Browse Tools"].invoke()
+            self.root.update()
+            self.assertEqual(self.app.workspace.active_section, "Tools catalogue")
+            self.app.workspace._show_welcome()
+            self.root.update()
+            buttons = {
+                widget.cget("text").replace("  ›", ""): widget
+                for widget in self._walk(self.app.workspace.editor)
+                if isinstance(widget, tk.Button)
+            }
+
             buttons["Authorize Target"].invoke()
             self.root.update()
             self.assertEqual(self.app.workspace.active_section, "Authorized scope")
@@ -196,6 +205,12 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             )
             with mock.patch("gui.workspace.filedialog.askdirectory", return_value=directory):
                 button.invoke()
+                self.root.update()
+                more_button = next(
+                    widget for widget in self._walk(self.app.workspace.sidebar)
+                    if isinstance(widget, tk.Button) and widget.cget("text") == "…"
+                )
+                more_button.invoke()
                 self.root.update()
             self.assertEqual(self.app.workspace.current_path, Path(directory).resolve())
             self.assertTrue(self.app.workspace.tree.get_children())
@@ -318,10 +333,18 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             self.assertIn("Gold (default)", labels)
             self.assertIn("Choose custom accent", labels)
             self.assertIn("Export report", labels)
-            labels["Gold (default)"].invoke()
+            from gui import theme
+
+            for preset_name in theme.PRESETS:
+                self.assertIn(preset_name, labels)
+                labels[preset_name].invoke()
             labels["Choose custom accent"].invoke()
             labels["Export report"].invoke()
-            set_accent.assert_called_once()
+            self.assertEqual(set_accent.call_count, len(theme.PRESETS))
+            self.assertEqual(
+                [call.args[0] for call in set_accent.call_args_list],
+                list(theme.PRESETS.values()),
+            )
 
     def test_guided_audit_validates_empty_target_without_running_any_scan(self):
         self.app._open_audit_wizard()
@@ -490,6 +513,28 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
                         None,
                     )
                     self.assertIsNotNone(run_dialog, "Run did not open its review dialog.")
+                    if tool_key == "nmap":
+                        target_entry = next(
+                            widget for widget in self._walk(run_dialog)
+                            if isinstance(widget, tk.Entry)
+                        )
+                        target_entry.delete(0, tk.END)
+                        status_label = next(
+                            widget for widget in self._walk(run_dialog)
+                            if isinstance(widget, tk.Label) and widget.cget("textvariable")
+                        )
+                        status_variable = status_label.cget("textvariable")
+                        run_button = next(
+                            widget for widget in self._walk(run_dialog)
+                            if isinstance(widget, tk.Button) and widget.cget("text") == "Run"
+                        )
+                        run_button.invoke()
+                        self.root.update()
+                        self.assertEqual(
+                            self.root.getvar(status_variable),
+                            "Enter a target first.",
+                            "An empty target must stop before a scan can start.",
+                        )
                     run_dialog.destroy()
                     self.root.update()
 
@@ -505,6 +550,27 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
                 self.assertIsNotNone(help_dialog, "Help did not open its explanation dialog.")
                 help_dialog.destroy()
                 self.root.update()
+
+    def test_manual_update_fallback_opens_official_download_page(self):
+        from gui import oposite_gui
+
+        with (
+            mock.patch.object(oposite_gui.sys, "frozen", False, create=True),
+            mock.patch("gui.oposite_gui.webbrowser.open") as open_url,
+        ):
+            self.app._show_update_available("v1.999")
+            self.root.update()
+            self.assertIn("GET UPDATE", self.app._update_btn.cget("text"))
+            self.app._update_btn.invoke()
+            self.root.update()
+            win = self.app._update_dialog
+            self.assertTrue(win.winfo_exists())
+            win._action_button.invoke()
+            open_url.assert_called_once()
+            self.assertIn("github.com/zyronclipstudio-blip/OPOSITE", open_url.call_args.args[0])
+            win._close_button.invoke()
+            self.root.update()
+            self.assertFalse(win.winfo_exists())
 
     def test_verified_update_can_be_handed_to_the_restart_installer(self):
         from gui import oposite_gui
@@ -572,6 +638,13 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             self.assertEqual(len(win._step_labels), 4)
             self.assertTrue(win._action_button.cget("command"))
             self.assertTrue(win._close_button.cget("command"))
+            win._close_button.invoke()
+            self.root.update()
+            self.assertFalse(win.winfo_exists())
+
+            update_button.invoke()
+            self.root.update()
+            win = self.app._update_dialog
             with mock.patch("gui.oposite_gui.threading.Thread") as worker:
                 win._action_button.invoke()
                 worker.assert_called_once()
@@ -581,9 +654,6 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             )
             win.destroy()
             self.app._update_dialog = None
-            return
-            self.root.update()
-            self.assertFalse(win.winfo_exists())
 
 
 if __name__ == "__main__":
