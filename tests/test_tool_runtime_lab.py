@@ -815,10 +815,23 @@ _PAUSED_TOOLS = set()
         self.assertIn("packageJson.dependencies.express = \"4.21.2\"", dockerfile)
         self.assertIn('"follow-redirects": "1.16.2"', dockerfile)
         self.assertIn('"form-data": "4.0.6"', dockerfile)
-        self.assertIn('"proxy-addr": "2.0.8"', dockerfile)
+        for dependency_pin in (
+            '"body-parser": "1.20.9"',
+            '"cookie": "0.7.2"',
+            '"path-to-regexp": "0.1.13"',
+            '"proxy-addr": "2.0.8"',
+            '"qs": "6.16.1"',
+            '"send": "0.19.0"',
+            '"serve-static": "1.16.0"',
+        ):
+            self.assertIn(dependency_pin, dockerfile)
         self.assertIn("npm install --no-audit --no-fund", dockerfile)
         self.assertIn("npm prune --omit=dev --no-audit --no-fund", dockerfile)
-        self.assertIn("npm ls --omit=dev axios express body-parser cookie", dockerfile)
+        self.assertIn(
+            "npm ls --omit=dev axios express body-parser cookie follow-redirects "
+            "form-data path-to-regexp proxy-addr qs send serve-static",
+            dockerfile,
+        )
         self.assertIn("cpan -T Encoding::BER", dockerfile)
         self.assertIn("kube-bench-config", dockerfile)
         self.assertIn("git", dockerfile)
