@@ -190,8 +190,8 @@ class DesktopWorkspace:
         self.editor = tk.Frame(self.editor_and_terminal, bg=_BG)
         self.editor_and_terminal.add(self.editor, minsize=210, stretch="always")
 
-        terminal = tk.Frame(self.editor_and_terminal, bg=_PANEL, height=205)
-        self.editor_and_terminal.add(terminal, minsize=125, height=205, stretch="never")
+        terminal = tk.Frame(self.editor_and_terminal, bg=_PANEL, height=145)
+        self.editor_and_terminal.add(terminal, minsize=90, height=145, stretch="never")
         terminal.grid_columnconfigure(0, weight=1)
         terminal.grid_rowconfigure(1, weight=1)
 
@@ -271,7 +271,7 @@ class DesktopWorkspace:
         )
         self.path_status.pack(side=tk.LEFT, padx=(6, 16))
         tk.Label(
-            status, text="GUARDIAN ACTIVE", bg=_PANEL, fg=_GREEN,
+            status, text="GUARDIAN GATE ON", bg=_PANEL, fg=_GREEN,
             font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.RIGHT, padx=10)
         tk.Label(
