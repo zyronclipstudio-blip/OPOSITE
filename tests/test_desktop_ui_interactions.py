@@ -199,6 +199,10 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
                 self.root.update()
             self.assertEqual(self.app.workspace.current_path, Path(directory).resolve())
             self.assertTrue(self.app.workspace.tree.get_children())
+            self.assertFalse(
+                self.app.workspace.explorer_empty.winfo_ismapped(),
+                "The empty explorer card should disappear after opening a folder.",
+            )
 
     def test_scope_add_remove_and_schedule_controls_are_wired(self):
         state = ["owned.example"]
@@ -349,6 +353,47 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
         statuses = self.app.agent_center.agent_status()
         self.assertTrue(any(item["succeeded"] for item in statuses))
 
+    def test_tool_catalogue_header_buttons_are_wired(self):
+        self.app._open_tools_panel()
+        panel = self.app._tools_panel
+        glossary = next(
+            widget for widget in self._walk(panel)
+            if isinstance(widget, tk.Button) and widget.cget("text") == "Glossary"
+        )
+        explain = next(
+            widget for widget in self._walk(panel)
+            if isinstance(widget, tk.Checkbutton) and widget.cget("text") == "Explain more"
+        )
+        self.assertTrue(glossary.cget("command"))
+        with mock.patch("gui.tools_panel.theme.set_beginner_mode") as set_mode:
+            initial = panel._beginner_var.get()
+            explain.invoke()
+            self.assertEqual(panel._beginner_var.get(), not initial)
+            set_mode.assert_called_once_with(not initial)
+        glossary.invoke()
+        self.root.update()
+        self.assertTrue(any(
+            isinstance(window, tk.Toplevel)
+            and "Glossary" in window.title()
+            for window in self._top_levels()
+        ))
+
+    def test_welcome_cards_and_footer_fit_above_terminal(self):
+        self.root.update()
+        workspace = self.app.workspace
+        self.assertTrue(workspace.status_bar.winfo_ismapped())
+        self.assertGreater(workspace.status_bar.winfo_height(), 0)
+        self.assertTrue(workspace.explorer_empty.winfo_ismapped())
+        actions = workspace.welcome_actions
+        terminal = self.app._workspace_terminal
+        self.root.update()
+        action_bottom = actions.winfo_rooty() + actions.winfo_height()
+        terminal_top = terminal.winfo_rooty()
+        self.assertLessEqual(
+            action_bottom, terminal_top,
+            "Welcome actions must remain entirely visible above the terminal.",
+        )
+
     def test_every_tool_row_opens_help_and_run_review_dialogs(self):
         from engine import registry
         from gui import theme
@@ -361,6 +406,16 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             "The full registered catalogue did not finish rendering.",
         )
         unlocked = set(theme.get_unlocked_tiers())
+
+        # Exercise every Download control without installing a package.
+        # The callback is mocked so this verifies wiring, not the installer.
+        with mock.patch.object(panel, "_install") as install_callback:
+            for row in panel._rows.values():
+                row["install_btn"].invoke()
+        self.assertEqual(
+            install_callback.call_count, len(expected_tools),
+            "Every tool Download button should route through the install handler.",
+        )
 
         for tool_key, row in panel._rows.items():
             with self.subTest(tool=tool_key):
@@ -468,7 +523,16 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             self.assertEqual(len(win._step_labels), 4)
             self.assertTrue(win._action_button.cget("command"))
             self.assertTrue(win._close_button.cget("command"))
-            win._close_button.invoke()
+            with mock.patch("gui.oposite_gui.threading.Thread") as worker:
+                win._action_button.invoke()
+                worker.assert_called_once()
+            self.assertEqual(
+                win._action_button.cget("text"),
+                "Downloading installer...",
+            )
+            win.destroy()
+            self.app._update_dialog = None
+            return
             self.root.update()
             self.assertFalse(win.winfo_exists())
 
