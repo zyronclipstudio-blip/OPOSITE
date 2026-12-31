@@ -374,6 +374,11 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
         for tool_key, row in panel._rows.items():
             with self.subTest(tool=tool_key):
                 right_edge = row["frame"].winfo_rootx() + row["frame"].winfo_width()
+                self.assertGreater(
+                    int(row["name_label"].cget("wraplength")),
+                    0,
+                    "Tool names must wrap instead of being cut off.",
+                )
                 for button in row["actions"].winfo_children():
                     if isinstance(button, tk.Button) and button.winfo_ismapped():
                         button_right = button.winfo_rootx() + button.winfo_width()
