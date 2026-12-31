@@ -393,6 +393,9 @@ def docker_case_args(
         "--env", f"HOME={home}", "--env", "XDG_CONFIG_HOME=/tmp/.config",
         "--cap-drop", "ALL",
     ])
+    if case.get("tool") == "wordpress_scan":
+        # Preserve the image-baked WPScan database while allowing its runtime cache to be written.
+        args.extend(["--tmpfs", "/home/oposite/.cache/wpscan/cache:rw,noexec,nosuid,size=32m"])
     for capability in case.get("capabilities", []):
         if capability not in ALLOWED_CASE_CAPABILITIES:
             raise ValueError(f"Unsupported Linux capability: {capability}")
