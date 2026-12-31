@@ -153,13 +153,10 @@ def _add_exit_controls(win: tk.Toplevel):
     back_btn.place(x=6, y=6)
 
 
-class ToolsPanel(tk.Toplevel):
+class ToolsPanel(tk.Frame):
     def __init__(self, master, confirm_install_fn, confirm_intent_fn, log_fn=None, run_command_fn=None, active_target_fn=None, on_target_activated=None):
         super().__init__(master)
-        self.title("OPOSITE - Tools")
         self.configure(bg=_BG)
-        self.geometry("940x600")
-        self.minsize(760, 420)
         # Two different callbacks because they answer two different
         # questions: confirm_install_fn is "okay to install this
         # binary?" (takes plain text); confirm_intent_fn is Guardian's
@@ -184,10 +181,6 @@ class ToolsPanel(tk.Toplevel):
 
         self._build_layout()
         self._populate()
-        _add_exit_controls(self)
-
-
-
     def _build_layout(self):
         header = tk.Frame(
             self, bg=_PANEL, height=76,
@@ -197,7 +190,7 @@ class ToolsPanel(tk.Toplevel):
         header.pack_propagate(False)
         title_block = tk.Frame(header, bg=_PANEL)
         # Keep the title clear of the back button placed at the header's left edge.
-        title_block.pack(side=tk.LEFT, fill=tk.Y, padx=(48, 18), pady=12)
+        title_block.pack(side=tk.LEFT, fill=tk.Y, padx=18, pady=12)
         tk.Label(
             title_block, text="Tools", bg=_PANEL, fg=_FG,
             font=theme.UI_FONT_HEADING,
