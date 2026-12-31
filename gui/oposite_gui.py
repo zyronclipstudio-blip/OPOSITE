@@ -854,7 +854,7 @@ class OpositeApp:
         win.bind("<Alt-Left>", lambda _e: win.destroy())
         back_btn = tk.Button(
             win, text="←", font=("Segoe UI", 12, "bold"),
-            bg=_PANEL, fg=_GOLD, activebackground="#241f14",
+            bg=_PANEL, fg=_GOLD, activebackground=theme.CARD_HIGHLIGHT,
             activeforeground=_GOLD, relief=tk.FLAT, bd=0,
             width=2, command=win.destroy,
         )
@@ -1018,7 +1018,7 @@ class OpositeApp:
 
         tk.Button(
             win, text=f"Show me the plan",
-            font=_FONT_BOLD, bg=_GOLD, fg="#161200", activebackground="#ebcd78",
+            font=_FONT_BOLD, bg=_GOLD, fg="#161200", activebackground=theme.GOLD_SOFT,
             relief=tk.FLAT, padx=14, pady=6, command=start,
         ).pack(pady=16)
 
@@ -1152,7 +1152,7 @@ class OpositeApp:
 
         tk.Button(
             add_row, text="Authorize target", font=_FONT_BOLD,
-            bg=_GOLD, fg="#161200", activebackground="#ebcd78",
+            bg=_GOLD, fg="#161200", activebackground=theme.GOLD_SOFT,
             relief=tk.FLAT, padx=12, command=add_target,
         ).pack(side=tk.LEFT, padx=(8, 0))
         add_entry.bind("<Return>", lambda _e: add_target())
@@ -1194,7 +1194,7 @@ class OpositeApp:
         tk.Button(
             btn_row, text="Remove selected", font=_FONT,
             bg=_PANEL, fg=_ACCENT_ERR,
-            activebackground="#241f14", relief=tk.FLAT,
+            activebackground=theme.CARD_HIGHLIGHT, relief=tk.FLAT,
             padx=10, pady=7, command=remove_selected,
         ).pack(side=tk.LEFT, padx=(0, 8))
 
@@ -1236,7 +1236,7 @@ class OpositeApp:
 
         tk.Button(
             btn_row, text="Schedule weekly recheck", font=_FONT, bg=_PANEL, fg=_GOLD,
-            activebackground="#241f14", relief=tk.GROOVE, padx=10, pady=6,
+            activebackground=theme.CARD_HIGHLIGHT, relief=tk.GROOVE, padx=10, pady=6,
             command=schedule_selected,
         ).pack(side=tk.LEFT)
 
@@ -1376,7 +1376,7 @@ class OpositeApp:
 
         tk.Button(
             content, text="Compare latest two runs", font=_FONT,
-            bg=_PANEL, fg=_GOLD, activebackground="#241f14",
+            bg=_PANEL, fg=_GOLD, activebackground=theme.CARD_HIGHLIGHT,
             relief=tk.GROOVE, padx=10, pady=4, command=compare_latest_two,
         ).pack(padx=14, pady=(0, 10), anchor="w")
 
@@ -1403,7 +1403,7 @@ class OpositeApp:
         ).pack(side=tk.LEFT)
         run_button = tk.Button(
             header, text="Run all local checks", bg=_GOLD, fg="#161200",
-            activebackground="#ebcd78", relief=tk.FLAT, padx=12, pady=6,
+            activebackground=theme.GOLD_SOFT, relief=tk.FLAT, padx=12, pady=6,
             font=_FONT_BOLD,
         )
         run_button.pack(side=tk.RIGHT)
@@ -1441,7 +1441,7 @@ class OpositeApp:
             ).pack(fill=tk.X, pady=(3, 6))
             status_label = tk.Label(
                 card, text="READY  ·  NO RUNS YET", bg=_CARD_ALT,
-                fg="#57c995", font=("Segoe UI", 9, "bold"), anchor="w",
+                fg=theme.SUCCESS, font=("Segoe UI", 9, "bold"), anchor="w",
             )
             status_label.pack(fill=tk.X)
             card_labels[agent_id] = status_label
