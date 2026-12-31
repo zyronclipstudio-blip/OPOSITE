@@ -189,10 +189,39 @@ class DesktopWorkspace:
             font=("Segoe UI", 8, "bold"), anchor="w",
         )
         self.workspace_label.pack(fill=tk.X, padx=14, pady=(4, 6))
-        self.tree = ttk.Treeview(self.sidebar, show="tree", selectmode="browse")
-        self.tree.pack(fill=tk.BOTH, expand=True, padx=(6, 4), pady=(0, 8))
+        self.tree_host = tk.Frame(self.sidebar, bg=_CARD)
+        self.tree_host.pack(fill=tk.BOTH, expand=True, padx=(6, 4), pady=(0, 8))
+        self.tree = ttk.Treeview(self.tree_host, show="tree", selectmode="browse")
+        self.tree.pack(fill=tk.BOTH, expand=True)
         self.tree.bind("<<TreeviewOpen>>", self._on_tree_open)
         self.tree.bind("<<TreeviewSelect>>", self._on_tree_select)
+
+        # Give the empty explorer a clear, useful state instead of a large
+        # blank panel. It disappears as soon as a real folder is opened.
+        self.explorer_empty = tk.Frame(
+            self.tree_host, bg=_CARD_ALT,
+            highlightthickness=1, highlightbackground=_CARD_BORDER,
+            padx=13, pady=14,
+        )
+        tk.Label(
+            self.explorer_empty, text="NO PROJECT OPEN",
+            bg=_CARD_ALT, fg=_GOLD_SOFT,
+            font=("Segoe UI", 8, "bold"), anchor="w",
+        ).pack(fill=tk.X)
+        tk.Label(
+            self.explorer_empty, text="Your files, in one place.",
+            bg=_CARD_ALT, fg=_FG,
+            font=("Segoe UI", 10, "bold"), anchor="w",
+        ).pack(fill=tk.X, pady=(5, 3))
+        tk.Label(
+            self.explorer_empty,
+            text="Open a local folder to browse project files. Previews are read-only, and credential stores stay hidden.",
+            bg=_CARD_ALT, fg=_MUTED, font=("Segoe UI", 8),
+            justify=tk.LEFT, anchor="w", wraplength=170,
+        ).pack(fill=tk.X)
+        self.explorer_empty.place(
+            relx=0.5, rely=0.42, relwidth=0.94, anchor="center",
+        )
 
         editor_area = tk.Frame(workbench, bg=_BG)
         editor_area.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
@@ -215,10 +244,10 @@ class DesktopWorkspace:
         self.editor_and_terminal.add(self.editor, minsize=210, stretch="always")
 
         terminal = tk.Frame(
-            self.editor_and_terminal, bg=_CARD, height=145,
+            self.editor_and_terminal, bg=_CARD, height=118,
             highlightthickness=1, highlightbackground=_CARD_BORDER,
         )
-        self.editor_and_terminal.add(terminal, minsize=90, height=145, stretch="never")
+        self.editor_and_terminal.add(terminal, minsize=82, height=118, stretch="never")
         terminal.grid_columnconfigure(0, weight=1)
         terminal.grid_rowconfigure(1, weight=1)
 
@@ -286,8 +315,11 @@ class DesktopWorkspace:
         self.app.status_label.grid_remove()
 
         status = tk.Frame(self.root, bg=_CARD, height=25, highlightthickness=1, highlightbackground=_CARD_BORDER)
-        status.pack(side=tk.BOTTOM, fill=tk.X)
+        # Reserve the footer before the expanding workspace is laid out. If
+        # it is packed afterwards, the workbench can consume its space.
+        status.pack(side=tk.BOTTOM, fill=tk.X, before=workbench)
         status.pack_propagate(False)
+        self.status_bar = status
         tk.Label(
             status, text="OPOSITE", bg=_CARD, fg=_GOLD,
             font=("Segoe UI", 8, "bold"), padx=9,
@@ -485,37 +517,36 @@ class DesktopWorkspace:
         for child in self.editor.winfo_children():
             child.destroy()
         welcome = tk.Frame(self.editor, bg=_BG)
-        welcome.pack(fill=tk.BOTH, expand=True, padx=26, pady=20)
+        welcome.pack(fill=tk.BOTH, expand=True, padx=24, pady=12)
         hero = tk.Frame(
             welcome, bg=_CARD, highlightbackground=_CARD_BORDER,
-            highlightthickness=1, padx=22, pady=18,
+            highlightthickness=1, padx=18, pady=11,
         )
-        hero.pack(fill=tk.X, pady=(0, 18))
+        hero.pack(fill=tk.X, pady=(0, 12))
         tk.Label(
             hero, text="OPOSITE", bg=_CARD, fg=_GOLD,
-            font=("Segoe UI", 25, "bold"),
-        ).pack(anchor="w", pady=(0, 2))
+            font=("Segoe UI", 22, "bold"),
+        ).pack(anchor="w", pady=(0, 1))
         tk.Label(
             hero, text="Your security workspace.", bg=_CARD, fg=_FG,
-            font=("Segoe UI", 16, "bold"),
+            font=("Segoe UI", 15, "bold"),
         ).pack(anchor="w")
         tk.Label(
             hero,
             text="A local-first workspace for authorized security testing. Your tools run on this Windows PC.",
             bg=_CARD, fg=_MUTED, font=theme.UI_FONT, wraplength=720,
             justify=tk.LEFT,
-        ).pack(anchor="w", pady=(7, 0))
+        ).pack(anchor="w", pady=(5, 0))
         tk.Label(
             welcome, text="GET STARTED", bg=_BG, fg=_GOLD,
             font=("Segoe UI", 8, "bold"),
-        ).pack(anchor="w", pady=(0, 4))
+        ).pack(anchor="w", pady=(0, 3))
 
-        # Keep all four first-run actions visible above the terminal, even
-        # at the minimum supported desktop window size. Each card is equal
-        # weight, graphite-filled, and outlined with the shared gold token.
+        # Keep the quick actions compact enough to remain visible above the
+        # terminal while retaining readable titles and descriptions.
         actions = tk.Frame(
             welcome, bg=_CARD, highlightbackground=_CARD_BORDER,
-            highlightthickness=1, padx=7, pady=6,
+            highlightthickness=1, padx=5, pady=4,
         )
         actions.pack(anchor="w", fill=tk.X)
         actions.grid_columnconfigure(0, weight=1, uniform="welcome-actions")
@@ -533,7 +564,7 @@ class DesktopWorkspace:
             )
             row.grid(
                 row=index // 2, column=index % 2, sticky="nsew",
-                padx=4, pady=4,
+                padx=3, pady=3,
             )
             tk.Frame(row, bg=_GOLD, width=3).pack(side=tk.LEFT, fill=tk.Y, padx=(0, 8))
             body = tk.Frame(row, bg=_CARD_ALT)
@@ -550,14 +581,6 @@ class DesktopWorkspace:
             )
             detail_label.pack(fill=tk.X, anchor="w", pady=(2, 0))
             detail_label.bind("<Button-1>", lambda _event, fn=command: fn())
-        tk.Label(
-            welcome, text="TERMINAL", bg=_BG, fg=_GOLD,
-            font=("Segoe UI", 8, "bold"),
-        ).pack(anchor="w", pady=(10, 3))
-        tk.Label(
-            welcome, text="Try:  help     •     list tools     •     show authorized targets",
-            bg=_BG, fg=_MUTED, font=_MONO,
-        ).pack(anchor="w")
         self._record_smoke_section("Welcome")
 
     def _open_folder(self):
@@ -579,7 +602,11 @@ class DesktopWorkspace:
         self._dummy_items.clear()
         self._loaded_dirs.clear()
         if self.current_path is None:
+            self.explorer_empty.place(
+                relx=0.5, rely=0.42, relwidth=0.94, anchor="center",
+            )
             return
+        self.explorer_empty.place_forget()
         root_id = str(self.current_path)
         self._paths[root_id] = self.current_path
         self.tree.insert("", tk.END, iid=root_id, text=self.current_path.name or str(self.current_path))
