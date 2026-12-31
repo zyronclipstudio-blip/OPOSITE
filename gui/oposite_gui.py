@@ -558,22 +558,21 @@ class OpositeApp:
         back_btn.place(x=6, y=6)
 
     def _open_tools_panel(self):
-        # Reuse the existing Tools window instead of stacking a new one
-        # on top every time the button is tapped - duplicate overlapping
-        # windows is exactly what was making the app feel frozen before.
-        existing = getattr(self, "_tools_panel", None)
-        if existing is not None and existing.winfo_exists():
-            existing.deiconify()
-            existing.lift()
-            existing.focus_force()
-            return
+        # Tools now lives in the same editor workspace as Scope, History,
+        # Dashboard, and Settings. Execution still routes through the
+        # existing Guardian-aware callbacks below.
+        host = self.workspace.show_section(
+            "Tools catalogue",
+            "Browse, install, and run tools through OPOSITE's existing safety gates.",
+        )
         self._tools_panel = ToolsPanel(
-            self.root, self._confirm_install_callback, self._confirm_callback,
+            host, self._confirm_install_callback, self._confirm_callback,
             log_fn=self._log_from_tools_panel,
             run_command_fn=self._run_suggested_command,
             active_target_fn=lambda: getattr(self, "active_target", None),
             on_target_activated=self._set_active_target,
         )
+        self._tools_panel.pack(fill=tk.BOTH, expand=True)
 
     def _set_active_target(self, target: str):
         """Remember only a target that remains in Guardian's authorized scope."""
