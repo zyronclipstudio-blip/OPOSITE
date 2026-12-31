@@ -5,6 +5,7 @@ import os
 import re
 import urllib.parse
 import urllib.request
+from typing import Callable
 
 
 _RELEASE_REDIRECT_HOSTS = {
@@ -20,6 +21,7 @@ def download_release_asset(
     *,
     max_bytes: int = 500_000_000,
     timeout: int = 120,
+    progress_callback: Callable[[int, int | None], None] | None = None,
 ) -> bytes:
     """Download only OPOSITE's HTTPS Windows installer with a strict byte cap."""
     parsed = urllib.parse.urlsplit(url)
@@ -83,6 +85,12 @@ def download_release_asset(
             if total > max_bytes:
                 raise ValueError("Update package exceeds the download size limit")
             chunks.append(chunk)
+            if progress_callback is not None:
+                try:
+                    progress_callback(total, expected_length)
+                except Exception:
+                    # UI progress must never interrupt a verified package download.
+                    pass
 
         if expected_length is not None and total != expected_length:
             raise ValueError("Update package download was incomplete")
