@@ -10,19 +10,20 @@ from __future__ import annotations
 import os
 import tempfile
 import time
-import tkinter as tk
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
 try:
+    import tkinter as tk
     from tkinter import ttk
 except ImportError:  # pragma: no cover - Tk may be absent on minimal Linux runners.
+    tk = None
     ttk = None
 
 
-_WINDOWS_GUI = os.name == "nt" and ttk is not None
+_WINDOWS_GUI = os.name == "nt" and tk is not None and ttk is not None
 
 
 @unittest.skipUnless(_WINDOWS_GUI, "Requires the Windows desktop runner.")
@@ -142,6 +143,7 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             mock.patch("gui.oposite_gui.guardian.load_scope", side_effect=lambda: list(state)),
             mock.patch("gui.oposite_gui.guardian.add_to_scope", side_effect=lambda value: state.append(value)),
             mock.patch("gui.oposite_gui.guardian.remove_from_scope", side_effect=lambda value: state.remove(value)),
+            mock.patch("gui.oposite_gui.messagebox.askyesno", return_value=True) as confirm,
             mock.patch("gui.oposite_gui.messagebox.showinfo") as show_info,
         ):
             self.app._open_scope_manager()
@@ -154,13 +156,19 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
                 for widget in self._walk(page) if isinstance(widget, tk.Button)
             }
             entry.insert(0, "second-owned.example")
-            buttons["Add"].invoke()
+            buttons["Authorize target"].invoke()
             self.assertIn("second-owned.example", state)
+            confirm.assert_called_once()
 
             listbox.selection_set(0)
+            buttons["Set as active target"].invoke()
+            self.assertEqual(self.app.active_target, "owned.example")
+
             buttons["Remove selected"].invoke()
             self.assertNotIn("owned.example", state)
+            self.assertIsNone(self.app.active_target)
 
+            listbox.selection_set(0)
             self.assertTrue(buttons["Schedule weekly recheck"].cget("command"))
             buttons["Schedule weekly recheck"].invoke()
             show_info.assert_called()
