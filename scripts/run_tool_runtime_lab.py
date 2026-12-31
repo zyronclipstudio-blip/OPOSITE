@@ -560,10 +560,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             body = b'<html><head><meta name="Generator" content="Drupal 7"></head><body>Drupal disposable fixture</body></html>'
             content_type = "text/html"
         elif path == "/drupal/CHANGELOG.txt":
-            body = b"Drupal 7.101, 2026-01-01\n"
+            body = b"Drupal 7.101, 2026-01-01\\n"
             content_type = "text/plain"
         elif path == "/drupal/sites/all/modules/views/README.txt":
-            body = b"Views module disposable fixture\n"
+            body = b"Views module disposable fixture\\n"
             content_type = "text/plain"
         elif path == "/search":
             value = params.get("q", [""])[0]
