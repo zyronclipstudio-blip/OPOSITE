@@ -112,6 +112,9 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
                 self.assertIn("self.workspace.show_section(", body)
                 self.assertNotIn("tk.Toplevel(", body)
         self.assertIn("height=145", source)
+        tools_source = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
+        self.assertIn("class ToolsPanel(tk.Frame):", tools_source)
+        self.assertIn("self._tools_panel.pack(fill=tk.BOTH, expand=True)", app_source)
         self.assertIn("self._loaded_dirs.add(item_id)", source)
 
 
