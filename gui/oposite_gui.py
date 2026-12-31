@@ -1058,6 +1058,13 @@ class OpositeApp:
             content, text="Authorized targets", bg=_PANEL, fg=_FG,
             font=_FONT_BOLD, anchor="w",
         ).pack(fill=tk.X, padx=14, pady=(14, 2))
+        active_target_label = tk.Label(
+            content,
+            text=f"ACTIVE TARGET  ·  {getattr(self, 'active_target', None) or 'none selected'}",
+            bg=_CARD_ALT, fg=_GOLD_SOFT, font=("Segoe UI", 8, "bold"),
+            anchor="w", padx=10, pady=7,
+        )
+        active_target_label.pack(fill=tk.X, padx=14, pady=(0, 8))
         tk.Label(
             content, text="Only domains/URLs listed here can be scanned - this is Guardian's hard gate.",
             bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9), anchor="w", justify=tk.LEFT,
@@ -1096,6 +1103,12 @@ class OpositeApp:
             targets = guardian.load_scope()
             for target in targets:
                 listbox.insert(tk.END, target)
+            active_target = getattr(self, "active_target", None)
+            if active_target in targets:
+                listbox.selection_set(targets.index(active_target))
+            active_target_label.configure(
+                text=f"ACTIVE TARGET  ·  {active_target or 'none selected'}"
+            )
             if targets:
                 empty_scope.place_forget()
             else:
@@ -1115,32 +1128,73 @@ class OpositeApp:
 
         def add_target():
             target = add_entry.get().strip()
-            if target:
+            if not target:
+                return
+            accepted = messagebox.askyesno(
+                "Authorize target",
+                f"Confirm that you own {target} or have explicit written permission to test it. "
+                "Add it to Guardian's authorized scope?",
+                parent=self.root,
+            )
+            if not accepted:
+                return
+            try:
                 guardian.add_to_scope(target)
-                add_entry.delete(0, tk.END)
-                refresh()
+            except Exception as error:
+                messagebox.showerror(
+                    "Could not authorize target", str(error), parent=self.root,
+                )
+                return
+            self._set_active_target(target)
+            add_entry.delete(0, tk.END)
+            refresh()
 
         tk.Button(
-            add_row, text="Add", font=_FONT_BOLD, bg=_GOLD, fg="#161200",
-            activebackground="#ebcd78", relief=tk.FLAT, padx=12,
-            command=add_target,
+            add_row, text="Authorize target", font=_FONT_BOLD,
+            bg=_GOLD, fg="#161200", activebackground="#ebcd78",
+            relief=tk.FLAT, padx=12, command=add_target,
         ).pack(side=tk.LEFT, padx=(8, 0))
         add_entry.bind("<Return>", lambda _e: add_target())
+
+        def set_active_selected():
+            sel = listbox.curselection()
+            if not sel:
+                return
+            target = listbox.get(sel[0])
+            self._set_active_target(target)
+            refresh()
 
         def remove_selected():
             sel = listbox.curselection()
             if not sel:
                 return
             target = listbox.get(sel[0])
+            accepted = messagebox.askyesno(
+                "Remove authorized target",
+                f"Remove {target} from Guardian's authorized scope?",
+                parent=self.root,
+            )
+            if not accepted:
+                return
             guardian.remove_from_scope(target)
+            if getattr(self, "active_target", None) == target:
+                self.active_target = None
+                self._refresh_active_target_status(None)
             refresh()
 
         btn_row = tk.Frame(content, bg=_CARD)
         btn_row.pack(fill=tk.X, padx=14, pady=(0, 10))
         tk.Button(
-            btn_row, text="Remove selected", font=_FONT, bg=_PANEL, fg=_ACCENT_ERR,
-            activebackground="#241f14", relief=tk.GROOVE, padx=10, pady=6,
-            command=remove_selected,
+            btn_row, text="Set as active target", font=_FONT_BOLD,
+            bg=_GOLD, fg="#17140b", activebackground=theme.GOLD_SOFT,
+            relief=tk.FLAT, padx=10, pady=7,
+            command=set_active_selected,
+        ).pack(side=tk.LEFT, padx=(0, 8))
+        tk.Button(
+            btn_row, text="Remove selected", font=_FONT,
+            bg=_PANEL, fg=_ACCENT_ERR,
+            activebackground="#241f14", relief=tk.FLAT,
+            padx=10, pady=7, command=remove_selected,
         ).pack(side=tk.LEFT, padx=(0, 8))
 
         def schedule_selected():
