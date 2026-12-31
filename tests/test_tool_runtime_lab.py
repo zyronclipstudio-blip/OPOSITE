@@ -315,7 +315,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             log_path.touch()
             log_path.chmod(0o666)
             jvm_path = root / ".ZAP_JVM.properties"
-            jvm_path.write_text("-Xmx512m\\n", encoding="utf-8")
+            jvm_path.write_text("-Xmx512m\n", encoding="utf-8")
             jvm_path.chmod(0o644)
             for tool in ("zap_scan", "dom_webapp_scan"):
                 with self.subTest(tool=tool):
