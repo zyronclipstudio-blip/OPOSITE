@@ -75,6 +75,7 @@ _GOLD_SOFT = theme.GOLD_SOFT
 _CARD = theme.CARD
 _CARD_BORDER = theme.CARD_BORDER
 _CARD_ALT = theme.CARD_ALT
+_CARD_HIGHLIGHT = theme.CARD_HIGHLIGHT
 _GREEN = theme.SUCCESS
 # Segoe UI for all interface chrome, matching oposite_gui.py - a clean
 # system sans-serif instead of monospace everywhere. Genuinely raw
