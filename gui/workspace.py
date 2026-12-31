@@ -244,10 +244,10 @@ class DesktopWorkspace:
         self.editor_and_terminal.add(self.editor, minsize=210, stretch="always")
 
         terminal = tk.Frame(
-            self.editor_and_terminal, bg=_CARD, height=118,
+            self.editor_and_terminal, bg=_CARD, height=94,
             highlightthickness=1, highlightbackground=_CARD_BORDER,
         )
-        self.editor_and_terminal.add(terminal, minsize=82, height=118, stretch="never")
+        self.editor_and_terminal.add(terminal, minsize=72, height=94, stretch="never")
         terminal.grid_columnconfigure(0, weight=1)
         terminal.grid_rowconfigure(1, weight=1)
 
