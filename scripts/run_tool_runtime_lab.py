@@ -167,6 +167,23 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
                 raise ValueError(f"Case {cid} workspace fixture must remain under tests/tool_runtime_lab/fixtures") from exc
         elif workspace_fixture is not None:
             raise ValueError(f"Case {cid} declares a workspace fixture but does not use it")
+        writable_workspace = case.get("writable_workspace", False)
+        if not isinstance(writable_workspace, bool):
+            raise ValueError(f"Case {cid} writable_workspace must be true or false")
+        if writable_workspace and (
+            tool != "hash_crack_scan" or not isinstance(workspace_fixture, str)
+        ):
+            raise ValueError(f"Case {cid} may use a writable workspace only for the isolated Hashcat fixture")
+        expected_output_file = case.get("expected_output_file")
+        if expected_output_file is not None:
+            if (
+                not isinstance(expected_output_file, str)
+                or not expected_output_file.startswith("/tmp/")
+                or "\\" in expected_output_file
+                or ".." in expected_output_file.split("/")
+                or tool != "subdomain_permutation_scan"
+            ):
+                raise ValueError(f"Case {cid} has an unsafe or unsupported expected_output_file")
         generated_aws_credentials = case.get("generate_aws_dummy_credentials", False)
         if not isinstance(generated_aws_credentials, bool):
             raise ValueError(f"Case {cid} generate_aws_dummy_credentials must be true or false")
@@ -277,8 +294,11 @@ def generate_dummy_aws_credentials() -> tuple[str, str]:
 def materialize_workspace_fixture(
     case: dict[str, Any], workspace_path: Path | None
 ) -> tuple[Any | None, Path | None]:
-    """Stage an isolated fixture copy and inject fake values only for secret scanner tests."""
-    if not case.get("generate_aws_dummy_credentials"):
+    """Stage disposable fixture copies for generated secrets and tools needing writable input."""
+    needs_copy = bool(
+        case.get("generate_aws_dummy_credentials") or case.get("writable_workspace")
+    )
+    if not needs_copy:
         return None, workspace_path
     if workspace_path is None:
         raise LabError(f"Case {case['id']} requires a workspace fixture")
@@ -286,16 +306,24 @@ def materialize_workspace_fixture(
     staged_workspace = Path(temporary.name) / "workspace"
     try:
         shutil.copytree(workspace_path, staged_workspace)
-        credentials_file = staged_workspace / "secrets" / "dummy-credentials.env"
-        content = credentials_file.read_text(encoding="utf-8")
-        access_placeholder = "__OPOSITE_GENERATED_AWS_ACCESS_KEY_ID__"
-        secret_placeholder = "__OPOSITE_GENERATED_AWS_SECRET_ACCESS_KEY__"
-        if access_placeholder not in content or secret_placeholder not in content:
-            raise LabError(f"Case {case['id']} fixture is missing generated credential placeholders")
-        access_key_id, secret_access_key = generate_dummy_aws_credentials()
-        content = content.replace(access_placeholder, access_key_id)
-        content = content.replace(secret_placeholder, secret_access_key)
-        credentials_file.write_text(content, encoding="utf-8")
+        if case.get("writable_workspace"):
+            writable_dir = staged_workspace / "hashcat"
+            potfile = writable_dir / "potfile"
+            if not writable_dir.is_dir() or not potfile.is_file():
+                raise LabError(f"Case {case['id']} is missing the Hashcat writable fixture")
+            writable_dir.chmod(0o777)
+            potfile.chmod(0o666)
+        if case.get("generate_aws_dummy_credentials"):
+            credentials_file = staged_workspace / "secrets" / "dummy-credentials.env"
+            content = credentials_file.read_text(encoding="utf-8")
+            access_placeholder = "__OPOSITE_GENERATED_AWS_ACCESS_KEY_ID__"
+            secret_placeholder = "__OPOSITE_GENERATED_AWS_SECRET_ACCESS_KEY__"
+            if access_placeholder not in content or secret_placeholder not in content:
+                raise LabError(f"Case {case['id']} fixture is missing generated credential placeholders")
+            access_key_id, secret_access_key = generate_dummy_aws_credentials()
+            content = content.replace(access_placeholder, access_key_id)
+            content = content.replace(secret_placeholder, secret_access_key)
+            credentials_file.write_text(content, encoding="utf-8")
         return temporary, staged_workspace
     except Exception:
         temporary.cleanup()
@@ -330,8 +358,10 @@ def docker_case_args(
     workspace_path: Path | str | None = None,
     container_name: str | None = None,
 ) -> list[str]:
-    """Build a bounded scanner container command with read-only fixture mounts."""
-    args = ["run", "--rm"]
+    """Build a bounded scanner container command with explicitly scoped fixture permissions."""
+    args = ["run"]
+    if not case.get("expected_output_file"):
+        args.append("--rm")
     if container_name:
         args.extend(["--name", container_name])
     args.extend([
@@ -355,10 +385,10 @@ def docker_case_args(
         args.extend(["--user", "0"])
     if workspace_path is not None:
         resolved_workspace = Path(workspace_path).resolve()
-        args.extend([
-            "--mount",
-            f"type=bind,src={resolved_workspace},dst=/workspace,readonly",
-        ])
+        mount_spec = f"type=bind,src={resolved_workspace},dst=/workspace"
+        if not case.get("writable_workspace"):
+            mount_spec += ",readonly"
+        args.extend(["--mount", mount_spec])
     args.extend(["--security-opt", "no-new-privileges", image, *command])
     return args
 
@@ -403,6 +433,18 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
             case.get("timeout_seconds", 90), input_text=input_text,
         )
         output = (result.stdout or "") + (result.stderr or "")
+        expected_output_file = case.get("expected_output_file")
+        if expected_output_file:
+            with tempfile.TemporaryDirectory(prefix="oposite-lab-output-") as output_dir:
+                copied_output = Path(output_dir) / "expected-output.txt"
+                copied = docker(
+                    ["cp", f"{container_name}:{expected_output_file}", str(copied_output)],
+                    30,
+                )
+                if copied.returncode != 0 or not copied_output.is_file():
+                    detail = copied.stderr.strip() or copied.stdout.strip() or "output file was not created"
+                    raise LabError(f"Could not collect expected tool output: {detail}")
+                output += "\n" + copied_output.read_text(encoding="utf-8", errors="replace")
         normalized_output = normalize_terminal_output(output)
         matched = re.search(case["expected_output_regex"], normalized_output, re.I | re.M) is not None
         passed = case_result_passed(case, result.returncode, matched)
