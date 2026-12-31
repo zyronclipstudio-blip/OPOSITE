@@ -110,21 +110,28 @@ class DesktopWorkspace:
         self._configure_ttk()
 
         top = tk.Frame(
-            self.root, bg=_CARD, height=42,
+            self.root, bg=_CARD, height=58,
             highlightthickness=1, highlightbackground=_CARD_BORDER,
         )
         top.pack(side=tk.TOP, fill=tk.X)
         top.pack_propagate(False)
         # Existing update/offline banners are positioned relative to this header.
         self.app._header = top
+        brand = tk.Frame(top, bg=_CARD)
+        brand.pack(side=tk.LEFT, fill=tk.Y, padx=(16, 12))
         tk.Label(
-            top, text="OPOSITE", bg=_CARD, fg=_GOLD,
-            font=("Segoe UI", 13, "bold"), padx=14,
-        ).pack(side=tk.LEFT)
+            brand, text="OPOSITE", bg=_CARD, fg=_GOLD,
+            font=("Segoe UI", 15, "bold"),
+        ).pack(anchor="w", pady=(8, 0))
         tk.Label(
-            top, text="SECURITY WORKSPACE", bg=_CARD, fg=_MUTED,
-            font=("Segoe UI", 9, "bold"),
-        ).pack(side=tk.LEFT, padx=(2, 20))
+            brand, text="SECURITY PLATFORM", bg=_CARD, fg=_MUTED,
+            font=("Segoe UI", 7, "bold"),
+        ).pack(anchor="w", pady=(0, 7))
+        tk.Frame(top, bg=_CARD_BORDER, width=1).pack(side=tk.LEFT, fill=tk.Y, pady=12)
+        tk.Label(
+            top, text="LOCAL WORKSPACE", bg=_CARD, fg=_MUTED,
+            font=("Segoe UI", 8, "bold"),
+        ).pack(side=tk.LEFT, padx=14)
 
         # Keep one primary navigation route for each section. Tools, Scope,
         # History and Settings live in the activity rail; Dashboard remains
@@ -137,7 +144,7 @@ class DesktopWorkspace:
         workbench.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
         self.activity = tk.Frame(
-            workbench, bg=_CARD, width=48,
+            workbench, bg=_CARD, width=58,
             highlightthickness=1, highlightbackground=_CARD_BORDER,
         )
         self.activity.pack(side=tk.LEFT, fill=tk.Y)
@@ -431,40 +438,55 @@ class DesktopWorkspace:
         for child in self.editor.winfo_children():
             child.destroy()
         page = tk.Frame(self.editor, bg=_BG)
-        page.pack(fill=tk.BOTH, expand=True, padx=22, pady=18)
+        page.pack(fill=tk.BOTH, expand=True, padx=26, pady=22)
         self._record_smoke_section(title)
+        heading = tk.Frame(page, bg=_BG)
+        heading.pack(fill=tk.X, pady=(0, 18))
         tk.Label(
-            page, text=title.upper(), bg=_BG, fg=_GOLD,
+            heading, text=title.upper(), bg=_BG, fg=_GOLD,
             font=("Segoe UI", 9, "bold"),
-        ).pack(anchor="w", pady=(0, 4))
+        ).pack(anchor="w", pady=(0, 5))
         tk.Label(
-            page, text=subtitle, bg=_BG, fg=_MUTED,
-            font=theme.UI_FONT, wraplength=760, justify=tk.LEFT,
-        ).pack(anchor="w", pady=(0, 14))
-        # Each section owns its single gold-edged content card. Returning
-        # the page avoids nesting a second card around it and wasting space.
-        return page
+            heading, text=subtitle, bg=_BG, fg=_FG,
+            font=("Segoe UI", 11), wraplength=820, justify=tk.LEFT,
+        ).pack(anchor="w")
+        # A shared inset stage gives every product section the same premium
+        # graphite-and-gold frame while leaving each section's own controls
+        # responsible for their layout and interaction.
+        stage = tk.Frame(
+            page, bg=_CARD, highlightbackground=_CARD_BORDER,
+            highlightthickness=1, padx=2, pady=2,
+        )
+        stage.pack(fill=tk.BOTH, expand=True)
+        content = tk.Frame(stage, bg=_CARD, padx=16, pady=14)
+        content.pack(fill=tk.BOTH, expand=True)
+        return content
 
     def _show_welcome(self):
         self._active_file = None
         for child in self.editor.winfo_children():
             child.destroy()
         welcome = tk.Frame(self.editor, bg=_BG)
-        welcome.pack(fill=tk.BOTH, expand=True, padx=22, pady=12)
+        welcome.pack(fill=tk.BOTH, expand=True, padx=26, pady=20)
+        hero = tk.Frame(
+            welcome, bg=_CARD, highlightbackground=_CARD_BORDER,
+            highlightthickness=1, padx=22, pady=18,
+        )
+        hero.pack(fill=tk.X, pady=(0, 18))
         tk.Label(
-            welcome, text="OPOSITE", bg=_BG, fg=_GOLD,
-            font=theme.UI_FONT_TITLE,
-        ).pack(anchor="w", pady=(2, 0))
+            hero, text="OPOSITE", bg=_CARD, fg=_GOLD,
+            font=("Segoe UI", 25, "bold"),
+        ).pack(anchor="w", pady=(0, 2))
         tk.Label(
-            welcome, text="Security workspace", bg=_BG, fg=_FG,
-            font=("Segoe UI", 16),
+            hero, text="Your security workspace.", bg=_CARD, fg=_FG,
+            font=("Segoe UI", 16, "bold"),
         ).pack(anchor="w")
         tk.Label(
             welcome,
             text="A local-first workspace for authorized security testing. Your tools run on this Windows PC.",
-            bg=_BG, fg=_MUTED, font=theme.UI_FONT, wraplength=620,
+            bg=_CARD, fg=_MUTED, font=theme.UI_FONT, wraplength=720,
             justify=tk.LEFT,
-        ).pack(anchor="w", pady=(6, 12))
+        ).pack(anchor="w", pady=(7, 0))
         tk.Label(
             welcome, text="GET STARTED", bg=_BG, fg=_GOLD,
             font=("Segoe UI", 8, "bold"),
