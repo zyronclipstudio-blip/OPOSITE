@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import ast
 import hashlib
 import json
@@ -24,6 +25,7 @@ MANIFEST = ROOT / "tests/tool_runtime_lab/manifest.json"
 REGISTRY = ROOT / "engine/registry.py"
 DEFAULT_REPORT = ROOT / "artifacts/tool-runtime-lab-results.json"
 ALLOWED_CASE_CAPABILITIES = frozenset({"NET_RAW"})
+MAX_CONCURRENT_CASES = 2
 
 
 class LabError(RuntimeError):
@@ -694,11 +696,43 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
                     f"container logs: {log_excerpt or '[no container logs]'}"
                 )
 
-        for case in data["cases"]:
-            print(f"RUN {case['id']} ({case['tool']})", flush=True)
-            result = execute_case(case, data["profiles"][case["profile"]], image, network)
-            results.append(result)
-            print(f"{result['status'].upper()} {case['id']}: {result['reason'] or 'expected result found'}", flush=True)
+        workers = min(MAX_CONCURRENT_CASES, len(data["cases"]))
+        print(
+            f"RUNNING {len(data['cases'])} isolated lab cases with {workers} workers",
+            flush=True,
+        )
+        with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="oposite-lab") as executor:
+            future_cases = {
+                executor.submit(
+                    execute_case,
+                    case,
+                    data["profiles"][case["profile"]],
+                    image,
+                    network,
+                ): case
+                for case in data["cases"]
+            }
+            for future in as_completed(future_cases):
+                case = future_cases[future]
+                try:
+                    result = future.result()
+                except Exception as exc:
+                    result = {
+                        "id": case["id"],
+                        "tool": case["tool"],
+                        "binary": case["binary"],
+                        "status": "failed",
+                        "expected_output_matched": False,
+                        "duration_seconds": 0.0,
+                        "output_excerpt": safe_output_excerpt(case, ""),
+                        "reason": f"Unexpected test worker error: {type(exc).__name__}: {exc}",
+                    }
+                results.append(result)
+                print(
+                    f"{result['status'].upper()} {case['id']}: "
+                    f"{result['reason'] or 'expected result found'}",
+                    flush=True,
+                )
     except LabError as exc:
         error = str(exc)
     finally:
