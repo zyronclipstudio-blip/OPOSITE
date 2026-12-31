@@ -72,6 +72,9 @@ _FG = "#e8edf3"
 _MUTED = "#8b98a7"
 _GOLD = theme.get_accent()
 _GOLD_SOFT = "#e4c77a"
+_CARD = "#171b20"
+_CARD_BORDER = "#5b4924"
+_CARD_ALT = "#20252b"
 _GREEN = "#57c995"
 # Segoe UI for all interface chrome, matching oposite_gui.py - a clean
 # system sans-serif instead of monospace everywhere. Genuinely raw
@@ -354,8 +357,8 @@ class ToolsPanel(tk.Toplevel):
 
     def _add_row(self, tool_key: str, binary: str | None):
         row = tk.Frame(
-            self.list_frame, bg=_PANEL,
-            highlightthickness=1, highlightbackground=_BORDER,
+            self.list_frame, bg=_CARD,
+            highlightthickness=1, highlightbackground=_CARD_BORDER,
         )
         row.pack(fill=tk.X, padx=14, pady=4)
 
@@ -365,7 +368,7 @@ class ToolsPanel(tk.Toplevel):
 
         # Reserve a fixed action column first. The description then gets
         # the remaining width instead of fighting the buttons for space.
-        actions = tk.Frame(row, bg=_PANEL)
+        actions = tk.Frame(row, bg=_CARD)
         actions.pack(side=tk.RIGHT, padx=(8, 12), pady=9)
 
         name_col = tk.Frame(row, bg=_PANEL)
@@ -375,11 +378,11 @@ class ToolsPanel(tk.Toplevel):
         one_liner = explanation.plain_summary if explanation else "No description yet."
 
         tk.Label(
-            name_col, text=name, bg=_PANEL, fg=_FG, font=_FONT_BOLD,
+            name_col, text=name, bg=_CARD, fg=_FG, font=_FONT_BOLD,
             anchor="w",
         ).pack(fill=tk.X)
         description = tk.Label(
-            name_col, text=one_liner, bg=_PANEL, fg=_MUTED,
+            name_col, text=one_liner, bg=_CARD, fg=_MUTED,
             font=("Segoe UI", 9), anchor="w", wraplength=360, justify=tk.LEFT,
         )
         description.pack(fill=tk.X, pady=(3, 0))
@@ -410,16 +413,16 @@ class ToolsPanel(tk.Toplevel):
         run_btn.pack(side=tk.RIGHT, padx=(8, 0))
 
         help_btn = tk.Button(
-            actions, text="Help", font=_FONT, bg=_PANEL_ALT, fg=_FG,
-            activebackground=_BORDER, activeforeground=_FG,
+            actions, text="Help", font=_FONT, bg=_CARD_ALT, fg=_FG,
+            activebackground="#30353b", activeforeground=_FG,
             relief=tk.FLAT, bd=0, padx=10, pady=6, cursor="hand2",
             command=lambda: self._open_help(tool_key, name),
         )
         help_btn.pack(side=tk.RIGHT, padx=(8, 0))
 
         install_btn = tk.Button(
-            actions, text="Download", font=_FONT, bg=_PANEL_ALT, fg=_GOLD,
-            activebackground=_BORDER, activeforeground=_GOLD,
+            actions, text="Download", font=_FONT, bg=_CARD_ALT, fg=_GOLD,
+            activebackground="#30353b", activeforeground=_GOLD,
             relief=tk.FLAT, bd=0, padx=10, pady=6, cursor="hand2",
             command=lambda: self._install(tool_key, binary),
         )
