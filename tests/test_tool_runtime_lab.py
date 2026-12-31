@@ -64,6 +64,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             {
                 "code_scan", "python_code_scan", "iac_scan", "secret_scan",
                 "verified_secret_scan", "go_code_scan", "node_code_scan", "dns_toolkit_scan", "directory_scan", "vuln_scan", "smtp_enum_scan", "jslib_scan", "param_scan",
+                "ruby_code_scan", "container_scan", "mobile_scan", "vhost_scan",
             },
         )
         for case in workspace_cases:
@@ -125,6 +126,52 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertTrue({"param_scan", "xss_scan"}.issubset(
             validate_manifest(manifest)["tested_tools"]
         ))
+
+    def test_batch_one_adds_ten_distinct_real_runtime_tools(self):
+        manifest = load_manifest()
+        expected = {
+            "ultra_fast_port_scan", "smart_directory_scan", "webapp_fuzz_scan",
+            "drupal_scan", "api_fuzz_scan", "ruby_code_scan", "container_scan",
+            "mobile_scan", "wordpress_scan", "vhost_scan",
+        }
+        coverage = validate_manifest(manifest)
+        self.assertEqual(len(manifest["cases"]), 51)
+        self.assertEqual(len(coverage["tested_tools"]), 50)
+        self.assertTrue(expected.issubset(coverage["tested_tools"]))
+        self.assertTrue(expected.isdisjoint(coverage["pending_tools"]))
+        for case in manifest["cases"]:
+            if case["tool"] in expected:
+                with self.subTest(case=case["id"]):
+                    self.assertLessEqual(case["timeout_seconds"], 60)
+                    self.assertTrue(any(
+                        "{target_alias}" in arg or "{workspace_path}" in arg
+                        for arg in case["command"]
+                    ))
+
+    def test_batch_one_workspace_cases_remain_under_read_only_fixture_root(self):
+        manifest = load_manifest()
+        cases = {case["id"]: case for case in manifest["cases"]}
+        expected = {
+            "brakeman_local_rails_sql_injection_fixture",
+            "trivy_local_terraform_misconfiguration_fixture",
+            "mobsfscan_local_android_source_fixture",
+            "gobuster_local_known_route_discovery",
+        }
+        for case_id in expected:
+            case = cases[case_id]
+            self.assertEqual(
+                case["workspace_fixture"],
+                "tests/tool_runtime_lab/fixtures/source-audit",
+            )
+            self.assertIn("{workspace_path}", " ".join(case["command"]))
+
+    def test_web_fixture_exposes_local_api_and_cms_routes(self):
+        import inspect
+        from scripts.run_tool_runtime_lab import create_web_fixture
+        source = inspect.getsource(create_web_fixture)
+        for route in ("/openapi.json", "/wp/wp-login.php", "/wp/wp-json/",
+                      "/drupal/CHANGELOG.txt"):
+            self.assertIn(route, source)
 
     def test_legacy_hosted_tool_runtime_fixes_are_explicitly_packaged(self):
         root = Path(__file__).resolve().parents[1]

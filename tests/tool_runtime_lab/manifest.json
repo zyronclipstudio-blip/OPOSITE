@@ -752,6 +752,203 @@
       ],
       "expected_output_regex": "(?i)(is vulnerable|Parameter: id|injection point)",
       "timeout_seconds": 150
+    },
+    {
+      "id": "rustscan_local_http_port_discovery",
+      "tool": "ultra_fast_port_scan",
+      "binary": "rustscan",
+      "profile": "web_fixture",
+      "command": [
+        "rustscan",
+        "-a",
+        "{target_alias}",
+        "-p",
+        "80",
+        "--ulimit",
+        "5000",
+        "--",
+        "-sT",
+        "-Pn"
+      ],
+      "expected_output_regex": "(?i)(80/tcp\\s+open|Open 80)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "dirhunt_local_route_discovery",
+      "tool": "smart_directory_scan",
+      "binary": "dirhunt",
+      "profile": "web_fixture",
+      "command": [
+        "dirhunt",
+        "http://{target_alias}/"
+      ],
+      "expected_output_regex": "(?i)(/admin|robots\\.txt)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "wapiti_local_bounded_web_scan",
+      "tool": "webapp_fuzz_scan",
+      "binary": "wapiti",
+      "profile": "web_fixture",
+      "command": [
+        "wapiti",
+        "-u",
+        "http://{target_alias}/",
+        "-m",
+        "backup",
+        "-d",
+        "1",
+        "--max-scan-time",
+        "15",
+        "--max-attack-time",
+        "3",
+        "--max-links-per-page",
+        "5",
+        "--max-files-per-dir",
+        "5",
+        "--tasks",
+        "1",
+        "--no-bugreport",
+        "-f",
+        "txt"
+      ],
+      "expected_output_regex": "(?i)(Wapiti|scan)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "droopescan_local_drupal_fingerprint",
+      "tool": "drupal_scan",
+      "binary": "droopescan",
+      "profile": "web_fixture",
+      "command": [
+        "droopescan",
+        "scan",
+        "drupal",
+        "-u",
+        "http://{target_alias}/drupal/",
+        "-e",
+        "i",
+        "-t",
+        "1"
+      ],
+      "expected_output_regex": "(?i)(Possible interesting urls|No themes found|drupal)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "schemathesis_local_openapi_examples",
+      "tool": "api_fuzz_scan",
+      "binary": "schemathesis",
+      "profile": "web_fixture",
+      "command": [
+        "schemathesis",
+        "run",
+        "http://{target_alias}/openapi.json",
+        "--max-examples",
+        "1",
+        "--workers",
+        "1",
+        "--phases",
+        "examples",
+        "--no-color"
+      ],
+      "expected_output_regex": "(?i)(Schemathesis|Test Cases|passed|GET /api/v1/users)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "brakeman_local_rails_sql_injection_fixture",
+      "tool": "ruby_code_scan",
+      "binary": "brakeman",
+      "profile": "web_fixture",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "brakeman",
+        "-q",
+        "-n",
+        "-f",
+        "json",
+        "{workspace_path}/ruby"
+      ],
+      "expected_output_regex": "(?i)(SQL Injection|sql_injection)",
+      "accepted_exit_codes": [
+        0,
+        1
+      ],
+      "timeout_seconds": 60
+    },
+    {
+      "id": "trivy_local_terraform_misconfiguration_fixture",
+      "tool": "container_scan",
+      "binary": "trivy",
+      "profile": "web_fixture",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "trivy",
+        "fs",
+        "--scanners",
+        "misconfig",
+        "--skip-db-update",
+        "--skip-check-update",
+        "--skip-version-check",
+        "--format",
+        "json",
+        "{workspace_path}/terraform"
+      ],
+      "expected_output_regex": "(?i)(AVD-AWS|Misconfiguration|misconfigurations)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "mobsfscan_local_android_source_fixture",
+      "tool": "mobile_scan",
+      "binary": "mobsfscan",
+      "profile": "web_fixture",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "mobsfscan",
+        "--json",
+        "--no-fail",
+        "--type",
+        "android",
+        "{workspace_path}/android"
+      ],
+      "expected_output_regex": "(?i)(WebView|javascript|findings|issues)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "wpscan_local_wordpress_fingerprint",
+      "tool": "wordpress_scan",
+      "binary": "wpscan",
+      "profile": "web_fixture",
+      "command": [
+        "wpscan",
+        "--url",
+        "http://{target_alias}/wp/",
+        "--no-update",
+        "--disable-tls-checks",
+        "--format",
+        "cli"
+      ],
+      "expected_output_regex": "(?i)(WordPress|wp-login)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "gobuster_local_known_route_discovery",
+      "tool": "vhost_scan",
+      "binary": "gobuster",
+      "profile": "web_fixture",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "gobuster",
+        "dir",
+        "-u",
+        "http://{target_alias}/",
+        "-w",
+        "{workspace_path}/wordlists/web.txt",
+        "-t",
+        "1",
+        "--no-error"
+      ],
+      "expected_output_regex": "(?i)(/admin|/robots\\.txt)",
+      "timeout_seconds": 60
     }
   ],
   "unverified_tools": [
@@ -763,7 +960,6 @@
     "ad_writable_scan",
     "adcs_scan",
     "android_runtime_enum_scan",
-    "api_fuzz_scan",
     "api_scan",
     "archive_url_scan",
     "aws_access_key_inventory_scan",
@@ -803,14 +999,12 @@
     "cloud_config_scan",
     "cloud_scan",
     "cmdi_scan",
-    "container_scan",
     "crassus_local_privesc_scan",
     "deep_subdomain_scan",
     "default_creds_scan",
     "dependency_scan",
     "docker_host_scan",
     "dom_webapp_scan",
-    "drupal_scan",
     "email_scan",
     "exposure_scan",
     "firebase_scan",
@@ -827,7 +1021,6 @@
     "kerberoast_scan",
     "ldap_dump_scan",
     "metadata_scan",
-    "mobile_scan",
     "mssql_audit_status_scan",
     "mssql_databases_scan",
     "mssql_impersonation_enum_scan",
@@ -846,12 +1039,10 @@
     "proto_pollution_scan",
     "rdp_scan",
     "reflected_param_scan",
-    "ruby_code_scan",
     "sccm_attack_path_scan",
     "screenshot_scan",
     "secrets_dump_scan",
     "security_grade_scan",
-    "smart_directory_scan",
     "snaffler_share_hunt_scan",
     "ssh_audit_scan",
     "ssl_grade_scan",
@@ -861,14 +1052,10 @@
     "subdomain_scan",
     "takeover_scan",
     "typosquat_scan",
-    "ultra_fast_port_scan",
     "username_scan",
-    "vhost_scan",
     "vpn_scan",
-    "webapp_fuzz_scan",
     "websocket_scan",
     "winpeas_local_enum_scan",
-    "wordpress_scan",
     "xxe_scan",
     "zap_scan"
   ]

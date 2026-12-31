@@ -544,6 +544,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == "/api/v1/users":
             body = b'{"users": []}'
             content_type = "application/json"
+        elif path == "/openapi.json":
+            body = b'{"openapi":"3.0.3","info":{"title":"OPOSITE disposable API","version":"1.0.0"},"servers":[{"url":"http://web-fixture.test"}],"paths":{"/api/v1/users":{"get":{"responses":{"200":{"description":"Synthetic users","content":{"application/json":{"schema":{"type":"object","properties":{"users":{"type":"array","items":{"type":"object"}}}}}}}}}}}}'
+            content_type = "application/json"
+        elif path == "/wp/":
+            body = b'<html><head><meta name="generator" content="WordPress 6.4.3"></head><body><a href="/wp/wp-login.php">Log in</a><a href="/wp/wp-json/">API</a></body></html>'
+            content_type = "text/html"
+        elif path == "/wp/wp-login.php":
+            body = b'<html><title>WordPress Login</title><form><input name="log"><input name="pwd"></form></html>'
+            content_type = "text/html"
+        elif path == "/wp/wp-json/":
+            body = b'{"name":"OPOSITE disposable WordPress fixture","url":"http://web-fixture.test/wp/","namespaces":["wp/v2"]}'
+            content_type = "application/json"
+        elif path == "/drupal/":
+            body = b'<html><head><meta name="Generator" content="Drupal 7"></head><body>Drupal disposable fixture</body></html>'
+            content_type = "text/html"
+        elif path == "/drupal/CHANGELOG.txt":
+            body = b"Drupal 7.101, 2026-01-01\n"
+            content_type = "text/plain"
+        elif path == "/drupal/sites/all/modules/views/README.txt":
+            body = b"Views module disposable fixture\n"
+            content_type = "text/plain"
         elif path == "/search":
             value = params.get("q", [""])[0]
             body = ("search-result:" + value).encode() if value else b"no query supplied"
