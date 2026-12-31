@@ -90,6 +90,7 @@ class DesktopWorkspace:
 
     def __init__(self, app):
         self.app = app
+        self.app.workspace = self
         self.root = app.root
         self.current_path: Path | None = None
         self._paths: dict[str, Path] = {}
@@ -392,6 +393,28 @@ class DesktopWorkspace:
         self.app.output.delete("1.0", tk.END)
         self.app.output.configure(state=tk.DISABLED)
         return "break"
+
+    def show_section(self, title: str, subtitle: str):
+        """Render a secondary product section inside the main workspace."""
+        self._active_file = None
+        for child in self.editor.winfo_children():
+            child.destroy()
+        page = tk.Frame(self.editor, bg=_BG)
+        page.pack(fill=tk.BOTH, expand=True, padx=22, pady=18)
+        tk.Label(
+            page, text=title.upper(), bg=_BG, fg=_GOLD,
+            font=("Segoe UI", 9, "bold"),
+        ).pack(anchor="w", pady=(0, 4))
+        tk.Label(
+            page, text=subtitle, bg=_BG, fg=_MUTED,
+            font=theme.UI_FONT, wraplength=760, justify=tk.LEFT,
+        ).pack(anchor="w", pady=(0, 14))
+        card = tk.Frame(
+            page, bg="#171b20", highlightbackground="#5b4924",
+            highlightthickness=1, padx=14, pady=12,
+        )
+        card.pack(fill=tk.BOTH, expand=True)
+        return card
 
     def _show_welcome(self):
         self._active_file = None
