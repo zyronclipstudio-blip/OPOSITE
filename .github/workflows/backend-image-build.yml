@@ -7,7 +7,12 @@ on:
     paths:
       - 'Dockerfile'
       - 'backend/**'
+      - 'engine/**'
+      - 'parser/**'
+      - 'reporting/**'
       - 'guardian/**'
+      - 'security_redaction.py'
+      - 'site/**'
       - 'requirements.txt'
       - '.dockerignore'
   workflow_dispatch: {}
@@ -17,7 +22,7 @@ permissions:
 
 concurrency:
   group: oposite-oposite-backend-image-build-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   backend-image-build:
