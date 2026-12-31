@@ -450,17 +450,9 @@ class DesktopWorkspace:
             heading, text=subtitle, bg=_BG, fg=_FG,
             font=("Segoe UI", 11), wraplength=820, justify=tk.LEFT,
         ).pack(anchor="w")
-        # A shared inset stage gives every product section the same premium
-        # graphite-and-gold frame while leaving each section's own controls
-        # responsible for their layout and interaction.
-        stage = tk.Frame(
-            page, bg=_CARD, highlightbackground=_CARD_BORDER,
-            highlightthickness=1, padx=2, pady=2,
-        )
-        stage.pack(fill=tk.BOTH, expand=True)
-        content = tk.Frame(stage, bg=_CARD, padx=16, pady=14)
-        content.pack(fill=tk.BOTH, expand=True)
-        return content
+        # Section content supplies its own card so the shared shell does not
+        # create nested panels or waste the limited vertical workspace.
+        return page
 
     def _show_welcome(self):
         self._active_file = None
@@ -482,7 +474,7 @@ class DesktopWorkspace:
             font=("Segoe UI", 16, "bold"),
         ).pack(anchor="w")
         tk.Label(
-            welcome,
+            hero,
             text="A local-first workspace for authorized security testing. Your tools run on this Windows PC.",
             bg=_CARD, fg=_MUTED, font=theme.UI_FONT, wraplength=720,
             justify=tk.LEFT,
