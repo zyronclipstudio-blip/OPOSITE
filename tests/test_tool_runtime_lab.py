@@ -186,7 +186,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             item for item in load_manifest()["cases"]
             if item["id"] == "wpscan_local_wordpress_core_discovery_only"
         )
-        args = docker_case_args(case, "tools:lab", "isolated-net")
+        args = docker_case_args(case, "tools:lab", "isolated-net", case["command"])
         envs = [args[index + 1] for index, value in enumerate(args[:-1]) if value == "--env"]
         self.assertIn("HOME=/home/oposite", envs)
         self.assertNotIn("HOME=/tmp", envs)
@@ -214,6 +214,10 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             if item["id"] == "altdns_local_offline_permutation_generation"
         )
         def fake_docker(args, timeout=180, input_text=None):
+            if args[0] == "run":
+                mount = args[args.index("--mount") + 1]
+                source = Path(mount.split("src=", 1)[1].split(",", 1)[0])
+                (source / "altdns" / "permutations.txt").unlink()
             return subprocess.CompletedProcess(args, 0, "altdns command finished", "")
 
         with (
