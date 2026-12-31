@@ -1166,52 +1166,123 @@ class OpositeApp:
         refresh()
 
     def _open_dashboard(self):
-        # One screen, worst-first: every authorized target's health
-        # score in one place, instead of running "health" on each one
-        # separately and holding the numbers in your head.
-        win = self.workspace.show_section(
+        """Show a calm overview of authorized targets and recorded security health."""
+        page = self.workspace.show_section(
             "Security dashboard",
-            "Health across the targets currently authorized in Guardian.",
+            "A clear view of the targets in Guardian and the results recorded for each one.",
         )
-        content = tk.Frame(
-            win, bg=_CARD, highlightbackground=_CARD_BORDER,
-            highlightthickness=1, padx=14, pady=12,
-        )
-        content.pack(fill=tk.BOTH, expand=True, padx=14, pady=14)
-
-        tk.Label(
-            content, text="Health across every authorized target", bg=_PANEL,
-            fg=_FG, font=_FONT_BOLD, anchor="w",
-        ).pack(fill=tk.X, padx=14, pady=(14, 10))
-
-        box = scrolledtext.ScrolledText(
-            content, bg=_BG, fg=_FG, font=_MONO_FONT, wrap=tk.WORD,
-            state=tk.DISABLED, borderwidth=0, padx=10, pady=10,
-        )
-        box.pack(fill=tk.BOTH, expand=True, padx=14, pady=(0, 14))
-
         targets = guardian.load_scope()
-        box.configure(state=tk.NORMAL)
-        if not targets:
-            box.insert(tk.END, "No authorized targets yet - add one from Scope.")
-        else:
-            scored = [(t, compute_for_target(t)) for t in targets]
-            # Worst (lowest score) first - that's the one that needs
-            # attention, so it shouldn't be buried at the bottom.
-            scored.sort(key=lambda pair: pair[1].score)
-            for target, hs in scored:
-                box.insert(tk.END, f"{target}\n", "target")
-                if hs.scans_run == 0:
-                    box.insert(tk.END, f"  Not scanned yet - {hs.note}\n\n")
-                else:
-                    box.insert(
-                        tk.END,
-                        f"  Grade {hs.grade}  ({hs.score}/100) - "
-                        f"{hs.total_findings} finding(s) across {hs.scans_run} scan(s)\n\n",
-                    )
-        box.tag_config("target", foreground=_GOLD, font=_MONO_FONT_BOLD)
-        box.configure(state=tk.DISABLED)
+        scored = [(target, compute_for_target(target)) for target in targets]
+        scored.sort(key=lambda pair: pair[1].score)
 
+        total_runs = sum(max(0, int(getattr(item, "scans_run", 0) or 0)) for _, item in scored)
+        total_findings = sum(max(0, int(getattr(item, "total_findings", 0) or 0)) for _, item in scored)
+        metrics = (
+            ("AUTHORIZED TARGETS", len(scored), "Protected by Guardian scope"),
+            ("RECORDED SCANS", total_runs, "Across saved targets"),
+            ("RECORDED FINDINGS", total_findings, "From available scan history"),
+        )
+        summary = tk.Frame(page, bg=_BG)
+        summary.pack(fill=tk.X, pady=(0, 14))
+        for column in range(3):
+            summary.grid_columnconfigure(column, weight=1, uniform="dashboard-metrics")
+        for column, (label, value, detail) in enumerate(metrics):
+            card = tk.Frame(
+                summary, bg=_CARD, highlightbackground=_CARD_BORDER,
+                highlightthickness=1, padx=15, pady=12,
+            )
+            card.grid(row=0, column=column, sticky="nsew", padx=(0 if column == 0 else 5, 5 if column < 2 else 0))
+            tk.Label(
+                card, text=label, bg=_CARD, fg=_MUTED,
+                font=("Segoe UI", 8, "bold"), anchor="w",
+            ).pack(fill=tk.X)
+            tk.Label(
+                card, text=f"{value:,}", bg=_CARD, fg=_GOLD,
+                font=("Segoe UI", 23, "bold"), anchor="w",
+            ).pack(fill=tk.X, pady=(3, 1))
+            tk.Label(
+                card, text=detail, bg=_CARD, fg=_MUTED,
+                font=("Segoe UI", 8), anchor="w",
+            ).pack(fill=tk.X)
+
+        content = tk.Frame(
+            page, bg=_CARD, highlightbackground=_CARD_BORDER,
+            highlightthickness=1, padx=16, pady=14,
+        )
+        content.pack(fill=tk.BOTH, expand=True)
+        heading = tk.Frame(content, bg=_CARD)
+        heading.pack(fill=tk.X, pady=(0, 10))
+        tk.Label(
+            heading, text="TARGET OVERVIEW", bg=_CARD, fg=_FG,
+            font=_FONT_BOLD, anchor="w",
+        ).pack(side=tk.LEFT)
+        tk.Label(
+            heading, text=f"{len(scored)} IN SCOPE", bg=_CARD_ALT, fg=_GOLD_SOFT,
+            font=("Segoe UI", 8, "bold"), padx=9, pady=4,
+        ).pack(side=tk.RIGHT)
+
+        if not scored:
+            empty = tk.Frame(
+                content, bg=_CARD_ALT, highlightbackground=_CARD_BORDER,
+                highlightthickness=1, padx=20, pady=24,
+            )
+            empty.pack(fill=tk.BOTH, expand=True, pady=(2, 0))
+            tk.Label(
+                empty, text="No authorized targets yet", bg=_CARD_ALT, fg=_FG,
+                font=("Segoe UI", 15, "bold"),
+            ).pack(anchor="center", pady=(0, 5))
+            tk.Label(
+                empty, text="Add a website you own or have permission to test. Guardian will enforce that scope.",
+                bg=_CARD_ALT, fg=_MUTED, font=_FONT, wraplength=620,
+                justify=tk.CENTER,
+            ).pack(anchor="center", pady=(0, 12))
+            tk.Button(
+                empty, text="Manage authorized scope", bg=_GOLD, fg="#17140b",
+                activebackground=_GOLD_SOFT, relief=tk.FLAT, bd=0,
+                padx=14, pady=8, font=_FONT_BOLD, cursor="hand2",
+                command=self._open_scope_manager,
+            ).pack(anchor="center")
+            return
+
+        for target, health in scored:
+            row = tk.Frame(
+                content, bg=_CARD_ALT, highlightbackground=_CARD_BORDER,
+                highlightthickness=1, padx=13, pady=10,
+            )
+            row.pack(fill=tk.X, pady=4)
+            top_line = tk.Frame(row, bg=_CARD_ALT)
+            top_line.pack(fill=tk.X)
+            tk.Label(
+                top_line, text=target, bg=_CARD_ALT, fg=_FG,
+                font=_FONT_BOLD, anchor="w",
+            ).pack(side=tk.LEFT, fill=tk.X, expand=True)
+            score = max(0, min(100, int(getattr(health, "score", 0) or 0)))
+            tk.Label(
+                top_line, text=f"{getattr(health, 'grade', '—')}   {score}/100",
+                bg=_CARD, fg=_GOLD_SOFT, font=("Segoe UI", 9, "bold"),
+                padx=10, pady=4,
+            ).pack(side=tk.RIGHT)
+            scans = max(0, int(getattr(health, "scans_run", 0) or 0))
+            findings = max(0, int(getattr(health, "total_findings", 0) or 0))
+            detail = (
+                f"{scans} recorded scan(s)   ·   {findings} finding(s)"
+                if scans else f"Not scanned yet   ·   {getattr(health, 'note', 'No scan history available')}"
+            )
+            tk.Label(
+                row, text=detail, bg=_CARD_ALT, fg=_MUTED,
+                font=("Segoe UI", 9), anchor="w",
+            ).pack(fill=tk.X, pady=(6, 7))
+            bar = tk.Canvas(
+                row, height=5, bg=_BORDER, highlightthickness=0, bd=0,
+            )
+            bar.pack(fill=tk.X)
+            def draw_score(event, canvas=bar, amount=score):
+                canvas.delete("all")
+                width = max(0, int(event.width * amount / 100))
+                if width:
+                    canvas.create_rectangle(0, 0, width, 5, fill=_GOLD, outline="")
+            bar.bind("<Configure>", draw_score)
+        
     def _open_settings(self):
         # Theme picker (#16), beginner-mode reminder, and report export
         # (#5) in one place, since none of these need their own
