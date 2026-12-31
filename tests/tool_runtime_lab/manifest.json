@@ -1423,10 +1423,13 @@
         "-t",
         "http://{target_alias}:3000",
         "-j",
-        "--autooff",
+        "-T",
+        "2",
+        "-z",
+        "-silent",
         "-d"
       ],
-      "expected_output_regex": "(?i)(WARN-NEW|FAIL-NEW|PASS)",
+      "expected_output_regex": "(?i)(Using the Automation Framework|WARN-NEW:|FAIL-NEW:|PASS:)",
       "timeout_seconds": 210,
       "accepted_exit_codes": [
         0,
@@ -1448,10 +1451,11 @@
         "-T",
         "3",
         "-s",
-        "--autooff",
+        "-z",
+        "-silent",
         "-d"
       ],
-      "expected_output_regex": "(?i)(WARN-NEW|FAIL-NEW|PASS|ALERT|scan complete)",
+      "expected_output_regex": "(?im)^(?:FAIL-NEW:|WARN-NEW:|PASS:|Total of \\d+ URLs)",
       "timeout_seconds": 380,
       "accepted_exit_codes": [
         0,
