@@ -344,8 +344,9 @@ RUN git clone --depth 1 https://github.com/m0rtem/CloudFail /opt/tools/cloudfail
     && chmod +x /usr/local/bin/cloudfail
 
 RUN git clone --depth 1 https://github.com/Tuhinshubhra/CMSeeK /opt/tools/cmseek \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/cmseek/cmseek.py "$@"\n' > /usr/local/bin/cmseek \
-    && chmod +x /usr/local/bin/cmseek
+    && printf '#!/bin/sh\nworkdir=$(mktemp -d /tmp/oposite-cmseek.XXXXXX) || exit 1\ncd "$workdir" || exit 1\n/opt/toolsenv/bin/python3 /opt/tools/cmseek/cmseek.py "$@"\nstatus=$?\nrm -rf "$workdir"\nexit "$status"\n' > /usr/local/bin/cmseek \
+    && chmod +x /usr/local/bin/cmseek \
+    && /usr/local/bin/cmseek --help >/dev/null
 
 RUN git clone --depth 1 https://github.com/hisxo/gitGraber /opt/tools/gitgraber \
     && printf '#!/bin/sh\nexec python3 /opt/tools/gitgraber/gitGraber.py "$@"\n' > /usr/local/bin/gitgraber \
