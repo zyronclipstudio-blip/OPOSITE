@@ -1183,7 +1183,7 @@
         "{workspace_path}/ssrf/request.txt",
         "-p",
         "url",
-        "--modules",
+        "-m",
         "readfiles"
       ],
       "expected_output_regex": "OPOSITE-SSRF-FIXTURE",
