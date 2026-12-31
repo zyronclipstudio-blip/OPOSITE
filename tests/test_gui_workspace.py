@@ -92,8 +92,15 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
         self.assertIn("ttk.Treeview", source)
         self.assertIn("READ-ONLY PREVIEW", source)
         self.assertIn("LOCAL EXECUTION", source)
-        self.assertIn("GUARDIAN ACTIVE", source)
+        self.assertIn("GUARDIAN GATE ON", source)
         self.assertIn("self.app._header = top", source)
+        self.assertIn('self._action(top_actions, "Dashboard", self.app._open_dashboard)', source)
+        self.assertNotIn('self._action(top_actions, "Tools"', source)
+        self.assertNotIn('self._action(top_actions, "Scope"', source)
+        self.assertNotIn('self._action(top_actions, "History"', source)
+        self.assertNotIn('self._action(top_actions, "Settings"', source)
+        self.assertIn('highlightbackground="#5b4924"', source)
+        self.assertIn("height=145", source)
         self.assertIn("self._loaded_dirs.add(item_id)", source)
 
 
