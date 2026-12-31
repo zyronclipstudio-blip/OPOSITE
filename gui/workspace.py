@@ -28,7 +28,7 @@ _GOLD_SOFT = theme.GOLD_SOFT
 _CARD = theme.CARD
 _CARD_BORDER = theme.CARD_BORDER
 _CARD_ALT = theme.CARD_ALT
-_GREEN = "#57c995"
+_GREEN = theme.SUCCESS
 _MONO = ("Consolas", 10)
 _UI = theme.UI_FONT
 _UI_BOLD = theme.UI_FONT_BOLD
@@ -243,8 +243,8 @@ class DesktopWorkspace:
             relief=tk.FLAT, bd=0, highlightthickness=0, width=10,
         )
         self.app.output.tag_config("banner", foreground=_GOLD, font=("Consolas", 10, "bold"))
-        self.app.output.tag_config("error", foreground="#e36e67")
-        self.app.output.tag_config("warn", foreground="#e0a63e")
+        self.app.output.tag_config("error", foreground=theme.DANGER)
+        self.app.output.tag_config("warn", foreground=theme.WARNING)
         self.app.output.tag_config("prompt_echo", foreground=_MUTED)
 
         # Keep command entry outside the resizable PanedWindow. On compact
@@ -338,8 +338,8 @@ class DesktopWorkspace:
         # already defines its boundary and should read as one surface.
         style.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
         style.map(
-            "Treeview", background=[("selected", "#3b321b")],
-            foreground=[("selected", "#f7e6b2")],
+            "Treeview", background=[("selected", theme.CARD_HIGHLIGHT)],
+            foreground=[("selected", theme.GOLD_SOFT)],
         )
         style.configure(
             "Treeview.Heading", background=_CARD, foreground=_MUTED,
@@ -514,7 +514,7 @@ class DesktopWorkspace:
             body.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
             tk.Button(
                 body, text=f"{title}  ›", bg=_CARD_ALT, fg=_GOLD,
-                activebackground="#30353b", activeforeground=_GOLD,
+                activebackground=_CARD_ALT, activeforeground=_GOLD,
                 relief=tk.FLAT, bd=0, anchor="w", font=_UI_BOLD,
                 cursor="hand2", command=command,
             ).pack(fill=tk.X, anchor="w")
