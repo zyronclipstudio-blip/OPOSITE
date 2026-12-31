@@ -640,11 +640,11 @@ RUN chmod +x /usr/local/bin/paramspider-isolated
 
 ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
 
-# Smoke-test key tools in the FINAL runtime image, not just the builder stage.
+# Verify the SMB scanner's dependency in the final runtime image.
 RUN /opt/toolsenv/bin/python -c 'from impacket import nmb, smb, smbconnection, smb3' \
-    && /usr/local/bin/enum4linux-ng --help >/dev/null \
-    && /usr/local/go/bin/go version >/dev/null \
+    && /usr/local/bin/enum4linux-ng --help >/dev/null
 
+# Smoke-test key tools in the FINAL runtime image, not just the builder stage.
 RUN /usr/local/go/bin/go version >/dev/null \
     && /usr/local/bin/trufflehog --version >/dev/null \
     && /usr/local/bin/nxc smb -h >/dev/null \

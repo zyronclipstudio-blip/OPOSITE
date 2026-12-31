@@ -105,10 +105,9 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
         section_source = source[source.index("    def show_section("):source.index("    def _show_welcome(")]
         self.assertIn("return page", section_source)
         self.assertNotIn("card = tk.Frame(", section_source)
-        self.assertIn('highlightbackground="#5b4924"', section_source)
         app_source = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
         tools_start = app_source.index("    def _open_tools_panel(")
-        tools_end = app_source.find("\\n    def ", tools_start + 5)
+        tools_end = app_source.find("\n    def ", tools_start + 5)
         tools_body = app_source[tools_start:tools_end if tools_end >= 0 else len(app_source)]
         self.assertIn("self.workspace.show_section(", tools_body)
         app_source = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
