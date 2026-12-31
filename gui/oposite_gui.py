@@ -1332,80 +1332,103 @@ class OpositeApp:
             bar.bind("<Configure>", draw_score)
         
     def _open_settings(self):
-        # Theme picker (#16), beginner-mode reminder, and report export
-        # (#5) in one place, since none of these need their own
-        # top-level button clutter.
-        win = self.workspace.show_section(
+        """Present settings as focused cards instead of one long settings form."""
+        page = self.workspace.show_section(
             "Settings",
-            "Appearance, beta access information, and report export.",
+            "Control the desktop appearance, review beta access, and export your records.",
         )
-        content = tk.Frame(
-            win, bg=_CARD, highlightbackground=_CARD_BORDER,
-            highlightthickness=1, padx=14, pady=12,
-        )
-        content.pack(fill=tk.BOTH, expand=True, padx=14, pady=14)
+        grid = tk.Frame(page, bg=_BG)
+        grid.pack(fill=tk.BOTH, expand=True)
+        grid.grid_columnconfigure(0, weight=1, uniform="settings-cards")
+        grid.grid_columnconfigure(1, weight=1, uniform="settings-cards")
 
-        tk.Label(
-            content, text="Accent color", bg=_PANEL, fg=_FG, font=_FONT_BOLD, anchor="w",
-        ).pack(fill=tk.X, padx=16, pady=(16, 6))
-
-        swatch_row = tk.Frame(content, bg=_PANEL)
-        swatch_row.pack(fill=tk.X, padx=16)
-
-        def choose_preset(hex_value):
-            theme.set_accent(hex_value)
-            messagebox.showinfo(
-                "Accent color", "Saved - restart OPOSITE for the new color to take effect.",
+        def make_card(parent, title, description, row, column, columnspan=1):
+            card = tk.Frame(
+                parent, bg=_CARD, highlightbackground=_CARD_BORDER,
+                highlightthickness=1, padx=17, pady=15,
             )
+            card.grid(
+                row=row, column=column, columnspan=columnspan,
+                sticky="nsew", padx=(0 if column == 0 else 6, 6 if columnspan == 1 else 0),
+                pady=(0, 12),
+            )
+            tk.Label(
+                card, text=title.upper(), bg=_CARD, fg=_GOLD,
+                font=("Segoe UI", 9, "bold"), anchor="w",
+            ).pack(fill=tk.X)
+            tk.Label(
+                card, text=description, bg=_CARD, fg=_MUTED,
+                font=("Segoe UI", 9), anchor="w", justify=tk.LEFT,
+                wraplength=360,
+            ).pack(fill=tk.X, pady=(5, 12))
+            return card
 
+        appearance = make_card(
+            grid, "Appearance", "Choose the accent used throughout OPOSITE. Changes take effect after restarting the app.",
+            0, 0,
+        )
+        swatch_row = tk.Frame(appearance, bg=_CARD)
+        swatch_row.pack(fill=tk.X, pady=(0, 8))
         for name, hex_value in theme.PRESETS.items():
             tk.Button(
-                swatch_row, text="  ", bg=hex_value, relief=tk.FLAT, width=3,
-                command=lambda h=hex_value: choose_preset(h),
-            ).pack(side=tk.LEFT, padx=4)
-
-        def choose_custom():
-            _rgb, hex_value = colorchooser.askcolor(title="Pick a custom accent color")
-            if hex_value:
-                choose_preset(hex_value)
+                swatch_row, text=name, bg=hex_value, fg="#17140b",
+                activebackground=hex_value, activeforeground="#17140b",
+                relief=tk.FLAT, bd=0, padx=9, pady=7,
+                font=("Segoe UI", 8, "bold"), cursor="hand2",
+                command=lambda value=hex_value: self._save_accent_preset(value),
+            ).pack(fill=tk.X, pady=3)
 
         tk.Button(
-            content, text="Custom color...", font=_FONT, bg=_BG, fg=_FG,
-            relief=tk.GROOVE, command=choose_custom,
-        ).pack(padx=16, pady=(10, 14), anchor="w")
+            appearance, text="Choose custom accent", font=_FONT_BOLD,
+            bg=_CARD_ALT, fg=_FG, activebackground=_CARD_HIGHLIGHT,
+            activeforeground=_GOLD_SOFT, relief=tk.FLAT, bd=0,
+            padx=12, pady=7, cursor="hand2",
+            command=self._choose_custom_accent,
+        ).pack(anchor="w", pady=(4, 0))
 
+        beta = make_card(
+            grid, "Beta access", "OPOSITE is temporarily free while the released tools are tested and feedback is collected.",
+            0, 1,
+        )
         tk.Label(
-            content, text="Free public beta", bg=_PANEL, fg=_GOLD,
-            font=_FONT_BOLD, anchor="w",
-        ).pack(fill=tk.X, padx=16, pady=(0, 5))
+            beta, text="PUBLIC BETA  ·  FREE ACCESS",
+            bg=_CARD_ALT, fg=theme.SUCCESS,
+            font=("Segoe UI", 8, "bold"), padx=10, pady=6,
+        ).pack(anchor="w", pady=(0, 9))
         tk.Label(
-            content, text="All released Standard and Pro tools are free during beta. "
-                      "No license key or payment is required.",
-            bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9),
-            wraplength=400, justify=tk.LEFT, anchor="w",
-        ).pack(fill=tk.X, padx=16, pady=(0, 16))
-
-        tk.Label(
-            content, text="Export a report", bg=_PANEL, fg=_FG, font=_FONT_BOLD, anchor="w",
-        ).pack(fill=tk.X, padx=16, pady=(0, 6))
-        tk.Label(
-            content, text="A clean, shareable write-up of everything OPOSITE has "
-                 "run so far - useful for a bounty submission or a client.",
-            bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9), wraplength=380,
+            beta,
+            text="All released Standard and Pro tools are available without a licence key or payment during beta. Pro Max is not part of this release.",
+            bg=_CARD, fg=_FG, font=_FONT, wraplength=340,
             justify=tk.LEFT, anchor="w",
-        ).pack(fill=tk.X, padx=16, pady=(0, 10))
+        ).pack(fill=tk.X)
+
+        reports = make_card(
+            grid, "Reports and records",
+            "Export a readable Markdown report with saved target health and previous tool runs.",
+            1, 0, columnspan=2,
+        )
         tk.Button(
-            content, text="Save report as...", font=_FONT_BOLD, bg=_GOLD, fg="#161200",
-            activebackground="#ebcd78", relief=tk.FLAT, padx=12, pady=6,
+            reports, text="Export report", font=_FONT_BOLD,
+            bg=_GOLD, fg="#17140b", activebackground=_GOLD_SOFT,
+            relief=tk.FLAT, bd=0, padx=15, pady=8, cursor="hand2",
             command=self._export_report,
-        ).pack(padx=16, anchor="w")
+        ).pack(anchor="w")
 
-        tk.Label(
-            content, text="\"Explain more\" (beginner mode) lives inside the Tools "
-                 "panel's header, next to Glossary.",
-            bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9), wraplength=380,
-            justify=tk.LEFT, anchor="w",
-        ).pack(fill=tk.X, padx=16, pady=(24, 0))
+    def _save_accent_preset(self, hex_value: str):
+        theme.set_accent(hex_value)
+        messagebox.showinfo(
+            "Appearance saved",
+            "Your accent colour is saved. Restart OPOSITE to apply it across the desktop.",
+            parent=self.root,
+        )
+
+    def _choose_custom_accent(self):
+        _rgb, hex_value = colorchooser.askcolor(
+            title="Choose OPOSITE accent", parent=self.root,
+            color=theme.get_accent(),
+        )
+        if hex_value:
+            self._save_accent_preset(hex_value)
 
     def _export_report(self):
         path = filedialog.asksaveasfilename(
