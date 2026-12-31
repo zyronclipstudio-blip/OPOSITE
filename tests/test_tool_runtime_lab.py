@@ -44,7 +44,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             {case["tool"] for case in workspace_cases},
             {
                 "code_scan", "python_code_scan", "iac_scan", "secret_scan",
-                "verified_secret_scan", "go_code_scan", "node_code_scan", "dns_toolkit_scan", "directory_scan", "vuln_scan", "smtp_enum_scan",
+                "verified_secret_scan", "go_code_scan", "node_code_scan", "dns_toolkit_scan", "directory_scan", "vuln_scan", "smtp_enum_scan", "jslib_scan",
             },
         )
         for case in workspace_cases:
@@ -61,13 +61,34 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
                 self.assertEqual(args[args.index("--name") + 1], "isolated-net-" + case["id"])
                 self.assertIn("--rm", args)
 
-    def test_final_tools_image_smoke_tests_the_compiled_gosec_binary(self):
+    def test_photon_and_retire_cases_use_only_local_bounded_inputs(self):
+        cases = {case["id"]: case for case in load_manifest()["cases"]}
+        photon = cases["photon_local_depth_one_crawl"]
+        self.assertEqual(photon["tool"], "deep_crawl_scan")
+        self.assertEqual(photon["profile"], "web_fixture")
+        self.assertIn("--stdout", photon["command"])
+        self.assertNotIn("--dns", photon["command"])
+        self.assertNotIn("--wayback", photon["command"])
+        self.assertNotIn("--update", photon["command"])
+        self.assertIn("http://{target_alias}/", photon["command"])
+        self.assertLessEqual(photon["timeout_seconds"], 90)
+
+        retire_case = cases["retire_local_vulnerable_jquery_fixture"]
+        self.assertEqual(retire_case["tool"], "jslib_scan")
+        self.assertIn("--jsrepo", retire_case["command"])
+        repo_path = retire_case["command"][retire_case["command"].index("--jsrepo") + 1]
+        self.assertEqual(repo_path, "{workspace_path}/retire/jsrepository.json")
+        self.assertIn("--nocache", retire_case["command"])
+        self.assertIn("CVE-2012-6708", retire_case["expected_output_regex"])
+        self.assertEqual(retire_case["timeout_seconds"], 60)
+
+    def test_final_tools_image_keeps_the_go_runtime_required_by_gosec(self):
         dockerfile = Path(__file__).resolve().parents[1] / "tools_service/Dockerfile"
         content = dockerfile.read_text(encoding="utf-8")
         final_stage = content.split("FROM python:3.14-slim", 2)[-1]
-        self.assertIn("/usr/local/bin/gosec -h >/dev/null", final_stage)
-        self.assertNotIn("COPY --from=builder /usr/local/go /usr/local/go", final_stage)
-        self.assertNotIn("/usr/local/go/bin", final_stage)
+        self.assertIn("COPY --from=builder /usr/local/go /usr/local/go", final_stage)
+        self.assertIn('ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"', final_stage)
+        self.assertIn("/usr/local/go/bin/go version", final_stage)
 
     def test_go_and_node_scanners_use_realistic_local_source_fixtures(self):
         manifest = load_manifest()

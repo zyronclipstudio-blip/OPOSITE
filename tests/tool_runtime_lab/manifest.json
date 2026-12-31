@@ -649,6 +649,52 @@
       ],
       "expected_output_regex": "(?i)(redirect|oralyzer|parameter|no)",
       "timeout_seconds": 60
+    },
+    {
+      "id": "photon_local_depth_one_crawl",
+      "tool": "deep_crawl_scan",
+      "binary": "photon",
+      "profile": "web_fixture",
+      "command": [
+        "photon",
+        "-u",
+        "http://{target_alias}/",
+        "-l",
+        "1",
+        "-t",
+        "1",
+        "-d",
+        "0",
+        "--timeout",
+        "3",
+        "-o",
+        "/tmp/oposite-photon-lab",
+        "--stdout",
+        "internal"
+      ],
+      "expected_output_regex": "http://web-fixture\\.test/",
+      "timeout_seconds": 90
+    },
+    {
+      "id": "retire_local_vulnerable_jquery_fixture",
+      "tool": "jslib_scan",
+      "binary": "retire",
+      "profile": "juice_shop_http",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "retire",
+        "--nocache",
+        "--path",
+        "{workspace_path}/retire/js",
+        "--jsrepo",
+        "{workspace_path}/retire/jsrepository.json",
+        "--outputformat",
+        "json",
+        "--exitwith",
+        "0"
+      ],
+      "expected_output_regex": "CVE-2012-6708",
+      "timeout_seconds": 60
     }
   ],
   "unverified_tools": [

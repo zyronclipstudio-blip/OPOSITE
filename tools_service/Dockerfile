@@ -582,6 +582,7 @@ RUN python3 -m pip install --no-cache-dir fastapi "uvicorn[standard]" \
 COPY --from=builder /usr/local/bin /usr/local/bin
 COPY --from=builder /opt/cloudbrute /opt/cloudbrute
 COPY --from=builder /opt/node24 /opt/node24
+COPY --from=builder /usr/local/go /usr/local/go
 COPY --from=builder /opt/toolsenv /opt/toolsenv
 COPY --from=builder /opt/semgrep-venv /opt/semgrep-venv
 COPY --from=builder /opt/checkov-venv /opt/checkov-venv
@@ -600,10 +601,11 @@ COPY tools_service/allowed_commands.json /app/allowed_commands.json
 COPY tools_service/paramspider_wrapper.py /usr/local/bin/paramspider-isolated
 RUN chmod +x /usr/local/bin/paramspider-isolated
 
-ENV PATH="/opt/node24/bin:${PATH}"
+ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
 
 # Smoke-test key tools in the FINAL runtime image, not just the builder stage.
-RUN /usr/local/bin/trufflehog --version >/dev/null \
+RUN /usr/local/go/bin/go version >/dev/null \
+    && /usr/local/bin/trufflehog --version >/dev/null \
     && /usr/local/bin/nxc smb -h >/dev/null \
     && /usr/local/bin/theHarvester -h >/dev/null \
     && /usr/local/bin/observatory --help >/dev/null \
