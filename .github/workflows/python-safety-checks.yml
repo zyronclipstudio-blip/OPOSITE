@@ -22,6 +22,7 @@ on:
       - 'requirements.txt'
       - 'pyproject.toml'
       - '.github/workflows/python-safety-checks.yml'
+  workflow_dispatch: {}
 jobs:
   python-checks:
     runs-on: ubuntu-latest

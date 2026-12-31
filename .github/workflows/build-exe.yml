@@ -12,12 +12,14 @@ on:
       - 'build_exe.ps1'
       - 'requirements.txt'
       - 'installer/**'
-      - 'scripts/**'
+      - 'scripts/capture_marketing_demo.ps1'
       - 'tests/test_gui*.py'
       - 'tests/test_installer*.py'
       - 'tests/test_mcp_pairing.py'
       - 'tests/test_local_mcp_server.py'
       - '.github/workflows/build-exe.yml'
+    tags: ['v*']
+  workflow_dispatch: {}
 permissions:
   contents: write
 

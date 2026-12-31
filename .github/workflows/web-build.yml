@@ -7,6 +7,8 @@ on:
     paths:
       - 'site/**'
       - '.github/workflows/web-build.yml'
+  workflow_dispatch: {}
+
 permissions:
   contents: read
 

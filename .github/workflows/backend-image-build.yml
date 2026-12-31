@@ -11,6 +11,8 @@ on:
       - 'requirements.txt'
       - '.dockerignore'
       - '.github/workflows/backend-image-build.yml'
+  workflow_dispatch: {}
+
 permissions:
   contents: read
 

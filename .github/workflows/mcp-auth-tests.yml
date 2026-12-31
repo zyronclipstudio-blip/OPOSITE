@@ -16,6 +16,7 @@ on:
       - 'site/package*.json'
       - 'supabase/**'
       - '.github/workflows/mcp-auth-tests.yml'
+  workflow_dispatch: {}
 permissions:
   contents: read
 

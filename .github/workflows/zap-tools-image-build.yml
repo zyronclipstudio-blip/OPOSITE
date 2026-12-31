@@ -9,6 +9,8 @@ on:
       - 'tools_service/app.py'
       - 'tools_service/allowed_commands.json'
       - '.github/workflows/zap-tools-image-build.yml'
+  workflow_dispatch: {}
+
 permissions:
   contents: read
 
