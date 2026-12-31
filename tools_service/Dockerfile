@@ -290,7 +290,7 @@ RUN $TOOLSENV_PIP install --no-cache-dir git-dumper \
 # neither was ever installed on its own, so those tools were crashing
 # with ModuleNotFoundError. Install both once, system-wide in toolsenv,
 # so every script that imports them can find them.
-RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier
+RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier simplejson requests-file
 # whatwaf's own setup.py interactively prompts (raw_input) and can't run
 # non-interactively, so skip it and just clone the repo + run the script
 # directly instead of installing it as a package. Deps go into toolsenv too.
@@ -487,6 +487,8 @@ RUN set -eux; \
       "opentelemetry-instrumentation-requests==0.67b2" \
       "opentelemetry-instrumentation-threading==0.67b2" \
       "opentelemetry-semantic-conventions==0.67b2"; \
+    uv pip install --python /opt/toolsenv/bin/python --no-cache requests-file; \
+    /opt/toolsenv/bin/python -c 'from requests_file import FileAdapter'; \
     uv pip check --python /opt/toolsenv/bin/python; \
     /opt/semgrep-venv/bin/python -c 'import click, jsonschema, mcp, wcmatch; from opentelemetry import trace; from opentelemetry.sdk.trace import TracerProvider; print("Semgrep dependency imports passed")'; \
     uv pip check --python /opt/semgrep-venv/bin/python; \
