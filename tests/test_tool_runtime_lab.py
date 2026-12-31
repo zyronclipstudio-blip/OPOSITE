@@ -9,6 +9,7 @@ from scripts.run_tool_runtime_lab import (
     registry_inventory, safe_output_excerpt,
     validate_manifest, normalize_terminal_output,
     create_tls_fixture, create_smtp_fixture, create_ftp_fixture, create_smb_fixture, create_whois_fixture, create_web_fixture,
+    create_hydra_fixture, create_ssh_fixture, create_websocket_fixture, create_rdp_fixture,
 )
 from scripts.install_pre_push_hook import HOOK_CONTENT
 
@@ -722,12 +723,12 @@ _PAUSED_TOOLS = set()
         self.assertEqual(args[args.index("--cap-drop") + 1], "ALL")
         self.assertIn("no-new-privileges", args)
 
-    def test_batch_three_expands_to_63_distinct_tools(self):
+    def test_batch_three_expands_to_70_distinct_tools(self):
         manifest = load_manifest()
         coverage = validate_manifest(manifest)
-        self.assertEqual(len(manifest["cases"]), 64)
-        self.assertEqual(len(coverage["tested_tools"]), 63)
-        self.assertEqual(len(manifest["unverified_tools"]), 93)
+        self.assertEqual(len(manifest["cases"]), 71)
+        self.assertEqual(len(coverage["tested_tools"]), 70)
+        self.assertEqual(len(manifest["unverified_tools"]), 86)
         expected = {
             "ssti_scan", "graphql_scan", "xxe_scan", "joomla_scan", "api_scan",
             "ad_scan", "subdomain_permutation_scan", "iam_risk_scan", "git_scan",
