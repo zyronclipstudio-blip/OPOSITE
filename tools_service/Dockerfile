@@ -338,9 +338,36 @@ RUN npm install -g retire \
 WORKDIR /opt/tools
 RUN git clone --depth 1 https://github.com/luisfontes19/xxexploiter xxexploiter
 WORKDIR /opt/tools/xxexploiter
-RUN npm ci --no-audit --no-fund \
+# The upstream CLI ships with stale Axios/Express dependency locks.
+# Update its supported top-level packages and pin the affected production
+# transitives before building, then prune dev packages from the final image.
+RUN node - <<'NODE'
+const fs = require("node:fs");
+const packageJson = JSON.parse(fs.readFileSync("package.json", "utf8"));
+packageJson.dependencies.axios = "1.22.0";
+packageJson.dependencies.express = "4.21.2";
+packageJson.overrides = {
+  ...(packageJson.overrides || {}),
+  axios: {
+    "follow-redirects": "1.16.0",
+    "form-data": "4.0.6",
+  },
+  express: {
+    "body-parser": "1.20.9",
+    cookie: "0.7.2",
+    "path-to-regexp": "0.1.13",
+    "proxy-addr": "2.0.8",
+    qs: "6.16.1",
+    send: "0.19.0",
+    "serve-static": "1.16.0",
+  },
+};
+fs.writeFileSync("package.json", JSON.stringify(packageJson, null, 2) + "\\n");
+NODE
+RUN npm install --no-audit --no-fund \
     && npm run build \
     && npm prune --omit=dev --no-audit --no-fund \
+    && npm ls --omit=dev axios express body-parser cookie follow-redirects form-data path-to-regexp proxy-addr qs send serve-static \
     && printf '#!/bin/sh\nexec /opt/node24/bin/node /opt/tools/xxexploiter/dist/cli.js "$@"\n' > /usr/local/bin/xxexploiter \
     && chmod +x /usr/local/bin/xxexploiter
 WORKDIR /
