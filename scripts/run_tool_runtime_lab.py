@@ -109,6 +109,7 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
             raise ValueError(f"Profile {profile_id} must define a safe HTTP readiness URL using only its target alias")
     ids: set[str] = set()
     covered: set[str] = set()
+    partial_tools: dict[str, str] = {}
     for case in cases:
         if not isinstance(case, dict):
             raise ValueError("Each test case must be an object")
@@ -247,7 +248,15 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
         timeout = case.get("timeout_seconds", 90)
         if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 600:
             raise ValueError(f"Case {cid} timeout_seconds must be from 1 to 600")
-        covered.add(tool)
+        verification_scope = case.get("verification_scope", "full")
+        if verification_scope not in {"full", "discovery_only"}:
+            raise ValueError(f"Case {cid} has an unsupported verification_scope")
+        if verification_scope == "discovery_only":
+            if tool != "wordpress_scan":
+                raise ValueError(f"Case {cid} may use discovery_only scope only for WPScan")
+            partial_tools[tool] = verification_scope
+        else:
+            covered.add(tool)
 
     pending_list = data.get("unverified_tools")
     if not isinstance(pending_list, list) or any(not isinstance(x, str) or not x for x in pending_list):
@@ -265,6 +274,7 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
         "registered_tools": binaries,
         "paused_tools": paused,
         "tested_tools": covered,
+        "partial_tools": partial_tools,
         "pending_tools": pending,
     }
 
@@ -443,7 +453,20 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
                 )
                 if copied.returncode != 0 or not copied_output.is_file():
                     detail = copied.stderr.strip() or copied.stdout.strip() or "output file was not created"
-                    raise LabError(f"Could not collect expected tool output: {detail}")
+                    state = docker(
+                        ["inspect", "--format", "{{.State.Status}} exit={{.State.ExitCode}}", container_name],
+                        30,
+                    )
+                    logs = docker(["logs", container_name], 30)
+                    diagnostics = "\\n".join(
+                        value for value in (
+                            f"copy: {detail}",
+                            f"container: {(state.stdout or state.stderr).strip()}",
+                            f"tool output: {output[-2500:]}",
+                            f"container logs: {((logs.stdout or '') + (logs.stderr or ''))[-2500:]}",
+                        ) if value.strip()
+                    )
+                    raise LabError(f"Could not collect expected tool output: {diagnostics}")
                 output += "\n" + copied_output.read_text(encoding="utf-8", errors="replace")
         normalized_output = normalize_terminal_output(output)
         matched = re.search(case["expected_output_regex"], normalized_output, re.I | re.M) is not None
@@ -1109,6 +1132,8 @@ def run_lab(
             "cases_total": len(data["cases"]), "cases_passed": passed, "cases_failed": failed,
             "catalogue_tools_total": len(coverage["registered_tools"]),
             "catalogue_tools_with_real_lab_case": len(coverage["tested_tools"]),
+            "catalogue_tools_with_partial_lab_case": len(coverage["partial_tools"]),
+            "partial_tools": sorted(coverage["partial_tools"]),
             "catalogue_tools_not_yet_lab_tested": len(coverage["pending_tools"]),
             "pending_tools": sorted(coverage["pending_tools"]),
             "paused_tools": sorted(coverage["paused_tools"]),
@@ -1137,6 +1162,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     print(
         f"CATALOGUE COVERAGE: {len(coverage['tested_tools'])}/{len(coverage['registered_tools'])} tools have real lab cases; "
+        f"{len(coverage['partial_tools'])} have partial-only checks; "
         f"{len(coverage['pending_tools'])} remain explicitly unverified.",
         flush=True,
     )
