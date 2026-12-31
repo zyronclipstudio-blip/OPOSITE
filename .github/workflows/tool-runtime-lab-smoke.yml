@@ -12,6 +12,7 @@ on:
       - 'scripts/run_tool_runtime_lab.py'
       - 'tests/tool_runtime_lab/**'
       - 'tests/test_tool_runtime_lab.py'
+      - '.github/workflows/tool-runtime-lab-smoke.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -110,6 +111,14 @@ jobs:
           PY
           exit "$status"
 
+      - name: Upload Trivy image vulnerability report, including failed scans
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: OPOSITE-Tool-Image-Trivy-Report
+          path: ${{ runner.temp }}/tools-trivy.json
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Run real tools against the isolated disposable target
         shell: bash
