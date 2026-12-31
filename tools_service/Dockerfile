@@ -354,11 +354,13 @@ RUN git clone --depth 1 https://github.com/hisxo/gitGraber /opt/tools/gitgraber 
 
 RUN git clone --depth 1 https://github.com/GerbenJavado/LinkFinder /opt/tools/linkfinder \
     && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/linkfinder/linkfinder.py "$@"\n' > /usr/local/bin/linkfinder \
-    && chmod +x /usr/local/bin/linkfinder
+    && chmod +x /usr/local/bin/linkfinder \
+    && /usr/local/bin/linkfinder -h >/dev/null
 
 RUN git clone --depth 1 https://github.com/m4ll0k/SecretFinder /opt/tools/secretfinder \
     && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/secretfinder/SecretFinder.py "$@"\n' > /usr/local/bin/secretfinder \
-    && chmod +x /usr/local/bin/secretfinder
+    && chmod +x /usr/local/bin/secretfinder \
+    && /usr/local/bin/secretfinder -h >/dev/null
 
 RUN git clone --depth 1 https://github.com/codingo/NoSQLMap /opt/tools/nosqlmap \
     && printf '#!/bin/sh\nexec python3 /opt/tools/nosqlmap/nosqlmap.py "$@"\n' > /usr/local/bin/nosqlmap \
