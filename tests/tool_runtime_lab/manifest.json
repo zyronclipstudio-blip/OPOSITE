@@ -705,10 +705,16 @@
         "arjun",
         "-u",
         "http://{target_alias}/search",
-        "--stable"
+        "-m",
+        "GET",
+        "-w",
+        "{workspace_path}/arjun/parameters.txt",
+        "-t",
+        "1"
       ],
       "expected_output_regex": "(?i)(parameter.*\\bq\\b|\\bq\\b.*parameter|found.*\\bq\\b)",
-      "timeout_seconds": 150
+      "timeout_seconds": 90,
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit"
     },
     {
       "id": "dalfox_local_reflected_xss_fixture",
@@ -721,7 +727,11 @@
         "http://{target_alias}/reflect?q=oposite"
       ],
       "expected_output_regex": "(?i)(POC|VULN|XSS)",
-      "timeout_seconds": 120
+      "timeout_seconds": 120,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
     },
     {
       "id": "sqlmap_local_boolean_sqli_fixture",

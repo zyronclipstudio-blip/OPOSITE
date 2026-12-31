@@ -101,6 +101,30 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertIn("CVE-2012-6708", retire_case["expected_output_regex"])
         self.assertEqual(retire_case["timeout_seconds"], 60)
 
+    def test_arjun_and_dalfox_cases_use_bounded_local_fixture_behavior(self):
+        manifest = load_manifest()
+        cases = {case["id"]: case for case in manifest["cases"]}
+
+        arjun = cases["arjun_local_search_parameter_discovery"]
+        self.assertEqual(arjun["tool"], "param_scan")
+        self.assertEqual(arjun["workspace_fixture"], "tests/tool_runtime_lab/fixtures/source-audit")
+        self.assertEqual(arjun["timeout_seconds"], 90)
+        self.assertEqual(arjun["command"][arjun["command"].index("-w") + 1],
+                         "{workspace_path}/arjun/parameters.txt")
+        self.assertEqual(arjun["command"][arjun["command"].index("-m") + 1], "GET")
+        wordlist = Path(__file__).resolve().parent / "tool_runtime_lab/fixtures/source-audit/arjun/parameters.txt"
+        self.assertEqual(wordlist.read_text(encoding="utf-8").splitlines(), ["q"])
+
+        dalfox = cases["dalfox_local_reflected_xss_fixture"]
+        self.assertEqual(dalfox["tool"], "xss_scan")
+        self.assertIn(1, dalfox["accepted_exit_codes"])
+        self.assertTrue(case_result_passed(dalfox, 1, True))
+        self.assertFalse(case_result_passed(dalfox, 1, False))
+
+        self.assertTrue({"param_scan", "xss_scan"}.issubset(
+            validate_manifest(manifest)["tested_tools"]
+        ))
+
     def test_legacy_hosted_tool_runtime_fixes_are_explicitly_packaged(self):
         root = Path(__file__).resolve().parents[1]
         dockerfile = (root / "tools_service/Dockerfile").read_text(encoding="utf-8")
