@@ -137,8 +137,8 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             "mobile_scan", "vhost_scan",
         }
         coverage = validate_manifest(manifest)
-        self.assertEqual(len(manifest["cases"]), 50)
-        self.assertEqual(len(coverage["tested_tools"]), 49)
+        self.assertEqual(len(manifest["cases"]), 71)
+        self.assertEqual(len(coverage["tested_tools"]), 70)
         self.assertTrue(expected.issubset(coverage["tested_tools"]))
         self.assertTrue(expected.isdisjoint(coverage["pending_tools"]))
         self.assertIn("wordpress_scan", coverage["pending_tools"])
