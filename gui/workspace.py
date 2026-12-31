@@ -309,7 +309,7 @@ class DesktopWorkspace:
         self.app.status_var = tk.StringVar(value="")
         self.app.status_label = tk.Label(
             terminal, textvariable=self.app.status_var, bg=_CARD,
-            fg="#e0a63e", font=theme.UI_FONT_SMALL, anchor="w", padx=10,
+            fg=_GOLD, font=theme.UI_FONT_SMALL, anchor="w", padx=10,
         )
         self.app.status_label.grid(row=2, column=0, sticky="ew")
         self.app.status_label.grid_remove()
@@ -693,7 +693,7 @@ class DesktopWorkspace:
             button.pack(side=tk.LEFT)
             close = tk.Button(
                 tab, text="×", bg=_CARD_ALT if active else _CARD,
-                fg=_MUTED, activebackground="#3b321b", activeforeground=_GOLD,
+                fg=_MUTED, activebackground=theme.CARD_HIGHLIGHT, activeforeground=_GOLD,
                 relief=tk.FLAT, bd=0, padx=7, pady=9, font=_UI,
                 command=lambda k=key: self.close_file(k),
             )
