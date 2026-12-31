@@ -707,7 +707,7 @@
         "http://{target_alias}/search",
         "--stable"
       ],
-      "expected_output_regex": "(?i)(parameter|q)",
+      "expected_output_regex": "(?i)(parameter.*\\bq\\b|\\bq\\b.*parameter|found.*\\bq\\b)",
       "timeout_seconds": 150
     },
     {
@@ -720,7 +720,7 @@
         "url",
         "http://{target_alias}/reflect?q=oposite"
       ],
-      "expected_output_regex": "(?i)(POC|VULN|reflected)",
+      "expected_output_regex": "(?i)(POC|VULN|XSS)",
       "timeout_seconds": 120
     },
     {
