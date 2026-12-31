@@ -34,7 +34,7 @@ class CredentialedDirectoryAdapterTests(unittest.TestCase):
                 result = bloodhound_adapter.scan("auditor:fixture-password@corp.example.com")
 
         command = run.call_args.args[0]
-        self.assertEqual(command[:8], [
+        self.assertEqual(command[:9], [
             "bloodhound-python", "-u", "auditor", "-p", "fixture-password",
             "-d", "corp.example.com", "-c", "All",
         ])
