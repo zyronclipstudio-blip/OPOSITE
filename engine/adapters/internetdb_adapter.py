@@ -53,20 +53,28 @@ def scan(target: str) -> ToolResult:
     findings = []
     try:
         data = json.loads(raw)
+        if not isinstance(data, dict):
+            raise ValueError("Expected a JSON object.")
+        for field in ("ports", "vulns", "hostnames", "tags"):
+            if field in data and not isinstance(data[field], list):
+                raise ValueError(f"Expected '{field}' to be a list.")
         ports = data.get("ports", [])
         if ports:
             findings.append(f"Open ports Shodan has seen: {', '.join(str(p) for p in ports)}")
         cves = data.get("vulns", [])
         if cves:
-            findings.append(f"Known CVEs already associated with this IP: {', '.join(cves)}")
+            findings.append(f"Known CVEs already associated with this IP: {', '.join(str(cve) for cve in cves)}")
         hostnames = data.get("hostnames", [])
         if hostnames:
-            findings.append(f"Hostnames on record: {', '.join(hostnames)}")
+            findings.append(f"Hostnames on record: {', '.join(str(name) for name in hostnames)}")
         tags = data.get("tags", [])
         if tags:
-            findings.append(f"Tags: {', '.join(tags)}")
-    except Exception:
-        findings = ["Lookup succeeded, but the response could not be parsed."]
+            findings.append(f"Tags: {', '.join(str(tag) for tag in tags)}")
+    except (TypeError, ValueError, json.JSONDecodeError) as exc:
+        return ToolResult(
+            tool="internetdb", target=target, ok=False, raw_output=raw,
+            error=f"Shodan InternetDB returned an invalid response: {exc}",
+        )
 
     if not findings:
         findings.append(f"No open ports or known issues on record for {ip}.")
