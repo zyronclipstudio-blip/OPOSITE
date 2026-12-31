@@ -1330,7 +1330,7 @@
         "json",
         "--no-update"
       ],
-      "expected_output_regex": "(?i)6\\\\.4\\\\.3",
+      "expected_output_regex": "(?i)6\\.4\\.3",
       "timeout_seconds": 120,
       "verification_scope": "discovery_only"
     },
