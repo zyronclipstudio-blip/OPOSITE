@@ -374,7 +374,7 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
         self.root.update()
         self.assertTrue(any(
             isinstance(window, tk.Toplevel)
-            and "Glossary" in window.title()
+            and "glossary" in window.title().casefold()
             for window in self._top_levels()
         ))
 
