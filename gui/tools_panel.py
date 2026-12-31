@@ -407,7 +407,7 @@ class ToolsPanel(tk.Frame):
 
         help_btn = tk.Button(
             actions, text="Help", font=_FONT, bg=_CARD_ALT, fg=_FG,
-            activebackground="_CARD_ALT", activeforeground=_FG,
+            activebackground=_CARD_ALT, activeforeground=_FG,
             relief=tk.FLAT, bd=0, padx=10, pady=6, cursor="hand2",
             command=lambda: self._open_help(tool_key, name),
         )
@@ -415,7 +415,7 @@ class ToolsPanel(tk.Frame):
 
         install_btn = tk.Button(
             actions, text="Download", font=_FONT, bg=_CARD_ALT, fg=_GOLD,
-            activebackground="_CARD_ALT", activeforeground=_GOLD,
+            activebackground=_CARD_ALT, activeforeground=_GOLD,
             relief=tk.FLAT, bd=0, padx=10, pady=6, cursor="hand2",
             command=lambda: self._install(tool_key, binary),
         )
@@ -1035,16 +1035,16 @@ class ToolsPanel(tk.Frame):
                 font=("Segoe UI", 9, "bold"), anchor="w",
             ).pack(fill=tk.X, padx=10, pady=(8, 3))
             for action in recommended_steps[:3]:
-                card = tk.Frame(next_frame, bg="_CARD_ALT", padx=9, pady=6)
+                card = tk.Frame(next_frame, bg=_CARD_ALT, padx=9, pady=6)
                 card.pack(fill=tk.X, padx=7, pady=3)
                 tk.Label(
-                    card, text=action.title, bg="_CARD_ALT", fg=_FG,
+                    card, text=action.title, bg=_CARD_ALT, fg=_FG,
                     font=theme.UI_FONT_BOLD, anchor="w",
                 ).pack(fill=tk.X)
-                row = tk.Frame(card, bg="_CARD_ALT")
+                row = tk.Frame(card, bg=_CARD_ALT)
                 row.pack(fill=tk.X, pady=(2, 0))
                 tk.Label(
-                    row, text=action.reason, bg="_CARD_ALT", fg=_MUTED,
+                    row, text=action.reason, bg=_CARD_ALT, fg=_MUTED,
                     font=("Segoe UI", 9), justify=tk.LEFT, anchor="w",
                     wraplength=430,
                 ).pack(side=tk.LEFT, fill=tk.X, expand=True)
