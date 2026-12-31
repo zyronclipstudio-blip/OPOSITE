@@ -775,24 +775,47 @@ class OpositeApp:
             wraplength=390,
         ).pack(fill=tk.X, padx=14, pady=(0, 10))
 
-        list_frame = tk.Frame(content, bg=_PANEL)
-        list_frame.pack(fill=tk.BOTH, expand=True, padx=14)
-        listbox = tk.Listbox(
-            list_frame, bg=_BG, fg=_FG, selectbackground=_GOLD,
-            selectforeground="#161200", font=_FONT, borderwidth=0,
-            highlightthickness=1, highlightbackground=_CARD_HIGHLIGHT,
+        list_frame = tk.Frame(
+            content, bg=_CARD_ALT, highlightbackground=_CARD_BORDER,
+            highlightthickness=1, padx=8, pady=8,
         )
-        listbox.pack(fill=tk.BOTH, expand=True)
+        list_frame.pack(fill=tk.BOTH, expand=True, padx=14)
+        list_frame.grid_rowconfigure(0, weight=1)
+        list_frame.grid_columnconfigure(0, weight=1)
+        scope_scroll = tk.Scrollbar(
+            list_frame, orient=tk.VERTICAL, bg=_CARD,
+            troughcolor=_BG, activebackground=_CARD_ALT,
+            relief=tk.FLAT, bd=0, highlightthickness=0,
+        )
+        scope_scroll.grid(row=0, column=1, sticky="ns")
+        listbox = tk.Listbox(
+            list_frame, bg=_CARD_ALT, fg=_FG,
+            selectbackground=_CARD_HIGHLIGHT,
+            selectforeground=theme.GOLD_SOFT, font=_FONT,
+            borderwidth=0, highlightthickness=0,
+            activestyle="none", yscrollcommand=scope_scroll.set,
+        )
+        listbox.grid(row=0, column=0, sticky="nsew")
+        scope_scroll.configure(command=listbox.yview)
+        empty_scope = tk.Label(
+            list_frame, text="No targets in scope yet",
+            bg=_CARD_ALT, fg=_MUTED, font=theme.UI_FONT,
+        )
 
         def refresh():
             listbox.delete(0, tk.END)
-            for t in guardian.load_scope():
-                listbox.insert(tk.END, t)
+            targets = guardian.load_scope()
+            for target in targets:
+                listbox.insert(tk.END, target)
+            if targets:
+                empty_scope.place_forget()
+            else:
+                empty_scope.place(relx=0.5, rely=0.5, anchor="center")
 
         refresh()
 
-        add_row = tk.Frame(content, bg=_PANEL)
-        add_row.pack(fill=tk.X, padx=14, pady=10)
+        add_row = tk.Frame(content, bg=_CARD)
+        add_row.pack(fill=tk.X, padx=14, pady=12)
         add_entry = tk.Entry(
             add_row, bg=_BG, fg=_FG, insertbackground=_FG, font=_FONT,
             borderwidth=0, highlightthickness=1, highlightbackground=_CARD_HIGHLIGHT,
@@ -823,8 +846,8 @@ class OpositeApp:
             guardian.remove_from_scope(target)
             refresh()
 
-        btn_row = tk.Frame(content, bg=_PANEL)
-        btn_row.pack(pady=(0, 14))
+        btn_row = tk.Frame(content, bg=_CARD)
+        btn_row.pack(fill=tk.X, padx=14, pady=(0, 10))
         tk.Button(
             btn_row, text="Remove selected", font=_FONT, bg=_PANEL, fg=_ACCENT_ERR,
             activebackground="#241f14", relief=tk.GROOVE, padx=10, pady=6,
