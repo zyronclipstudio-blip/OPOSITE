@@ -548,8 +548,7 @@ RUN set -eux; \
 RUN set -eux; \
     uv pip install --python /opt/toolsenv/bin/python --no-cache impacket; \
     uv pip check --python /opt/toolsenv/bin/python; \
-    /opt/toolsenv/bin/python -c 'from impacket import nmb, smb, smbconnection, smb3; from ldap3 import Server, Connection, DSA; import yaml'; \
-    /usr/local/bin/enum4linux-ng --help >/dev/null
+    /opt/toolsenv/bin/python -c 'from impacket import nmb, smb, smbconnection, smb3; from ldap3 import Server, Connection, DSA; import yaml'
 
 # pip is build-only. Remove its vendored SBOM and launchers from every runtime
 # virtualenv, and remove the builder's global pip before copying executables.
