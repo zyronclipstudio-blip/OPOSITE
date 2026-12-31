@@ -1113,11 +1113,10 @@
         "http://{target_alias}/.git/",
         "/tmp/oposite-git-dump"
       ],
-      "expected_output_regex": "(?i)(Enumerating|Fetching|git|objects|HEAD|error)",
+      "expected_output_regex": "(?i)(Enumerating|Fetching|HEAD|refs/heads/main|fixture.txt)",
       "timeout_seconds": 60,
       "accepted_exit_codes": [
-        0,
-        1
+        0
       ]
     },
     {

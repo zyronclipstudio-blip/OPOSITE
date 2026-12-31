@@ -534,13 +534,26 @@ def create_ftp_fixture() -> tempfile.TemporaryDirectory:
 
 
 def create_web_fixture() -> tempfile.TemporaryDirectory:
-    """Create deterministic HTTP, reflection, parameter and SQLi fixtures on an isolated network."""
+    """Create deterministic HTTP, reflection, parameter, SQLi and exposed-Git fixtures."""
     temporary = tempfile.TemporaryDirectory(prefix="oposite-web-fixture-")
     root = Path(temporary.name)
     root.chmod(0o755)
+    bare_repo = root / "public.git"
+    worktree = root / "git-source"
+    subprocess.run(["git", "init", "--bare", "--initial-branch=main", str(bare_repo)], check=True, capture_output=True, text=True)
+    subprocess.run(["git", "init", "--initial-branch=main", str(worktree)], check=True, capture_output=True, text=True)
+    subprocess.run(["git", "-C", str(worktree), "config", "user.name", "OPOSITE Lab"], check=True)
+    subprocess.run(["git", "-C", str(worktree), "config", "user.email", "lab@oposite.invalid"], check=True)
+    (worktree / "fixture.txt").write_text("OPOSITE disposable exposed repository fixture\\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(worktree), "add", "fixture.txt"], check=True)
+    subprocess.run(["git", "-C", str(worktree), "commit", "-m", "OPOSITE disposable fixture"], check=True, capture_output=True, text=True)
+    subprocess.run(["git", "-C", str(worktree), "remote", "add", "origin", str(bare_repo)], check=True)
+    subprocess.run(["git", "-C", str(worktree), "push", "origin", "main"], check=True, capture_output=True, text=True)
+    subprocess.run(["git", "--git-dir", str(bare_repo), "update-server-info"], check=True, capture_output=True, text=True)
     (root / "server.py").write_text(
         """import http.server, sqlite3, threading
-from urllib.parse import parse_qs, urlsplit
+from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlsplit
 
 database = sqlite3.connect(":memory:", check_same_thread=False)
 database.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT)")
@@ -559,9 +572,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == "/assets/app.js":
             body = b'const apiEndpoint = "/api/v1/users"; const googleApiKey = "AIza' + b'A' * 35 + b'";'
             content_type = "application/javascript"
-        elif path == "/.git/config":
-            body = b"[core]\\nrepositoryformatversion = 0\\n"
-            content_type = "text/plain"
+        elif path.startswith("/.git/"):
+            relative = unquote(path[len("/.git/"):])
+            repo_root = Path("/tls/public.git").resolve()
+            file_path = (repo_root / relative).resolve()
+            if file_path.is_file() and file_path.is_relative_to(repo_root):
+                body = file_path.read_bytes()
+                content_type = "application/octet-stream"
+            else:
+                body = b"not found"
+                content_type = "text/plain"
+                status_code = 404
         elif path == "/admin":
             body = b"OPOSITE disposable admin route\\n"
             content_type = "text/plain"
