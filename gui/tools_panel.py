@@ -182,42 +182,36 @@ class ToolsPanel(tk.Frame):
         self._build_layout()
         self._populate()
     def _build_layout(self):
+        # The workspace page already supplies the Tools title and subtitle.
+        # Keep this as a compact action toolbar so the catalogue itself gets
+        # the vertical space, especially on standard laptop displays.
         header = tk.Frame(
-            self, bg=_CARD, height=82,
+            self, bg=_CARD, height=46,
             highlightthickness=1, highlightbackground=_CARD_BORDER,
         )
         header.pack(fill=tk.X, side=tk.TOP)
         header.pack_propagate(False)
-        title_block = tk.Frame(header, bg=_CARD)
-        # Keep the title clear of the back button placed at the header's left edge.
-        title_block.pack(side=tk.LEFT, fill=tk.Y, padx=18, pady=12)
         tk.Label(
-            title_block, text="Tools", bg=_PANEL, fg=_FG,
-            font=("Segoe UI", 18, "bold"),
-        ).pack(anchor="w")
-        tk.Label(
-            title_block,
-            text="Browse the catalogue. Review a tool before running it.",
-            bg=_CARD, fg=_MUTED, font=theme.UI_FONT_SMALL,
-        ).pack(anchor="w", pady=(2, 0))
-
+            header, text="CATALOGUE CONTROLS", bg=_CARD, fg=_GOLD_SOFT,
+            font=("Segoe UI", 8, "bold"),
+        ).pack(side=tk.LEFT, padx=16)
         self._beginner_var = tk.BooleanVar(value=theme.get_beginner_mode())
         tk.Checkbutton(
             header, text="Explain more", variable=self._beginner_var,
-            bg=_PANEL, fg=_MUTED, selectcolor=_BG, activebackground=_PANEL,
+            bg=_CARD, fg=_MUTED, selectcolor=_BG, activebackground=_CARD,
             activeforeground=_GOLD, font=("Segoe UI", 9),
             command=lambda: theme.set_beginner_mode(self._beginner_var.get()),
             cursor="hand2",
-        ).pack(side=tk.RIGHT, padx=(8, 16), pady=18)
+        ).pack(side=tk.RIGHT, padx=(8, 14), pady=7)
         tk.Button(
             header, text="Glossary", font=theme.UI_FONT_BOLD,
-            bg=_PANEL_ALT, fg=_FG, activebackground=_BORDER, activeforeground=_FG,
-            relief=tk.FLAT, bd=0, padx=12, pady=7, cursor="hand2",
-            command=self._open_glossary,
-        ).pack(side=tk.RIGHT, padx=(0, 4), pady=16)
+            bg=_CARD_ALT, fg=_FG, activebackground=_CARD_HIGHLIGHT,
+            activeforeground=_FG, relief=tk.FLAT, bd=0, padx=12, pady=6,
+            cursor="hand2", command=self._open_glossary,
+        ).pack(side=tk.RIGHT, padx=(0, 4), pady=6)
 
         search_bar = tk.Frame(self, bg=_BG)
-        search_bar.pack(fill=tk.X, padx=16, pady=(14, 8))
+        search_bar.pack(fill=tk.X, padx=16, pady=(8, 5))
         tk.Label(
             search_bar, text="SEARCH TOOLS", bg=_BG, fg=_GOLD_SOFT,
             font=("Segoe UI", 9, "bold"),
@@ -229,7 +223,7 @@ class ToolsPanel(tk.Frame):
             highlightthickness=1, highlightbackground=_CARD_BORDER,
             highlightcolor=_GOLD, borderwidth=0,
         )
-        search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=8, padx=(0, 2))
+        search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=6, padx=(0, 2))
         _add_paste_menu(search_entry)
         search_entry.focus_set()
         self._search_var.trace_add("write", lambda *_a: self._filter())
