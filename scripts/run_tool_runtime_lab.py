@@ -419,6 +419,7 @@ def docker_case_args(
     workspace_path: Path | str | None = None,
     container_name: str | None = None,
     zap_log_path: Path | str | None = None,
+    zap_jvm_path: Path | str | None = None,
 ) -> list[str]:
     """Build a bounded scanner container command with explicitly scoped fixture permissions."""
     args = ["run"]
@@ -429,7 +430,11 @@ def docker_case_args(
         args.append("--rm")
     if container_name:
         args.extend(["--name", container_name])
-    home = "/home/oposite" if case.get("tool") == "wordpress_scan" else "/tmp"
+    home = (
+        "/home/oposite" if case.get("tool") == "wordpress_scan"
+        else "/home/zap" if case.get("tool") in {"zap_scan", "dom_webapp_scan"}
+        else "/tmp"
+    )
     args.extend([
         "--network", network, "--read-only",
         "--tmpfs", (
@@ -463,16 +468,20 @@ def docker_case_args(
     if case.get("binary") == "hashcat":
         args.extend(["--tmpfs", "/home/oposite/.local/share/hashcat/sessions:rw,noexec,nosuid,size=32m,mode=1777"])
     if case.get("tool") in {"zap_scan", "dom_webapp_scan"}:
-        # ZAP expects to run from /zap and writes its startup log to /zap/zap.out.
-        # Keep the image read-only and grant write access to this one disposable file.
-        if zap_log_path is None:
-            raise ValueError("ZAP runtime cases require a disposable writable zap.out file")
+        # ZAP expects /zap as its working directory and reads a custom heap cap
+        # from $HOME/.ZAP/.ZAP_JVM.properties. Keep the root image read-only.
+        if zap_log_path is None or zap_jvm_path is None:
+            raise ValueError("ZAP runtime cases require disposable log and JVM settings files")
         log_path = Path(zap_log_path).resolve()
-        if not log_path.is_file():
-            raise ValueError("ZAP runtime log fixture is missing")
+        jvm_path = Path(zap_jvm_path).resolve()
+        if not log_path.is_file() or not jvm_path.is_file():
+            raise ValueError("ZAP runtime log or JVM settings fixture is missing")
         args.extend([
+            "--tmpfs", "/home/zap:rw,nosuid,size=256m,mode=1777",
+            "--tmpfs", "/home/zap/.ZAP:rw,nosuid,size=32m,mode=1777",
             "--workdir", "/zap",
             "--mount", f"type=bind,src={log_path},dst=/zap/zap.out",
+            "--mount", f"type=bind,src={jvm_path},dst=/home/zap/.ZAP/.ZAP_JVM.properties,readonly",
         ])
     if case.get("run_as_root", False):
         if case.get("tool") != "k8s_compliance_scan" or not case.get("local_only", False):
@@ -520,22 +529,26 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
     temporary_workspace: Any | None = None
     temporary_zap_log: tempfile.TemporaryDirectory | None = None
     zap_log_path: Path | None = None
+    zap_jvm_path: Path | None = None
     try:
         temporary_workspace, workspace_path = materialize_workspace_fixture(case, workspace_path)
         if case.get("tool") in {"zap_scan", "dom_webapp_scan"}:
-            temporary_zap_log = tempfile.TemporaryDirectory(prefix="oposite-zap-log-")
+            temporary_zap_log = tempfile.TemporaryDirectory(prefix="oposite-zap-runtime-")
             zap_log_root = Path(temporary_zap_log.name)
             zap_log_root.chmod(0o755)
             zap_log_path = zap_log_root / "zap.out"
             zap_log_path.touch()
             zap_log_path.chmod(0o666)
+            zap_jvm_path = zap_log_root / ".ZAP_JVM.properties"
+            zap_jvm_path.write_text("-Xmx512m\\n", encoding="utf-8")
+            zap_jvm_path.chmod(0o644)
         input_text = case.get("stdin")
         if isinstance(input_text, str):
             input_text = input_text.replace("{target_alias}", profile["target_alias"]).replace("{workspace_path}", "/workspace")
         result = docker(
             docker_case_args(
                 case, image, network, command, workspace_path, container_name,
-                zap_log_path=zap_log_path,
+                zap_log_path=zap_log_path, zap_jvm_path=zap_jvm_path,
             ),
             case.get("timeout_seconds", 90), input_text=input_text,
         )
