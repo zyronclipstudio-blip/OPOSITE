@@ -573,11 +573,18 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
             "output_excerpt": safe_output_excerpt(case, output), "reason": reason,
         }
     except (LabError, OSError, ValueError) as exc:
+        diagnostic_output = ""
+        if zap_log_path is not None and zap_log_path.is_file():
+            try:
+                diagnostic_output = zap_log_path.read_text(encoding="utf-8", errors="replace")
+            except OSError as log_error:
+                diagnostic_output = f"Could not read ZAP startup log: {log_error}"
         result_record = {
             "id": case["id"], "tool": case["tool"], "binary": case["binary"],
             "status": "failed", "expected_output_matched": False,
             "duration_seconds": round(time.monotonic() - started, 2),
-            "output_excerpt": safe_output_excerpt(case, ""), "reason": str(exc),
+            "output_excerpt": safe_output_excerpt(case, diagnostic_output[-12000:]),
+            "reason": str(exc),
         }
     cleanup_error = cleanup_case_container(container_name)
     if temporary_workspace is not None:
