@@ -43,7 +43,7 @@ class PassiveSubdomainAdapterTests(unittest.TestCase):
                 "amass", "enum", "-passive", "-src", "-timeout", "2",
                 "-d", "example.com",
             ],
-            timeout=150,
+            timeout=180,
         )
         self.assertTrue(result.ok)
         self.assertEqual(
