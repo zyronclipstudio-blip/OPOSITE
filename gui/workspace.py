@@ -118,13 +118,12 @@ class DesktopWorkspace:
             font=("Segoe UI", 9, "bold"),
         ).pack(side=tk.LEFT, padx=(2, 20))
 
+        # Keep one primary navigation route for each section. Tools, Scope,
+        # History and Settings live in the activity rail; Dashboard remains
+        # in the header because it has no matching rail destination.
         top_actions = tk.Frame(top, bg=_PANEL)
         top_actions.pack(side=tk.RIGHT, padx=8)
-        self._action(top_actions, "Tools", self.app._open_tools_panel)
-        self._action(top_actions, "Scope", self.app._open_scope_manager)
-        self._action(top_actions, "History", self.app._open_history_search)
         self._action(top_actions, "Dashboard", self.app._open_dashboard)
-        self._action(top_actions, "Settings", self.app._open_settings)
 
         workbench = tk.Frame(self.root, bg=_BG)
         workbench.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
@@ -411,7 +410,12 @@ class DesktopWorkspace:
             font=("Segoe UI", 8, "bold"),
         ).pack(anchor="w", pady=(0, 8))
 
-        actions = tk.Frame(welcome, bg=_BG)
+        # A single warm graphite card groups the first-run actions. Gold
+        # is used for the edge and action accents, not as a full bright fill.
+        actions = tk.Frame(
+            welcome, bg="#171b20", highlightbackground="#5b4924",
+            highlightthickness=1, padx=10, pady=8,
+        )
         actions.pack(anchor="w", fill=tk.X)
         for title, detail, command in (
             ("Open Project Folder", "Browse local project files. Tool installations are managed separately.", self._open_folder),
@@ -420,22 +424,22 @@ class DesktopWorkspace:
             ("Guided Audit", "Choose a target and let OPOSITE suggest a safe workflow", self.app._open_audit_wizard),
         ):
             row = tk.Frame(
-                actions, bg=_PANEL, highlightbackground=_BORDER,
+                actions, bg="#1c2025", highlightbackground="#514323",
                 highlightthickness=1, cursor="hand2",
             )
             row.pack(fill=tk.X, pady=4)
             tk.Frame(row, bg=_GOLD, width=3).pack(side=tk.LEFT, fill=tk.Y)
             tk.Button(
-                row, text=title, bg=_PANEL, fg=_GOLD, activebackground=_PANEL_ALT,
+                row, text=title, bg="#1c2025", fg=_GOLD, activebackground="#272b30",
                 activeforeground=_GOLD, relief=tk.FLAT, bd=0, width=18, anchor="w",
                 font=_UI_BOLD, cursor="hand2", command=command,
             ).pack(side=tk.LEFT, padx=(10, 4), pady=10)
             detail_label = tk.Label(
-                row, text=detail, bg=_PANEL, fg=_MUTED, font=_UI, anchor="w",
+                row, text=detail, bg="#1c2025", fg=_MUTED, font=_UI, anchor="w",
                 cursor="hand2",
             )
             detail_label.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4, pady=10)
-            arrow = tk.Label(row, text="›", bg=_PANEL, fg=_MUTED,
+            arrow = tk.Label(row, text="›", bg="#1c2025", fg=_GOLD,
                              font=("Segoe UI", 18), padx=14, cursor="hand2")
             arrow.pack(side=tk.RIGHT)
             detail_label.bind("<Button-1>", lambda _event, fn=command: fn())
