@@ -173,7 +173,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertEqual(wapiti[wapiti.index("-o") + 1], "/tmp/wapiti-report.txt")
         self.assertIn(3, cases["brakeman_local_rails_sql_injection_fixture"]["accepted_exit_codes"])
         self.assertEqual(cases["droopescan_local_drupal_fingerprint"]["expected_output_regex"], "(?i)(Scan finished|No interesting urls found)")
-        self.assertRegex(cases["rustscan_local_http_port_discovery"]["expected_output_regex"], "Open [0-9.]+:80")
+        self.assertIn("Open [0-9.]+:80", cases["rustscan_local_http_port_discovery"]["expected_output_regex"])
         self.assertIn("/reflect?q=oposite", " ".join(cases["whatwaf_local_waf_fingerprint"]["command"]))
         self.assertEqual(cases["dirhunt_local_route_discovery"]["expected_output_regex"], "(?i)(/api/|/assets/)")
 
