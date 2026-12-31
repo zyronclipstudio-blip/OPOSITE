@@ -29,9 +29,16 @@ from engine.adapters.base import LOCAL_ONLY_BINARIES
 
 class CredentialedDirectoryAdapterTests(unittest.TestCase):
     def test_bloodhound_requires_explicit_credentials_and_collects_to_temp_directory(self):
-        with patch.object(bloodhound_adapter, "check_binary", return_value=True):
-            with patch.object(bloodhound_adapter, "run") as run:
-                result = bloodhound_adapter.scan("auditor:fixture-password@corp.example.com")
+        with (
+            patch.object(bloodhound_adapter, "check_binary", return_value=True),
+            patch.object(
+                bloodhound_adapter, "run",
+                return_value=SimpleNamespace(
+                    returncode=0, stdout="fixture collection complete", stderr=""
+                ),
+            ) as run,
+        ):
+            result = bloodhound_adapter.scan("auditor:fixture-password@corp.example.com")
 
         command = run.call_args.args[0]
         self.assertEqual(command[:9], [
