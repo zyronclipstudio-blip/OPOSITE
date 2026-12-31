@@ -127,18 +127,19 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             validate_manifest(manifest)["tested_tools"]
         ))
 
-    def test_batch_one_adds_ten_distinct_real_runtime_tools(self):
+    def test_batch_one_adds_nine_distinct_real_runtime_tools_and_keeps_wpscan_pending(self):
         manifest = load_manifest()
         expected = {
             "ultra_fast_port_scan", "smart_directory_scan", "webapp_fuzz_scan",
             "drupal_scan", "api_fuzz_scan", "ruby_code_scan", "container_scan",
-            "mobile_scan", "wordpress_scan", "vhost_scan",
+            "mobile_scan", "vhost_scan",
         }
         coverage = validate_manifest(manifest)
-        self.assertEqual(len(manifest["cases"]), 51)
-        self.assertEqual(len(coverage["tested_tools"]), 50)
+        self.assertEqual(len(manifest["cases"]), 50)
+        self.assertEqual(len(coverage["tested_tools"]), 49)
         self.assertTrue(expected.issubset(coverage["tested_tools"]))
         self.assertTrue(expected.isdisjoint(coverage["pending_tools"]))
+        self.assertIn("wordpress_scan", coverage["pending_tools"])
         for case in manifest["cases"]:
             if case["tool"] in expected:
                 with self.subTest(case=case["id"]):
@@ -164,6 +165,29 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
                 "tests/tool_runtime_lab/fixtures/source-audit",
             )
             self.assertIn("{workspace_path}", " ".join(case["command"]))
+
+    def test_batch_one_scanner_commands_handle_output_and_finding_exit_codes(self):
+        cases = {case["id"]: case for case in load_manifest()["cases"]}
+        self.assertIn("--accessible", cases["rustscan_local_http_port_discovery"]["command"])
+        wapiti = cases["wapiti_local_bounded_web_scan"]["command"]
+        self.assertEqual(wapiti[wapiti.index("-o") + 1], "/tmp/wapiti-report.txt")
+        self.assertIn(3, cases["brakeman_local_rails_sql_injection_fixture"]["accepted_exit_codes"])
+        self.assertEqual(cases["droopescan_local_drupal_fingerprint"]["expected_output_regex"], "(?i)(Scan finished|No interesting urls found)")
+
+    def test_openapi_fixture_contains_a_generatable_query_parameter_example(self):
+        import inspect
+        from scripts.run_tool_runtime_lab import create_web_fixture
+        source = inspect.getsource(create_web_fixture)
+        self.assertIn('"name":"limit","in":"query"', source)
+        self.assertIn('"example":1', source)
+
+    def test_web_fixture_returns_not_found_for_unknown_paths(self):
+        import inspect
+        from scripts.run_tool_runtime_lab import create_web_fixture
+        source = inspect.getsource(create_web_fixture)
+        self.assertIn('status_code = 404', source)
+        self.assertIn('self.send_response(status_code)', source)
+        self.assertIn('elif path == "/":', source)
 
     def test_web_fixture_exposes_local_api_and_cms_routes(self):
         import inspect

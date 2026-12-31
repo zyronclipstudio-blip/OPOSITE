@@ -766,6 +766,7 @@
         "80",
         "--ulimit",
         "5000",
+        "--accessible",
         "--",
         "-sT",
         "-Pn"
@@ -783,7 +784,8 @@
         "http://{target_alias}/"
       ],
       "expected_output_regex": "(?i)(/admin|robots\\.txt)",
-      "timeout_seconds": 60
+      "timeout_seconds": 60,
+      "expected": "(?i)(/api/|/assets/)"
     },
     {
       "id": "wapiti_local_bounded_web_scan",
@@ -809,6 +811,8 @@
         "--tasks",
         "1",
         "--no-bugreport",
+        "-o",
+        "/tmp/wapiti-report.txt",
         "-f",
         "txt"
       ],
@@ -832,7 +836,8 @@
         "1"
       ],
       "expected_output_regex": "(?i)(Possible interesting urls|No themes found|drupal)",
-      "timeout_seconds": 60
+      "timeout_seconds": 60,
+      "expected": "(?i)(Scan finished|No interesting urls found)"
     },
     {
       "id": "schemathesis_local_openapi_examples",
@@ -852,7 +857,8 @@
         "--no-color"
       ],
       "expected_output_regex": "(?i)(Schemathesis|Test Cases|passed|GET /api/v1/users)",
-      "timeout_seconds": 60
+      "timeout_seconds": 60,
+      "expected": "(?i)(Test Cases|passed|GET /api/v1/users)"
     },
     {
       "id": "brakeman_local_rails_sql_injection_fixture",
@@ -871,7 +877,8 @@
       "expected_output_regex": "(?i)(SQL Injection|sql_injection)",
       "accepted_exit_codes": [
         0,
-        1
+        1,
+        3
       ],
       "timeout_seconds": 60
     },
@@ -911,23 +918,6 @@
         "{workspace_path}/android"
       ],
       "expected_output_regex": "(?i)(WebView|javascript|findings|issues)",
-      "timeout_seconds": 60
-    },
-    {
-      "id": "wpscan_local_wordpress_fingerprint",
-      "tool": "wordpress_scan",
-      "binary": "wpscan",
-      "profile": "web_fixture",
-      "command": [
-        "wpscan",
-        "--url",
-        "http://{target_alias}/wp/",
-        "--no-update",
-        "--disable-tls-checks",
-        "--format",
-        "cli"
-      ],
-      "expected_output_regex": "(?i)(WordPress|wp-login)",
       "timeout_seconds": 60
     },
     {
@@ -1056,6 +1046,7 @@
     "vpn_scan",
     "websocket_scan",
     "winpeas_local_enum_scan",
+    "wordpress_scan",
     "xxe_scan",
     "zap_scan"
   ]

@@ -529,6 +529,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         parsed = urlsplit(self.path)
         path = parsed.path
         params = parse_qs(parsed.query, keep_blank_values=True)
+        status_code = 200
         if path == "/robots.txt":
             body = b"User-agent: *\\nDisallow: /admin\\n"
             content_type = "text/plain"
@@ -545,7 +546,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             body = b'{"users": []}'
             content_type = "application/json"
         elif path == "/openapi.json":
-            body = b'{"openapi":"3.0.3","info":{"title":"OPOSITE disposable API","version":"1.0.0"},"servers":[{"url":"http://web-fixture.test"}],"paths":{"/api/v1/users":{"get":{"responses":{"200":{"description":"Synthetic users","content":{"application/json":{"schema":{"type":"object","properties":{"users":{"type":"array","items":{"type":"object"}}}}}}}}}}}}'
+            body = b'{"openapi":"3.0.3","info":{"title":"OPOSITE disposable API","version":"1.0.0"},"servers":[{"url":"http://web-fixture.test"}],"paths":{"/api/v1/users":{"get":{"parameters":[{"name":"limit","in":"query","required":false,"schema":{"type":"integer","example":1}}],"responses":{"200":{"description":"Synthetic users","content":{"application/json":{"schema":{"type":"object","properties":{"users":{"type":"array","items":{"type":"object"}}}}}}}}}}}}'
             content_type = "application/json"
         elif path == "/wp/":
             body = b'<html><head><meta name="generator" content="WordPress 6.4.3"></head><body><a href="/wp/wp-login.php">Log in</a><a href="/wp/wp-json/">API</a></body></html>'
@@ -581,10 +582,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except sqlite3.Error:
                 body = b"database error"
             content_type = "text/plain"
-        else:
+        elif path == "/":
             body = b'<html><head><script src="/assets/app.js"></script></head><body><a href="/admin">Admin</a></body></html>'
             content_type = "text/html"
-        self.send_response(200)
+        else:
+            body = b"not found"
+            content_type = "text/plain"
+            status_code = 404
+        self.send_response(status_code)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Connection", "close")
