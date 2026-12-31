@@ -19,6 +19,17 @@ on:
   pull_request:
     branches:
       - main
+    paths:
+      - 'backend/**'
+      - 'engine/**'
+      - 'parser/**'
+      - 'reporting/**'
+      - 'guardian/**'
+      - 'tools_service/*.py'
+      - 'tests/**'
+      - 'requirements.txt'
+      - 'pyproject.toml'
+      - '.github/workflows/python-safety-checks.yml'
   workflow_dispatch: {}
 
 jobs:
