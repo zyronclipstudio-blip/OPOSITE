@@ -390,7 +390,6 @@ class OpositeApp:
                 )
             )
         else:
-            close_button.pack_forget()
             action_button.configure(command=lambda: webbrowser.open(_DOWNLOAD_PAGE))
             progress_caption.configure(text="MANUAL INSTALLATION")
             status_detail.configure(
