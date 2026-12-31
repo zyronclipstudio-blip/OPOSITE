@@ -25,7 +25,10 @@ MANIFEST = ROOT / "tests/tool_runtime_lab/manifest.json"
 REGISTRY = ROOT / "engine/registry.py"
 DEFAULT_REPORT = ROOT / "artifacts/tool-runtime-lab-results.json"
 ALLOWED_CASE_CAPABILITIES = frozenset({"NET_RAW"})
-MAX_CONCURRENT_CASES = 2
+DEFAULT_BATCH_SIZE = 50
+DEFAULT_WORKERS = 5
+MAX_BATCH_SIZE = 50
+MAX_WORKERS = 5
 
 
 class LabError(RuntimeError):
@@ -623,7 +626,21 @@ def target_is_ready(image: str, network: str, ready_url: str, alias: str) -> boo
     return docker(["run", "--rm", "--network", network, image, "python3", "-c", probe], 100).returncode == 0
 
 
-def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict[str, Any]:
+def iter_case_batches(cases: list[dict[str, Any]], batch_size: int = DEFAULT_BATCH_SIZE):
+    """Yield bounded, ordered batches so large catalogues do not flood the runner."""
+    if isinstance(batch_size, bool) or not isinstance(batch_size, int) or not 1 <= batch_size <= MAX_BATCH_SIZE:
+        raise ValueError(f"batch_size must be between 1 and {MAX_BATCH_SIZE}")
+    for start in range(0, len(cases), batch_size):
+        yield cases[start:start + batch_size]
+
+
+def run_lab(
+    data: dict[str, Any], coverage: dict[str, Any], build: bool,
+    batch_size: int = DEFAULT_BATCH_SIZE, workers_limit: int = DEFAULT_WORKERS,
+) -> dict[str, Any]:
+    if isinstance(workers_limit, bool) or not isinstance(workers_limit, int) or not 1 <= workers_limit <= MAX_WORKERS:
+        raise ValueError(f"workers_limit must be between 1 and {MAX_WORKERS}")
+    batches = list(iter_case_batches(data["cases"], batch_size))
     image, default_target_image = data["tool_image"], data["target_image"]
     suffix = uuid.uuid4().hex[:10]
     network = f"oposite-lab-{suffix}"
@@ -696,43 +713,51 @@ def run_lab(data: dict[str, Any], coverage: dict[str, Any], build: bool) -> dict
                     f"container logs: {log_excerpt or '[no container logs]'}"
                 )
 
-        workers = min(MAX_CONCURRENT_CASES, len(data["cases"]))
         print(
-            f"RUNNING {len(data['cases'])} isolated lab cases with {workers} workers",
+            f"QUEUED {len(data['cases'])} isolated lab cases in {len(batches)} batches "
+            f"(up to {batch_size} cases per batch; max {workers_limit} concurrent workers)",
             flush=True,
         )
-        with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="oposite-lab") as executor:
-            future_cases = {
-                executor.submit(
-                    execute_case,
-                    case,
-                    data["profiles"][case["profile"]],
-                    image,
-                    network,
-                ): case
-                for case in data["cases"]
-            }
-            for future in as_completed(future_cases):
-                case = future_cases[future]
-                try:
-                    result = future.result()
-                except Exception as exc:
-                    result = {
-                        "id": case["id"],
-                        "tool": case["tool"],
-                        "binary": case["binary"],
-                        "status": "failed",
-                        "expected_output_matched": False,
-                        "duration_seconds": 0.0,
-                        "output_excerpt": safe_output_excerpt(case, ""),
-                        "reason": f"Unexpected test worker error: {type(exc).__name__}: {exc}",
-                    }
-                results.append(result)
-                print(
-                    f"{result['status'].upper()} {case['id']}: "
-                    f"{result['reason'] or 'expected result found'}",
-                    flush=True,
-                )
+        for batch_number, batch in enumerate(batches, start=1):
+            workers = min(workers_limit, len(batch))
+            print(
+                f"START BATCH {batch_number}/{len(batches)}: "
+                f"{len(batch)} cases, {workers} workers",
+                flush=True,
+            )
+            with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="oposite-lab") as executor:
+                future_cases = {
+                    executor.submit(
+                        execute_case,
+                        case,
+                        data["profiles"][case["profile"]],
+                        image,
+                        network,
+                    ): case
+                    for case in batch
+                }
+                for future in as_completed(future_cases):
+                    case = future_cases[future]
+                    try:
+                        result = future.result()
+                    except Exception as exc:
+                        result = {
+                            "id": case["id"],
+                            "tool": case["tool"],
+                            "binary": case["binary"],
+                            "status": "failed",
+                            "expected_output_matched": False,
+                            "duration_seconds": 0.0,
+                            "output_excerpt": safe_output_excerpt(case, ""),
+                            "reason": f"Unexpected test worker error: {type(exc).__name__}: {exc}",
+                        }
+                    results.append(result)
+                    print(
+                        f"{result['status'].upper()} {case['id']}: "
+                        f"{result['reason'] or 'expected result found'}",
+                        flush=True,
+                    )
+            print(f"FINISHED BATCH {batch_number}/{len(batches)}", flush=True)
     except LabError as exc:
         error = str(exc)
     finally:
@@ -793,7 +818,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--validate-only", action="store_true", help="Check manifest/registry without Docker")
     parser.add_argument("--skip-build", action="store_true", help="Use an already-built tools image")
     parser.add_argument("--report", type=Path, default=DEFAULT_REPORT)
+    parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE, help="Cases per sequential batch (1-50)")
+    parser.add_argument("--workers", type=int, default=DEFAULT_WORKERS, help="Concurrent cases per batch (1-5)")
     args = parser.parse_args(argv)
+    if not 1 <= args.batch_size <= MAX_BATCH_SIZE:
+        parser.error(f"--batch-size must be between 1 and {MAX_BATCH_SIZE}")
+    if not 1 <= args.workers <= MAX_WORKERS:
+        parser.error(f"--workers must be between 1 and {MAX_WORKERS}")
     try:
         data = load_manifest()
         coverage = validate_manifest(data)
@@ -808,7 +839,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.validate_only:
         print("Manifest validation passed. No tool execution was performed.")
         return 0
-    report = run_lab(data, coverage, build=not args.skip_build)
+    report = run_lab(data, coverage, build=not args.skip_build, batch_size=args.batch_size, workers_limit=args.workers)
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"REPORT: {args.report}", flush=True)

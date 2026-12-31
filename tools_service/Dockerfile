@@ -334,12 +334,12 @@ RUN npm install -g retire \
     && test -x /opt/node24/bin/retire
 # MDN's documented CLI requires Node.js 24 or newer.
 # Pin its production runtime and override the affected transitive glob release.
-# CVE-2026-162270 is fixed in glob 15.0.5; the override is checked at build time.
+# Trivy reports CVE-2026-162268 fixed in glob 15.0.14; pin that patched release.
 RUN mkdir -p /opt/node24/lib/node_modules/oposite-mdn-observatory-runtime \
-    && printf '%s\n' '{"private":true,"dependencies":{"@mdn/mdn-http-observatory":"1.7.2"},"overrides":{"glob":"15.0.5"}}' > /opt/node24/lib/node_modules/oposite-mdn-observatory-runtime/package.json \
+    && printf '%s\n' '{"private":true,"dependencies":{"@mdn/mdn-http-observatory":"1.7.2"},"overrides":{"glob":"15.0.14"}}' > /opt/node24/lib/node_modules/oposite-mdn-observatory-runtime/package.json \
     && npm install --prefix /opt/node24/lib/node_modules/oposite-mdn-observatory-runtime --omit=dev --no-audit --no-fund \
     && test -x /opt/node24/lib/node_modules/oposite-mdn-observatory-runtime/node_modules/.bin/mdn-http-observatory-scan \
-    && test "$(node -p "require('/opt/node24/lib/node_modules/oposite-mdn-observatory-runtime/node_modules/glob/package.json').version")" = "15.0.5" \
+    && test "$(node -p "require('/opt/node24/lib/node_modules/oposite-mdn-observatory-runtime/node_modules/glob/package.json').version")" = "15.0.14" \
     && ln -sf /opt/node24/lib/node_modules/oposite-mdn-observatory-runtime/node_modules/.bin/mdn-http-observatory-scan /usr/local/bin/observatory \
     && /usr/local/bin/observatory --help >/dev/null \
     && rm -rf /opt/node24/lib/node_modules/npm \
