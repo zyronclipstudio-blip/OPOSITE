@@ -183,22 +183,22 @@ class ToolsPanel(tk.Frame):
         self._populate()
     def _build_layout(self):
         header = tk.Frame(
-            self, bg=_PANEL, height=76,
-            highlightthickness=1, highlightbackground=_BORDER,
+            self, bg=_CARD, height=82,
+            highlightthickness=1, highlightbackground=_CARD_BORDER,
         )
         header.pack(fill=tk.X, side=tk.TOP)
         header.pack_propagate(False)
-        title_block = tk.Frame(header, bg=_PANEL)
+        title_block = tk.Frame(header, bg=_CARD)
         # Keep the title clear of the back button placed at the header's left edge.
         title_block.pack(side=tk.LEFT, fill=tk.Y, padx=18, pady=12)
         tk.Label(
             title_block, text="Tools", bg=_PANEL, fg=_FG,
-            font=theme.UI_FONT_HEADING,
+            font=("Segoe UI", 18, "bold"),
         ).pack(anchor="w")
         tk.Label(
             title_block,
             text="Browse the catalogue. Review a tool before running it.",
-            bg=_PANEL, fg=_MUTED, font=theme.UI_FONT_SMALL,
+            bg=_CARD, fg=_MUTED, font=theme.UI_FONT_SMALL,
         ).pack(anchor="w", pady=(2, 0))
 
         self._beginner_var = tk.BooleanVar(value=theme.get_beginner_mode())
@@ -219,17 +219,17 @@ class ToolsPanel(tk.Frame):
         search_bar = tk.Frame(self, bg=_BG)
         search_bar.pack(fill=tk.X, padx=16, pady=(14, 8))
         tk.Label(
-            search_bar, text="SEARCH", bg=_BG, fg=_MUTED,
+            search_bar, text="SEARCH TOOLS", bg=_BG, fg=_GOLD_SOFT,
             font=("Segoe UI", 9, "bold"),
         ).pack(side=tk.LEFT, padx=(0, 10))
         self._search_var = tk.StringVar()
         search_entry = tk.Entry(
             search_bar, textvariable=self._search_var, font=_FONT,
-            bg=_PANEL, fg=_FG, insertbackground=_FG, relief=tk.FLAT,
-            highlightthickness=1, highlightbackground=_BORDER,
+            bg=_CARD, fg=_FG, insertbackground=_FG, relief=tk.FLAT,
+            highlightthickness=1, highlightbackground=_CARD_BORDER,
             highlightcolor=_GOLD, borderwidth=0,
         )
-        search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=7, padx=(0, 2))
+        search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=8, padx=(0, 2))
         _add_paste_menu(search_entry)
         search_entry.focus_set()
         self._search_var.trace_add("write", lambda *_a: self._filter())
@@ -354,6 +354,8 @@ class ToolsPanel(tk.Frame):
             highlightthickness=1, highlightbackground=_CARD_BORDER,
         )
         row.pack(fill=tk.X, padx=14, pady=4)
+        accent_edge = tk.Frame(row, bg=_CARD_BORDER, width=3)
+        accent_edge.pack(side=tk.LEFT, fill=tk.Y)
 
         name = _display_name(tool_key, binary)
         tier = registry.tier_for(tool_key)
@@ -388,10 +390,11 @@ class ToolsPanel(tk.Frame):
 
         status_var = tk.StringVar()
         status_label = tk.Label(
-            actions, textvariable=status_var, bg=_CARD, fg=_MUTED,
-            font=("Segoe UI", 8), width=13, anchor="e",
+            actions, textvariable=status_var, bg=_CARD_ALT, fg=_MUTED,
+            font=("Segoe UI", 8, "bold"), width=13, anchor="center",
+            padx=7, pady=5,
         )
-        status_label.pack(side=tk.LEFT, padx=(0, 12))
+        status_label.pack(side=tk.LEFT, padx=(0, 8))
 
         run_command = (
             (lambda: self._open_upgrade_page(tier)) if locked
