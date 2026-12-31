@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   group: oposite-${{ github.workflow_ref }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   isolated-tool-runtime:
