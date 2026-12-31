@@ -1055,15 +1055,18 @@ _PAUSED_TOOLS = set()
 
         case = next(item for item in load_manifest()["cases"] if item["id"] == "ssrfmap_local_file_read_fixture")
         self.assertTrue(case["writable_log_file"])
-        with tempfile.TemporaryDirectory() as temporary:
-            workspace = Path(temporary)
-            log_file = workspace / "ssrfmap" / "SSRFmap.log"
-            log_file.parent.mkdir()
-            log_file.touch()
-            args = docker_case_args(case, "tools:lab", "isolated-net", ["ssrfmap", "-h"], workspace)
+        fixture = Path(__file__).resolve().parents[1] / case["workspace_fixture"]
+        temporary, staged = materialize_workspace_fixture(case, fixture)
+        try:
+            log_file = staged / "ssrfmap" / "SSRFmap.log"
+            self.assertTrue(log_file.is_file())
+            self.assertEqual(log_file.stat().st_mode & 0o777, 0o666)
+            args = docker_case_args(case, "tools:lab", "isolated-net", ["ssrfmap", "-h"], staged)
             self.assertIn("--read-only", args)
             self.assertIn(f"type=bind,src={log_file.resolve()},dst=/opt/tools/ssrfmap/SSRFmap.log", args)
             self.assertIn("/opt/tools/ssrfmap/loot:rw,noexec,nosuid,size=32m,mode=1777", args)
+        finally:
+            temporary.cleanup()
 
     def test_ssrfmap_and_wpscan_receive_required_runtime_dependencies_and_cache(self):
         dockerfile = (Path(__file__).resolve().parents[1] / "tools_service/Dockerfile").read_text(encoding="utf-8")
