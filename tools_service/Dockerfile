@@ -417,8 +417,7 @@ RUN git -c http.version=HTTP/1.1 clone --depth 1 --branch v1.3.10 https://github
     && uv pip check --python /opt/toolsenv/bin/python \
     && /opt/toolsenv/bin/python -c 'from impacket import nmb, smb, smbconnection, smb3; from ldap3 import Server, Connection, DSA; import yaml' \
     && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 "/opt/tools/enum4linux-ng/enum4linux-ng.py" "$@"\n' > /usr/local/bin/enum4linux-ng \
-    && chmod +x /usr/local/bin/enum4linux-ng \
-    && /usr/local/bin/enum4linux-ng --help >/dev/null
+    && chmod +x /usr/local/bin/enum4linux-ng
 
 RUN git clone --depth 1 https://github.com/epinna/tplmap /opt/tools/tplmap \
     && printf '#!/bin/sh\nexec python3 /opt/tools/tplmap/tplmap.py "$@"\n' > /usr/local/bin/tplmap \
@@ -588,6 +587,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libcurl4 \
     ca-certificates \
     smbclient \
+    samba-common-bin \
     nmap \
     sslscan \
     whois \
@@ -641,8 +641,13 @@ RUN chmod +x /usr/local/bin/paramspider-isolated
 
 ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
 
-# Verify the SMB scanner's dependency in the final runtime image.
-RUN /opt/toolsenv/bin/python -c 'from impacket import nmb, smb, smbconnection, smb3; from ldap3 import Server, Connection, DSA; import yaml' \
+# enum4linux-ng checks its four Samba client executables before it parses
+# arguments, including --help. Keep this smoke check in the final image,
+# where those runtime commands are installed, not in the builder stage.
+RUN for dependency in nmblookup net rpcclient smbclient; do \
+        command -v "$dependency" >/dev/null || { echo "Missing enum4linux-ng dependency: $dependency" >&2; exit 1; }; \
+    done \
+    && /opt/toolsenv/bin/python -c 'from impacket import nmb, smb, smbconnection, smb3; from ldap3 import Server, Connection, DSA; import yaml' \
     && /usr/local/bin/enum4linux-ng --help >/dev/null
 
 # Smoke-test key tools in the FINAL runtime image, not just the builder stage.

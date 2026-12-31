@@ -103,6 +103,34 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
         self.assertIn("_CARD = theme.CARD", tools_source)
         self.assertIn("_CARD_BORDER = theme.CARD_BORDER", tools_source)
 
+    def test_gui_smoke_automation_verifies_real_workspace_sections(self):
+        workspace = (ROOT / "gui" / "workspace.py").read_text(encoding="utf-8")
+        self.assertIn("def _record_smoke_section", workspace)
+        self.assertIn("self._record_smoke_section(title)", workspace)
+        self.assertIn('self._record_smoke_section("Welcome")', workspace)
+        self.assertIn("OPOSITE_GUI_SMOKE_STATE_FILE", workspace)
+
+        workflow = (ROOT / ".github" / "workflows" / "windows-visual-smoke.yml").read_text(encoding="utf-8")
+        for expected in (
+            'Open-Nav "tools" 23 175 "Tools catalogue"',
+            'Open-Nav "scope" 23 227 "Authorized scope"',
+            'Open-Nav "history" 23 123 "Run history"',
+            'Open-Nav "dashboard" -60 22 "Security dashboard"',
+            'Open-Nav "settings" 23 -24 "Settings"',
+        ):
+            with self.subTest(expected=expected):
+                self.assertIn(expected, workflow)
+        self.assertIn("ClickClient($main, $clickX, $clickY)", workflow)
+        self.assertIn('Wait-ForSection "Tools catalogue"', workflow)
+        self.assertIn('Wait-ForSection "Run history"', workflow)
+        self.assertNotIn("($rootBounds.Top + 175)", workflow)
+        self.assertNotIn("($rootBounds.Top + 123)", workflow)
+
+        demo = (ROOT / "scripts" / "capture_marketing_demo.ps1").read_text(encoding="utf-8")
+        self.assertIn("ClickClient($main, 23, 175)", demo)
+        self.assertIn('"Tools catalogue"', demo)
+        self.assertIn("OPOSITE_GUI_SMOKE_STATE_FILE", demo)
+
     def test_native_workbench_contains_editor_shell_and_terminal(self):
         source = (ROOT / "gui" / "workspace.py").read_text(encoding="utf-8")
         self.assertIn("tk.PanedWindow", source)

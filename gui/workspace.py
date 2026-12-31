@@ -410,6 +410,13 @@ class DesktopWorkspace:
         self.app.output.configure(state=tk.DISABLED)
         return "break"
 
+    def _record_smoke_section(self, title: str) -> None:
+        """Expose the active section only to an explicitly enabled GUI smoke run."""
+        self.active_section = title
+        state_file = os.environ.get("OPOSITE_GUI_SMOKE_STATE_FILE")
+        if state_file:
+            Path(state_file).write_text(title, encoding="utf-8")
+
     def show_section(self, title: str, subtitle: str):
         """Render a secondary product section inside the main workspace."""
         self._active_file = None
@@ -417,6 +424,7 @@ class DesktopWorkspace:
             child.destroy()
         page = tk.Frame(self.editor, bg=_BG)
         page.pack(fill=tk.BOTH, expand=True, padx=22, pady=18)
+        self._record_smoke_section(title)
         tk.Label(
             page, text=title.upper(), bg=_BG, fg=_GOLD,
             font=("Segoe UI", 9, "bold"),
@@ -502,6 +510,7 @@ class DesktopWorkspace:
             welcome, text="Try:  help     •     list tools     •     show authorized targets",
             bg=_BG, fg=_MUTED, font=_MONO,
         ).pack(anchor="w")
+        self._record_smoke_section("Welcome")
 
     def _open_folder(self):
         selected = filedialog.askdirectory(parent=self.root, title="Open a local project folder")

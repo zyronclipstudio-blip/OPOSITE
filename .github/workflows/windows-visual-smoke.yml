@@ -96,6 +96,7 @@ jobs:
           Set-Content -Path (Join-Path $termsDir "accepted_terms") -Value "accepted"
 
           $appPath = (Resolve-Path "dist/OPOSITE/OPOSITE.exe").Path
+          $env:OPOSITE_GUI_SMOKE_STATE_FILE = Join-Path $captureDir "active-section.txt"
           $app = Start-Process -FilePath $appPath -PassThru
           Start-Sleep -Seconds 10
           $app.Refresh()
@@ -153,6 +154,10 @@ jobs:
           public static class OpositeNavCapture {
             [StructLayout(LayoutKind.Sequential)]
             public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+            [StructLayout(LayoutKind.Sequential)]
+            public struct POINT { public int X; public int Y; }
+            [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hWnd, out RECT rect);
+            [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hWnd, ref POINT point);
             [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
             [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
             [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
@@ -184,8 +189,14 @@ jobs:
             }
             public static void Click(int x, int y) {
               SetCursorPos(x, y);
+              System.Threading.Thread.Sleep(120);
               mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero);
               mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
+            }
+            public static void ClickClient(IntPtr hWnd, int x, int y) {
+              POINT point = new POINT { X = x, Y = y };
+              if (!ClientToScreen(hWnd, ref point)) throw new InvalidOperationException("ClientToScreen failed.");
+              Click(point.X, point.Y);
             }
             public static void Raise(IntPtr hWnd) {
               SetWindowPos(hWnd, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
@@ -227,24 +238,43 @@ jobs:
             $graphics.Dispose()
             $bitmap.Dispose()
           }
-          function Open-Nav([string]$name, [int]$xOffset, [int]$yOffset) {
-            $rootBounds = Get-WindowBounds $main
-            $clickX = if ($xOffset -lt 0) { $rootBounds.Right + $xOffset } else { $rootBounds.Left + $xOffset }
-            $clickY = if ($yOffset -lt 0) { $rootBounds.Bottom + $yOffset } else { $rootBounds.Top + $yOffset }
+          $stateFile = Join-Path $captureDir "active-section.txt"
+          function Wait-ForSection([string]$expectedSection) {
+            $actualSection = "<missing>"
+            for ($attempt = 0; $attempt -lt 30; $attempt++) {
+              if (Test-Path $stateFile) {
+                $actualSection = (Get-Content $stateFile -Raw).Trim()
+                if ($actualSection -eq $expectedSection) { return }
+              }
+              Start-Sleep -Milliseconds 200
+            }
+            throw "Expected workspace section '$expectedSection', got '$actualSection'."
+          }
+          function Open-Nav([string]$name, [int]$xOffset, [int]$yOffset, [string]$expectedSection) {
+            $client = New-Object OpositeNavCapture+RECT
+            if (-not [OpositeNavCapture]::GetClientRect($main, [ref]$client)) {
+              throw "Could not read OPOSITE's client area before opening $name."
+            }
+            $clientWidth = $client.Right - $client.Left
+            $clientHeight = $client.Bottom - $client.Top
+            $clickX = if ($xOffset -lt 0) { $clientWidth + $xOffset } else { $xOffset }
+            $clickY = if ($yOffset -lt 0) { $clientHeight + $yOffset } else { $yOffset }
+            Remove-Item $stateFile -Force -ErrorAction SilentlyContinue
             [OpositeNavCapture]::Raise($main)
-            [OpositeNavCapture]::Click($clickX, $clickY)
-            Start-Sleep -Milliseconds 900
+            [OpositeNavCapture]::ClickClient($main, $clickX, $clickY)
+            Wait-ForSection $expectedSection
             $app.Refresh()
             if ($app.HasExited) { throw "OPOSITE exited after opening $name." }
             Save-Window $name $main
           }
 
-          # Activity rail: History, Tools, Scope. Dashboard is in the top header.
-          Open-Nav "tools" 23 175
-          Open-Nav "scope" 23 227
-          Open-Nav "history" 23 123
-          Open-Nav "dashboard" -60 52
-          Open-Nav "settings" 23 -24
+          # Coordinates are relative to the client area, not the outer window
+          # rectangle, so the Windows title bar cannot shift an activity-rail click.
+          Open-Nav "tools" 23 175 "Tools catalogue"
+          Open-Nav "scope" 23 227 "Authorized scope"
+          Open-Nav "history" 23 123 "Run history"
+          Open-Nav "dashboard" -60 22 "Security dashboard"
+          Open-Nav "settings" 23 -24 "Settings"
 
           $app.Refresh()
           if ($app.HasExited) { throw "OPOSITE exited while inspecting navigation screens." }
@@ -263,6 +293,9 @@ jobs:
           public static class OpositeSearchCapture {
             [StructLayout(LayoutKind.Sequential)]
             public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+            [StructLayout(LayoutKind.Sequential)]
+            public struct POINT { public int X; public int Y; }
+            [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hWnd, ref POINT point);
             [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
             [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
             [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
@@ -294,8 +327,14 @@ jobs:
             }
             public static void Click(int x, int y) {
               SetCursorPos(x, y);
+              System.Threading.Thread.Sleep(120);
               mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero);
               mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
+            }
+            public static void ClickClient(IntPtr hWnd, int x, int y) {
+              POINT point = new POINT { X = x, Y = y };
+              if (!ClientToScreen(hWnd, ref point)) throw new InvalidOperationException("ClientToScreen failed.");
+              Click(point.X, point.Y);
             }
             public static void Raise(IntPtr hWnd) {
               SetWindowPos(hWnd, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
@@ -308,14 +347,25 @@ jobs:
           $app = Get-Process OPOSITE -ErrorAction Stop | Select-Object -First 1
           $main = [OpositeSearchCapture]::Find($app.Id, "OPOSITE")
           if ($main -eq [IntPtr]::Zero) { throw "Could not find OPOSITE main window." }
-          $rootBounds = New-Object OpositeSearchCapture+RECT
-          [OpositeSearchCapture]::GetWindowRect($main, [ref]$rootBounds) | Out-Null
-          $rootWidth = $rootBounds.Right - $rootBounds.Left
           $captureDir = Join-Path $PWD "visual-capture"
+          $stateFile = Join-Path $captureDir "active-section.txt"
+          function Wait-ForSection([string]$expectedSection) {
+            $actualSection = "<missing>"
+            for ($attempt = 0; $attempt -lt 30; $attempt++) {
+              if (Test-Path $stateFile) {
+                $actualSection = (Get-Content $stateFile -Raw).Trim()
+                if ($actualSection -eq $expectedSection) { return }
+              }
+              Start-Sleep -Milliseconds 200
+            }
+            throw "Expected workspace section '$expectedSection', got '$actualSection'."
+          }
 
-          # Tools and History are sections inside the same main workspace.
+          # Click using client-area coordinates and prove each section loaded.
+          Remove-Item $stateFile -Force -ErrorAction SilentlyContinue
           [OpositeSearchCapture]::Raise($main)
-          [OpositeSearchCapture]::Click(($rootBounds.Left + 23), ($rootBounds.Top + 175))
+          [OpositeSearchCapture]::ClickClient($main, 23, 175)
+          Wait-ForSection "Tools catalogue"
           Start-Sleep -Seconds 2
           [System.Windows.Forms.SendKeys]::SendWait("password")
           Start-Sleep -Seconds 2
@@ -330,8 +380,10 @@ jobs:
           $graphics.Dispose()
           $bitmap.Dispose()
 
+          Remove-Item $stateFile -Force -ErrorAction SilentlyContinue
           [OpositeSearchCapture]::Raise($main)
-          [OpositeSearchCapture]::Click(($rootBounds.Left + 23), ($rootBounds.Top + 123))
+          [OpositeSearchCapture]::ClickClient($main, 23, 123)
+          Wait-ForSection "Run history"
           Start-Sleep -Seconds 2
           [System.Windows.Forms.SendKeys]::SendWait("visual-smoke-no-match-7391")
           Start-Sleep -Seconds 2

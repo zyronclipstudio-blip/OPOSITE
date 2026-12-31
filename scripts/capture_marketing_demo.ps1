@@ -7,6 +7,9 @@ using System.Runtime.InteropServices;
 public static class DemoInput {
   [StructLayout(LayoutKind.Sequential)]
   public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+  [StructLayout(LayoutKind.Sequential)]
+  public struct POINT { public int X; public int Y; }
+  [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hWnd, ref POINT point);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
@@ -47,10 +50,17 @@ public static class DemoInput {
     mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero);
     mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
   }
+  public static void ClickClient(IntPtr hWnd, int x, int y) {
+    POINT point = new POINT { X = x, Y = y };
+    if (!ClientToScreen(hWnd, ref point)) throw new InvalidOperationException("ClientToScreen failed.");
+    Click(point.X, point.Y);
+  }
 }
 "@
 
 New-Item -ItemType Directory -Force -Path "marketing-artifacts" | Out-Null
+$stateFile = Join-Path $PWD "marketing-artifacts\active-section.txt"
+$env:OPOSITE_GUI_SMOKE_STATE_FILE = $stateFile
 
 # Pre-accept the authorized-use notice only in this disposable CI profile.
 $profile = [Environment]::GetFolderPath("UserProfile")
@@ -109,10 +119,22 @@ Start-Sleep -Seconds 3
 [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
 Start-Sleep -Seconds 5
 
-# Tools is a workspace section, not a separate top-level window.
-# The activity rail sits below the 42px header: Tools is the third 52px item.
+# Tools is a workspace section inside the main window. Click relative to the
+# client area so non-client title-bar height cannot shift the navigation target.
+Remove-Item $stateFile -Force -ErrorAction SilentlyContinue
 [DemoInput]::Raise($main)
-[DemoInput]::Click(($bounds.Left + 23), ($bounds.Top + 175))
+[DemoInput]::ClickClient($main, 23, 175)
+$actualSection = "<missing>"
+for ($attempt = 0; $attempt -lt 30; $attempt++) {
+  if (Test-Path $stateFile) {
+    $actualSection = (Get-Content $stateFile -Raw).Trim()
+    if ($actualSection -eq "Tools catalogue") { break }
+  }
+  Start-Sleep -Milliseconds 200
+}
+if ($actualSection -ne "Tools catalogue") {
+  throw "Expected the Tools catalogue before searching; found '$actualSection'."
+}
 Start-Sleep -Seconds 2
 [System.Windows.Forms.SendKeys]::SendWait("password")
 Start-Sleep -Seconds 4

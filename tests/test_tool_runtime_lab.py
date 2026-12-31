@@ -126,13 +126,22 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertIn("COPY --from=builder /opt/altdns-venv /opt/altdns-venv", final_stage)
         self.assertIn('"wpscan": ["--version"]', inventory)
 
-    def test_enum4linux_installs_its_pinned_upstream_requirements_in_builder_and_final_image(self):
+    def test_enum4linux_upstream_dependencies_and_samba_clients_are_installed_in_the_correct_stage(self):
         dockerfile = (Path(__file__).resolve().parents[1] / "tools_service/Dockerfile").read_text(encoding="utf-8")
-        self.assertIn("clone --depth 1 --branch v1.3.10 https://github.com/cddmp/enum4linux-ng.git", dockerfile)
-        self.assertIn("-r /opt/tools/enum4linux-ng/requirements.txt", dockerfile)
-        self.assertIn("from impacket import nmb, smb, smbconnection, smb3; from ldap3 import Server, Connection, DSA; import yaml", dockerfile)
-        self.assertIn("/usr/local/bin/enum4linux-ng --help >/dev/null", dockerfile)
-        final_stage = dockerfile.split("FROM python:3.14-slim", 2)[-1]
+        builder_and_final = dockerfile.split("FROM python:3.14-slim AS builder", 1)[1]
+        builder_stage, final_stage = builder_and_final.split("FROM python:3.14-slim", 1)
+
+        self.assertIn("clone --depth 1 --branch v1.3.10 https://github.com/cddmp/enum4linux-ng.git", builder_stage)
+        self.assertIn("-r /opt/tools/enum4linux-ng/requirements.txt", builder_stage)
+        self.assertIn("uv pip check --python /opt/toolsenv/bin/python", builder_stage)
+        self.assertIn("from impacket import nmb, smb, smbconnection, smb3; from ldap3 import Server, Connection, DSA; import yaml", builder_stage)
+        self.assertNotIn("enum4linux-ng --help", builder_stage)
+
+        self.assertIn("smbclient", final_stage)
+        self.assertIn("samba-common-bin", final_stage)
+        for dependency in ("nmblookup", "net", "rpcclient", "smbclient"):
+            with self.subTest(dependency=dependency):
+                self.assertIn(f'command -v "{dependency}"', final_stage)
         self.assertIn("COPY --from=builder /opt/toolsenv /opt/toolsenv", final_stage)
         self.assertIn("from ldap3 import Server, Connection, DSA; import yaml", final_stage)
         self.assertIn("/usr/local/bin/enum4linux-ng --help >/dev/null", final_stage)
