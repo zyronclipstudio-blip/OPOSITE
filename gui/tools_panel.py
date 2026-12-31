@@ -371,7 +371,7 @@ class ToolsPanel(tk.Toplevel):
         actions = tk.Frame(row, bg=_CARD)
         actions.pack(side=tk.RIGHT, padx=(8, 12), pady=9)
 
-        name_col = tk.Frame(row, bg=_PANEL)
+        name_col = tk.Frame(row, bg=_CARD)
         name_col.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(14, 8), pady=10)
 
         explanation = get_explanation(tool_key)
@@ -395,7 +395,7 @@ class ToolsPanel(tk.Toplevel):
 
         status_var = tk.StringVar()
         status_label = tk.Label(
-            actions, textvariable=status_var, bg=_PANEL, fg=_MUTED,
+            actions, textvariable=status_var, bg=_CARD, fg=_MUTED,
             font=("Segoe UI", 8), width=13, anchor="e",
         )
         status_label.pack(side=tk.LEFT, padx=(0, 12))
