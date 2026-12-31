@@ -14,7 +14,7 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
     def test_reads_small_utf8_text_without_modifying_it(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "sample.py"
-            path.write_text("print('local only')\n", encoding="utf-8")
+            path.write_bytes(b"print('local only')\n")
             before = path.read_bytes()
 
             self.assertEqual(read_text_preview(path), "print('local only')\n")
@@ -91,9 +91,10 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
         workspace_source = (ROOT / "gui" / "workspace.py").read_text(encoding="utf-8")
         tools_source = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
         for token in (
-            'CARD = "#171b20"',
-            'CARD_BORDER = "#5b4924"',
-            'CARD_ALT = "#20252b"',
+            'CARD = "#151a20"',
+            'CARD_BORDER = "#6b5528"',
+            'CARD_ALT = "#1c242d"',
+            'GOLD_SOFT = "#ead18c"',
         ):
             with self.subTest(token=token):
                 self.assertIn(token, theme_source)
@@ -148,7 +149,7 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
         self.assertNotIn('self._action(top_actions, "History"', source)
         self.assertNotIn('self._action(top_actions, "Settings"', source)
         self.assertIn("_CARD_BORDER = theme.CARD_BORDER", source)
-        self.assertIn('CARD_BORDER = "#5b4924"', (ROOT / "gui" / "theme.py").read_text(encoding="utf-8"))
+        self.assertIn('CARD_BORDER = "#6b5528"', (ROOT / "gui" / "theme.py").read_text(encoding="utf-8"))
         self.assertIn("def show_section(self, title: str, subtitle: str):", source)
         section_source = source[source.index("    def show_section("):source.index("    def _show_welcome(")]
         self.assertIn("return page", section_source)
@@ -169,8 +170,8 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
                     self.assertIn("win2 = tk.Toplevel(win)", body)
                 else:
                     self.assertNotIn("tk.Toplevel(", body)
-                self.assertIn('bg="#171b20"', body)
-                self.assertIn('highlightbackground="#5b4924"', body)
+                self.assertIn("bg=_CARD", body)
+                self.assertIn("highlightbackground=_CARD_BORDER", body)
                 self.assertIn("content.pack(fill=tk.BOTH, expand=True", body)
         self.assertIn("height=145", source)
         tools_source = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
