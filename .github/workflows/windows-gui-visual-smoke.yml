@@ -5,9 +5,10 @@ on:
   pull_request:
     paths:
       - 'gui/**'
-      - 'engine/**'
-      - 'parser/**'
-      - 'tests/**'
+      - 'assets/**'
+      - 'build_exe.ps1'
+      - 'tests/test_gui*.py'
+      - 'tests/test_tool_wiring_completeness.py'
       - 'scripts/capture_marketing_demo.ps1'
       - 'requirements.txt'
       - '.github/workflows/windows-gui-visual-smoke.yml'

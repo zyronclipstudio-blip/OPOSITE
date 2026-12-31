@@ -10,6 +10,20 @@ on:
     tags: ["v*"]
   pull_request:
     branches: [main]
+    paths:
+      - 'gui/**'
+      - 'engine/**'
+      - 'parser/**'
+      - 'assets/**'
+      - 'build_exe.ps1'
+      - 'requirements.txt'
+      - 'installer/**'
+      - 'scripts/**'
+      - 'tests/test_gui*.py'
+      - 'tests/test_installer*.py'
+      - 'tests/test_mcp_pairing.py'
+      - 'tests/test_local_mcp_server.py'
+      - '.github/workflows/build-exe.yml'
   workflow_dispatch: {}
 
 permissions:

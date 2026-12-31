@@ -9,6 +9,18 @@ on:
   pull_request:
     branches:
       - main
+    paths:
+      - 'backend/mcp_*.py'
+      - 'backend/mcp*.py'
+      - 'backend/main.py'
+      - 'docs/MCP_*.md'
+      - 'docs/mcp-*.md'
+      - 'tests/test_mcp*.py'
+      - 'tests/test_local_mcp_server.py'
+      - 'site/src/**'
+      - 'site/package*.json'
+      - 'supabase/**'
+      - '.github/workflows/mcp-auth-tests.yml'
 
 permissions:
   contents: read

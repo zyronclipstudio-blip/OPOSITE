@@ -1,13 +1,6 @@
 name: OPOSITE Windows GUI visual smoke test
 
 on:
-  pull_request:
-    paths:
-      - ".github/workflows/windows-visual-smoke.yml"
-      - "gui/**"
-      - "assets/**"
-      - "build_exe.ps1"
-      - "requirements.txt"
   workflow_dispatch:
 
 permissions:
