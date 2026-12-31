@@ -156,6 +156,50 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertTrue(any(call[0] == "cp" for call in calls))
         self.assertIn("dev-api.example", result["output_excerpt"])
 
+    def test_wpscan_discovery_is_not_misreported_as_vulnerability_verification(self):
+        coverage = validate_manifest(load_manifest())
+        self.assertIn("wordpress_scan", coverage["partial_tools"])
+        self.assertIn("wordpress_scan", coverage["pending_tools"])
+        self.assertNotIn("wordpress_scan", coverage["tested_tools"])
+        case = next(
+            item for item in load_manifest()["cases"]
+            if item["id"] == "wpscan_local_wordpress_core_discovery_only"
+        )
+        self.assertEqual(case["verification_scope"], "discovery_only")
+        self.assertIn("--no-update", case["command"])
+        self.assertNotIn("--api-token", case["command"])
+
+    def test_altdns_missing_output_includes_tool_diagnostics(self):
+        import subprocess
+        from scripts.run_tool_runtime_lab import execute_case
+
+        manifest_data = load_manifest()
+        case = next(
+            item for item in manifest_data["cases"]
+            if item["id"] == "altdns_local_offline_permutation_generation"
+        )
+        def fake_docker(args, timeout=180, input_text=None):
+            if args[0] == "cp":
+                return subprocess.CompletedProcess(args, 1, "", "missing output file")
+            if args[0] == "inspect":
+                return subprocess.CompletedProcess(args, 0, "exited exit=1", "")
+            if args[0] == "logs":
+                return subprocess.CompletedProcess(args, 0, "altdns failed to write", "")
+            return subprocess.CompletedProcess(args, 0, "runner output", "runner stderr")
+
+        with (
+            mock.patch("scripts.run_tool_runtime_lab.docker", side_effect=fake_docker),
+            mock.patch("scripts.run_tool_runtime_lab.cleanup_case_container", return_value=None),
+        ):
+            result = execute_case(
+                case, manifest_data["profiles"][case["profile"]],
+                "tools:lab", "isolated-net",
+            )
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("missing output file", result["reason"])
+        self.assertIn("altdns failed to write", result["reason"])
+        self.assertIn("runner output", result["reason"])
+
     def test_runtime_manifest_restricts_writable_workspace_and_expected_output_files(self):
         manifest = load_manifest()
         cases = {case["id"]: case for case in manifest["cases"]}
