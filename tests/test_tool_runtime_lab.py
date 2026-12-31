@@ -1011,6 +1011,15 @@ _PAUSED_TOOLS = set()
 
 
 
+    def test_ssrfmap_and_wpscan_receive_required_runtime_dependencies_and_cache(self):
+        dockerfile = (Path(__file__).resolve().parents[1] / "tools_service/Dockerfile").read_text(encoding="utf-8")
+        self.assertIn("exec /opt/toolsenv/bin/python3 /opt/tools/ssrfmap/ssrfmap.py", dockerfile)
+        self.assertIn("/usr/local/bin/ssrfmap --help >/dev/null", dockerfile)
+        case = {"tool": "wordpress_scan"}
+        args = docker_case_args(case, "tools:lab", "isolated-net", ["wpscan", "--version"])
+        self.assertIn("/home/oposite/.cache/wpscan/cache:rw,noexec,nosuid,size=32m", args)
+        self.assertIn("HOME=/home/oposite", args)
+
     def test_tool_specific_runtime_support_is_bounded(self):
         runner = Path("scripts/run_tool_runtime_lab.py").read_text(encoding="utf-8")
         dockerfile = Path("tools_service/Dockerfile").read_text(encoding="utf-8")
