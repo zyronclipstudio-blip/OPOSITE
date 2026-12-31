@@ -234,10 +234,10 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
     }
 
 
-def docker(args: list[str], timeout: int = 180) -> subprocess.CompletedProcess[str]:
+def docker(args: list[str], timeout: int = 180, input_text: str | None = None) -> subprocess.CompletedProcess[str]:
     try:
         return subprocess.run(
-            ["docker", *args], cwd=ROOT, capture_output=True, text=True, timeout=timeout, check=False
+            ["docker", *args], cwd=ROOT, capture_output=True, text=True, input=input_text, timeout=timeout, check=False
         )
     except FileNotFoundError as exc:
         raise LabError("Docker CLI not found. Install Docker Desktop/Engine with Linux containers enabled.") from exc
@@ -327,6 +327,8 @@ def docker_case_args(
         if capability not in ALLOWED_CASE_CAPABILITIES:
             raise ValueError(f"Unsupported Linux capability: {capability}")
         args.extend(["--cap-add", capability])
+    if case.get("stdin") is not None:
+        args.append("--interactive")
     if workspace_path is not None:
         resolved_workspace = Path(workspace_path).resolve()
         args.extend([
@@ -369,9 +371,12 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
     temporary_workspace: Any | None = None
     try:
         temporary_workspace, workspace_path = materialize_workspace_fixture(case, workspace_path)
+        input_text = case.get("stdin")
+        if isinstance(input_text, str):
+            input_text = input_text.replace("{target_alias}", profile["target_alias"]).replace("{workspace_path}", "/workspace")
         result = docker(
             docker_case_args(case, image, network, command, workspace_path, container_name),
-            case.get("timeout_seconds", 90),
+            case.get("timeout_seconds", 90), input_text=input_text,
         )
         output = (result.stdout or "") + (result.stderr or "")
         normalized_output = normalize_terminal_output(output)
@@ -548,6 +553,26 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == "/assets/":
             body = b"OPOSITE disposable assets directory"
             content_type = "text/plain"
+        elif path == "/ssti":
+            value = params.get("name", [""])[0]
+            body = ("template-result:" + value.replace("{{7*7}}", "49").replace("{{ 7 * 7 }}", "49")).encode()
+            content_type = "text/plain"
+        elif path == "/cmdi":
+            value = params.get("ip", [""])[0]
+            body = ("diagnostic-result:" + value).encode()
+            content_type = "text/plain"
+        elif path == "/joomla/":
+            body = b'<html><head><meta name="generator" content="Joomla! 4.4.0"></head><body>Joomla disposable fixture</body></html>'
+            content_type = "text/html"
+        elif path == "/joomla/administrator/":
+            body = b'<html><title>Joomla! Administration Login</title><form></form></html>'
+            content_type = "text/html"
+        elif path == "/joomla/language/en-GB/en-GB.xml":
+            body = b'<metafile version="4.4.0" />'
+            content_type = "application/xml"
+        elif path == "/nosql":
+            body = b'{"status":"fixture","items":[]}'
+            content_type = "application/json"
         elif path == "/api/v1/users":
             body = b'{"users": []}'
             content_type = "application/json"
@@ -601,6 +626,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Connection", "close")
         self.end_headers()
         self.wfile.write(body)
+    def do_POST(self):
+        from urllib.parse import urlsplit
+        path = urlsplit(self.path).path
+        length = int(self.headers.get("Content-Length", "0"))
+        self.rfile.read(length)
+        if path == "/graphql":
+            body = b'{"data":{"__schema":{"queryType":{"name":"Query"},"types":[{"name":"Query","fields":[{"name":"users"}]}]}}}'
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+        elif path == "/xml":
+            body = b'<?xml version="1.0"?><response>OPOSITE XML fixture</response>'
+            self.send_response(200); self.send_header("Content-Type", "application/xml")
+        else:
+            body = b"not found"; self.send_response(404)
+        self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
     def log_message(self, *args): pass
 class Health(http.server.BaseHTTPRequestHandler):
     def do_GET(self):

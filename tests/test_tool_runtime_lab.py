@@ -722,6 +722,39 @@ _PAUSED_TOOLS = set()
         self.assertEqual(args[args.index("--cap-drop") + 1], "ALL")
         self.assertIn("no-new-privileges", args)
 
+    def test_batch_three_expands_to_63_distinct_tools(self):
+        manifest = load_manifest()
+        coverage = validate_manifest(manifest)
+        self.assertEqual(len(manifest["cases"]), 64)
+        self.assertEqual(len(coverage["tested_tools"]), 63)
+        self.assertEqual(len(manifest["unverified_tools"]), 93)
+        expected = {
+            "ssti_scan", "graphql_scan", "xxe_scan", "joomla_scan", "api_scan",
+            "ad_scan", "subdomain_permutation_scan", "iam_risk_scan", "git_scan",
+            "cmdi_scan", "nosqli_scan", "screenshot_scan", "jwt_scan",
+            "reflected_param_scan",
+        }
+        self.assertTrue(expected.issubset(coverage["tested_tools"]))
+
+    def test_kxss_case_uses_explicit_local_stdin(self):
+        manifest = load_manifest()
+        case = next(item for item in manifest["cases"] if item["id"] == "kxss_local_reflected_parameter_stdin")
+        self.assertEqual(case["binary"], "kxss")
+        self.assertIn("{target_alias}", case["stdin"])
+
+    def test_jwt_case_uses_synthetic_none_algorithm_token(self):
+        manifest = load_manifest()
+        profile = manifest["profiles"]["jwt_fixture"]
+        case = next(item for item in manifest["cases"] if item["id"] == "jwt_tool_synthetic_none_algorithm_token")
+        self.assertIn(".eyJ", profile["target_alias"])
+        self.assertEqual(case["command"][1], "{target_alias}")
+
+    def test_web_fixture_has_dedicated_graphql_xml_and_joomla_routes(self):
+        import inspect
+        source = inspect.getsource(create_web_fixture)
+        for route in ("/graphql", "/xml", "/joomla/", "/ssti", "/cmdi"):
+            self.assertIn(route, source)
+
     def test_binary_mismatch_is_rejected(self):
         manifest = load_manifest()
         manifest["cases"][0]["binary"] = "curl"
