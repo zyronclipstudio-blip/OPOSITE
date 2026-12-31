@@ -477,16 +477,16 @@ class OpositeApp:
         ).pack(fill=tk.X, padx=12, pady=(9, 3))
 
         for action in recommendations[:3]:
-            card = tk.Frame(frame, bg="_CARD_ALT", padx=10, pady=7)
+            card = tk.Frame(frame, bg=_CARD_ALT, padx=10, pady=7)
             card.pack(fill=tk.X, padx=8, pady=3)
             tk.Label(
-                card, text=action.title, bg="_CARD_ALT", fg=_FG,
+                card, text=action.title, bg=_CARD_ALT, fg=_FG,
                 font=("Segoe UI", 10, "bold"), anchor="w",
             ).pack(fill=tk.X)
-            row = tk.Frame(card, bg="_CARD_ALT")
+            row = tk.Frame(card, bg=_CARD_ALT)
             row.pack(fill=tk.X, pady=(2, 0))
             tk.Label(
-                row, text=action.reason, bg="_CARD_ALT", fg="#aaa38f",
+                row, text=action.reason, bg=_CARD_ALT, fg="#aaa38f",
                 font=("Segoe UI", 9), justify=tk.LEFT, anchor="w",
                 wraplength=650,
             ).pack(side=tk.LEFT, fill=tk.X, expand=True)
@@ -644,7 +644,7 @@ class OpositeApp:
         target_entry = tk.Entry(
             win, bg="#0a0a08", fg=_FG, insertbackground=_FG,
             font=_FONT, borderwidth=0, highlightthickness=1,
-            highlightbackground="_CARD_HIGHLIGHT", highlightcolor=_GOLD,
+            highlightbackground=_CARD_HIGHLIGHT, highlightcolor=_GOLD,
         )
         if recents:
             target_entry.insert(0, recents[0])
@@ -759,7 +759,7 @@ class OpositeApp:
             "Guardian's hard gate. Only targets listed here may be scanned.",
         )
         content = tk.Frame(
-            win, bg="_CARD", highlightbackground="_CARD_BORDER",
+            win, bg=_CARD, highlightbackground=_CARD_BORDER,
             highlightthickness=1, padx=14, pady=12,
         )
         content.pack(fill=tk.BOTH, expand=True, padx=14, pady=14)
@@ -779,7 +779,7 @@ class OpositeApp:
         listbox = tk.Listbox(
             list_frame, bg=_BG, fg=_FG, selectbackground=_GOLD,
             selectforeground="#161200", font=_FONT, borderwidth=0,
-            highlightthickness=1, highlightbackground="_CARD_HIGHLIGHT",
+            highlightthickness=1, highlightbackground=_CARD_HIGHLIGHT,
         )
         listbox.pack(fill=tk.BOTH, expand=True)
 
@@ -794,7 +794,7 @@ class OpositeApp:
         add_row.pack(fill=tk.X, padx=14, pady=10)
         add_entry = tk.Entry(
             add_row, bg=_BG, fg=_FG, insertbackground=_FG, font=_FONT,
-            borderwidth=0, highlightthickness=1, highlightbackground="_CARD_HIGHLIGHT",
+            borderwidth=0, highlightthickness=1, highlightbackground=_CARD_HIGHLIGHT,
             highlightcolor=_GOLD,
         )
         add_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5)
@@ -880,7 +880,7 @@ class OpositeApp:
             "Search previous tool runs by tool, target, status, or summary.",
         )
         content = tk.Frame(
-            win, bg="_CARD", highlightbackground="_CARD_BORDER",
+            win, bg=_CARD, highlightbackground=_CARD_BORDER,
             highlightthickness=1, padx=14, pady=12,
         )
         content.pack(fill=tk.BOTH, expand=True, padx=14, pady=14)
@@ -894,7 +894,7 @@ class OpositeApp:
         search_entry = tk.Entry(
             search_row, textvariable=search_var, bg=_BG, fg=_FG,
             insertbackground=_FG, font=_FONT, borderwidth=0,
-            highlightthickness=1, highlightbackground="_CARD_HIGHLIGHT",
+            highlightthickness=1, highlightbackground=_CARD_HIGHLIGHT,
             highlightcolor=_GOLD,
         )
         search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5)
@@ -997,15 +997,15 @@ class OpositeApp:
             "Six local specialists report build, runtime, MCP, desktop, security, and evidence status. No external AI API is used.",
         )
         content = tk.Frame(
-            win, bg="_CARD", highlightbackground="_CARD_BORDER",
+            win, bg=_CARD, highlightbackground=_CARD_BORDER,
             highlightthickness=1, padx=14, pady=12,
         )
         content.pack(fill=tk.BOTH, expand=True, padx=14, pady=14)
 
-        header = tk.Frame(content, bg="_CARD")
+        header = tk.Frame(content, bg=_CARD)
         header.pack(fill=tk.X, padx=4, pady=(2, 12))
         tk.Label(
-            header, text="SPECIALIST WORKERS", bg="_CARD", fg=_GOLD,
+            header, text="SPECIALIST WORKERS", bg=_CARD, fg=_GOLD,
             font=_FONT_BOLD,
         ).pack(side=tk.LEFT)
         run_button = tk.Button(
@@ -1015,7 +1015,7 @@ class OpositeApp:
         )
         run_button.pack(side=tk.RIGHT)
 
-        cards_frame = tk.Frame(content, bg="_CARD")
+        cards_frame = tk.Frame(content, bg=_CARD)
         cards_frame.pack(fill=tk.X, padx=2, pady=(0, 12))
         cards_frame.grid_columnconfigure(0, weight=1, uniform="agent-cards")
         cards_frame.grid_columnconfigure(1, weight=1, uniform="agent-cards")
@@ -1030,7 +1030,7 @@ class OpositeApp:
         )
         for index, (agent_id, title, detail) in enumerate(definitions):
             card = tk.Frame(
-                cards_frame, bg="_CARD_ALT", highlightbackground="_CARD_BORDER",
+                cards_frame, bg=_CARD_ALT, highlightbackground=_CARD_BORDER,
                 highlightthickness=1, padx=11, pady=9,
             )
             card.grid(
@@ -1038,23 +1038,23 @@ class OpositeApp:
                 padx=5, pady=5,
             )
             tk.Label(
-                card, text=title, bg="_CARD_ALT", fg=_GOLD,
+                card, text=title, bg=_CARD_ALT, fg=_GOLD,
                 font=_FONT_BOLD, anchor="w",
             ).pack(fill=tk.X)
             tk.Label(
-                card, text=detail, bg="_CARD_ALT", fg="#9a9484",
+                card, text=detail, bg=_CARD_ALT, fg="#9a9484",
                 font=("Segoe UI", 8), anchor="w", justify=tk.LEFT,
                 wraplength=300,
             ).pack(fill=tk.X, pady=(3, 6))
             status_label = tk.Label(
-                card, text="READY  ·  NO RUNS YET", bg="_CARD_ALT",
+                card, text="READY  ·  NO RUNS YET", bg=_CARD_ALT,
                 fg="#57c995", font=("Segoe UI", 9, "bold"), anchor="w",
             )
             status_label.pack(fill=tk.X)
             card_labels[agent_id] = status_label
 
         tk.Label(
-            content, text="RECENT TASK EVIDENCE", bg="_CARD", fg=_GOLD,
+            content, text="RECENT TASK EVIDENCE", bg=_CARD, fg=_GOLD,
             font=("Segoe UI", 8, "bold"),
         ).pack(anchor="w", padx=5, pady=(2, 5))
         history = scrolledtext.ScrolledText(
@@ -1173,7 +1173,7 @@ class OpositeApp:
             "Health across the targets currently authorized in Guardian.",
         )
         content = tk.Frame(
-            win, bg="_CARD", highlightbackground="_CARD_BORDER",
+            win, bg=_CARD, highlightbackground=_CARD_BORDER,
             highlightthickness=1, padx=14, pady=12,
         )
         content.pack(fill=tk.BOTH, expand=True, padx=14, pady=14)
@@ -1220,7 +1220,7 @@ class OpositeApp:
             "Appearance, beta access information, and report export.",
         )
         content = tk.Frame(
-            win, bg="_CARD", highlightbackground="_CARD_BORDER",
+            win, bg=_CARD, highlightbackground=_CARD_BORDER,
             highlightthickness=1, padx=14, pady=12,
         )
         content.pack(fill=tk.BOTH, expand=True, padx=14, pady=14)
