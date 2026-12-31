@@ -140,8 +140,14 @@ RUN mkdir -p /opt/tools \
     && /usr/local/bin/theHarvester -h >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir wafw00f \
     && ln -sf /opt/toolsenv/bin/wafw00f /usr/local/bin/wafw00f
-RUN $TOOLSENV_PIP install --no-cache-dir dnsrecon \
-    && ln -sf /opt/toolsenv/bin/dnsrecon /usr/local/bin/dnsrecon
+# DNSRecon 1.6.0+ fixed its Python 3.14 FancyURLopener removal regression.
+RUN git init /opt/tools/dnsrecon \
+    && git -C /opt/tools/dnsrecon remote add origin https://github.com/darkoperator/dnsrecon.git \
+    && git -C /opt/tools/dnsrecon fetch --depth 1 origin 9b3e87c5c144d1bd3e3b04f335bc5a33f5c8d4ce \
+    && git -C /opt/tools/dnsrecon checkout --detach FETCH_HEAD \
+    && UV_PROJECT_ENVIRONMENT=/opt/dnsrecon-venv uv sync --project /opt/tools/dnsrecon --locked --no-dev --no-editable \
+    && ln -sf /opt/dnsrecon-venv/bin/dnsrecon /usr/local/bin/dnsrecon \
+    && /usr/local/bin/dnsrecon -h >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir arjun \
     && ln -sf /opt/toolsenv/bin/arjun /usr/local/bin/arjun
 RUN $TOOLSENV_PIP install --no-cache-dir sslyze \
@@ -152,8 +158,18 @@ RUN $TOOLSENV_PIP install --no-cache-dir oralyzer \
     && ln -sf /opt/toolsenv/bin/oralyzer /usr/local/bin/oralyzer
 RUN $TOOLSENV_PIP install --no-cache-dir shcheck \
     && ln -sf /opt/toolsenv/bin/shcheck.py /usr/local/bin/shcheck
-RUN $TOOLSENV_PIP install --no-cache-dir droopescan \
-    && ln -sf /opt/toolsenv/bin/droopescan /usr/local/bin/droopescan
+# Droopescan's legacy Cement 2.6 pin imports imp, removed in Python 3.12.
+# The compatible 2.10 line replaces those imports; keep this change explicit and pinned.
+RUN git init /opt/tools/droopescan \
+    && git -C /opt/tools/droopescan remote add origin https://github.com/SamJoan/droopescan.git \
+    && git -C /opt/tools/droopescan fetch --depth 1 origin 7d61a537e2c2f9b794c0ce7f94f6a5c4f059bbd4 \
+    && git -C /opt/tools/droopescan checkout --detach FETCH_HEAD \
+    && sed -i 's/cement>=2.6,<2.6.99/cement>=2.10,<2.10.99/' /opt/tools/droopescan/setup.py \
+    && sed -i 's/from distutils.util import strtobool/from setuptools._distutils.util import strtobool/' /opt/tools/droopescan/dscan/plugins/internal/human_base_plugin.py /opt/tools/droopescan/dscan/common/release_api.py \
+    && $TOOLSENV_PIP install --no-cache-dir /opt/tools/droopescan \
+    && uv pip check --python /opt/toolsenv/bin/python \
+    && ln -sf /opt/toolsenv/bin/droopescan /usr/local/bin/droopescan \
+    && /usr/local/bin/droopescan --help >/dev/null
 RUN $TOOLSENV_PIP install --no-cache-dir parsero \
     && ln -sf /opt/toolsenv/bin/parsero /usr/local/bin/parsero
 RUN $TOOLSENV_PIP install --no-cache-dir dnstwist \
@@ -266,8 +282,13 @@ RUN set -eux; \
 
 RUN $TOOLSENV_PIP install --no-cache-dir snallygaster \
     && ln -sf /opt/toolsenv/bin/snallygaster /usr/local/bin/snallygaster
-RUN $TOOLSENV_PIP install --no-cache-dir py-altdns \
-    && ln -sf /opt/toolsenv/bin/altdns /usr/local/bin/altdns
+# AltDNS is legacy and requires the LOG symbol removed by newer tldextract releases.
+# Keep its compatibility pin isolated from the shared tools environment.
+RUN uv venv --python /usr/local/bin/python3 /opt/altdns-venv \
+    && uv pip install --python /opt/altdns-venv/bin/python --no-cache "py-altdns" "tldextract==3.4.4" \
+    && uv pip check --python /opt/altdns-venv/bin/python \
+    && ln -sf /opt/altdns-venv/bin/altdns /usr/local/bin/altdns \
+    && /usr/local/bin/altdns --help >/dev/null
 # Dirhunt is old and requires Click <8. Keep its legacy dependency isolated.
 # Python 3.13+ removed cgi; legacy-cgi restores that import for this tool only.
 RUN uv venv --python /usr/local/bin/python3 /opt/dirhunt-venv \
@@ -290,7 +311,7 @@ RUN $TOOLSENV_PIP install --no-cache-dir git-dumper \
 # neither was ever installed on its own, so those tools were crashing
 # with ModuleNotFoundError. Install both once, system-wide in toolsenv,
 # so every script that imports them can find them.
-RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier simplejson requests-file
+RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier simplejson requests-file termcolor PySocks
 # whatwaf's own setup.py interactively prompts (raw_input) and can't run
 # non-interactively, so skip it and just clone the repo + run the script
 # directly instead of installing it as a package. Deps go into toolsenv too.
@@ -379,8 +400,9 @@ RUN git clone --depth 1 https://github.com/laramies/metagoofil /opt/tools/metago
     && chmod +x /usr/local/bin/metagoofil
 
 RUN git clone --depth 1 https://github.com/dolevf/graphql-cop /opt/tools/graphql-cop \
-    && printf '#!/bin/sh\nexec python3 "/opt/tools/graphql-cop/graphql-cop.py" "$@"\n' > /usr/local/bin/graphql-cop \
-    && chmod +x /usr/local/bin/graphql-cop
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 "/opt/tools/graphql-cop/graphql-cop.py" "$@"\n' > /usr/local/bin/graphql-cop \
+    && chmod +x /usr/local/bin/graphql-cop \
+    && /usr/local/bin/graphql-cop --help >/dev/null
 
 RUN git clone --depth 1 https://github.com/swisskyrepo/SSRFmap /opt/tools/ssrfmap \
     && printf '#!/bin/sh\nexec python3 /opt/tools/ssrfmap/ssrfmap.py "$@"\n' > /usr/local/bin/ssrfmap \
@@ -563,6 +585,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     bsdextrautils \
     libwww-perl \
     libconvert-asn1-perl \
+    libxml-writer-perl \
     libcap2-bin \
     && setcap cap_net_raw+eip /usr/bin/nmap \
     && useradd --system --create-home --home-dir /home/oposite --shell /usr/sbin/nologin oposite \
@@ -587,6 +610,8 @@ COPY --from=builder /opt/toolsenv /opt/toolsenv
 COPY --from=builder /opt/semgrep-venv /opt/semgrep-venv
 COPY --from=builder /opt/checkov-venv /opt/checkov-venv
 COPY --from=builder /opt/dirhunt-venv /opt/dirhunt-venv
+COPY --from=builder /opt/dnsrecon-venv /opt/dnsrecon-venv
+COPY --from=builder /opt/altdns-venv /opt/altdns-venv
 COPY --from=builder /opt/theharvester-venv /opt/theharvester-venv
 COPY --from=builder /opt/netexec-venv /opt/netexec-venv
 COPY --from=builder /opt/mobsfscan-venv /opt/mobsfscan-venv
@@ -628,6 +653,12 @@ RUN /usr/local/go/bin/go version >/dev/null \
     && /usr/local/bin/gitleaks -h >/dev/null \
     && /usr/local/bin/gobuster -h >/dev/null \
     && /usr/local/bin/gosec -h >/dev/null \
+    && /usr/local/bin/dnsrecon -h >/dev/null \
+    && /usr/local/bin/altdns --help >/dev/null \
+    && /usr/local/bin/droopescan --help >/dev/null \
+    && /usr/local/bin/graphql-cop --help >/dev/null \
+    && /usr/local/bin/wpscan --version >/dev/null \
+    && perl -MXML::Writer -e 'print "XML::Writer runtime OK\\n"' >/dev/null \
     && /usr/local/bin/gospider -h >/dev/null \
     && /usr/local/bin/gowitness -h >/dev/null \
     && /usr/local/bin/httpx -h >/dev/null \

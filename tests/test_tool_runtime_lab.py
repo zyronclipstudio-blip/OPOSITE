@@ -82,6 +82,31 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertIn("CVE-2012-6708", retire_case["expected_output_regex"])
         self.assertEqual(retire_case["timeout_seconds"], 60)
 
+    def test_legacy_hosted_tool_runtime_fixes_are_explicitly_packaged(self):
+        root = Path(__file__).resolve().parents[1]
+        dockerfile = (root / "tools_service/Dockerfile").read_text(encoding="utf-8")
+        inventory = (root / "tools_service/check_image_inventory.py").read_text(encoding="utf-8")
+        final_stage = dockerfile.split("FROM python:3.14-slim", 2)[-1]
+
+        self.assertIn("libxml-writer-perl", final_stage)
+        self.assertIn("perl -MXML::Writer", final_stage)
+
+        self.assertIn("9b3e87c5c144d1bd3e3b04f335bc5a33f5c8d4ce", dockerfile)
+        self.assertIn("/opt/dnsrecon-venv/bin/dnsrecon", dockerfile)
+        self.assertIn("COPY --from=builder /opt/dnsrecon-venv /opt/dnsrecon-venv", final_stage)
+
+        self.assertIn("7d61a537e2c2f9b794c0ce7f94f6a5c4f059bbd4", dockerfile)
+        self.assertIn("cement>=2.10,<2.10.99", dockerfile)
+        self.assertIn("/usr/local/bin/droopescan --help", dockerfile)
+
+        self.assertIn('exec /opt/toolsenv/bin/python3 "/opt/tools/graphql-cop/graphql-cop.py" "$@"', dockerfile)
+        self.assertIn("termcolor PySocks", dockerfile)
+        self.assertIn("/usr/local/bin/graphql-cop --help", dockerfile)
+
+        self.assertIn("tldextract==3.4.4", dockerfile)
+        self.assertIn("COPY --from=builder /opt/altdns-venv /opt/altdns-venv", final_stage)
+        self.assertIn('"wpscan": ["--version"]', inventory)
+
     def test_final_tools_image_keeps_the_go_runtime_required_by_gosec(self):
         dockerfile = Path(__file__).resolve().parents[1] / "tools_service/Dockerfile"
         content = dockerfile.read_text(encoding="utf-8")

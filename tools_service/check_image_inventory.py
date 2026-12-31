@@ -112,7 +112,7 @@ RUNTIME_HELP_PROBES = {
     "testssl.sh": ["--help"],
     "nikto": ["-Help"],
     "whatweb": ["--help"],
-    "wpscan": ["--help"],
+    "wpscan": ["--version"],
     "wafw00f": ["--help"],
     "dnsrecon": ["-h"],
     "arjun": ["--help"],
