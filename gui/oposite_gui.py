@@ -432,12 +432,20 @@ class OpositeApp:
             pass  # cosmetic only - never block the app over a missing icon
 
     def _build_layout(self):
-        # Keep PR #59 execution, Guardian, and result workflows intact.
-        # The workspace owns presentation only and delegates commands to this app.
+        # Keep execution and Guardian as the authority. Local agents only run
+        # registered diagnostics and report their results in the workspace.
         from gui.workspace import DesktopWorkspace
+        from engine.agent_checks import create_local_agent_center
 
+        self.agent_center = create_local_agent_center()
         self._workspace = DesktopWorkspace(self)
+        self.root.protocol("WM_DELETE_WINDOW", self._close_application)
         _add_paste_menu(self.entry)
+
+    def _close_application(self):
+        self.agent_center.shutdown(wait=False)
+        self.root.destroy()
+
 
     def _write(self, text: str, tag: str = None):
         self.output.configure(state=tk.NORMAL)
@@ -977,6 +985,180 @@ class OpositeApp:
 
         search_var.trace_add("write", do_search)
         do_search()
+
+    def _open_agent_center(self):
+        """Show local specialist status and run bounded, API-free diagnostics."""
+        win = self.workspace.show_section(
+            "Agent command center",
+            "Six local specialists report build, runtime, MCP, desktop, security, and evidence status. No external AI API is used.",
+        )
+        content = tk.Frame(
+            win, bg="#171b20", highlightbackground="#5b4924",
+            highlightthickness=1, padx=14, pady=12,
+        )
+        content.pack(fill=tk.BOTH, expand=True, padx=14, pady=14)
+
+        header = tk.Frame(content, bg="#171b20")
+        header.pack(fill=tk.X, padx=4, pady=(2, 12))
+        tk.Label(
+            header, text="SPECIALIST WORKERS", bg="#171b20", fg=_GOLD,
+            font=_FONT_BOLD,
+        ).pack(side=tk.LEFT)
+        run_button = tk.Button(
+            header, text="Run all local checks", bg=_GOLD, fg="#161200",
+            activebackground="#ebcd78", relief=tk.FLAT, padx=12, pady=6,
+            font=_FONT_BOLD,
+        )
+        run_button.pack(side=tk.RIGHT)
+
+        cards_frame = tk.Frame(content, bg="#171b20")
+        cards_frame.pack(fill=tk.X, padx=2, pady=(0, 12))
+        cards_frame.grid_columnconfigure(0, weight=1, uniform="agent-cards")
+        cards_frame.grid_columnconfigure(1, weight=1, uniform="agent-cards")
+        card_labels = {}
+        definitions = (
+            ("runtime", "Runtime agent", "Tool registry and executable availability"),
+            ("build", "Build agent", "Python, packaging and Docker prerequisites"),
+            ("mcp", "MCP agent", "Local MCP package and server configuration"),
+            ("desktop", "Desktop agent", "Windows GUI and bundled asset readiness"),
+            ("security", "Security agent", "Guardian and protected-target safeguards"),
+            ("verification", "Verification agent", "Checks the evidence returned by other workers"),
+        )
+        for index, (agent_id, title, detail) in enumerate(definitions):
+            card = tk.Frame(
+                cards_frame, bg="#20252b", highlightbackground="#5b4924",
+                highlightthickness=1, padx=11, pady=9,
+            )
+            card.grid(
+                row=index // 2, column=index % 2, sticky="nsew",
+                padx=5, pady=5,
+            )
+            tk.Label(
+                card, text=title, bg="#20252b", fg=_GOLD,
+                font=_FONT_BOLD, anchor="w",
+            ).pack(fill=tk.X)
+            tk.Label(
+                card, text=detail, bg="#20252b", fg="#9a9484",
+                font=("Segoe UI", 8), anchor="w", justify=tk.LEFT,
+                wraplength=300,
+            ).pack(fill=tk.X, pady=(3, 6))
+            status_label = tk.Label(
+                card, text="READY  ·  NO RUNS YET", bg="#20252b",
+                fg="#57c995", font=("Segoe UI", 9, "bold"), anchor="w",
+            )
+            status_label.pack(fill=tk.X)
+            card_labels[agent_id] = status_label
+
+        tk.Label(
+            content, text="RECENT TASK EVIDENCE", bg="#171b20", fg=_GOLD,
+            font=("Segoe UI", 8, "bold"),
+        ).pack(anchor="w", padx=5, pady=(2, 5))
+        history = scrolledtext.ScrolledText(
+            content, bg=_BG, fg=_FG, font=_MONO_FONT, wrap=tk.WORD,
+            state=tk.DISABLED, borderwidth=0, padx=10, pady=8, height=7,
+        )
+        history.pack(fill=tk.BOTH, expand=True, padx=4, pady=(0, 4))
+
+        def refresh():
+            if not win.winfo_exists():
+                return
+            snapshots = {
+                item["agent_id"]: item for item in self.agent_center.agent_status()
+            }
+            recent = self.agent_center.list_tasks(limit=12)
+            latest = {}
+            for task in recent:
+                latest.setdefault(task.agent_id, task)
+            for agent_id, label in card_labels.items():
+                snapshot = snapshots[agent_id]
+                task = latest.get(agent_id)
+                if snapshot["running"]:
+                    text, color = f"RUNNING  ·  {snapshot['running']} active", _ACCENT_WARN
+                elif snapshot["queued"]:
+                    text, color = f"QUEUED  ·  {snapshot['queued']} waiting", _ACCENT_WARN
+                elif task:
+                    text = f"{task.status.upper()}  ·  {task.finished_at or task.created_at}"
+                    color = _ACCENT_OK if task.status == "succeeded" else _ACCENT_ERR
+                else:
+                    text, color = "READY  ·  NO RUNS YET", _ACCENT_OK
+                label.configure(text=text, fg=color)
+
+            history.configure(state=tk.NORMAL)
+            history.delete("1.0", tk.END)
+            if not recent:
+                history.insert(tk.END, "No agent tasks have run yet.")
+            else:
+                for task in recent:
+                    line = (
+                        f"{task.created_at[:19]}  {task.agent_id:<12} "
+                        f"{task.task_type:<18} {task.status.upper()}\n"
+                    )
+                    history.insert(tk.END, line)
+                    if task.error:
+                        history.insert(tk.END, f"    {task.error}\n")
+                    elif isinstance(task.result, dict):
+                        summary = ", ".join(
+                            f"{key}={value}" for key, value in list(task.result.items())[:5]
+                        )
+                        history.insert(tk.END, f"    {summary[:220]}\n")
+            history.configure(state=tk.DISABLED)
+
+        def run_checks():
+            run_button.configure(state=tk.DISABLED, text="Running checks...")
+            work = (
+                ("runtime", "runtime_audit"),
+                ("build", "build_check"),
+                ("mcp", "mcp_check"),
+                ("desktop", "desktop_check"),
+                ("security", "security_audit"),
+            )
+            try:
+                task_ids = [
+                    self.agent_center.submit(agent_id, task_type, {})
+                    for agent_id, task_type in work
+                ]
+            except Exception as exc:
+                run_button.configure(state=tk.NORMAL, text="Run all local checks")
+                messagebox.showerror("Agent command center", str(exc), parent=win)
+                return
+
+            def poll():
+                if not win.winfo_exists():
+                    return
+                records = [self.agent_center.get_task(task_id) for task_id in task_ids]
+                if any(record is None or record.status in {"queued", "running"} for record in records):
+                    refresh()
+                    self.root.after(400, poll)
+                    return
+                verification_id = getattr(poll, "verification_id", None)
+                if verification_id is None:
+                    try:
+                        poll.verification_id = self.agent_center.submit(
+                            "verification", "evidence_review",
+                            {"task_ids": task_ids},
+                        )
+                    except Exception as exc:
+                        history.configure(state=tk.NORMAL)
+                        history.insert(tk.END, f"\nEvidence review could not start: {exc}\n")
+                        history.configure(state=tk.DISABLED)
+                        run_button.configure(state=tk.NORMAL, text="Run all local checks")
+                        refresh()
+                        return
+                    self.root.after(250, poll)
+                    return
+                verification = self.agent_center.get_task(verification_id)
+                if verification is None or verification.status in {"queued", "running"}:
+                    refresh()
+                    self.root.after(400, poll)
+                    return
+                refresh()
+                run_button.configure(state=tk.NORMAL, text="Run all local checks")
+
+            poll.verification_id = None
+            poll()
+
+        run_button.configure(command=run_checks)
+        refresh()
 
     def _open_dashboard(self):
         # One screen, worst-first: every authorized target's health

@@ -28,11 +28,16 @@ Task payloads and results are stored locally in SQLite. Do not put passwords,
 API keys, tokens, or other secrets in task payloads. Keep evidence concise and
 structured so the verification worker can inspect it.
 
-## Current implementation boundary
+## Desktop integration
 
-This is the orchestration foundation: registration, bounded parallel execution,
-persistent task history, per-agent status, failure reporting, and cancellation
-of queued work. Application-specific build, MCP, desktop, and tool-test handlers
-must be connected to their existing check functions in a later integration
-step. A registered worker is not considered operational until its real handler
-has been wired and tested.
+The desktop workspace includes an Agent command center with six specialist
+cards and a "Run all local checks" action. The runtime, build, MCP, desktop,
+and security specialists run deterministic local diagnostics concurrently;
+the verification specialist checks that each worker returned a complete,
+structured result. The default concurrency is three workers.
+
+These are health and wiring checks, not substitutes for functional scanner
+tests, real Windows builds, MCP connection tests, or independent security
+reviews. The runtime diagnostic explicitly distinguishes executable presence
+from a tool passing a real runtime test. No diagnostic calls an external
+service, runs a scanner, installs software, or changes authorization scope.

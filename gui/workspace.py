@@ -145,6 +145,7 @@ class DesktopWorkspace:
         self._activity_button("▤", "Explorer", self._focus_explorer, active=True)
         self._activity_button("⌕", "History", self.app._open_history_search)
         self._activity_button("⌘", "Tools", self.app._open_tools_panel)
+        self._activity_button("✣", "Agents", self.app._open_agent_center)
         self._activity_button("◎", "Scope", self.app._open_scope_manager)
         tk.Frame(self.activity, bg=_BORDER, height=1).pack(fill=tk.X, padx=8, pady=8)
         self._activity_button("?", "Help", self.app._open_audit_wizard)
@@ -383,6 +384,13 @@ class DesktopWorkspace:
             canvas.create_line(cx, 30, cx, 36, fill=ink, width=stroke)
             canvas.create_line(8, cy, 14, cy, fill=ink, width=stroke)
             canvas.create_line(32, cy, 38, cy, fill=ink, width=stroke)
+        elif label == "Agents":
+            canvas.create_oval(10, 10, 21, 21, outline=ink, width=stroke)
+            canvas.create_oval(25, 10, 36, 21, outline=ink, width=stroke)
+            canvas.create_oval(17, 24, 29, 36, outline=ink, width=stroke)
+            canvas.create_line(20, 18, 26, 18, fill=ink, width=stroke)
+            canvas.create_line(17, 21, 20, 27, fill=ink, width=stroke)
+            canvas.create_line(29, 27, 32, 21, fill=ink, width=stroke)
         elif label == "Help":
             canvas.create_oval(11, 10, 34, 33, outline=ink, width=stroke)
             canvas.create_text(cx, cy, text="?", fill=ink, font=("Segoe UI", 15, "bold"))
