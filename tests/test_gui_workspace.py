@@ -178,7 +178,7 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
                     self.assertIn("card.grid(", body)
                 else:
                     self.assertIn("content.pack(fill=tk.BOTH, expand=True", body)
-        self.assertIn("height=118", source)
+        self.assertIn("height=94", source)
         tools_source = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
         self.assertIn("class ToolsPanel(tk.Frame):", tools_source)
         self.assertIn("self._tools_panel.pack(fill=tk.BOTH, expand=True)", app_source)
