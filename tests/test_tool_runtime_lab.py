@@ -315,6 +315,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
                     args[index + 1] for index, value in enumerate(args[:-1]) if value == "--tmpfs"
                 ]
                 self.assertEqual(tmpfs_args[0], "/tmp:rw,nosuid,size=256m,mode=1777")
+                self.assertEqual(args[args.index("--workdir") + 1], "/tmp")
                 self.assertIn("--read-only", args)
                 self.assertEqual(args[args.index("--cap-drop") + 1], "ALL")
                 self.assertIn("no-new-privileges", args)
