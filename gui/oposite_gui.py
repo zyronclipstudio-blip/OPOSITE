@@ -746,18 +746,23 @@ class OpositeApp:
             "Authorized scope",
             "Guardian's hard gate. Only targets listed here may be scanned.",
         )
+        content = tk.Frame(
+            win, bg="#171b20", highlightbackground="#5b4924",
+            highlightthickness=1, padx=14, pady=12,
+        )
+        content.pack(fill=tk.BOTH, expand=True, padx=14, pady=14)
 
         tk.Label(
-            win, text="Authorized targets", bg=_PANEL, fg=_FG,
+            content, text="Authorized targets", bg=_PANEL, fg=_FG,
             font=_FONT_BOLD, anchor="w",
         ).pack(fill=tk.X, padx=14, pady=(14, 2))
         tk.Label(
-            win, text="Only domains/URLs listed here can be scanned - this is Guardian's hard gate.",
+            content, text="Only domains/URLs listed here can be scanned - this is Guardian's hard gate.",
             bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9), anchor="w", justify=tk.LEFT,
             wraplength=390,
         ).pack(fill=tk.X, padx=14, pady=(0, 10))
 
-        list_frame = tk.Frame(win, bg=_PANEL)
+        list_frame = tk.Frame(content, bg=_PANEL)
         list_frame.pack(fill=tk.BOTH, expand=True, padx=14)
         listbox = tk.Listbox(
             list_frame, bg=_BG, fg=_FG, selectbackground=_GOLD,
@@ -773,7 +778,7 @@ class OpositeApp:
 
         refresh()
 
-        add_row = tk.Frame(win, bg=_PANEL)
+        add_row = tk.Frame(content, bg=_PANEL)
         add_row.pack(fill=tk.X, padx=14, pady=10)
         add_entry = tk.Entry(
             add_row, bg=_BG, fg=_FG, insertbackground=_FG, font=_FONT,
@@ -805,7 +810,7 @@ class OpositeApp:
             guardian.remove_from_scope(target)
             refresh()
 
-        btn_row = tk.Frame(win, bg=_PANEL)
+        btn_row = tk.Frame(content, bg=_PANEL)
         btn_row.pack(pady=(0, 14))
         tk.Button(
             btn_row, text="Remove selected", font=_FONT, bg=_PANEL, fg=_ACCENT_ERR,
@@ -862,8 +867,13 @@ class OpositeApp:
             "Run history",
             "Search previous tool runs by tool, target, status, or summary.",
         )
+        content = tk.Frame(
+            win, bg="#171b20", highlightbackground="#5b4924",
+            highlightthickness=1, padx=14, pady=12,
+        )
+        content.pack(fill=tk.BOTH, expand=True, padx=14, pady=14)
 
-        search_row = tk.Frame(win, bg=_PANEL)
+        search_row = tk.Frame(content, bg=_PANEL)
         search_row.pack(fill=tk.X, padx=14, pady=14)
         tk.Label(
             search_row, text="Search:", bg=_PANEL, fg=_FG, font=_FONT_BOLD,
@@ -880,7 +890,7 @@ class OpositeApp:
         _add_paste_menu(search_entry)
 
         results = scrolledtext.ScrolledText(
-            win, bg=_BG, fg=_FG, font=_MONO_FONT, wrap=tk.WORD,
+            content, bg=_BG, fg=_FG, font=_MONO_FONT, wrap=tk.WORD,
             state=tk.DISABLED, borderwidth=0, padx=10, pady=10,
         )
         results.pack(fill=tk.BOTH, expand=True, padx=14, pady=(0, 14))
@@ -960,7 +970,7 @@ class OpositeApp:
             box.configure(state=tk.DISABLED)
 
         tk.Button(
-            win, text="Compare latest two runs", font=_FONT,
+            content, text="Compare latest two runs", font=_FONT,
             bg=_PANEL, fg=_GOLD, activebackground="#241f14",
             relief=tk.GROOVE, padx=10, pady=4, command=compare_latest_two,
         ).pack(padx=14, pady=(0, 10), anchor="w")
@@ -976,14 +986,19 @@ class OpositeApp:
             "Security dashboard",
             "Health across the targets currently authorized in Guardian.",
         )
+        content = tk.Frame(
+            win, bg="#171b20", highlightbackground="#5b4924",
+            highlightthickness=1, padx=14, pady=12,
+        )
+        content.pack(fill=tk.BOTH, expand=True, padx=14, pady=14)
 
         tk.Label(
-            win, text="Health across every authorized target", bg=_PANEL,
+            content, text="Health across every authorized target", bg=_PANEL,
             fg=_FG, font=_FONT_BOLD, anchor="w",
         ).pack(fill=tk.X, padx=14, pady=(14, 10))
 
         box = scrolledtext.ScrolledText(
-            win, bg=_BG, fg=_FG, font=_MONO_FONT, wrap=tk.WORD,
+            content, bg=_BG, fg=_FG, font=_MONO_FONT, wrap=tk.WORD,
             state=tk.DISABLED, borderwidth=0, padx=10, pady=10,
         )
         box.pack(fill=tk.BOTH, expand=True, padx=14, pady=(0, 14))
@@ -1018,12 +1033,17 @@ class OpositeApp:
             "Settings",
             "Appearance, beta access information, and report export.",
         )
+        content = tk.Frame(
+            win, bg="#171b20", highlightbackground="#5b4924",
+            highlightthickness=1, padx=14, pady=12,
+        )
+        content.pack(fill=tk.BOTH, expand=True, padx=14, pady=14)
 
         tk.Label(
-            win, text="Accent color", bg=_PANEL, fg=_FG, font=_FONT_BOLD, anchor="w",
+            content, text="Accent color", bg=_PANEL, fg=_FG, font=_FONT_BOLD, anchor="w",
         ).pack(fill=tk.X, padx=16, pady=(16, 6))
 
-        swatch_row = tk.Frame(win, bg=_PANEL)
+        swatch_row = tk.Frame(content, bg=_PANEL)
         swatch_row.pack(fill=tk.X, padx=16)
 
         def choose_preset(hex_value):
@@ -1044,38 +1064,38 @@ class OpositeApp:
                 choose_preset(hex_value)
 
         tk.Button(
-            win, text="Custom color...", font=_FONT, bg=_BG, fg=_FG,
+            content, text="Custom color...", font=_FONT, bg=_BG, fg=_FG,
             relief=tk.GROOVE, command=choose_custom,
         ).pack(padx=16, pady=(10, 14), anchor="w")
 
         tk.Label(
-            win, text="Free public beta", bg=_PANEL, fg=_GOLD,
+            content, text="Free public beta", bg=_PANEL, fg=_GOLD,
             font=_FONT_BOLD, anchor="w",
         ).pack(fill=tk.X, padx=16, pady=(0, 5))
         tk.Label(
-            win, text="All released Standard and Pro tools are free during beta. "
+            content, text="All released Standard and Pro tools are free during beta. "
                       "No license key or payment is required.",
             bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9),
             wraplength=400, justify=tk.LEFT, anchor="w",
         ).pack(fill=tk.X, padx=16, pady=(0, 16))
 
         tk.Label(
-            win, text="Export a report", bg=_PANEL, fg=_FG, font=_FONT_BOLD, anchor="w",
+            content, text="Export a report", bg=_PANEL, fg=_FG, font=_FONT_BOLD, anchor="w",
         ).pack(fill=tk.X, padx=16, pady=(0, 6))
         tk.Label(
-            win, text="A clean, shareable write-up of everything OPOSITE has "
+            content, text="A clean, shareable write-up of everything OPOSITE has "
                  "run so far - useful for a bounty submission or a client.",
             bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9), wraplength=380,
             justify=tk.LEFT, anchor="w",
         ).pack(fill=tk.X, padx=16, pady=(0, 10))
         tk.Button(
-            win, text="Save report as...", font=_FONT_BOLD, bg=_GOLD, fg="#161200",
+            content, text="Save report as...", font=_FONT_BOLD, bg=_GOLD, fg="#161200",
             activebackground="#ebcd78", relief=tk.FLAT, padx=12, pady=6,
             command=self._export_report,
         ).pack(padx=16, anchor="w")
 
         tk.Label(
-            win, text="\"Explain more\" (beginner mode) lives inside the Tools "
+            content, text="\"Explain more\" (beginner mode) lives inside the Tools "
                  "panel's header, next to Glossary.",
             bg=_PANEL, fg="#9a9484", font=("Segoe UI", 9), wraplength=380,
             justify=tk.LEFT, anchor="w",
