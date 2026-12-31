@@ -46,7 +46,7 @@ import threading
 import urllib.request
 import webbrowser
 import tkinter as tk
-from tkinter import colorchooser, filedialog, messagebox, scrolledtext
+from tkinter import colorchooser, filedialog, messagebox, scrolledtext, ttk
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -902,29 +902,54 @@ class OpositeApp:
         search_entry.focus_set()
         _add_paste_menu(search_entry)
 
-        results = scrolledtext.ScrolledText(
-            content, bg=_BG, fg=_FG, font=_MONO_FONT, wrap=tk.WORD,
-            state=tk.DISABLED, borderwidth=0, padx=10, pady=10,
+        results_wrap = tk.Frame(content, bg=_CARD)
+        results_wrap.pack(fill=tk.BOTH, expand=True, padx=14, pady=(0, 12))
+        results_wrap.grid_rowconfigure(0, weight=1)
+        results_wrap.grid_columnconfigure(0, weight=1)
+        results = ttk.Treeview(
+            results_wrap, columns=("date", "tool", "target", "status"),
+            show="headings", selectmode="browse",
         )
-        results.pack(fill=tk.BOTH, expand=True, padx=14, pady=(0, 14))
+        for column, label, width in (
+            ("date", "DATE", 96),
+            ("tool", "TOOL", 175),
+            ("target", "TARGET", 360),
+            ("status", "RESULT", 150),
+        ):
+            results.heading(column, text=label)
+            results.column(
+                column, width=width,
+                anchor="w", stretch=column == "target",
+            )
+        results.grid(row=0, column=0, sticky="nsew")
+        results_scroll = ttk.Scrollbar(results_wrap, orient="vertical", command=results.yview)
+        results_scroll.grid(row=0, column=1, sticky="ns")
+        results.configure(yscrollcommand=results_scroll.set)
+        results.tag_configure("completed", foreground=theme.SUCCESS)
+        results.tag_configure("blocked", foreground=theme.WARNING)
+        results.tag_configure("error", foreground=theme.DANGER)
 
         def render(entries):
-            results.configure(state=tk.NORMAL)
-            results.delete("1.0", tk.END)
-            if not entries:
-                results.insert(tk.END, "Nothing matches yet.")
-            else:
-                for e in entries:
-                    ts = e["timestamp"].split("T")[0]
-                    marker = {
-                        "completed": "done", "blocked": "blocked by Guardian",
-                        "cancelled": "cancelled", "error": "error",
-                    }.get(e["outcome"], e["outcome"])
-                    line = f"[{ts}] {e['tool']} -> {e['target']}  ({marker})\n"
-                    if e.get("summary"):
-                        line += f"      {e['summary']}\n"
-                    results.insert(tk.END, line)
-            results.configure(state=tk.DISABLED)
+            results.delete(*results.get_children())
+            for entry in entries:
+                outcome = entry.get("outcome", "unknown")
+                marker = {
+                    "completed": "Completed",
+                    "blocked": "Blocked by Guardian",
+                    "cancelled": "Cancelled",
+                    "error": "Error",
+                }.get(outcome, str(outcome).replace("_", " ").title())
+                timestamp = str(entry.get("timestamp", "")).split("T")[0]
+                results.insert(
+                    "", tk.END,
+                    values=(
+                        timestamp,
+                        entry.get("tool", "Unknown"),
+                        entry.get("target", "Local"),
+                        marker,
+                    ),
+                    tags=(outcome if outcome in {"completed", "blocked", "error"} else "",),
+                )
 
         current_matches: list = []
 
