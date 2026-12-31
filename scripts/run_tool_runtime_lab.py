@@ -461,6 +461,10 @@ def docker_case_args(
         args.append("--interactive")
     if case.get("binary") == "hashcat":
         args.extend(["--tmpfs", "/home/oposite/.local/share/hashcat/sessions:rw,noexec,nosuid,size=32m,mode=1777"])
+    if case.get("tool") in {"zap_scan", "dom_webapp_scan"}:
+        # ZAP writes zap.out relative to its working directory. The image's
+        # /app directory is read-only in lab containers, so run it from tmpfs.
+        args.extend(["--workdir", "/tmp"])
     if case.get("run_as_root", False):
         if case.get("tool") != "k8s_compliance_scan" or not case.get("local_only", False):
             raise ValueError("Root execution is only permitted for the isolated kube-bench local fixture")
