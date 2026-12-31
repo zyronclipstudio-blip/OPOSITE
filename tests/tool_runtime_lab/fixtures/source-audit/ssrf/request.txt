@@ -1,0 +1,5 @@
+GET /ssrf?url=SSRF HTTP/1.1
+Host: web-fixture.test
+User-Agent: OPOSITE runtime lab
+Connection: close
+

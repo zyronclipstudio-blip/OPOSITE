@@ -181,6 +181,31 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         finally:
             temporary.cleanup()
 
+    def test_ssrfmap_and_dnstwist_use_isolated_local_fixtures(self):
+        manifest = load_manifest()
+        cases = {case["tool"]: case for case in manifest["cases"]}
+        ssrf = cases["ssrf_scan"]
+        typosquat = cases["typosquat_scan"]
+        self.assertEqual(ssrf["profile"], "web_fixture")
+        self.assertIn("/workspace/ssrf/request.txt", ssrf["command"])
+        self.assertEqual(typosquat["profile"], "dnstwist_fixture")
+        self.assertEqual(typosquat["command"][-1], "example.com")
+        self.assertEqual(manifest["profiles"]["dnstwist_fixture"]["target_alias"], "example.com")
+        self.assertIn("ssrf_scan", manifest["unverified_tools"]) is False
+        self.assertNotIn("typosquat_scan", manifest["unverified_tools"])
+
+    def test_web_fixture_ssrf_route_returns_only_synthetic_file_content(self):
+        from scripts.run_tool_runtime_lab import create_web_fixture
+
+        temporary = create_web_fixture()
+        try:
+            script = (Path(temporary.name) / "server.py").read_text(encoding="utf-8")
+            self.assertIn('path == "/ssrf"', script)
+            self.assertIn("OPOSITE-SSRF-FIXTURE", script)
+            self.assertIn("blocked by the OPOSITE disposable SSRF fixture", script)
+        finally:
+            temporary.cleanup()
+
     def test_wpscan_case_uses_the_baked_metadata_cache_home(self):
         case = next(
             item for item in load_manifest()["cases"]
@@ -317,8 +342,8 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             "mobile_scan", "vhost_scan",
         }
         coverage = validate_manifest(manifest)
-        self.assertEqual(len(manifest["cases"]), 72)
-        self.assertEqual(len(coverage["tested_tools"]), 70)
+        self.assertEqual(len(manifest["cases"]), 74)
+        self.assertEqual(len(coverage["tested_tools"]), 72)
         self.assertTrue(expected.issubset(coverage["tested_tools"]))
         self.assertTrue(expected.isdisjoint(coverage["pending_tools"]))
         self.assertIn("wordpress_scan", coverage["pending_tools"])
@@ -908,11 +933,11 @@ _PAUSED_TOOLS = set()
         self.assertEqual(args[args.index("--cap-drop") + 1], "ALL")
         self.assertIn("no-new-privileges", args)
 
-    def test_batch_three_expands_to_70_distinct_tools(self):
+    def test_batch_three_expands_to_72_distinct_tools(self):
         manifest = load_manifest()
         coverage = validate_manifest(manifest)
-        self.assertEqual(len(manifest["cases"]), 72)
-        self.assertEqual(len(coverage["tested_tools"]), 70)
+        self.assertEqual(len(manifest["cases"]), 74)
+        self.assertEqual(len(coverage["tested_tools"]), 72)
         self.assertEqual(len(manifest["unverified_tools"]), 86)
         expected = {
             "ssti_scan", "graphql_scan", "xxe_scan", "joomla_scan", "api_scan",
@@ -952,8 +977,8 @@ _PAUSED_TOOLS = set()
     def test_batch_three_adds_seven_more_distinct_tools(self):
         manifest = load_manifest()
         coverage = validate_manifest(manifest)
-        self.assertEqual(len(manifest["cases"]), 72)
-        self.assertEqual(len(coverage["tested_tools"]), 70)
+        self.assertEqual(len(manifest["cases"]), 74)
+        self.assertEqual(len(coverage["tested_tools"]), 72)
         self.assertEqual(len(manifest["unverified_tools"]), 86)
         expected = {
             "bruteforce_scan", "hash_crack_scan", "ssh_audit_scan",

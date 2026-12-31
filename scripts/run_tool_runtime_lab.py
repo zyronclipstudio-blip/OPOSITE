@@ -674,6 +674,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             value = params.get("ip", [""])[0]
             body = ("diagnostic-result:" + value).encode()
             content_type = "text/plain"
+        elif path == "/ssrf":
+            requested = params.get("url", [""])[0]
+            if requested.startswith("file:///etc/passwd"):
+                body = b"root:x:0:0:OPOSITE-SSRF-FIXTURE:/root:/bin/sh\\n"
+            else:
+                body = b"blocked by the OPOSITE disposable SSRF fixture"
+            content_type = "text/plain"
         elif path == "/joomla/":
             body = b'<html><head><meta name="generator" content="Joomla! 4.4.0"></head><body>Joomla disposable fixture</body></html>'
             content_type = "text/html"

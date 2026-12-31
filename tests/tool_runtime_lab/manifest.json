@@ -72,6 +72,12 @@
       "image": "tools_image",
       "fixture_type": "rdp",
       "ready_url": "http://{target_alias}:8081/"
+    },
+    "dnstwist_fixture": {
+      "target_alias": "example.com",
+      "image": "tools_image",
+      "fixture_type": "web",
+      "ready_url": "http://{target_alias}:8081/"
     }
   },
   "cases": [
@@ -305,6 +311,21 @@
       ],
       "expected_output_regex": "(?i)(juice-shop|A)",
       "timeout_seconds": 60
+    },
+    {
+      "id": "dnstwist_local_internal_dns_fixture",
+      "tool": "typosquat_scan",
+      "binary": "dnstwist",
+      "profile": "dnstwist_fixture",
+      "command": [
+        "dnstwist",
+        "--format",
+        "json",
+        "--registered",
+        "example.com"
+      ],
+      "expected_output_regex": "example\\\\.com",
+      "timeout_seconds": 90
     },
     {
       "id": "dnsx_internal_alias_resolution",
@@ -1151,6 +1172,24 @@
       "timeout_seconds": 120
     },
     {
+      "id": "ssrfmap_local_file_read_fixture",
+      "tool": "ssrf_scan",
+      "binary": "ssrfmap",
+      "profile": "web_fixture",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "ssrfmap",
+        "-r",
+        "/workspace/ssrf/request.txt",
+        "-p",
+        "url",
+        "--modules",
+        "readfiles"
+      ],
+      "expected_output_regex": "OPOSITE-SSRF-FIXTURE",
+      "timeout_seconds": 120
+    },
+    {
       "id": "testssl_local_tls_protocol_audit",
       "tool": "tls_scan",
       "binary": "testssl.sh",
@@ -1448,10 +1487,8 @@
     "security_grade_scan",
     "snaffler_share_hunt_scan",
     "ssl_grade_scan",
-    "ssrf_scan",
     "subdomain_scan",
     "takeover_scan",
-    "typosquat_scan",
     "username_scan",
     "winpeas_local_enum_scan",
     "wordpress_scan",
