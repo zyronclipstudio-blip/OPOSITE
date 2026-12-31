@@ -362,7 +362,7 @@ packageJson.overrides = {
     "serve-static": "1.16.0",
   },
 };
-fs.writeFileSync("package.json", JSON.stringify(packageJson, null, 2) + "\\n");
+fs.writeFileSync("package.json", JSON.stringify(packageJson, null, 2));
 NODE
 RUN npm install --no-audit --no-fund \
     && npm run build \
