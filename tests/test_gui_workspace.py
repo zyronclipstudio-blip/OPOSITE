@@ -113,11 +113,11 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
 
         workflow = (ROOT / ".github" / "workflows" / "windows-visual-smoke.yml").read_text(encoding="utf-8")
         for expected in (
-            'Open-Nav "tools" 23 175 "Tools catalogue"',
-            'Open-Nav "scope" 23 227 "Authorized scope"',
-            'Open-Nav "history" 23 123 "Run history"',
+            'Open-Nav "tools" 23 238 "Tools catalogue"',
+            'Open-Nav "scope" 23 386 "Authorized scope"',
+            'Open-Nav "history" 23 166 "Run history"',
             'Open-Nav "dashboard" -60 22 "Security dashboard"',
-            'Open-Nav "settings" 23 -24 "Settings"',
+            'Open-Nav "settings" 23 603 "Settings"',
         ):
             with self.subTest(expected=expected):
                 self.assertIn(expected, workflow)
@@ -130,7 +130,7 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
         self.assertIn("Start-Sleep -Seconds 2", workflow)
 
         demo = (ROOT / "scripts" / "capture_marketing_demo.ps1").read_text(encoding="utf-8")
-        self.assertIn("ClickClient($main, 23, 175)", demo)
+        self.assertIn("ClickClient($main, 23, 238)", demo)
         self.assertIn('"Tools catalogue"', demo)
         self.assertIn("OPOSITE_GUI_SMOKE_STATE_FILE", demo)
 
@@ -178,7 +178,7 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
                     self.assertIn("card.grid(", body)
                 else:
                     self.assertIn("content.pack(fill=tk.BOTH, expand=True", body)
-        self.assertIn("height=145", source)
+        self.assertIn("height=118", source)
         tools_source = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
         self.assertIn("class ToolsPanel(tk.Frame):", tools_source)
         self.assertIn("self._tools_panel.pack(fill=tk.BOTH, expand=True)", app_source)
