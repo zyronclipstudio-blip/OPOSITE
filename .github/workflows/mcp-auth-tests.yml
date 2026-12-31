@@ -3,12 +3,7 @@ name: OPOSITE MCP auth tests
 on:
   push:
     branches:
-      - main
-      - feat/150-red-team-catalogue-2026-12-26
-      - feature/mcp-clean-main-2026-12
-  pull_request:
-    branches:
-      - main
+      - '**'
     paths:
       - 'backend/mcp_*.py'
       - 'backend/mcp*.py'
@@ -21,7 +16,6 @@ on:
       - 'site/package*.json'
       - 'supabase/**'
       - '.github/workflows/mcp-auth-tests.yml'
-
 permissions:
   contents: read
 

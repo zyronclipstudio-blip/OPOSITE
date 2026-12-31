@@ -2,14 +2,8 @@ name: Build OPOSITE Windows desktop app
 
 on:
   push:
-    branches: [main, product/windows-desktop-only-2026-12-23, feat/150-red-team-catalogue-2026-12-26]
-    paths-ignore:
-      - "site/**"
-      - "tools_service/build_go_tools.sh"
-      - ".github/workflows/build-exe.yml"
-    tags: ["v*"]
-  pull_request:
-    branches: [main]
+    branches:
+      - '**'
     paths:
       - 'gui/**'
       - 'engine/**'
@@ -24,8 +18,6 @@ on:
       - 'tests/test_mcp_pairing.py'
       - 'tests/test_local_mcp_server.py'
       - '.github/workflows/build-exe.yml'
-  workflow_dispatch: {}
-
 permissions:
   contents: write
 

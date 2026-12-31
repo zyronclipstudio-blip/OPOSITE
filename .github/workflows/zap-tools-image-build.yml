@@ -3,26 +3,12 @@ name: OPOSITE ZAP worker image build
 on:
   push:
     branches:
-      - main
-      - repair/security-tool-audit-2026-12
-      - feature/english-command-expansion-67-2026-12-22
-      - feature/real-command-operations-2026-12-22
-      - product/windows-desktop-only-2026-12-23
-      - feat/150-red-team-catalogue-2026-12-26
+      - '**'
     paths:
       - 'tools_service/Dockerfile.zap'
       - 'tools_service/app.py'
       - 'tools_service/allowed_commands.json'
       - '.github/workflows/zap-tools-image-build.yml'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'tools_service/Dockerfile.zap'
-      - 'tools_service/app.py'
-      - 'tools_service/allowed_commands.json'
-      - '.github/workflows/zap-tools-image-build.yml'
-  workflow_dispatch: {}
-
 permissions:
   contents: read
 

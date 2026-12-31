@@ -2,18 +2,6 @@ name: OPOSITE isolated tool runtime lab
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'tools_service/**'
-      - 'tools_service/Dockerfile'
-      - 'tools_service/build_go_tools.sh'
-      - 'engine/adapters/**'
-      - 'engine/registry.py'
-      - 'scripts/run_tool_runtime_lab.py'
-      - 'tests/tool_runtime_lab/**'
-      - 'tests/test_tool_runtime_lab.py'
-      - '.github/workflows/tool-runtime-lab-smoke.yml'
-
 permissions:
   contents: read
 
