@@ -573,6 +573,7 @@ FROM python:3.14-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
     perl \
     ruby \
+    libcurl4 \
     ca-certificates \
     smbclient \
     nmap \
@@ -658,7 +659,7 @@ RUN /usr/local/go/bin/go version >/dev/null \
     && /usr/local/bin/droopescan --help >/dev/null \
     && /usr/local/bin/graphql-cop --help >/dev/null \
     && /usr/local/bin/wpscan --version >/dev/null \
-    && perl -MXML::Writer -e 'print "XML::Writer runtime OK\\n"' >/dev/null \
+    && perl -MXML::Writer -e 'exit 0' \
     && /usr/local/bin/gospider -h >/dev/null \
     && /usr/local/bin/gowitness -h >/dev/null \
     && /usr/local/bin/httpx -h >/dev/null \
