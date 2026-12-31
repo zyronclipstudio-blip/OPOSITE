@@ -5,6 +5,7 @@ on:
     branches:
       - '**'
     paths:
+      - '.github/workflows/windows-gui-visual-smoke.yml'
       - 'gui/**'
       - 'engine/**'
       - 'parser/**'
