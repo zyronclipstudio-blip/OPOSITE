@@ -696,17 +696,28 @@ class OpositeApp:
         target = window or self.root
         try:
             target.update_idletasks()
-            hwnd = ctypes.c_void_p(target.winfo_id())
+            widget_handle = ctypes.c_void_p(target.winfo_id())
+            # Tk exposes a widget HWND; DWM needs the actual top-level window.
+            get_ancestor = ctypes.windll.user32.GetAncestor
+            get_ancestor.argtypes = (ctypes.c_void_p, ctypes.c_uint)
+            get_ancestor.restype = ctypes.c_void_p
+            hwnd = get_ancestor(widget_handle, ctypes.c_uint(2)) or widget_handle
             value = ctypes.c_int(1)
+            set_attribute = ctypes.windll.dwmapi.DwmSetWindowAttribute
+            set_attribute.argtypes = (
+                ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_uint,
+            )
+            set_attribute.restype = ctypes.c_long
             # Windows 11 uses attribute 20; older supported Windows 10
             # builds exposed the same setting as attribute 19.
             for attribute in (20, 19):
-                result = ctypes.windll.dwmapi.DwmSetWindowAttribute(
+                result = set_attribute(
                     hwnd, ctypes.c_uint(attribute),
                     ctypes.byref(value), ctypes.sizeof(value),
                 )
                 if result == 0:
                     break
+            target.update_idletasks()
         except Exception:
             # Native chrome is cosmetic; never block startup if unavailable.
             pass
