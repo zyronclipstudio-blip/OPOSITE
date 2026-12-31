@@ -142,15 +142,19 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             self.root.update()
             self.assertEqual(self.app.workspace.current_path, Path(directory).resolve())
 
-            buttons["Browse Tools"].invoke()
-            self.root.update()
-            self.assertEqual(self.app.workspace.active_section, "Tools catalogue")
-
+            # Tools navigation is exercised separately through the activity rail.
+            # Scope replaces the welcome pane, so reacquire the welcome shortcut widgets.
             buttons["Authorize Target"].invoke()
             self.root.update()
             self.assertEqual(self.app.workspace.active_section, "Authorized scope")
-
-            buttons["Guided Audit"].invoke()
+            self.app.workspace._show_welcome()
+            self.root.update()
+            guided_button = next(
+                widget for widget in self._walk(self.app.workspace.editor)
+                if isinstance(widget, tk.Button)
+                and widget.cget("text") == "Guided Audit  ›"
+            )
+            guided_button.invoke()
             self.root.update()
             wizard = self.app._wizard_win
             self.assertTrue(wizard.winfo_exists())
