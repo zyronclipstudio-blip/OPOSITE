@@ -102,7 +102,15 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
         self.assertNotIn('self._action(top_actions, "Settings"', source)
         self.assertIn('highlightbackground="#5b4924"', source)
         self.assertIn("def show_section(self, title: str, subtitle: str):", source)
-        self.assertIn('card.pack(fill=tk.BOTH, expand=True)', source)
+        section_source = source[source.index("    def show_section("):source.index("    def _show_welcome(")]
+        self.assertIn("return page", section_source)
+        self.assertNotIn("card = tk.Frame(", section_source)
+        self.assertIn('highlightbackground="#5b4924"', section_source)
+        app_source = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
+        tools_start = app_source.index("    def _open_tools_panel(")
+        tools_end = app_source.find("\\n    def ", tools_start + 5)
+        tools_body = app_source[tools_start:tools_end if tools_end >= 0 else len(app_source)]
+        self.assertIn("self.workspace.show_section(", tools_body)
         app_source = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
         for section in ("_open_scope_manager", "_open_history_search", "_open_dashboard", "_open_settings"):
             with self.subTest(section=section):

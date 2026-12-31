@@ -409,12 +409,9 @@ class DesktopWorkspace:
             page, text=subtitle, bg=_BG, fg=_MUTED,
             font=theme.UI_FONT, wraplength=760, justify=tk.LEFT,
         ).pack(anchor="w", pady=(0, 14))
-        card = tk.Frame(
-            page, bg="#171b20", highlightbackground="#5b4924",
-            highlightthickness=1, padx=14, pady=12,
-        )
-        card.pack(fill=tk.BOTH, expand=True)
-        return card
+        # Each section owns its single gold-edged content card. Returning
+        # the page avoids nesting a second card around it and wasting space.
+        return page
 
     def _show_welcome(self):
         self._active_file = None

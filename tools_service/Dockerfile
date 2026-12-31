@@ -543,6 +543,14 @@ RUN set -eux; \
     /usr/local/bin/njsscan --help >/dev/null; \
     /usr/local/bin/mobsfscan --help >/dev/null
 
+# Reinstall and verify Impacket after the shared-environment security upgrades.
+# enum4linux-ng imports Impacket directly; keep it available in the launcher's interpreter.
+RUN set -eux; \
+    uv pip install --python /opt/toolsenv/bin/python --no-cache impacket; \
+    uv pip check --python /opt/toolsenv/bin/python; \
+    /opt/toolsenv/bin/python -c 'from impacket import nmb, smb, smbconnection, smb3'; \
+    /usr/local/bin/enum4linux-ng --help >/dev/null
+
 # pip is build-only. Remove its vendored SBOM and launchers from every runtime
 # virtualenv, and remove the builder's global pip before copying executables.
 RUN set -eux; \
@@ -633,6 +641,10 @@ RUN chmod +x /usr/local/bin/paramspider-isolated
 ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
 
 # Smoke-test key tools in the FINAL runtime image, not just the builder stage.
+RUN /opt/toolsenv/bin/python -c 'from impacket import nmb, smb, smbconnection, smb3' \
+    && /usr/local/bin/enum4linux-ng --help >/dev/null \
+    && /usr/local/go/bin/go version >/dev/null \
+
 RUN /usr/local/go/bin/go version >/dev/null \
     && /usr/local/bin/trufflehog --version >/dev/null \
     && /usr/local/bin/nxc smb -h >/dev/null \
