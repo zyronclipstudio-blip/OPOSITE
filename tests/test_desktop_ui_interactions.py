@@ -55,6 +55,14 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
         except Exception:
             pass
         try:
+            # OpositeApp has a recurring output-queue poll, and secondary
+            # windows may have pending native-titlebar callbacks. Cancel all
+            # Tk timers before destroying the root to keep test runs quiet.
+            for callback in self.root.tk.call("after", "info"):
+                try:
+                    self.root.after_cancel(callback)
+                except tk.TclError:
+                    pass
             self.root.destroy()
         except tk.TclError:
             pass
@@ -115,7 +123,7 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
                     self.assertEqual(workspace.active_section, destination)
 
         dashboard = next(
-            widget for widget in self._walk(workspace._header_actions)
+            widget for widget in self._walk(self.app._header_actions)
             if isinstance(widget, tk.Button) and widget.cget("text") == "Dashboard"
         )
         self.assertTrue(dashboard.cget("command"))
