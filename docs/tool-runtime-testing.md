@@ -42,10 +42,10 @@ CI is divided into independent lanes so unrelated changes do not rebuild every p
 
 | Lane | Triggered by relevant changes to |
 |---|---|
-| Python regression | Backend, engine, parser, tools-service Python, shared modules, and tests |
+| Python regression | Backend, GUI, engine, parser, reporting, Guardian, shared modules, scripts, and tests |
 | Tool runtime lab | Tool adapters/registry, tools-service runtime, and lab manifest/runner |
 | ZAP worker image | ZAP Dockerfile and worker configuration |
-| Backend image | Root Dockerfile, backend, and Guardian |
+| Backend image | Root Dockerfile, backend, engine, parser, reporting, Guardian, site, and security redaction |
 | Website build | `site/**` |
 | MCP checks | MCP/authentication code, tests, migrations, and integration UI |
 | Windows GUI smoke | GUI, engine/parser integration, assets, and GUI tests |

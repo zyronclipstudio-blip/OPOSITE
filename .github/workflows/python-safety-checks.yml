@@ -13,10 +13,13 @@ on:
       - '**'
     paths:
       - 'backend/**'
+      - 'gui/**'
       - 'engine/**'
       - 'parser/**'
       - 'reporting/**'
       - 'guardian/**'
+      - 'security_redaction.py'
+      - 'scripts/*.py'
       - 'tools_service/*.py'
       - 'tests/**'
       - 'requirements.txt'
