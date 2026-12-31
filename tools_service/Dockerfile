@@ -349,7 +349,7 @@ packageJson.dependencies.express = "4.21.2";
 packageJson.overrides = {
   ...(packageJson.overrides || {}),
   axios: {
-    "follow-redirects": "1.16.0",
+    "follow-redirects": "1.16.2",
     "form-data": "4.0.6",
   },
   express: {
