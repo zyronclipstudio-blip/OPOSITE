@@ -138,6 +138,7 @@ class DesktopWorkspace:
         # in the header because it has no matching rail destination.
         top_actions = tk.Frame(top, bg=_CARD)
         top_actions.pack(side=tk.RIGHT, padx=8)
+        self.app._header_actions = top_actions
         self._action(top_actions, "Dashboard", self.app._open_dashboard)
 
         workbench = tk.Frame(self.root, bg=_BG)
@@ -410,9 +411,29 @@ class DesktopWorkspace:
                 x2 = cx + 15 * math.cos(math.radians(angle))
                 y2 = cy + 15 * math.sin(math.radians(angle))
                 canvas.create_line(x1, y1, x2, y2, fill=ink, width=stroke)
-        canvas.bind("<Button-1>", lambda _event: command())
-        canvas.bind("<Enter>", lambda _event: canvas.configure(bg=_CARD_ALT))
-        canvas.bind("<Leave>", lambda _event: canvas.configure(bg=_CARD_ALT if active else _CARD))
+        label_text = label.upper()
+        caption = tk.Label(
+            self.activity, text=label_text, bg=_CARD,
+            fg=_GOLD_SOFT if active else _MUTED,
+            font=("Segoe UI", 7, "bold"), anchor="center",
+        )
+        caption.pack(fill=tk.X, padx=2, pady=(0, 5))
+
+        def activate(_event=None):
+            command()
+            return "break"
+
+        def hover(entered):
+            canvas.configure(bg=_CARD_ALT if entered or active else _CARD)
+            caption.configure(
+                bg=_CARD_ALT if entered or active else _CARD,
+                fg=_GOLD_SOFT if entered or active else _MUTED,
+            )
+
+        for widget in (canvas, caption):
+            widget.bind("<Button-1>", activate)
+            widget.bind("<Enter>", lambda _event: hover(True))
+            widget.bind("<Leave>", lambda _event: hover(False))
         return canvas
 
     def _focus_explorer(self):
@@ -443,12 +464,16 @@ class DesktopWorkspace:
         heading = tk.Frame(page, bg=_BG)
         heading.pack(fill=tk.X, pady=(0, 18))
         tk.Label(
-            heading, text=title.upper(), bg=_BG, fg=_GOLD,
-            font=("Segoe UI", 9, "bold"),
-        ).pack(anchor="w", pady=(0, 5))
+            heading, text="OPOSITE  /  WORKSPACE", bg=_BG, fg=_GOLD_SOFT,
+            font=("Segoe UI", 8, "bold"),
+        ).pack(anchor="w", pady=(0, 4))
         tk.Label(
-            heading, text=subtitle, bg=_BG, fg=_FG,
-            font=("Segoe UI", 11), wraplength=820, justify=tk.LEFT,
+            heading, text=title, bg=_BG, fg=_FG,
+            font=("Segoe UI", 19, "bold"),
+        ).pack(anchor="w", pady=(0, 4))
+        tk.Label(
+            heading, text=subtitle, bg=_BG, fg=_MUTED,
+            font=theme.UI_FONT, wraplength=820, justify=tk.LEFT,
         ).pack(anchor="w")
         # Section content supplies its own card so the shared shell does not
         # create nested panels or waste the limited vertical workspace.
