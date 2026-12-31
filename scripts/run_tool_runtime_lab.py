@@ -677,7 +677,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == "/ssrf":
             requested = params.get("url", [""])[0]
             if requested.startswith("file:///etc/passwd"):
-                body = b"root:x:0:0:OPOSITE-SSRF-FIXTURE:/root:/bin/sh\\n"
+                body = b"root:x:0:0:OPOSITE-SSRF-FIXTURE:/root:/bin/sh"
             else:
                 body = b"blocked by the OPOSITE disposable SSRF fixture"
             content_type = "text/plain"

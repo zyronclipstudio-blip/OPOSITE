@@ -324,7 +324,7 @@
         "--registered",
         "example.com"
       ],
-      "expected_output_regex": "example\\\\.com",
+      "expected_output_regex": "example\\.com",
       "timeout_seconds": 90
     },
     {

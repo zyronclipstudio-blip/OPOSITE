@@ -191,7 +191,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertEqual(typosquat["profile"], "dnstwist_fixture")
         self.assertEqual(typosquat["command"][-1], "example.com")
         self.assertEqual(manifest["profiles"]["dnstwist_fixture"]["target_alias"], "example.com")
-        self.assertIn("ssrf_scan", manifest["unverified_tools"]) is False
+        self.assertNotIn("ssrf_scan", manifest["unverified_tools"])
         self.assertNotIn("typosquat_scan", manifest["unverified_tools"])
 
     def test_web_fixture_ssrf_route_returns_only_synthetic_file_content(self):
