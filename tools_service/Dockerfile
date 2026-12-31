@@ -412,9 +412,10 @@ RUN git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/tools/jwt_tool 
     && printf '#!/bin/sh\nexec python3 /opt/tools/jwt_tool/jwt_tool.py "$@"\n' > /usr/local/bin/jwt_tool \
     && chmod +x /usr/local/bin/jwt_tool
 
-RUN uv pip install --python /opt/toolsenv/bin/python --no-cache impacket \
-    && /opt/toolsenv/bin/python -c 'from impacket import nmb, smb, smbconnection, smb3' \
-    && (git -c http.version=HTTP/1.1 clone --depth 1 --branch v1.3.10 https://github.com/cddmp/enum4linux-ng.git /opt/tools/enum4linux-ng || (rm -rf /opt/tools/enum4linux-ng && git -c http.version=HTTP/1.1 clone --depth 1 --branch v1.3.10 https://github.com/cddmp/enum4linux-ng.git /opt/tools/enum4linux-ng)) \
+RUN git -c http.version=HTTP/1.1 clone --depth 1 --branch v1.3.10 https://github.com/cddmp/enum4linux-ng.git /opt/tools/enum4linux-ng \
+    && uv pip install --python /opt/toolsenv/bin/python --no-cache -r /opt/tools/enum4linux-ng/requirements.txt \
+    && uv pip check --python /opt/toolsenv/bin/python \
+    && /opt/toolsenv/bin/python -c 'from impacket import nmb, smb, smbconnection, smb3; from ldap3 import Server, Connection, DSA; import yaml' \
     && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 "/opt/tools/enum4linux-ng/enum4linux-ng.py" "$@"\n' > /usr/local/bin/enum4linux-ng \
     && chmod +x /usr/local/bin/enum4linux-ng \
     && /usr/local/bin/enum4linux-ng --help >/dev/null
@@ -548,7 +549,7 @@ RUN set -eux; \
 RUN set -eux; \
     uv pip install --python /opt/toolsenv/bin/python --no-cache impacket; \
     uv pip check --python /opt/toolsenv/bin/python; \
-    /opt/toolsenv/bin/python -c 'from impacket import nmb, smb, smbconnection, smb3'; \
+    /opt/toolsenv/bin/python -c 'from impacket import nmb, smb, smbconnection, smb3; from ldap3 import Server, Connection, DSA; import yaml'; \
     /usr/local/bin/enum4linux-ng --help >/dev/null
 
 # pip is build-only. Remove its vendored SBOM and launchers from every runtime
@@ -641,7 +642,7 @@ RUN chmod +x /usr/local/bin/paramspider-isolated
 ENV PATH="/opt/node24/bin:/usr/local/go/bin:${PATH}"
 
 # Verify the SMB scanner's dependency in the final runtime image.
-RUN /opt/toolsenv/bin/python -c 'from impacket import nmb, smb, smbconnection, smb3' \
+RUN /opt/toolsenv/bin/python -c 'from impacket import nmb, smb, smbconnection, smb3; from ldap3 import Server, Connection, DSA; import yaml' \
     && /usr/local/bin/enum4linux-ng --help >/dev/null
 
 # Smoke-test key tools in the FINAL runtime image, not just the builder stage.

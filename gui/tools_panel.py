@@ -64,17 +64,17 @@ from gui.tool_operations import (
 )
 from engine.workflows import recommend_next_steps
 
-_BG = "#0b0e12"
-_PANEL = "#11161d"
-_PANEL_ALT = "#171e27"
-_BORDER = "#27313d"
-_FG = "#e8edf3"
-_MUTED = "#8b98a7"
+_BG = theme.BG
+_PANEL = theme.PANEL
+_PANEL_ALT = theme.PANEL_ALT
+_BORDER = theme.BORDER
+_FG = theme.FG
+_MUTED = theme.MUTED
 _GOLD = theme.get_accent()
-_GOLD_SOFT = "#e4c77a"
-_CARD = "#171b20"
-_CARD_BORDER = "#5b4924"
-_CARD_ALT = "#20252b"
+_GOLD_SOFT = theme.GOLD_SOFT
+_CARD = theme.CARD
+_CARD_BORDER = theme.CARD_BORDER
+_CARD_ALT = theme.CARD_ALT
 _GREEN = "#57c995"
 # Segoe UI for all interface chrome, matching oposite_gui.py - a clean
 # system sans-serif instead of monospace everywhere. Genuinely raw

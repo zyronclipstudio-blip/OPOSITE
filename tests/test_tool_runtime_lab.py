@@ -126,13 +126,15 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertIn("COPY --from=builder /opt/altdns-venv /opt/altdns-venv", final_stage)
         self.assertIn('"wpscan": ["--version"]', inventory)
 
-    def test_enum4linux_impacket_is_verified_after_security_upgrades_and_in_final_image(self):
+    def test_enum4linux_installs_its_pinned_upstream_requirements_in_builder_and_final_image(self):
         dockerfile = (Path(__file__).resolve().parents[1] / "tools_service/Dockerfile").read_text(encoding="utf-8")
-        self.assertIn("uv pip install --python /opt/toolsenv/bin/python --no-cache impacket", dockerfile)
-        self.assertIn("/opt/toolsenv/bin/python -c 'from impacket import nmb, smb, smbconnection, smb3'", dockerfile)
+        self.assertIn("clone --depth 1 --branch v1.3.10 https://github.com/cddmp/enum4linux-ng.git", dockerfile)
+        self.assertIn("-r /opt/tools/enum4linux-ng/requirements.txt", dockerfile)
+        self.assertIn("from impacket import nmb, smb, smbconnection, smb3; from ldap3 import Server, Connection, DSA; import yaml", dockerfile)
         self.assertIn("/usr/local/bin/enum4linux-ng --help >/dev/null", dockerfile)
         final_stage = dockerfile.split("FROM python:3.14-slim", 2)[-1]
         self.assertIn("COPY --from=builder /opt/toolsenv /opt/toolsenv", final_stage)
+        self.assertIn("from ldap3 import Server, Connection, DSA; import yaml", final_stage)
         self.assertIn("/usr/local/bin/enum4linux-ng --help >/dev/null", final_stage)
 
     def test_final_tools_image_keeps_the_go_runtime_required_by_gosec(self):

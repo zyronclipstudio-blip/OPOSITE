@@ -76,9 +76,9 @@ _ASSETS = os.path.join(_APP_ROOT, "assets")
 
 # --- Theme: black, white and gold (matches the website), terminal-flavored
 # but clearly its own app ---
-_BG = "#0b0e12"
-_PANEL = "#11161d"
-_FG = "#e8edf3"
+_BG = theme.BG
+_PANEL = theme.PANEL
+_FG = theme.FG
 _GOLD = theme.get_accent()  # brand accent - title, prompt; user-pickable
 _ACCENT = _GOLD           # kept as an alias so older references still work
 _ACCENT_WARN = "#d6a85f"  # amber - warnings, prompts

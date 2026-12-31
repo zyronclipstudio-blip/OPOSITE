@@ -86,6 +86,23 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "UTF-8"):
                 read_text_preview(invalid)
 
+    def test_workspace_uses_shared_graphite_and_gold_card_surfaces(self):
+        theme_source = (ROOT / "gui" / "theme.py").read_text(encoding="utf-8")
+        workspace_source = (ROOT / "gui" / "workspace.py").read_text(encoding="utf-8")
+        tools_source = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
+        for token in (
+            'CARD = "#171b20"',
+            'CARD_BORDER = "#5b4924"',
+            'CARD_ALT = "#20252b"',
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, theme_source)
+        self.assertIn("_CARD = theme.CARD", workspace_source)
+        self.assertIn("_CARD_BORDER = theme.CARD_BORDER", workspace_source)
+        self.assertIn("highlightbackground=_CARD_BORDER", workspace_source)
+        self.assertIn("_CARD = theme.CARD", tools_source)
+        self.assertIn("_CARD_BORDER = theme.CARD_BORDER", tools_source)
+
     def test_native_workbench_contains_editor_shell_and_terminal(self):
         source = (ROOT / "gui" / "workspace.py").read_text(encoding="utf-8")
         self.assertIn("tk.PanedWindow", source)

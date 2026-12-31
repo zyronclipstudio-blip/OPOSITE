@@ -16,14 +16,18 @@ from tkinter import filedialog, messagebox, scrolledtext, ttk
 from gui import theme
 
 
-_BG = "#0b0e12"
-_PANEL = "#11161d"
-_PANEL_ALT = "#171e27"
-_SURFACE = "#0f141a"
-_BORDER = "#27313d"
-_FG = "#e8edf3"
-_MUTED = "#8b98a7"
+_BG = theme.BG
+_PANEL = theme.PANEL
+_PANEL_ALT = theme.PANEL_ALT
+_SURFACE = theme.SURFACE
+_BORDER = theme.BORDER
+_FG = theme.FG
+_MUTED = theme.MUTED
 _GOLD = theme.get_accent()
+_GOLD_SOFT = theme.GOLD_SOFT
+_CARD = theme.CARD
+_CARD_BORDER = theme.CARD_BORDER
+_CARD_ALT = theme.CARD_ALT
 _GREEN = "#57c995"
 _MONO = ("Consolas", 10)
 _UI = theme.UI_FONT
@@ -105,31 +109,37 @@ class DesktopWorkspace:
     def _build(self):
         self._configure_ttk()
 
-        top = tk.Frame(self.root, bg=_PANEL, height=42, highlightthickness=0)
+        top = tk.Frame(
+            self.root, bg=_CARD, height=42,
+            highlightthickness=1, highlightbackground=_CARD_BORDER,
+        )
         top.pack(side=tk.TOP, fill=tk.X)
         top.pack_propagate(False)
         # Existing update/offline banners are positioned relative to this header.
         self.app._header = top
         tk.Label(
-            top, text="OPOSITE", bg=_PANEL, fg=_GOLD,
+            top, text="OPOSITE", bg=_CARD, fg=_GOLD,
             font=("Segoe UI", 13, "bold"), padx=14,
         ).pack(side=tk.LEFT)
         tk.Label(
-            top, text="SECURITY WORKSPACE", bg=_PANEL, fg=_MUTED,
+            top, text="SECURITY WORKSPACE", bg=_CARD, fg=_MUTED,
             font=("Segoe UI", 9, "bold"),
         ).pack(side=tk.LEFT, padx=(2, 20))
 
         # Keep one primary navigation route for each section. Tools, Scope,
         # History and Settings live in the activity rail; Dashboard remains
         # in the header because it has no matching rail destination.
-        top_actions = tk.Frame(top, bg=_PANEL)
+        top_actions = tk.Frame(top, bg=_CARD)
         top_actions.pack(side=tk.RIGHT, padx=8)
         self._action(top_actions, "Dashboard", self.app._open_dashboard)
 
         workbench = tk.Frame(self.root, bg=_BG)
         workbench.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
-        self.activity = tk.Frame(workbench, bg=_PANEL, width=48)
+        self.activity = tk.Frame(
+            workbench, bg=_CARD, width=48,
+            highlightthickness=1, highlightbackground=_CARD_BORDER,
+        )
         self.activity.pack(side=tk.LEFT, fill=tk.Y)
         self.activity.pack_propagate(False)
         self._activity_button("▤", "Explorer", self._focus_explorer, active=True)
@@ -138,31 +148,34 @@ class DesktopWorkspace:
         self._activity_button("◎", "Scope", self.app._open_scope_manager)
         tk.Frame(self.activity, bg=_BORDER, height=1).pack(fill=tk.X, padx=8, pady=8)
         self._activity_button("?", "Help", self.app._open_audit_wizard)
-        tk.Frame(self.activity, bg=_PANEL).pack(fill=tk.BOTH, expand=True)
+        tk.Frame(self.activity, bg=_CARD).pack(fill=tk.BOTH, expand=True)
         self._activity_button("⚙", "Settings", self.app._open_settings)
 
-        self.sidebar = tk.Frame(workbench, bg=_PANEL_ALT, width=228)
+        self.sidebar = tk.Frame(
+            workbench, bg=_CARD, width=228,
+            highlightthickness=1, highlightbackground=_CARD_BORDER,
+        )
         self.sidebar.pack(side=tk.LEFT, fill=tk.Y)
         self.sidebar.pack_propagate(False)
-        sidebar_head = tk.Frame(self.sidebar, bg=_PANEL_ALT)
+        sidebar_head = tk.Frame(self.sidebar, bg=_CARD)
         sidebar_head.pack(fill=tk.X, padx=14, pady=(14, 8))
         tk.Label(
-            sidebar_head, text="EXPLORER", bg=_PANEL_ALT, fg=_FG,
+            sidebar_head, text="EXPLORER", bg=_CARD, fg=_FG,
             font=_UI_BOLD,
         ).pack(side=tk.LEFT)
         tk.Button(
-            sidebar_head, text="…", bg=_PANEL_ALT, fg=_MUTED, activebackground=_PANEL_ALT,
+            sidebar_head, text="…", bg=_CARD, fg=_MUTED, activebackground=_CARD,
             activeforeground=_GOLD, relief=tk.FLAT, bd=0, font=_UI_BOLD,
             command=self._open_folder,
         ).pack(side=tk.RIGHT)
         tk.Button(
-            self.sidebar, text="＋  Open Project Folder", bg=_PANEL_ALT, fg=_GOLD,
-            activebackground=_PANEL, activeforeground=_GOLD, relief=tk.FLAT,
+            self.sidebar, text="＋  Open Project Folder", bg=_CARD_ALT, fg=_GOLD,
+            activebackground=_CARD, activeforeground=_GOLD, relief=tk.FLAT,
             anchor="w", font=_UI_BOLD, command=self._open_folder,
         ).pack(fill=tk.X, padx=10, pady=(0, 8))
 
         self.workspace_label = tk.Label(
-            self.sidebar, text="NO FOLDER OPEN", bg=_PANEL_ALT, fg=_MUTED,
+            self.sidebar, text="NO FOLDER OPEN", bg=_CARD, fg=_MUTED,
             font=("Segoe UI", 8, "bold"), anchor="w",
         )
         self.workspace_label.pack(fill=tk.X, padx=14, pady=(4, 6))
@@ -174,29 +187,32 @@ class DesktopWorkspace:
         editor_area = tk.Frame(workbench, bg=_BG)
         editor_area.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
-        self.tab_strip = tk.Frame(editor_area, bg=_PANEL)
+        self.tab_strip = tk.Frame(editor_area, bg=_CARD)
         self.tab_strip.pack(side=tk.TOP, fill=tk.X)
         self._welcome_tab = tk.Button(
-            self.tab_strip, text="⌂  Welcome", bg=_SURFACE, fg=_FG,
-            activebackground=_SURFACE, activeforeground=_GOLD, relief=tk.FLAT,
+            self.tab_strip, text="⌂  Welcome", bg=_CARD_ALT, fg=_FG,
+            activebackground=_CARD_ALT, activeforeground=_GOLD, relief=tk.FLAT,
             bd=0, padx=14, pady=9, font=_UI_BOLD, command=self._show_welcome,
         )
         self._welcome_tab.pack(side=tk.LEFT)
         tk.Frame(self.tab_strip, bg=_BORDER, width=1).pack(side=tk.LEFT, fill=tk.Y, pady=5)
 
         self.editor_and_terminal = tk.PanedWindow(
-            editor_area, orient=tk.VERTICAL, bg=_BORDER, sashwidth=5,
+            editor_area, orient=tk.VERTICAL, bg=_CARD_BORDER, sashwidth=5,
             sashrelief=tk.FLAT, bd=0, opaqueresize=True,
         )
         self.editor = tk.Frame(self.editor_and_terminal, bg=_BG)
         self.editor_and_terminal.add(self.editor, minsize=210, stretch="always")
 
-        terminal = tk.Frame(self.editor_and_terminal, bg=_PANEL, height=145)
+        terminal = tk.Frame(
+            self.editor_and_terminal, bg=_CARD, height=145,
+            highlightthickness=1, highlightbackground=_CARD_BORDER,
+        )
         self.editor_and_terminal.add(terminal, minsize=90, height=145, stretch="never")
         terminal.grid_columnconfigure(0, weight=1)
         terminal.grid_rowconfigure(1, weight=1)
 
-        terminal_head = tk.Frame(terminal, bg=_PANEL, height=30)
+        terminal_head = tk.Frame(terminal, bg=_CARD, height=30)
         terminal_head.grid(row=0, column=0, sticky="ew")
         terminal_head.grid_propagate(False)
         tk.Label(
@@ -215,7 +231,7 @@ class DesktopWorkspace:
         )
         self.app.output.grid(row=1, column=0, sticky="nsew", padx=(1, 1), pady=(0, 1))
         self.app.output.vbar.configure(
-            bg=_PANEL, troughcolor=_BG, activebackground=_PANEL_ALT,
+            bg=_CARD, troughcolor=_BG, activebackground=_CARD_ALT,
             relief=tk.FLAT, bd=0, highlightthickness=0, width=10,
         )
         self.app.output.tag_config("banner", foreground=_GOLD, font=("Consolas", 10, "bold"))
@@ -227,17 +243,17 @@ class DesktopWorkspace:
         # Windows desktops its old third grid row was clipped beneath output,
         # leaving users with no visible place to type a command.
         command_bar = tk.Frame(
-            editor_area, bg=_PANEL_ALT, height=40,
-            highlightthickness=1, highlightbackground=_BORDER,
+            editor_area, bg=_CARD_ALT, height=40,
+            highlightthickness=1, highlightbackground=_CARD_BORDER,
         )
         command_bar.pack(side=tk.BOTTOM, fill=tk.X)
         command_bar.pack_propagate(False)
         tk.Label(
-            command_bar, text="oposite >", bg=_PANEL_ALT, fg=_GOLD,
+            command_bar, text="oposite >", bg=_CARD_ALT, fg=_GOLD,
             font=("Consolas", 10, "bold"), padx=10,
         ).pack(side=tk.LEFT)
         self.app.entry = tk.Entry(
-            command_bar, bg=_PANEL_ALT, fg=_FG, insertbackground=_FG,
+            command_bar, bg=_CARD_ALT, fg=_FG, insertbackground=_FG,
             font=_MONO, borderwidth=0, highlightthickness=0,
         )
         self.app.entry.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 10))
@@ -253,21 +269,21 @@ class DesktopWorkspace:
 
         self.app.status_var = tk.StringVar(value="")
         self.app.status_label = tk.Label(
-            terminal, textvariable=self.app.status_var, bg=_PANEL,
+            terminal, textvariable=self.app.status_var, bg=_CARD,
             fg="#e0a63e", font=theme.UI_FONT_SMALL, anchor="w", padx=10,
         )
         self.app.status_label.grid(row=2, column=0, sticky="ew")
         self.app.status_label.grid_remove()
 
-        status = tk.Frame(self.root, bg=_PANEL, height=25, highlightthickness=1, highlightbackground=_BORDER)
+        status = tk.Frame(self.root, bg=_CARD, height=25, highlightthickness=1, highlightbackground=_CARD_BORDER)
         status.pack(side=tk.BOTTOM, fill=tk.X)
         status.pack_propagate(False)
         tk.Label(
-            status, text="OPOSITE", bg=_PANEL, fg=_GOLD,
+            status, text="OPOSITE", bg=_CARD, fg=_GOLD,
             font=("Segoe UI", 8, "bold"), padx=9,
         ).pack(side=tk.LEFT)
         self.path_status = tk.Label(
-            status, text="No folder open", bg=_PANEL, fg=_MUTED,
+            status, text="No folder open", bg=_CARD, fg=_MUTED,
             font=("Segoe UI", 8), anchor="w",
         )
         self.path_status.pack(side=tk.LEFT, padx=(6, 16))
@@ -276,21 +292,21 @@ class DesktopWorkspace:
         )
         tk.Label(
             status, textvariable=self.app._active_target_status_var,
-            bg=_PANEL, fg=_MUTED, font=("Segoe UI", 8),
+            bg=_CARD, fg=_MUTED, font=("Segoe UI", 8),
             anchor="w", width=34,
         ).pack(side=tk.LEFT, padx=(0, 8))
         tk.Label(
-            status, text="GUARDIAN GATE ON", bg=_PANEL, fg=_GREEN,
+            status, text="GUARDIAN GATE ON", bg=_CARD, fg=_GREEN,
             font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.RIGHT, padx=10)
         tk.Label(
-            status, text="LOCAL  •  WINDOWS", bg=_PANEL, fg=_MUTED,
+            status, text="LOCAL  •  WINDOWS", bg=_CARD, fg=_MUTED,
             font=("Segoe UI", 8), padx=8,
         ).pack(side=tk.RIGHT)
 
         self.app._recommendation_frame = tk.Frame(
-            self.root, bg=_PANEL, highlightthickness=1,
-            highlightbackground=_BORDER,
+            self.root, bg=_CARD, highlightthickness=1,
+            highlightbackground=_CARD_BORDER,
         )
 
         self.app._workspace_terminal = terminal
@@ -339,7 +355,7 @@ class DesktopWorkspace:
         # symbols vary between Windows font fallbacks and were visibly uneven.
         canvas = tk.Canvas(
             self.activity, width=44, height=44,
-            bg="#202a35" if active else _PANEL,
+            bg=_CARD_ALT if active else _CARD,
             highlightthickness=0, bd=0, cursor="hand2",
         )
         canvas.pack(pady=(7, 1))
@@ -380,8 +396,8 @@ class DesktopWorkspace:
                 y2 = cy + 15 * math.sin(math.radians(angle))
                 canvas.create_line(x1, y1, x2, y2, fill=ink, width=stroke)
         canvas.bind("<Button-1>", lambda _event: command())
-        canvas.bind("<Enter>", lambda _event: canvas.configure(bg="#202a35"))
-        canvas.bind("<Leave>", lambda _event: canvas.configure(bg="#202a35" if active else _PANEL))
+        canvas.bind("<Enter>", lambda _event: canvas.configure(bg=_CARD_ALT))
+        canvas.bind("<Leave>", lambda _event: canvas.configure(bg=_CARD_ALT if active else _CARD))
         return canvas
 
     def _focus_explorer(self):
@@ -441,7 +457,7 @@ class DesktopWorkspace:
         # A single warm graphite card groups the first-run actions. Gold
         # is used for the edge and action accents, not as a full bright fill.
         actions = tk.Frame(
-            welcome, bg="#171b20", highlightbackground="#5b4924",
+            welcome, bg=_CARD, highlightbackground=_CARD_BORDER,
             highlightthickness=1, padx=10, pady=8,
         )
         actions.pack(anchor="w", fill=tk.X)
@@ -452,22 +468,22 @@ class DesktopWorkspace:
             ("Guided Audit", "Choose a target and let OPOSITE suggest a safe workflow", self.app._open_audit_wizard),
         ):
             row = tk.Frame(
-                actions, bg="#1c2025", highlightbackground="#514323",
+                actions, bg=_CARD_ALT, highlightbackground=_CARD_BORDER,
                 highlightthickness=1, cursor="hand2",
             )
             row.pack(fill=tk.X, pady=4)
             tk.Frame(row, bg=_GOLD, width=3).pack(side=tk.LEFT, fill=tk.Y)
             tk.Button(
-                row, text=title, bg="#1c2025", fg=_GOLD, activebackground="#272b30",
+                row, text=title, bg=_CARD_ALT, fg=_GOLD, activebackground="#30353b",
                 activeforeground=_GOLD, relief=tk.FLAT, bd=0, width=18, anchor="w",
                 font=_UI_BOLD, cursor="hand2", command=command,
             ).pack(side=tk.LEFT, padx=(10, 4), pady=10)
             detail_label = tk.Label(
-                row, text=detail, bg="#1c2025", fg=_MUTED, font=_UI, anchor="w",
+                row, text=detail, bg=_CARD_ALT, fg=_MUTED, font=_UI, anchor="w",
                 cursor="hand2",
             )
             detail_label.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4, pady=10)
-            arrow = tk.Label(row, text="›", bg="#1c2025", fg=_GOLD,
+            arrow = tk.Label(row, text="›", bg=_CARD_ALT, fg=_GOLD,
                              font=("Segoe UI", 18), padx=14, cursor="hand2")
             arrow.pack(side=tk.RIGHT)
             detail_label.bind("<Button-1>", lambda _event, fn=command: fn())
