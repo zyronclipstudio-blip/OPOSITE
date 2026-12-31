@@ -1422,7 +1422,6 @@
         "zap-baseline.py",
         "-t",
         "http://{target_alias}:3000",
-        "-j",
         "-T",
         "2",
         "-z",
