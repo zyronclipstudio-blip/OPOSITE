@@ -268,11 +268,11 @@ jobs:
 
           # Coordinates are relative to the client area, not the outer window
           # rectangle, so the Windows title bar cannot shift an activity-rail click.
-          Open-Nav "tools" 23 175 "Tools catalogue"
-          Open-Nav "scope" 23 227 "Authorized scope"
-          Open-Nav "history" 23 123 "Run history"
+          Open-Nav "tools" 23 238 "Tools catalogue"
+          Open-Nav "scope" 23 386 "Authorized scope"
+          Open-Nav "history" 23 166 "Run history"
           Open-Nav "dashboard" -60 22 "Security dashboard"
-          Open-Nav "settings" 23 -24 "Settings"
+          Open-Nav "settings" 23 603 "Settings"
 
           $app.Refresh()
           if ($app.HasExited) { throw "OPOSITE exited while inspecting navigation screens." }
