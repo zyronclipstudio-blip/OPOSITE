@@ -295,8 +295,12 @@ RUN $TOOLSENV_PIP install --no-cache-dir requests jsbeautifier simplejson reques
 # non-interactively, so skip it and just clone the repo + run the script
 # directly instead of installing it as a package. Deps go into toolsenv too.
 RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
+    && mkdir -p /root/.whatwaf/files /root/.whatwaf/plugins /root/.whatwaf/tampers \
+    && cp -a /opt/tools/whatwaf/content/files/. /root/.whatwaf/files/ \
+    && cp -a /opt/tools/whatwaf/content/plugins/. /root/.whatwaf/plugins/ \
+    && cp -a /opt/tools/whatwaf/content/tampers/. /root/.whatwaf/tampers/ \
     && $TOOLSENV_PIP install --no-cache-dir -r /opt/tools/whatwaf/requirements.txt \
-    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf.py "$@"\n' > /usr/local/bin/whatwaf \
+    && printf '#!/bin/sh\ncd /opt/tools/whatwaf\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf "$@"\n' > /usr/local/bin/whatwaf \
     && chmod +x /usr/local/bin/whatwaf
 
 # ---------------------------------------------------------------------------
