@@ -1026,7 +1026,7 @@ def run_lab(
             workers = min(workers_limit, len(batch))
             print(
                 f"START BATCH {batch_number}/{len(batches)}: "
-                f"{len(batch)} cases, {workers} workers",
+                f"{len({case.get('tool') or case.get('id') for case in batch})} tools / {len(batch)} cases, {workers} workers",
                 flush=True,
             )
             with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="oposite-lab") as executor:
