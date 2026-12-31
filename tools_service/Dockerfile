@@ -440,8 +440,9 @@ RUN git clone --depth 1 https://github.com/dolevf/graphql-cop /opt/tools/graphql
     && /usr/local/bin/graphql-cop --help >/dev/null
 
 RUN git clone --depth 1 https://github.com/swisskyrepo/SSRFmap /opt/tools/ssrfmap \
-    && printf '#!/bin/sh\nexec python3 /opt/tools/ssrfmap/ssrfmap.py "$@"\n' > /usr/local/bin/ssrfmap \
-    && chmod +x /usr/local/bin/ssrfmap
+    && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 /opt/tools/ssrfmap/ssrfmap.py "$@"\n' > /usr/local/bin/ssrfmap \
+    && chmod +x /usr/local/bin/ssrfmap \
+    && /usr/local/bin/ssrfmap --help >/dev/null
 
 RUN git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/tools/jwt_tool \
     && printf '#!/bin/sh\nexec python3 /opt/tools/jwt_tool/jwt_tool.py "$@"\n' > /usr/local/bin/jwt_tool \
