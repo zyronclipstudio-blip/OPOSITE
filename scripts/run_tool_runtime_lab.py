@@ -418,6 +418,7 @@ def docker_case_args(
     command: list[str],
     workspace_path: Path | str | None = None,
     container_name: str | None = None,
+    zap_log_path: Path | str | None = None,
 ) -> list[str]:
     """Build a bounded scanner container command with explicitly scoped fixture permissions."""
     args = ["run"]
@@ -462,9 +463,17 @@ def docker_case_args(
     if case.get("binary") == "hashcat":
         args.extend(["--tmpfs", "/home/oposite/.local/share/hashcat/sessions:rw,noexec,nosuid,size=32m,mode=1777"])
     if case.get("tool") in {"zap_scan", "dom_webapp_scan"}:
-        # ZAP writes zap.out relative to its working directory. The image's
-        # /app directory is read-only in lab containers, so run it from tmpfs.
-        args.extend(["--workdir", "/tmp"])
+        # ZAP expects to run from /zap and writes its startup log to /zap/zap.out.
+        # Keep the image read-only and grant write access to this one disposable file.
+        if zap_log_path is None:
+            raise ValueError("ZAP runtime cases require a disposable writable zap.out file")
+        log_path = Path(zap_log_path).resolve()
+        if not log_path.is_file():
+            raise ValueError("ZAP runtime log fixture is missing")
+        args.extend([
+            "--workdir", "/zap",
+            "--mount", f"type=bind,src={log_path},dst=/zap/zap.out",
+        ])
     if case.get("run_as_root", False):
         if case.get("tool") != "k8s_compliance_scan" or not case.get("local_only", False):
             raise ValueError("Root execution is only permitted for the isolated kube-bench local fixture")
@@ -509,16 +518,32 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
     started = time.monotonic()
     result_record: dict[str, Any]
     temporary_workspace: Any | None = None
+    temporary_zap_log: tempfile.TemporaryDirectory | None = None
+    zap_log_path: Path | None = None
     try:
         temporary_workspace, workspace_path = materialize_workspace_fixture(case, workspace_path)
+        if case.get("tool") in {"zap_scan", "dom_webapp_scan"}:
+            temporary_zap_log = tempfile.TemporaryDirectory(prefix="oposite-zap-log-")
+            zap_log_root = Path(temporary_zap_log.name)
+            zap_log_root.chmod(0o755)
+            zap_log_path = zap_log_root / "zap.out"
+            zap_log_path.touch()
+            zap_log_path.chmod(0o666)
         input_text = case.get("stdin")
         if isinstance(input_text, str):
             input_text = input_text.replace("{target_alias}", profile["target_alias"]).replace("{workspace_path}", "/workspace")
         result = docker(
-            docker_case_args(case, image, network, command, workspace_path, container_name),
+            docker_case_args(
+                case, image, network, command, workspace_path, container_name,
+                zap_log_path=zap_log_path,
+            ),
             case.get("timeout_seconds", 90), input_text=input_text,
         )
         output = (result.stdout or "") + (result.stderr or "")
+        if zap_log_path is not None and zap_log_path.is_file():
+            zap_log = zap_log_path.read_text(encoding="utf-8", errors="replace")
+            if zap_log:
+                output += "\nZAP STARTUP LOG:\n" + zap_log[-12000:]
         expected_output_file = case.get("expected_output_file")
         if expected_output_file:
             if workspace_path is None or not expected_output_file.startswith("/workspace/"):
@@ -561,6 +586,13 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
         except OSError as exc:
             cleanup_error = "; ".join(
                 value for value in (cleanup_error, f"Temporary fixture cleanup failed: {exc}") if value
+            )
+    if temporary_zap_log is not None:
+        try:
+            temporary_zap_log.cleanup()
+        except OSError as exc:
+            cleanup_error = "; ".join(
+                value for value in (cleanup_error, f"ZAP log fixture cleanup failed: {exc}") if value
             )
     if cleanup_error:
         result_record["status"] = "failed"
