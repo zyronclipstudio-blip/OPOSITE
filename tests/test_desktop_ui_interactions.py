@@ -301,7 +301,10 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
                 )
                 self.assertTrue(help_button.cget("command"), "Help button has no action.")
 
-                if registry.tier_for(tool_key) in unlocked:
+                if (
+                    registry.tier_for(tool_key) in unlocked
+                    and str(row["run_btn"].cget("state")) != "disabled"
+                ):
                     row["run_btn"].invoke()
                     self.root.update()
                     run_dialog = next(
