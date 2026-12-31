@@ -63,7 +63,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             {case["tool"] for case in workspace_cases},
             {
                 "code_scan", "python_code_scan", "iac_scan", "secret_scan",
-                "verified_secret_scan", "go_code_scan", "node_code_scan", "dns_toolkit_scan", "directory_scan", "vuln_scan", "smtp_enum_scan", "jslib_scan",
+                "verified_secret_scan", "go_code_scan", "node_code_scan", "dns_toolkit_scan", "directory_scan", "vuln_scan", "smtp_enum_scan", "jslib_scan", "param_scan",
             },
         )
         for case in workspace_cases:
@@ -113,7 +113,8 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
                          "{workspace_path}/arjun/parameters.txt")
         self.assertEqual(arjun["command"][arjun["command"].index("-m") + 1], "GET")
         wordlist = Path(__file__).resolve().parent / "tool_runtime_lab/fixtures/source-audit/arjun/parameters.txt"
-        self.assertEqual(wordlist.read_text(encoding="utf-8").splitlines(), ["q"])
+        self.assertEqual(len(wordlist.read_text(encoding="utf-8").splitlines()), 20)
+        self.assertIn("q", wordlist.read_text(encoding="utf-8").splitlines())
 
         dalfox = cases["dalfox_local_reflected_xss_fixture"]
         self.assertEqual(dalfox["tool"], "xss_scan")
