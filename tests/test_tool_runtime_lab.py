@@ -16,22 +16,22 @@ from scripts.install_pre_push_hook import HOOK_CONTENT
 
 
 class ToolRuntimeLabManifestTests(unittest.TestCase):
-    def test_runtime_lab_batches_up_to_50_cases_with_a_safe_five_worker_limit(self):
+    def test_runtime_lab_batches_up_to_20_cases_with_a_safe_five_worker_limit(self):
         from scripts.run_tool_runtime_lab import (
             DEFAULT_BATCH_SIZE, DEFAULT_WORKERS, MAX_BATCH_SIZE, MAX_WORKERS,
             iter_case_batches,
         )
         cases = [{"id": f"case-{index}"} for index in range(121)]
         batches = list(iter_case_batches(cases))
-        self.assertEqual([len(batch) for batch in batches], [50, 50, 21])
+        self.assertEqual([len(batch) for batch in batches], [20, 20, 20, 20, 20, 20, 1])
         self.assertEqual([case["id"] for batch in batches for case in batch],
                          [case["id"] for case in cases])
-        self.assertEqual(DEFAULT_BATCH_SIZE, 50)
+        self.assertEqual(DEFAULT_BATCH_SIZE, 20)
         self.assertEqual(DEFAULT_WORKERS, 5)
-        self.assertEqual(MAX_BATCH_SIZE, 50)
+        self.assertEqual(MAX_BATCH_SIZE, 20)
         self.assertEqual(MAX_WORKERS, 5)
         with self.assertRaisesRegex(ValueError, "batch_size must be between"):
-            list(iter_case_batches(cases, 51))
+            list(iter_case_batches(cases, 21))
         with self.assertRaisesRegex(ValueError, "batch_size must be between"):
             list(iter_case_batches(cases, 0))
 
