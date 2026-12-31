@@ -1,6 +1,7 @@
 """Regression tests for the isolated tool-runtime lab manifest and coverage."""
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from scripts.run_tool_runtime_lab import (
