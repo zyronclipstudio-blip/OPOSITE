@@ -305,7 +305,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         finally:
             temporary.cleanup()
 
-    def test_zap_cases_use_expected_workdir_and_only_a_disposable_writable_log_file(self):
+    def test_zap_cases_use_bounded_heap_and_only_scoped_writable_runtime_paths(self):
         import tempfile
 
         with tempfile.TemporaryDirectory() as directory:
@@ -314,19 +314,32 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             log_path = root / "zap.out"
             log_path.touch()
             log_path.chmod(0o666)
+            jvm_path = root / ".ZAP_JVM.properties"
+            jvm_path.write_text("-Xmx512m\\n", encoding="utf-8")
+            jvm_path.chmod(0o644)
             for tool in ("zap_scan", "dom_webapp_scan"):
                 with self.subTest(tool=tool):
                     args = docker_case_args(
                         {"tool": tool}, "zap-tools:lab", "isolated-net",
-                        ["zap-baseline.py"], zap_log_path=log_path,
+                        ["zap-baseline.py"], zap_log_path=log_path, zap_jvm_path=jvm_path,
                     )
                     tmpfs_args = [
                         args[index + 1] for index, value in enumerate(args[:-1]) if value == "--tmpfs"
                     ]
-                    self.assertEqual(tmpfs_args[0], "/tmp:rw,nosuid,size=256m,mode=1777")
+                    self.assertIn("/tmp:rw,nosuid,size=256m,mode=1777", tmpfs_args)
+                    self.assertIn("/home/zap:rw,nosuid,size=256m,mode=1777", tmpfs_args)
+                    self.assertIn("/home/zap/.ZAP:rw,nosuid,size=32m,mode=1777", tmpfs_args)
                     self.assertEqual(args[args.index("--workdir") + 1], "/zap")
+                    envs = [
+                        args[index + 1] for index, value in enumerate(args[:-1]) if value == "--env"
+                    ]
+                    self.assertIn("HOME=/home/zap", envs)
                     self.assertIn(
                         f"type=bind,src={log_path.resolve()},dst=/zap/zap.out", args
+                    )
+                    self.assertIn(
+                        f"type=bind,src={jvm_path.resolve()},dst=/home/zap/.ZAP/.ZAP_JVM.properties,readonly",
+                        args,
                     )
                     self.assertIn("--read-only", args)
                     self.assertEqual(args[args.index("--cap-drop") + 1], "ALL")
