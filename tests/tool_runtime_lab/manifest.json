@@ -76,134 +76,43 @@
   },
   "cases": [
     {
-      "id": "nmap_tcp_connect_port_3000",
-      "tool": "port_scan",
-      "binary": "nmap",
-      "profile": "juice_shop_http",
-      "command": [
-        "nmap",
-        "-sT",
-        "-Pn",
-        "-p",
-        "3000",
-        "-T2",
-        "{target_alias}"
-      ],
-      "expected_output_regex": "(?m)3000/tcp\\s+open",
-      "timeout_seconds": 90,
-      "capabilities": [
-        "NET_RAW"
-      ]
-    },
-    {
-      "id": "whatweb_http_fingerprint",
-      "tool": "tech_scan",
-      "binary": "whatweb",
-      "profile": "juice_shop_http",
-      "command": [
-        "whatweb",
-        "--color=never",
-        "-a",
-        "1",
-        "http://{target_alias}:3000"
-      ],
-      "expected_output_regex": "(?i)\\[200 OK\\].*Title\\[OWASP Juice Shop\\]",
-      "timeout_seconds": 90
-    },
-    {
-      "id": "httpx_http_status_and_title",
-      "tool": "probe_scan",
-      "binary": "httpx",
-      "profile": "juice_shop_http",
-      "command": [
-        "httpx",
-        "-silent",
-        "-status-code",
-        "-title",
-        "-u",
-        "http://{target_alias}:3000"
-      ],
-      "expected_output_regex": "(?i)\\[200\\].*OWASP Juice Shop",
-      "timeout_seconds": 90
-    },
-    {
-      "id": "shcheck_security_header_audit",
-      "tool": "headers_scan",
-      "binary": "shcheck",
-      "profile": "juice_shop_http",
-      "command": [
-        "shcheck",
-        "http://{target_alias}:3000"
-      ],
-      "expected_output_regex": "(?i)(missing|present|security header|strict-transport-security|content-security-policy|x-frame-options)",
-      "timeout_seconds": 60
-    },
-    {
-      "id": "wafw00f_waf_fingerprint",
-      "tool": "waf_scan",
-      "binary": "wafw00f",
-      "profile": "juice_shop_http",
-      "command": [
-        "wafw00f",
-        "http://{target_alias}:3000"
-      ],
-      "expected_output_regex": "(?i)(no waf|is behind|firewall)",
-      "timeout_seconds": 60
-    },
-    {
-      "id": "katana_same_origin_crawl",
-      "tool": "crawl_scan",
-      "binary": "katana",
-      "profile": "juice_shop_http",
-      "command": [
-        "katana",
-        "-u",
-        "http://{target_alias}:3000",
-        "-silent",
-        "-d",
-        "1"
-      ],
-      "expected_output_regex": "(?i)http://juice-shop:3000",
-      "timeout_seconds": 90
-    },
-    {
-      "id": "nikto_safe_web_server_baseline",
-      "tool": "web_scan",
-      "binary": "nikto",
-      "profile": "juice_shop_http",
-      "command": [
-        "nikto",
-        "-h",
-        "http://{target_alias}:3000",
-        "-ask",
-        "no",
-        "-T",
-        "123b"
-      ],
-      "expected_output_regex": "(?i)(target ip|target hostname|target port|server:)",
-      "timeout_seconds": 150
-    },
-    {
-      "id": "semgrep_local_rule_fixture",
-      "tool": "code_scan",
-      "binary": "semgrep",
-      "profile": "juice_shop_http",
+      "id": "altdns_local_offline_permutation_generation",
+      "tool": "subdomain_permutation_scan",
+      "binary": "altdns",
+      "profile": "web_fixture",
       "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
       "command": [
-        "semgrep",
-        "scan",
-        "--disable-version-check",
-        "--metrics=off",
-        "--jobs",
-        "1",
-        "--config",
-        "{workspace_path}/rules.yml",
-        "--json",
-        "--quiet",
-        "{workspace_path}/python"
+        "altdns",
+        "-i",
+        "{workspace_path}/altdns/seeds.txt",
+        "-o",
+        "/tmp/oposite-altdns-permutations.txt",
+        "-w",
+        "{workspace_path}/altdns/words.txt"
       ],
-      "expected_output_regex": "oposite-fixture-eval",
-      "timeout_seconds": 150
+      "expected_output_regex": "(?i)(dev-api|staging-api|api-dev|permutation|subdomain)",
+      "timeout_seconds": 60,
+      "expected_output_file": "/tmp/oposite-altdns-permutations.txt"
+    },
+    {
+      "id": "arjun_local_search_parameter_discovery",
+      "tool": "param_scan",
+      "binary": "arjun",
+      "profile": "web_fixture",
+      "command": [
+        "arjun",
+        "-u",
+        "http://{target_alias}/search",
+        "-m",
+        "GET",
+        "-w",
+        "{workspace_path}/arjun/parameters.txt",
+        "-t",
+        "1"
+      ],
+      "expected_output_regex": "(?i)(parameter.*\\bq\\b|\\bq\\b.*parameter|found.*\\bq\\b)",
+      "timeout_seconds": 90,
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit"
     },
     {
       "id": "bandit_python_eval_fixture",
@@ -224,6 +133,28 @@
         1
       ],
       "timeout_seconds": 90
+    },
+    {
+      "id": "brakeman_local_rails_sql_injection_fixture",
+      "tool": "ruby_code_scan",
+      "binary": "brakeman",
+      "profile": "web_fixture",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "brakeman",
+        "-q",
+        "-n",
+        "-f",
+        "json",
+        "{workspace_path}/ruby"
+      ],
+      "expected_output_regex": "(?i)(SQL Injection|sql_injection)",
+      "accepted_exit_codes": [
+        0,
+        1,
+        3
+      ],
+      "timeout_seconds": 60
     },
     {
       "id": "checkov_open_ssh_fixture",
@@ -247,6 +178,218 @@
         1
       ],
       "timeout_seconds": 120
+    },
+    {
+      "id": "cloudsplaining_local_iam_policy_fixture",
+      "tool": "iam_risk_scan",
+      "binary": "cloudsplaining",
+      "profile": "web_fixture",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "cloudsplaining",
+        "scan",
+        "--input-file",
+        "{workspace_path}/iam/policy.json",
+        "--output",
+        "/tmp"
+      ],
+      "expected_output_regex": "(?i)(wildcard|privilege|policy|finding|report)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "cmseek_local_cms_fingerprint",
+      "tool": "cms_scan",
+      "binary": "cmseek",
+      "profile": "web_fixture",
+      "command": [
+        "cmseek",
+        "-u",
+        "http://{target_alias}",
+        "--batch"
+      ],
+      "expected_output_regex": "(?i)(cms|scanning|not detected|not found)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "commix_local_bounded_command_injection_probe",
+      "tool": "cmdi_scan",
+      "binary": "commix",
+      "profile": "web_fixture",
+      "command": [
+        "commix",
+        "--url",
+        "http://{target_alias}/cmdi?ip=127.0.0.1",
+        "--batch",
+        "--level",
+        "1"
+      ],
+      "expected_output_regex": "(?i)(not injectable|not vulnerable|command injection|commix)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "corsy_local_cors_configuration_audit",
+      "tool": "cors_scan",
+      "binary": "corsy",
+      "profile": "juice_shop_http",
+      "command": [
+        "corsy",
+        "-u",
+        "http://{target_alias}:3000",
+        "-o",
+        "/tmp/oposite-corsy.json"
+      ],
+      "expected_output_regex": "(?i)(cors|origin|scanning|no)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "dalfox_local_reflected_xss_fixture",
+      "tool": "xss_scan",
+      "binary": "dalfox",
+      "profile": "web_fixture",
+      "command": [
+        "dalfox",
+        "url",
+        "http://{target_alias}/reflect?q=oposite"
+      ],
+      "expected_output_regex": "(?i)(POC|VULN|XSS)",
+      "timeout_seconds": 120,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "dig_local_dnssec_record_query",
+      "tool": "dnssec_scan",
+      "binary": "dig",
+      "profile": "juice_shop_http",
+      "command": [
+        "dig",
+        "+dnssec",
+        "{target_alias}",
+        "DNSKEY"
+      ],
+      "expected_output_regex": "(?i)(status: NOERROR|DNSKEY)",
+      "timeout_seconds": 30
+    },
+    {
+      "id": "dirhunt_local_route_discovery",
+      "tool": "smart_directory_scan",
+      "binary": "dirhunt",
+      "profile": "web_fixture",
+      "command": [
+        "dirhunt",
+        "http://{target_alias}/"
+      ],
+      "expected_output_regex": "(?i)(/api/|/assets/)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "dnsrecon_local_internal_dns_records",
+      "tool": "dns_scan",
+      "binary": "dnsrecon",
+      "profile": "juice_shop_http",
+      "command": [
+        "dnsrecon",
+        "-d",
+        "{target_alias}",
+        "-t",
+        "std",
+        "-j",
+        "/tmp/oposite-dnsrecon.json"
+      ],
+      "expected_output_regex": "(?i)(juice-shop|A)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "dnsx_internal_alias_resolution",
+      "tool": "dns_toolkit_scan",
+      "binary": "dnsx",
+      "profile": "juice_shop_http",
+      "command": [
+        "dnsx",
+        "-silent",
+        "-a",
+        "-resp",
+        "-r",
+        "127.0.0.11:53",
+        "-l",
+        "{workspace_path}/dns/domains.txt"
+      ],
+      "expected_output_regex": "(?i)juice-shop\\s+\\[A\\]\\s+\\[\\d{1,3}(?:\\.\\d{1,3}){3}\\]",
+      "timeout_seconds": 60,
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit"
+    },
+    {
+      "id": "droopescan_local_drupal_fingerprint",
+      "tool": "drupal_scan",
+      "binary": "droopescan",
+      "profile": "web_fixture",
+      "command": [
+        "droopescan",
+        "scan",
+        "drupal",
+        "-u",
+        "http://{target_alias}/drupal/",
+        "-e",
+        "i",
+        "-t",
+        "1"
+      ],
+      "expected_output_regex": "(?i)(Scan finished|No interesting urls found)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "enum4linux_local_smb_share_enum",
+      "tool": "smb_scan",
+      "binary": "enum4linux-ng",
+      "profile": "smb_fixture",
+      "command": [
+        "enum4linux-ng",
+        "-A",
+        "{target_alias}"
+      ],
+      "expected_output_regex": "(?i)public",
+      "timeout_seconds": 120
+    },
+    {
+      "id": "ffuf_known_route_discovery",
+      "tool": "directory_scan",
+      "binary": "ffuf",
+      "profile": "juice_shop_http",
+      "command": [
+        "ffuf",
+        "-u",
+        "http://{target_alias}:3000/FUZZ",
+        "-w",
+        "{workspace_path}/wordlists/web.txt",
+        "-mc",
+        "200",
+        "-s"
+      ],
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "expected_output_regex": "(?i)(robots\\.txt|ftp)",
+      "timeout_seconds": 90
+    },
+    {
+      "id": "git_dumper_local_exposed_git_config",
+      "tool": "git_scan",
+      "binary": "git-dumper",
+      "profile": "web_fixture",
+      "command": [
+        "git-dumper",
+        "http://{target_alias}/.git/",
+        "/tmp/oposite-git-dump"
+      ],
+      "expected_output_regex": "(?i)(Enumerating|Fetching|HEAD|refs/heads/main|fixture.txt)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0
+      ]
     },
     {
       "id": "gitleaks_dummy_aws_credential_fixture",
@@ -273,28 +416,24 @@
       "required_exit_code": 1
     },
     {
-      "id": "trufflehog_unverified_dummy_aws_credential_fixture",
-      "tool": "verified_secret_scan",
-      "binary": "trufflehog",
-      "profile": "juice_shop_http",
+      "id": "gobuster_local_known_route_discovery",
+      "tool": "vhost_scan",
+      "binary": "gobuster",
+      "profile": "web_fixture",
       "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
       "command": [
-        "trufflehog",
-        "filesystem",
-        "{workspace_path}/secrets",
-        "--json",
-        "--no-update",
-        "--no-verification"
+        "gobuster",
+        "dir",
+        "-u",
+        "http://{target_alias}/",
+        "-w",
+        "{workspace_path}/wordlists/web.txt",
+        "-t",
+        "1",
+        "--no-error"
       ],
-      "expected_output_regex": "(?i)\"DetectorName\":\"AWS\"",
-      "timeout_seconds": 120,
-      "accepted_exit_codes": [
-        0,
-        1,
-        183
-      ],
-      "generate_aws_dummy_credentials": true,
-      "sensitive_output": true
+      "expected_output_regex": "(?i)(robots\\.txt|/admin)",
+      "timeout_seconds": 60
     },
     {
       "id": "gosec_sql_string_concatenation_fixture",
@@ -317,41 +456,277 @@
       "required_exit_code": 1
     },
     {
-      "id": "njsscan_request_controlled_eval_fixture",
-      "tool": "node_code_scan",
-      "binary": "njsscan",
-      "profile": "juice_shop_http",
-      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "id": "gospider_local_same_origin_crawl",
+      "tool": "spider_scan",
+      "binary": "gospider",
+      "profile": "web_fixture",
       "command": [
-        "njsscan",
-        "--json",
-        "{workspace_path}/node"
+        "gospider",
+        "-s",
+        "http://{target_alias}/",
+        "-d",
+        "1",
+        "--debug"
       ],
-      "expected_output_regex": "(?i)(eval|cwe-95)",
-      "timeout_seconds": 120,
+      "expected_output_regex": "(?i)(http://web-fixture.test|/admin|/assets/app.js)",
+      "timeout_seconds": 90
+    },
+    {
+      "id": "gowitness_local_screenshot_attempt",
+      "tool": "screenshot_scan",
+      "binary": "gowitness",
+      "profile": "web_fixture",
+      "command": [
+        "gowitness",
+        "scan",
+        "single",
+        "--url",
+        "http://{target_alias}/",
+        "--screenshot-path",
+        "/tmp/oposite-gowitness",
+        "--screenshot-format",
+        "jpeg",
+        "--driver",
+        "gorod",
+        "--timeout",
+        "10",
+        "--delay",
+        "1",
+        "--write-stdout"
+      ],
+      "expected_output_regex": "(?i)(screenshot|captured|gowitness|saved|browser)",
+      "timeout_seconds": 45,
       "accepted_exit_codes": [
         0,
         1
       ]
     },
     {
-      "id": "dnsx_internal_alias_resolution",
-      "tool": "dns_toolkit_scan",
-      "binary": "dnsx",
+      "id": "graphql_cop_local_endpoint_audit",
+      "tool": "graphql_scan",
+      "binary": "graphql-cop",
+      "profile": "web_fixture",
+      "command": [
+        "graphql-cop",
+        "-t",
+        "http://{target_alias}/graphql"
+      ],
+      "expected_output_regex": "(?i)(GraphQL|introspection|vulnerable|query)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "hashcat_local_synthetic_hash_potfile_display",
+      "tool": "hash_crack_scan",
+      "binary": "hashcat",
+      "profile": "web_fixture",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "hashcat",
+        "-m",
+        "0",
+        "--show",
+        "--potfile-path",
+        "{workspace_path}/hashcat/potfile",
+        "{workspace_path}/hashcat/md5.txt"
+      ],
+      "expected_output_regex": "(?i)(5f4dcc3b5aa765d61d8327deb882cf99:password)",
+      "timeout_seconds": 45,
+      "writable_workspace": true
+    },
+    {
+      "id": "httpx_http_status_and_title",
+      "tool": "probe_scan",
+      "binary": "httpx",
       "profile": "juice_shop_http",
       "command": [
-        "dnsx",
+        "httpx",
         "-silent",
-        "-a",
-        "-resp",
-        "-r",
-        "127.0.0.11:53",
-        "-l",
-        "{workspace_path}/dns/domains.txt"
+        "-status-code",
+        "-title",
+        "-u",
+        "http://{target_alias}:3000"
       ],
-      "expected_output_regex": "(?i)juice-shop\\s+\\[A\\]\\s+\\[\\d{1,3}(?:\\.\\d{1,3}){3}\\]",
+      "expected_output_regex": "(?i)\\[200\\].*OWASP Juice Shop",
+      "timeout_seconds": 90
+    },
+    {
+      "id": "hydra_local_basic_auth_default_credential_fixture",
+      "tool": "bruteforce_scan",
+      "binary": "hydra",
+      "profile": "hydra_fixture",
+      "command": [
+        "hydra",
+        "-L",
+        "{workspace_path}/hydra/users.txt",
+        "-P",
+        "{workspace_path}/hydra/passwords.txt",
+        "-f",
+        "{target_alias}",
+        "http-get"
+      ],
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "expected_output_regex": "(?i)(login: admin password: admin|host:.*login: admin.*password: admin)",
       "timeout_seconds": 60,
-      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit"
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "ike_scan_local_closed_udp_negative_result",
+      "tool": "vpn_scan",
+      "binary": "ike-scan",
+      "profile": "web_fixture",
+      "command": [
+        "ike-scan",
+        "--timeout=100",
+        "--retry=1",
+        "{target_alias}"
+      ],
+      "expected_output_regex": "(?i)(hosts scanned|returned handshake|no response|ike-scan)",
+      "timeout_seconds": 30
+    },
+    {
+      "id": "joomscan_local_joomla_fingerprint",
+      "tool": "joomla_scan",
+      "binary": "joomscan",
+      "profile": "web_fixture",
+      "command": [
+        "joomscan",
+        "-u",
+        "http://{target_alias}/joomla/",
+        "--timeout",
+        "5"
+      ],
+      "expected_output_regex": "(?i)(Joomla|version|scan)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "jwt_tool_synthetic_none_algorithm_token",
+      "tool": "jwt_scan",
+      "binary": "jwt_tool",
+      "profile": "jwt_fixture",
+      "command": [
+        "jwt_tool",
+        "{target_alias}",
+        "-M",
+        "at"
+      ],
+      "expected_output_regex": "(?i)(JWT|algorithm|none|signature|vulnerab)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "katana_same_origin_crawl",
+      "tool": "crawl_scan",
+      "binary": "katana",
+      "profile": "juice_shop_http",
+      "command": [
+        "katana",
+        "-u",
+        "http://{target_alias}:3000",
+        "-silent",
+        "-d",
+        "1"
+      ],
+      "expected_output_regex": "(?i)http://juice-shop:3000",
+      "timeout_seconds": 90
+    },
+    {
+      "id": "kiterunner_local_api_route_discovery",
+      "tool": "api_scan",
+      "binary": "kr",
+      "profile": "web_fixture",
+      "command": [
+        "kr",
+        "scan",
+        "http://{target_alias}/",
+        "-A",
+        "apiroutes-210228",
+        "-t",
+        "1"
+      ],
+      "expected_output_regex": "(?i)(GET|/api/v1/users|scan)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "kube_bench_local_container_scope_audit",
+      "tool": "k8s_compliance_scan",
+      "binary": "kube-bench",
+      "profile": "web_fixture",
+      "command": [
+        "kube-bench",
+        "--config-dir",
+        "/etc/kube-bench/cfg",
+        "run",
+        "--targets",
+        "node,policies",
+        "--version",
+        "1.24"
+      ],
+      "expected_output_regex": "(?i)(\\[FAIL\\]|\\[WARN\\]|Summary|checks)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0,
+        1
+      ],
+      "local_only": true,
+      "run_as_root": true
+    },
+    {
+      "id": "kxss_local_reflected_parameter_stdin",
+      "tool": "reflected_param_scan",
+      "binary": "kxss",
+      "profile": "web_fixture",
+      "command": [
+        "kxss"
+      ],
+      "stdin": "http://{target_alias}/reflect?q=oposite\n",
+      "expected_output_regex": "(?i)(q|reflect|parameter|potential|no reflected)",
+      "timeout_seconds": 45
+    },
+    {
+      "id": "linkfinder_local_javascript_endpoint_discovery",
+      "tool": "js_endpoint_scan",
+      "binary": "linkfinder",
+      "profile": "web_fixture",
+      "command": [
+        "linkfinder",
+        "-i",
+        "http://{target_alias}/assets/app.js",
+        "-o",
+        "cli"
+      ],
+      "expected_output_regex": "(?i)(/api/v1/users|/api/v1/session)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "mobsfscan_local_android_source_fixture",
+      "tool": "mobile_scan",
+      "binary": "mobsfscan",
+      "profile": "web_fixture",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "mobsfscan",
+        "--json",
+        "--no-fail",
+        "--type",
+        "android",
+        "{workspace_path}/android"
+      ],
+      "expected_output_regex": "(?i)(WebView|javascript|findings|issues)",
+      "timeout_seconds": 60
     },
     {
       "id": "naabu_internal_tcp_connect_port_3000",
@@ -374,119 +749,56 @@
       "timeout_seconds": 60
     },
     {
-      "id": "ffuf_known_route_discovery",
-      "tool": "directory_scan",
-      "binary": "ffuf",
-      "profile": "juice_shop_http",
+      "id": "netexec_local_anonymous_smb_enumeration",
+      "tool": "ad_scan",
+      "binary": "crackmapexec",
+      "profile": "smb_fixture",
       "command": [
-        "ffuf",
-        "-u",
-        "http://{target_alias}:3000/FUZZ",
-        "-w",
-        "{workspace_path}/wordlists/web.txt",
-        "-mc",
-        "200",
-        "-s"
+        "crackmapexec",
+        "smb",
+        "{target_alias}"
       ],
-      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
-      "expected_output_regex": "(?i)(robots\\.txt|ftp)",
-      "timeout_seconds": 90
+      "expected_output_regex": "(?i)(SMB|OPOSITE|STATUS)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
     },
     {
-      "id": "nuclei_local_custom_http_template",
-      "tool": "vuln_scan",
-      "binary": "nuclei",
+      "id": "nikto_safe_web_server_baseline",
+      "tool": "web_scan",
+      "binary": "nikto",
       "profile": "juice_shop_http",
       "command": [
-        "nuclei",
-        "-u",
+        "nikto",
+        "-h",
         "http://{target_alias}:3000",
-        "-t",
-        "{workspace_path}/nuclei/juice-shop-title.yaml",
-        "-silent",
-        "-duc"
+        "-ask",
+        "no",
+        "-T",
+        "123b"
       ],
-      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
-      "expected_output_regex": "(?i)oposite-juice-shop-title",
-      "timeout_seconds": 90
-    },
-    {
-      "id": "sslscan_local_tls_protocol_audit",
-      "tool": "quick_tls_scan",
-      "binary": "sslscan",
-      "profile": "tls_fixture",
-      "command": [
-        "sslscan",
-        "--no-colour",
-        "{target_alias}:8443"
-      ],
-      "expected_output_regex": "(?i)(TLSv1\\.2|TLSv1\\.3)",
-      "timeout_seconds": 90
-    },
-    {
-      "id": "testssl_local_tls_protocol_audit",
-      "tool": "tls_scan",
-      "binary": "testssl.sh",
-      "profile": "tls_fixture",
-      "command": [
-        "testssl.sh",
-        "--quiet",
-        "--protocols",
-        "{target_alias}:8443"
-      ],
-      "expected_output_regex": "(?i)(TLS 1\\.2|TLS 1\\.3|TLSv1\\.2|TLSv1\\.3)",
+      "expected_output_regex": "(?i)(target ip|target hostname|target port|server:)",
       "timeout_seconds": 150
     },
     {
-      "id": "whois_local_synthetic_record",
-      "tool": "whois_scan",
-      "binary": "whois",
-      "profile": "whois_fixture",
-      "command": [
-        "whois",
-        "-h",
-        "{target_alias}",
-        "-p",
-        "4343",
-        "example"
-      ],
-      "expected_output_regex": "(?i)Registrar:\\s+OPOSITE LAB REGISTRAR",
-      "timeout_seconds": 60
-    },
-    {
-      "id": "sslyze_local_certificate_and_tls_audit",
-      "tool": "cert_scan",
-      "binary": "sslyze",
-      "profile": "tls_fixture",
-      "command": [
-        "sslyze",
-        "--certinfo",
-        "--tlsv1_2",
-        "--tlsv1_3",
-        "{target_alias}:8443"
-      ],
-      "expected_output_regex": "(?i)(TLS 1\\.2|TLS 1\\.3|Certificate Information)",
-      "timeout_seconds": 120
-    },
-    {
-      "id": "smtp_user_enum_local_vrfy_fixture",
-      "tool": "smtp_enum_scan",
-      "binary": "smtp-user-enum",
-      "profile": "smtp_fixture",
-      "command": [
-        "smtp-user-enum",
-        "-M",
-        "VRFY",
-        "-U",
-        "{workspace_path}/smtp/users.txt",
-        "-t",
-        "{target_alias}",
-        "-p",
-        "2525"
-      ],
+      "id": "njsscan_request_controlled_eval_fixture",
+      "tool": "node_code_scan",
+      "binary": "njsscan",
+      "profile": "juice_shop_http",
       "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
-      "expected_output_regex": "(?i)root.*(exists|found)",
-      "timeout_seconds": 90
+      "command": [
+        "njsscan",
+        "--json",
+        "{workspace_path}/node"
+      ],
+      "expected_output_regex": "(?i)(eval|cwe-95)",
+      "timeout_seconds": 120,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
     },
     {
       "id": "nmap_ftp_service_fingerprint",
@@ -510,161 +822,58 @@
       ]
     },
     {
-      "id": "enum4linux_local_smb_share_enum",
-      "tool": "smb_scan",
-      "binary": "enum4linux-ng",
-      "profile": "smb_fixture",
-      "command": [
-        "enum4linux-ng",
-        "-A",
-        "{target_alias}"
-      ],
-      "expected_output_regex": "(?i)public",
-      "timeout_seconds": 120
-    },
-    {
-      "id": "gospider_local_same_origin_crawl",
-      "tool": "spider_scan",
-      "binary": "gospider",
-      "profile": "web_fixture",
-      "command": [
-        "gospider",
-        "-s",
-        "http://{target_alias}/",
-        "-d",
-        "1",
-        "--debug"
-      ],
-      "expected_output_regex": "(?i)(http://web-fixture.test|/admin|/assets/app.js)",
-      "timeout_seconds": 90
-    },
-    {
-      "id": "linkfinder_local_javascript_endpoint_discovery",
-      "tool": "js_endpoint_scan",
-      "binary": "linkfinder",
-      "profile": "web_fixture",
-      "command": [
-        "linkfinder",
-        "-i",
-        "http://{target_alias}/assets/app.js",
-        "-o",
-        "cli"
-      ],
-      "expected_output_regex": "(?i)(/api/v1/users|/api/v1/session)",
-      "timeout_seconds": 60
-    },
-    {
-      "id": "secretfinder_local_javascript_secret_patterns",
-      "tool": "js_secret_scan",
-      "binary": "secretfinder",
-      "profile": "web_fixture",
-      "command": [
-        "secretfinder",
-        "-i",
-        "http://{target_alias}/assets/app.js",
-        "-o",
-        "cli"
-      ],
-      "expected_output_regex": "(?i)(AIza|googleApiKey|api key)",
-      "timeout_seconds": 60
-    },
-    {
-      "id": "parsero_local_robots_txt_analysis",
-      "tool": "robots_scan",
-      "binary": "parsero",
-      "profile": "web_fixture",
-      "command": [
-        "parsero",
-        "-u",
-        "http://{target_alias}"
-      ],
-      "expected_output_regex": "(?i)(/admin|disallow|robots)",
-      "timeout_seconds": 60
-    },
-    {
-      "id": "cmseek_local_cms_fingerprint",
-      "tool": "cms_scan",
-      "binary": "cmseek",
-      "profile": "web_fixture",
-      "command": [
-        "cmseek",
-        "-u",
-        "http://{target_alias}",
-        "--batch"
-      ],
-      "expected_output_regex": "(?i)(cms|scanning|not detected|not found)",
-      "timeout_seconds": 60
-    },
-    {
-      "id": "corsy_local_cors_configuration_audit",
-      "tool": "cors_scan",
-      "binary": "corsy",
+      "id": "nmap_tcp_connect_port_3000",
+      "tool": "port_scan",
+      "binary": "nmap",
       "profile": "juice_shop_http",
       "command": [
-        "corsy",
+        "nmap",
+        "-sT",
+        "-Pn",
+        "-p",
+        "3000",
+        "-T2",
+        "{target_alias}"
+      ],
+      "expected_output_regex": "(?m)3000/tcp\\s+open",
+      "timeout_seconds": 90,
+      "capabilities": [
+        "NET_RAW"
+      ]
+    },
+    {
+      "id": "nosqlmap_local_no_database_probe",
+      "tool": "nosqli_scan",
+      "binary": "nosqlmap",
+      "profile": "web_fixture",
+      "command": [
+        "nosqlmap",
+        "-u",
+        "http://{target_alias}/nosql"
+      ],
+      "expected_output_regex": "(?i)(NoSQLMap|MongoDB|database|connection|usage)",
+      "timeout_seconds": 45,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "nuclei_local_custom_http_template",
+      "tool": "vuln_scan",
+      "binary": "nuclei",
+      "profile": "juice_shop_http",
+      "command": [
+        "nuclei",
         "-u",
         "http://{target_alias}:3000",
-        "-o",
-        "/tmp/oposite-corsy.json"
-      ],
-      "expected_output_regex": "(?i)(cors|origin|scanning|no)",
-      "timeout_seconds": 60
-    },
-    {
-      "id": "whatwaf_local_waf_fingerprint",
-      "tool": "waf_bypass_scan",
-      "binary": "whatwaf",
-      "profile": "web_fixture",
-      "command": [
-        "whatwaf",
-        "-u",
-        "http://{target_alias}/reflect?q=oposite",
-        "--skip-update"
-      ],
-      "expected_output_regex": "(?i)(waf|firewall|protection|no)",
-      "timeout_seconds": 90
-    },
-    {
-      "id": "dnsrecon_local_internal_dns_records",
-      "tool": "dns_scan",
-      "binary": "dnsrecon",
-      "profile": "juice_shop_http",
-      "command": [
-        "dnsrecon",
-        "-d",
-        "{target_alias}",
         "-t",
-        "std",
-        "-j",
-        "/tmp/oposite-dnsrecon.json"
+        "{workspace_path}/nuclei/juice-shop-title.yaml",
+        "-silent",
+        "-duc"
       ],
-      "expected_output_regex": "(?i)(juice-shop|A)",
-      "timeout_seconds": 60
-    },
-    {
-      "id": "dig_local_dnssec_record_query",
-      "tool": "dnssec_scan",
-      "binary": "dig",
-      "profile": "juice_shop_http",
-      "command": [
-        "dig",
-        "+dnssec",
-        "{target_alias}",
-        "DNSKEY"
-      ],
-      "expected_output_regex": "(?i)(status: NOERROR|DNSKEY)",
-      "timeout_seconds": 30
-    },
-    {
-      "id": "snallygaster_local_exposed_file_audit",
-      "tool": "exposed_files_scan",
-      "binary": "snallygaster",
-      "profile": "web_fixture",
-      "command": [
-        "snallygaster",
-        "{target_alias}"
-      ],
-      "expected_output_regex": "(?i)(git_config|git/config|http://web-fixture.test|exposed)",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "expected_output_regex": "(?i)oposite-juice-shop-title",
       "timeout_seconds": 90
     },
     {
@@ -678,6 +887,19 @@
         "http://{target_alias}:3000"
       ],
       "expected_output_regex": "(?i)(redirect|oralyzer|parameter|no)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "parsero_local_robots_txt_analysis",
+      "tool": "robots_scan",
+      "binary": "parsero",
+      "profile": "web_fixture",
+      "command": [
+        "parsero",
+        "-u",
+        "http://{target_alias}"
+      ],
+      "expected_output_regex": "(?i)(/admin|disallow|robots)",
       "timeout_seconds": 60
     },
     {
@@ -706,6 +928,22 @@
       "timeout_seconds": 90
     },
     {
+      "id": "rdp_security_check_local_negotiation_fixture",
+      "tool": "rdp_scan",
+      "binary": "rdp-sec-check",
+      "profile": "rdp_fixture",
+      "command": [
+        "rdp-sec-check",
+        "{target_alias}"
+      ],
+      "expected_output_regex": "(?i)(RDP|security|protocol|connection|NLA|encryption)",
+      "timeout_seconds": 45,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
       "id": "retire_local_vulnerable_jquery_fixture",
       "tool": "jslib_scan",
       "binary": "retire",
@@ -727,41 +965,123 @@
       "timeout_seconds": 60
     },
     {
-      "id": "arjun_local_search_parameter_discovery",
-      "tool": "param_scan",
-      "binary": "arjun",
+      "id": "rustscan_local_http_port_discovery",
+      "tool": "ultra_fast_port_scan",
+      "binary": "rustscan",
       "profile": "web_fixture",
       "command": [
-        "arjun",
-        "-u",
-        "http://{target_alias}/search",
-        "-m",
-        "GET",
-        "-w",
-        "{workspace_path}/arjun/parameters.txt",
-        "-t",
-        "1"
+        "rustscan",
+        "-a",
+        "{target_alias}",
+        "-p",
+        "80",
+        "--ulimit",
+        "5000",
+        "--accessible"
       ],
-      "expected_output_regex": "(?i)(parameter.*\\bq\\b|\\bq\\b.*parameter|found.*\\bq\\b)",
-      "timeout_seconds": 90,
-      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit"
+      "expected_output_regex": "(?i)(Open [0-9.]+:80|80/tcp\\s+open)",
+      "timeout_seconds": 60
     },
     {
-      "id": "dalfox_local_reflected_xss_fixture",
-      "tool": "xss_scan",
-      "binary": "dalfox",
+      "id": "schemathesis_local_openapi_examples",
+      "tool": "api_fuzz_scan",
+      "binary": "schemathesis",
       "profile": "web_fixture",
       "command": [
-        "dalfox",
-        "url",
-        "http://{target_alias}/reflect?q=oposite"
+        "schemathesis",
+        "run",
+        "http://{target_alias}/openapi.json",
+        "--max-examples",
+        "1",
+        "--workers",
+        "1",
+        "--phases",
+        "examples",
+        "--no-color"
       ],
-      "expected_output_regex": "(?i)(POC|VULN|XSS)",
-      "timeout_seconds": 120,
-      "accepted_exit_codes": [
-        0,
-        1
-      ]
+      "expected_output_regex": "(?i)(Schemathesis|Test Cases|passed|GET /api/v1/users)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "secretfinder_local_javascript_secret_patterns",
+      "tool": "js_secret_scan",
+      "binary": "secretfinder",
+      "profile": "web_fixture",
+      "command": [
+        "secretfinder",
+        "-i",
+        "http://{target_alias}/assets/app.js",
+        "-o",
+        "cli"
+      ],
+      "expected_output_regex": "(?i)(AIza|googleApiKey|api key)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "semgrep_local_rule_fixture",
+      "tool": "code_scan",
+      "binary": "semgrep",
+      "profile": "juice_shop_http",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "semgrep",
+        "scan",
+        "--disable-version-check",
+        "--metrics=off",
+        "--jobs",
+        "1",
+        "--config",
+        "{workspace_path}/rules.yml",
+        "--json",
+        "--quiet",
+        "{workspace_path}/python"
+      ],
+      "expected_output_regex": "oposite-fixture-eval",
+      "timeout_seconds": 150
+    },
+    {
+      "id": "shcheck_security_header_audit",
+      "tool": "headers_scan",
+      "binary": "shcheck",
+      "profile": "juice_shop_http",
+      "command": [
+        "shcheck",
+        "http://{target_alias}:3000"
+      ],
+      "expected_output_regex": "(?i)(missing|present|security header|strict-transport-security|content-security-policy|x-frame-options)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "smtp_user_enum_local_vrfy_fixture",
+      "tool": "smtp_enum_scan",
+      "binary": "smtp-user-enum",
+      "profile": "smtp_fixture",
+      "command": [
+        "smtp-user-enum",
+        "-M",
+        "VRFY",
+        "-U",
+        "{workspace_path}/smtp/users.txt",
+        "-t",
+        "{target_alias}",
+        "-p",
+        "2525"
+      ],
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "expected_output_regex": "(?i)root.*(exists|found)",
+      "timeout_seconds": 90
+    },
+    {
+      "id": "snallygaster_local_exposed_file_audit",
+      "tool": "exposed_files_scan",
+      "binary": "snallygaster",
+      "profile": "web_fixture",
+      "command": [
+        "snallygaster",
+        "{target_alias}"
+      ],
+      "expected_output_regex": "(?i)(git_config|git/config|http://web-fixture.test|exposed)",
+      "timeout_seconds": 90
     },
     {
       "id": "sqlmap_local_boolean_sqli_fixture",
@@ -784,33 +1104,139 @@
       "timeout_seconds": 150
     },
     {
-      "id": "rustscan_local_http_port_discovery",
-      "tool": "ultra_fast_port_scan",
-      "binary": "rustscan",
+      "id": "ssh_audit_local_paramiko_server_handshake",
+      "tool": "ssh_audit_scan",
+      "binary": "ssh-audit",
+      "profile": "ssh_fixture",
+      "command": [
+        "ssh-audit",
+        "--skip-rate-test",
+        "{target_alias}"
+      ],
+      "expected_output_regex": "(?i)(using broken|weak cipher|server host key|message authentication code algorithms)",
+      "timeout_seconds": 45,
+      "accepted_exit_codes": [
+        0,
+        1,
+        3
+      ]
+    },
+    {
+      "id": "sslscan_local_tls_protocol_audit",
+      "tool": "quick_tls_scan",
+      "binary": "sslscan",
+      "profile": "tls_fixture",
+      "command": [
+        "sslscan",
+        "--no-colour",
+        "{target_alias}:8443"
+      ],
+      "expected_output_regex": "(?i)(TLSv1\\.2|TLSv1\\.3)",
+      "timeout_seconds": 90
+    },
+    {
+      "id": "sslyze_local_certificate_and_tls_audit",
+      "tool": "cert_scan",
+      "binary": "sslyze",
+      "profile": "tls_fixture",
+      "command": [
+        "sslyze",
+        "--certinfo",
+        "--tlsv1_2",
+        "--tlsv1_3",
+        "{target_alias}:8443"
+      ],
+      "expected_output_regex": "(?i)(TLS 1\\.2|TLS 1\\.3|Certificate Information)",
+      "timeout_seconds": 120
+    },
+    {
+      "id": "testssl_local_tls_protocol_audit",
+      "tool": "tls_scan",
+      "binary": "testssl.sh",
+      "profile": "tls_fixture",
+      "command": [
+        "testssl.sh",
+        "--quiet",
+        "--protocols",
+        "{target_alias}:8443"
+      ],
+      "expected_output_regex": "(?i)(TLS 1\\.2|TLS 1\\.3|TLSv1\\.2|TLSv1\\.3)",
+      "timeout_seconds": 150
+    },
+    {
+      "id": "tplmap_local_template_injection_probe",
+      "tool": "ssti_scan",
+      "binary": "tplmap",
       "profile": "web_fixture",
       "command": [
-        "rustscan",
-        "-a",
-        "{target_alias}",
-        "-p",
-        "80",
-        "--ulimit",
-        "5000",
-        "--accessible"
+        "tplmap",
+        "-u",
+        "http://{target_alias}/ssti?name=oposite",
+        "--level",
+        "1"
       ],
-      "expected_output_regex": "(?i)(Open [0-9.]+:80|80/tcp\\s+open)",
+      "expected_output_regex": "(?i)(No server-side template injection|No injection point|template engine|tplmap)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "trivy_local_terraform_misconfiguration_fixture",
+      "tool": "container_scan",
+      "binary": "trivy",
+      "profile": "web_fixture",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "trivy",
+        "fs",
+        "--scanners",
+        "misconfig",
+        "--skip-db-update",
+        "--skip-check-update",
+        "--skip-version-check",
+        "--format",
+        "json",
+        "{workspace_path}/terraform"
+      ],
+      "expected_output_regex": "(?i)(AVD-AWS|Misconfiguration|misconfigurations)",
       "timeout_seconds": 60
     },
     {
-      "id": "dirhunt_local_route_discovery",
-      "tool": "smart_directory_scan",
-      "binary": "dirhunt",
-      "profile": "web_fixture",
+      "id": "trufflehog_unverified_dummy_aws_credential_fixture",
+      "tool": "verified_secret_scan",
+      "binary": "trufflehog",
+      "profile": "juice_shop_http",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
       "command": [
-        "dirhunt",
-        "http://{target_alias}/"
+        "trufflehog",
+        "filesystem",
+        "{workspace_path}/secrets",
+        "--json",
+        "--no-update",
+        "--no-verification"
       ],
-      "expected_output_regex": "(?i)(/api/|/assets/)",
+      "expected_output_regex": "(?i)\"DetectorName\":\"AWS\"",
+      "timeout_seconds": 120,
+      "accepted_exit_codes": [
+        0,
+        1,
+        183
+      ],
+      "generate_aws_dummy_credentials": true,
+      "sensitive_output": true
+    },
+    {
+      "id": "wafw00f_waf_fingerprint",
+      "tool": "waf_scan",
+      "binary": "wafw00f",
+      "profile": "juice_shop_http",
+      "command": [
+        "wafw00f",
+        "http://{target_alias}:3000"
+      ],
+      "expected_output_regex": "(?i)(no waf|is behind|firewall)",
       "timeout_seconds": 60
     },
     {
@@ -846,154 +1272,78 @@
       "timeout_seconds": 60
     },
     {
-      "id": "droopescan_local_drupal_fingerprint",
-      "tool": "drupal_scan",
-      "binary": "droopescan",
+      "id": "whatwaf_local_waf_fingerprint",
+      "tool": "waf_bypass_scan",
+      "binary": "whatwaf",
       "profile": "web_fixture",
       "command": [
-        "droopescan",
-        "scan",
-        "drupal",
+        "whatwaf",
         "-u",
-        "http://{target_alias}/drupal/",
-        "-e",
-        "i",
-        "-t",
-        "1"
+        "http://{target_alias}/reflect?q=oposite",
+        "--skip-update"
       ],
-      "expected_output_regex": "(?i)(Scan finished|No interesting urls found)",
-      "timeout_seconds": 60
+      "expected_output_regex": "(?i)(waf|firewall|protection|no)",
+      "timeout_seconds": 90
     },
     {
-      "id": "schemathesis_local_openapi_examples",
-      "tool": "api_fuzz_scan",
-      "binary": "schemathesis",
-      "profile": "web_fixture",
+      "id": "whatweb_http_fingerprint",
+      "tool": "tech_scan",
+      "binary": "whatweb",
+      "profile": "juice_shop_http",
       "command": [
-        "schemathesis",
-        "run",
-        "http://{target_alias}/openapi.json",
-        "--max-examples",
+        "whatweb",
+        "--color=never",
+        "-a",
         "1",
-        "--workers",
-        "1",
-        "--phases",
-        "examples",
-        "--no-color"
+        "http://{target_alias}:3000"
       ],
-      "expected_output_regex": "(?i)(Schemathesis|Test Cases|passed|GET /api/v1/users)",
+      "expected_output_regex": "(?i)\\[200 OK\\].*Title\\[OWASP Juice Shop\\]",
+      "timeout_seconds": 90
+    },
+    {
+      "id": "whois_local_synthetic_record",
+      "tool": "whois_scan",
+      "binary": "whois",
+      "profile": "whois_fixture",
+      "command": [
+        "whois",
+        "-h",
+        "{target_alias}",
+        "-p",
+        "4343",
+        "example"
+      ],
+      "expected_output_regex": "(?i)Registrar:\\s+OPOSITE LAB REGISTRAR",
       "timeout_seconds": 60
     },
     {
-      "id": "brakeman_local_rails_sql_injection_fixture",
-      "tool": "ruby_code_scan",
-      "binary": "brakeman",
+      "id": "wpscan_local_wordpress_core_discovery_only",
+      "tool": "wordpress_scan",
+      "binary": "wpscan",
       "profile": "web_fixture",
-      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
       "command": [
-        "brakeman",
-        "-q",
-        "-n",
-        "-f",
-        "json",
-        "{workspace_path}/ruby"
-      ],
-      "expected_output_regex": "(?i)(SQL Injection|sql_injection)",
-      "accepted_exit_codes": [
-        0,
-        1,
-        3
-      ],
-      "timeout_seconds": 60
-    },
-    {
-      "id": "trivy_local_terraform_misconfiguration_fixture",
-      "tool": "container_scan",
-      "binary": "trivy",
-      "profile": "web_fixture",
-      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
-      "command": [
-        "trivy",
-        "fs",
-        "--scanners",
-        "misconfig",
-        "--skip-db-update",
-        "--skip-check-update",
-        "--skip-version-check",
+        "wpscan",
+        "--url",
+        "http://{target_alias}/wp/",
+        "--no-banner",
         "--format",
         "json",
-        "{workspace_path}/terraform"
+        "--no-update"
       ],
-      "expected_output_regex": "(?i)(AVD-AWS|Misconfiguration|misconfigurations)",
-      "timeout_seconds": 60
+      "expected_output_regex": "(?i)6\\\\.4\\\\.3",
+      "timeout_seconds": 120,
+      "verification_scope": "discovery_only"
     },
     {
-      "id": "mobsfscan_local_android_source_fixture",
-      "tool": "mobile_scan",
-      "binary": "mobsfscan",
-      "profile": "web_fixture",
-      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "id": "wshawk_local_websocket_endpoint_scan",
+      "tool": "websocket_scan",
+      "binary": "wshawk",
+      "profile": "websocket_fixture",
       "command": [
-        "mobsfscan",
-        "--json",
-        "--no-fail",
-        "--type",
-        "android",
-        "{workspace_path}/android"
+        "wshawk",
+        "ws://{target_alias}:8765/ws"
       ],
-      "expected_output_regex": "(?i)(WebView|javascript|findings|issues)",
-      "timeout_seconds": 60
-    },
-    {
-      "id": "gobuster_local_known_route_discovery",
-      "tool": "vhost_scan",
-      "binary": "gobuster",
-      "profile": "web_fixture",
-      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
-      "command": [
-        "gobuster",
-        "dir",
-        "-u",
-        "http://{target_alias}/",
-        "-w",
-        "{workspace_path}/wordlists/web.txt",
-        "-t",
-        "1",
-        "--no-error"
-      ],
-      "expected_output_regex": "(?i)(robots\\.txt|/admin)",
-      "timeout_seconds": 60
-    },
-    {
-      "id": "tplmap_local_template_injection_probe",
-      "tool": "ssti_scan",
-      "binary": "tplmap",
-      "profile": "web_fixture",
-      "command": [
-        "tplmap",
-        "-u",
-        "http://{target_alias}/ssti?name=oposite",
-        "--level",
-        "1"
-      ],
-      "expected_output_regex": "(?i)(No server-side template injection|No injection point|template engine|tplmap)",
-      "timeout_seconds": 60,
-      "accepted_exit_codes": [
-        0,
-        1
-      ]
-    },
-    {
-      "id": "graphql_cop_local_endpoint_audit",
-      "tool": "graphql_scan",
-      "binary": "graphql-cop",
-      "profile": "web_fixture",
-      "command": [
-        "graphql-cop",
-        "-t",
-        "http://{target_alias}/graphql"
-      ],
-      "expected_output_regex": "(?i)(GraphQL|introspection|vulnerable|query)",
+      "expected_output_regex": "(?i)(websocket|handshake|connected|wshawk)",
       "timeout_seconds": 60,
       "accepted_exit_codes": [
         0,
@@ -1016,338 +1366,6 @@
         0,
         1
       ]
-    },
-    {
-      "id": "joomscan_local_joomla_fingerprint",
-      "tool": "joomla_scan",
-      "binary": "joomscan",
-      "profile": "web_fixture",
-      "command": [
-        "joomscan",
-        "-u",
-        "http://{target_alias}/joomla/",
-        "--timeout",
-        "5"
-      ],
-      "expected_output_regex": "(?i)(Joomla|version|scan)",
-      "timeout_seconds": 60
-    },
-    {
-      "id": "kiterunner_local_api_route_discovery",
-      "tool": "api_scan",
-      "binary": "kr",
-      "profile": "web_fixture",
-      "command": [
-        "kr",
-        "scan",
-        "http://{target_alias}/",
-        "-A",
-        "apiroutes-210228",
-        "-t",
-        "1"
-      ],
-      "expected_output_regex": "(?i)(GET|/api/v1/users|scan)",
-      "timeout_seconds": 60,
-      "accepted_exit_codes": [
-        0,
-        1
-      ]
-    },
-    {
-      "id": "netexec_local_anonymous_smb_enumeration",
-      "tool": "ad_scan",
-      "binary": "crackmapexec",
-      "profile": "smb_fixture",
-      "command": [
-        "crackmapexec",
-        "smb",
-        "{target_alias}"
-      ],
-      "expected_output_regex": "(?i)(SMB|OPOSITE|STATUS)",
-      "timeout_seconds": 60,
-      "accepted_exit_codes": [
-        0,
-        1
-      ]
-    },
-    {
-      "id": "altdns_local_offline_permutation_generation",
-      "tool": "subdomain_permutation_scan",
-      "binary": "altdns",
-      "profile": "web_fixture",
-      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
-      "command": [
-        "altdns",
-        "-i",
-        "{workspace_path}/altdns/seeds.txt",
-        "-o",
-        "/tmp/oposite-altdns-permutations.txt",
-        "-w",
-        "{workspace_path}/altdns/words.txt"
-      ],
-      "expected_output_regex": "(?i)(dev-api|staging-api|api-dev|permutation|subdomain)",
-      "timeout_seconds": 60,
-      "expected_output_file": "/tmp/oposite-altdns-permutations.txt"
-    },
-    {
-      "id": "cloudsplaining_local_iam_policy_fixture",
-      "tool": "iam_risk_scan",
-      "binary": "cloudsplaining",
-      "profile": "web_fixture",
-      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
-      "command": [
-        "cloudsplaining",
-        "scan",
-        "--input-file",
-        "{workspace_path}/iam/policy.json",
-        "--output",
-        "/tmp"
-      ],
-      "expected_output_regex": "(?i)(wildcard|privilege|policy|finding|report)",
-      "timeout_seconds": 60
-    },
-    {
-      "id": "git_dumper_local_exposed_git_config",
-      "tool": "git_scan",
-      "binary": "git-dumper",
-      "profile": "web_fixture",
-      "command": [
-        "git-dumper",
-        "http://{target_alias}/.git/",
-        "/tmp/oposite-git-dump"
-      ],
-      "expected_output_regex": "(?i)(Enumerating|Fetching|HEAD|refs/heads/main|fixture.txt)",
-      "timeout_seconds": 60,
-      "accepted_exit_codes": [
-        0
-      ]
-    },
-    {
-      "id": "commix_local_bounded_command_injection_probe",
-      "tool": "cmdi_scan",
-      "binary": "commix",
-      "profile": "web_fixture",
-      "command": [
-        "commix",
-        "--url",
-        "http://{target_alias}/cmdi?ip=127.0.0.1",
-        "--batch",
-        "--level",
-        "1"
-      ],
-      "expected_output_regex": "(?i)(not injectable|not vulnerable|command injection|commix)",
-      "timeout_seconds": 60,
-      "accepted_exit_codes": [
-        0,
-        1
-      ]
-    },
-    {
-      "id": "nosqlmap_local_no_database_probe",
-      "tool": "nosqli_scan",
-      "binary": "nosqlmap",
-      "profile": "web_fixture",
-      "command": [
-        "nosqlmap",
-        "-u",
-        "http://{target_alias}/nosql"
-      ],
-      "expected_output_regex": "(?i)(NoSQLMap|MongoDB|database|connection|usage)",
-      "timeout_seconds": 45,
-      "accepted_exit_codes": [
-        0,
-        1
-      ]
-    },
-    {
-      "id": "gowitness_local_screenshot_attempt",
-      "tool": "screenshot_scan",
-      "binary": "gowitness",
-      "profile": "web_fixture",
-      "command": [
-        "gowitness",
-        "scan",
-        "single",
-        "--url",
-        "http://{target_alias}/",
-        "--screenshot-path",
-        "/tmp/oposite-gowitness",
-        "--screenshot-format",
-        "jpeg",
-        "--driver",
-        "gorod",
-        "--timeout",
-        "10",
-        "--delay",
-        "1",
-        "--write-stdout"
-      ],
-      "expected_output_regex": "(?i)(screenshot|captured|gowitness|saved|browser)",
-      "timeout_seconds": 45,
-      "accepted_exit_codes": [
-        0,
-        1
-      ]
-    },
-    {
-      "id": "jwt_tool_synthetic_none_algorithm_token",
-      "tool": "jwt_scan",
-      "binary": "jwt_tool",
-      "profile": "jwt_fixture",
-      "command": [
-        "jwt_tool",
-        "{target_alias}",
-        "-M",
-        "at"
-      ],
-      "expected_output_regex": "(?i)(JWT|algorithm|none|signature|vulnerab)",
-      "timeout_seconds": 60,
-      "accepted_exit_codes": [
-        0,
-        1
-      ]
-    },
-    {
-      "id": "kxss_local_reflected_parameter_stdin",
-      "tool": "reflected_param_scan",
-      "binary": "kxss",
-      "profile": "web_fixture",
-      "command": [
-        "kxss"
-      ],
-      "stdin": "http://{target_alias}/reflect?q=oposite\n",
-      "expected_output_regex": "(?i)(q|reflect|parameter|potential|no reflected)",
-      "timeout_seconds": 45
-    },
-    {
-      "id": "hydra_local_basic_auth_default_credential_fixture",
-      "tool": "bruteforce_scan",
-      "binary": "hydra",
-      "profile": "hydra_fixture",
-      "command": [
-        "hydra",
-        "-L",
-        "{workspace_path}/hydra/users.txt",
-        "-P",
-        "{workspace_path}/hydra/passwords.txt",
-        "-f",
-        "{target_alias}",
-        "http-get"
-      ],
-      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
-      "expected_output_regex": "(?i)(login: admin password: admin|host:.*login: admin.*password: admin)",
-      "timeout_seconds": 60,
-      "accepted_exit_codes": [
-        0,
-        1
-      ]
-    },
-    {
-      "id": "hashcat_local_synthetic_hash_potfile_display",
-      "tool": "hash_crack_scan",
-      "binary": "hashcat",
-      "profile": "web_fixture",
-      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
-      "command": [
-        "hashcat",
-        "-m",
-        "0",
-        "--show",
-        "--potfile-path",
-        "{workspace_path}/hashcat/potfile",
-        "{workspace_path}/hashcat/md5.txt"
-      ],
-      "expected_output_regex": "(?i)(5f4dcc3b5aa765d61d8327deb882cf99:password)",
-      "timeout_seconds": 45,
-      "writable_workspace": true
-    },
-    {
-      "id": "ssh_audit_local_paramiko_server_handshake",
-      "tool": "ssh_audit_scan",
-      "binary": "ssh-audit",
-      "profile": "ssh_fixture",
-      "command": [
-        "ssh-audit",
-        "--skip-rate-test",
-        "{target_alias}"
-      ],
-      "expected_output_regex": "(?i)(using broken|weak cipher|server host key|message authentication code algorithms)",
-      "timeout_seconds": 45,
-      "accepted_exit_codes": [
-        0,
-        1,
-        3
-      ]
-    },
-    {
-      "id": "wshawk_local_websocket_endpoint_scan",
-      "tool": "websocket_scan",
-      "binary": "wshawk",
-      "profile": "websocket_fixture",
-      "command": [
-        "wshawk",
-        "ws://{target_alias}:8765/ws"
-      ],
-      "expected_output_regex": "(?i)(websocket|handshake|connected|wshawk)",
-      "timeout_seconds": 60,
-      "accepted_exit_codes": [
-        0,
-        1
-      ]
-    },
-    {
-      "id": "kube_bench_local_container_scope_audit",
-      "tool": "k8s_compliance_scan",
-      "binary": "kube-bench",
-      "profile": "web_fixture",
-      "command": [
-        "kube-bench",
-        "--config-dir",
-        "/etc/kube-bench/cfg",
-        "run",
-        "--targets",
-        "node,policies",
-        "--version",
-        "1.24"
-      ],
-      "expected_output_regex": "(?i)(\\[FAIL\\]|\\[WARN\\]|Summary|checks)",
-      "timeout_seconds": 60,
-      "accepted_exit_codes": [
-        0,
-        1
-      ],
-      "local_only": true,
-      "run_as_root": true
-    },
-    {
-      "id": "rdp_security_check_local_negotiation_fixture",
-      "tool": "rdp_scan",
-      "binary": "rdp-sec-check",
-      "profile": "rdp_fixture",
-      "command": [
-        "rdp-sec-check",
-        "{target_alias}"
-      ],
-      "expected_output_regex": "(?i)(RDP|security|protocol|connection|NLA|encryption)",
-      "timeout_seconds": 45,
-      "accepted_exit_codes": [
-        0,
-        1
-      ]
-    },
-    {
-      "id": "ike_scan_local_closed_udp_negative_result",
-      "tool": "vpn_scan",
-      "binary": "ike-scan",
-      "profile": "web_fixture",
-      "command": [
-        "ike-scan",
-        "--timeout=100",
-        "--retry=1",
-        "{target_alias}"
-      ],
-      "expected_output_regex": "(?i)(hosts scanned|returned handshake|no response|ike-scan)",
-      "timeout_seconds": 30
     }
   ],
   "unverified_tools": [
