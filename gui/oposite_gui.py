@@ -82,6 +82,7 @@ _CARD = theme.CARD
 _CARD_BORDER = theme.CARD_BORDER
 _CARD_ALT = theme.CARD_ALT
 _CARD_HIGHLIGHT = theme.CARD_HIGHLIGHT
+_GOLD_SOFT = theme.GOLD_SOFT
 _FG = theme.FG
 _MUTED = theme.MUTED
 _GOLD = theme.get_accent()  # brand accent - title, prompt; user-pickable
