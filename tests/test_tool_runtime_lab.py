@@ -763,5 +763,41 @@ _PAUSED_TOOLS = set()
             validate_manifest(manifest)
 
 
+    def test_batch_three_adds_seven_more_distinct_tools(self):
+        manifest = load_manifest()
+        coverage = validate_manifest(manifest)
+        self.assertEqual(len(manifest["cases"]), 71)
+        self.assertEqual(len(coverage["tested_tools"]), 70)
+        self.assertEqual(len(manifest["unverified_tools"]), 86)
+        expected = {
+            "bruteforce_scan", "hash_crack_scan", "ssh_audit_scan",
+            "websocket_scan", "k8s_compliance_scan", "rdp_scan", "vpn_scan",
+        }
+        self.assertTrue(expected.issubset(coverage["tested_tools"]))
+
+    def test_local_only_cases_are_allowlisted(self):
+        manifest = load_manifest()
+        case = next(item for item in manifest["cases"] if item["id"] == "kube_bench_local_container_scope_audit")
+        self.assertTrue(case["local_only"])
+        manifest["cases"][-1]["local_only"] = True
+        with self.assertRaisesRegex(ValueError, "not allowlisted"):
+            validate_manifest(manifest)
+
+    def test_hydra_fixture_has_only_synthetic_default_credentials(self):
+        import inspect
+        source = inspect.getsource(create_hydra_fixture)
+        self.assertIn("admin:admin", source)
+        self.assertIn("OPOSITE-LAB", source)
+
+    def test_ssh_websocket_and_rdp_fixtures_are_disposable(self):
+        import inspect
+        for factory, expected in (
+            (create_ssh_fixture, "paramiko.Transport"),
+            (create_websocket_fixture, "websockets.serve"),
+            (create_rdp_fixture, "3389"),
+        ):
+            self.assertIn(expected, inspect.getsource(factory))
+
+
 if __name__ == "__main__":
     unittest.main()

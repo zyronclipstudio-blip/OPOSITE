@@ -76,3 +76,8 @@ Secret-scanning cases store placeholders only. The runner copies the fixture int
 ### Batch 3: 14 additional registered tools
 
 This batch adds local fixture coverage for template injection, GraphQL and XML endpoint checks, Joomla fingerprinting, API route discovery, anonymous SMB enumeration, offline subdomain permutations, IAM policy analysis, exposed Git metadata, command-injection probing, NoSQL endpoint handling, screenshot capture, a synthetic JWT, and reflected-parameter discovery. Results are counted only after the real tool process returns the expected evidence. Cloud-account, real Active Directory, Windows-host, and device-dependent tools remain explicitly unverified until tested in their proper environments.
+
+
+### Batch 4: seven additional distinct tools
+
+This batch adds a synthetic HTTP Basic Auth target for a tightly bounded Hydra check, offline Hashcat potfile parsing with a synthetic hash, a Paramiko-backed SSH protocol fixture, a local WebSocket echo service, a container-scoped kube-bench invocation, a minimal RDP negotiation responder, and a closed-port IKE negative-result check. The Hashcat case verifies offline hash/potfile parsing, not GPU cracking; kube-bench is explicitly container-scoped and does not certify a Kubernetes cluster. The IKE case verifies bounded no-response handling, not a live VPN finding.

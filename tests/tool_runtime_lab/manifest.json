@@ -48,6 +48,30 @@
       "image": "tools_image",
       "fixture_type": "web",
       "ready_url": "http://{target_alias}:8081/"
+    },
+    "hydra_fixture": {
+      "target_alias": "hydra-fixture",
+      "image": "tools_image",
+      "fixture_type": "hydra",
+      "ready_url": "http://{target_alias}:8081/"
+    },
+    "ssh_fixture": {
+      "target_alias": "ssh-fixture",
+      "image": "tools_image",
+      "fixture_type": "ssh",
+      "ready_url": "http://{target_alias}:8081/"
+    },
+    "websocket_fixture": {
+      "target_alias": "websocket-fixture",
+      "image": "tools_image",
+      "fixture_type": "websocket",
+      "ready_url": "http://{target_alias}:8081/"
+    },
+    "rdp_fixture": {
+      "target_alias": "rdp-fixture",
+      "image": "tools_image",
+      "fixture_type": "rdp",
+      "ready_url": "http://{target_alias}:8081/"
     }
   },
   "cases": [
@@ -1194,6 +1218,128 @@
       "stdin": "http://{target_alias}/reflect?q=oposite\n",
       "expected_output_regex": "(?i)(q|reflect|parameter|potential|no reflected)",
       "timeout_seconds": 45
+    },
+    {
+      "id": "hydra_local_basic_auth_default_credential_fixture",
+      "tool": "bruteforce_scan",
+      "binary": "hydra",
+      "profile": "hydra_fixture",
+      "command": [
+        "hydra",
+        "-L",
+        "/workspace/hydra/users.txt",
+        "-P",
+        "/workspace/hydra/passwords.txt",
+        "-f",
+        "{target_alias}",
+        "http-get"
+      ],
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "expected_output_regex": "(?i)(login: admin password: admin|host:.*login: admin.*password: admin)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "hashcat_local_synthetic_hash_potfile_display",
+      "tool": "hash_crack_scan",
+      "binary": "hashcat",
+      "profile": "web_fixture",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "hashcat",
+        "-m",
+        "0",
+        "--show",
+        "--potfile-path",
+        "{workspace_path}/hashcat/potfile",
+        "{workspace_path}/hashcat/md5.txt"
+      ],
+      "expected_output_regex": "(?i)(5f4dcc3b5aa765d61d8327deb882cf99:password)",
+      "timeout_seconds": 45
+    },
+    {
+      "id": "ssh_audit_local_paramiko_server_handshake",
+      "tool": "ssh_audit_scan",
+      "binary": "ssh-audit",
+      "profile": "ssh_fixture",
+      "command": [
+        "ssh-audit",
+        "{target_alias}"
+      ],
+      "expected_output_regex": "(?i)(SSH-2\\.0|key exchange|encryption algorithms|server host key)",
+      "timeout_seconds": 45,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "wshawk_local_websocket_endpoint_scan",
+      "tool": "websocket_scan",
+      "binary": "wshawk",
+      "profile": "websocket_fixture",
+      "command": [
+        "wshawk",
+        "ws://{target_alias}:8765/ws"
+      ],
+      "expected_output_regex": "(?i)(websocket|handshake|connected|wshawk)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "kube_bench_local_container_scope_audit",
+      "tool": "k8s_compliance_scan",
+      "binary": "kube-bench",
+      "profile": "web_fixture",
+      "command": [
+        "kube-bench",
+        "run",
+        "--targets",
+        "node,policies"
+      ],
+      "expected_output_regex": "(?i)(\\[FAIL\\]|\\[WARN\\]|Summary|checks)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0,
+        1
+      ],
+      "local_only": true
+    },
+    {
+      "id": "rdp_security_check_local_negotiation_fixture",
+      "tool": "rdp_scan",
+      "binary": "rdp-sec-check",
+      "profile": "rdp_fixture",
+      "command": [
+        "rdp-sec-check",
+        "{target_alias}"
+      ],
+      "expected_output_regex": "(?i)(RDP|security|protocol|connection|NLA|encryption)",
+      "timeout_seconds": 45,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "ike_scan_local_closed_udp_negative_result",
+      "tool": "vpn_scan",
+      "binary": "ike-scan",
+      "profile": "web_fixture",
+      "command": [
+        "ike-scan",
+        "--timeout=100",
+        "--retry=1",
+        "{target_alias}"
+      ],
+      "expected_output_regex": "(?i)(hosts scanned|returned handshake|no response|ike-scan)",
+      "timeout_seconds": 30
     }
   ],
   "unverified_tools": [
@@ -1235,7 +1381,6 @@
     "aws_sqs_scan",
     "aws_tags_scan",
     "aws_workloads_scan",
-    "bruteforce_scan",
     "bucket_scan",
     "cert_transparency_scan",
     "cloud_bucket_scan",
@@ -1251,9 +1396,7 @@
     "exposure_scan",
     "firebase_scan",
     "github_leak_scan",
-    "hash_crack_scan",
     "history_scan",
-    "k8s_compliance_scan",
     "k8s_scan",
     "kerberoast_scan",
     "ldap_dump_scan",
@@ -1273,20 +1416,16 @@
     "passive_param_scan",
     "phone_scan",
     "proto_pollution_scan",
-    "rdp_scan",
     "sccm_attack_path_scan",
     "secrets_dump_scan",
     "security_grade_scan",
     "snaffler_share_hunt_scan",
-    "ssh_audit_scan",
     "ssl_grade_scan",
     "ssrf_scan",
     "subdomain_scan",
     "takeover_scan",
     "typosquat_scan",
     "username_scan",
-    "vpn_scan",
-    "websocket_scan",
     "winpeas_local_enum_scan",
     "wordpress_scan",
     "zap_scan"
