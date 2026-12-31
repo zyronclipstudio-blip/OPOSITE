@@ -378,6 +378,24 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             for window in self._top_levels()
         ))
 
+    def test_status_footer_reflects_active_target_and_guardian_state(self):
+        workspace = self.app.workspace
+        with mock.patch(
+            "gui.oposite_gui.guardian.load_scope",
+            return_value=["owned.example"],
+        ):
+            self.app._set_active_target("owned.example")
+        self.root.update()
+        self.assertEqual(self.app._active_target_status_var.get(), "ACTIVE TARGET: owned.example")
+        self.assertTrue(workspace.status_bar.winfo_viewable())
+        footer_text = [
+            widget.cget("text")
+            for widget in self._walk(workspace.status_bar)
+            if isinstance(widget, tk.Label) and widget.cget("text")
+        ]
+        self.assertIn("GUARDIAN GATE ON", footer_text)
+        self.assertIn("LOCAL  •  WINDOWS", footer_text)
+
     def test_welcome_cards_and_footer_fit_above_terminal(self):
         self.root.update()
         workspace = self.app.workspace
