@@ -111,9 +111,13 @@ Start-Sleep -Seconds 5
 
 # Open the actual Tools catalogue and search it, without running anything.
 [DemoInput]::Raise($main)
+# Tools now lives in the single primary navigation rail. The rail starts
+# below the 42px workspace header; Explorer and History are the first two
+# 52px slots, so click the center of the Tools slot rather than the old
+# duplicated header link.
 [DemoInput]::Click(
-  ($bounds.Left + [int]($width * 0.625)),
-  ($bounds.Top + 52)
+  ($bounds.Left + 23),
+  ($bounds.Top + 42 + 7 + 22 + (2 * 52))
 )
 $tools = [IntPtr]::Zero
 for ($attempt = 0; $attempt -lt 20 -and $tools -eq [IntPtr]::Zero; $attempt++) {
