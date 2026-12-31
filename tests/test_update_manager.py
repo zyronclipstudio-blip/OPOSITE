@@ -52,6 +52,23 @@ class UpdateDownloadTests(unittest.TestCase):
         with patch("gui.update_manager.urllib.request.urlopen", return_value=response):
             self.assertEqual(download_release_asset(self.URL), payload)
 
+    def test_download_reports_real_byte_progress(self):
+        payload = b"x" * (1024 * 1024 + 17)
+        response = FakeResponse(
+            payload,
+            headers={"Content-Length": str(len(payload))},
+        )
+        progress = []
+        with patch("gui.update_manager.urllib.request.urlopen", return_value=response):
+            downloaded = download_release_asset(
+                self.URL,
+                progress_callback=lambda received, total: progress.append((received, total)),
+            )
+        self.assertEqual(downloaded, payload)
+        self.assertTrue(progress)
+        self.assertEqual(progress[-1], (len(payload), len(payload)))
+        self.assertEqual([received for received, _ in progress], sorted(received for received, _ in progress))
+
     def test_rejects_non_oposite_non_https_and_zip_urls_before_request(self):
         bad_urls = (
             "http://github.com/zyronclipstudio-blip/OPOSITE/releases/download/v1/OPOSITE-Setup.exe",
