@@ -1086,7 +1086,8 @@
         "{workspace_path}/altdns/words.txt"
       ],
       "expected_output_regex": "(?i)(dev-api|staging-api|api-dev|permutation|subdomain)",
-      "timeout_seconds": 60
+      "timeout_seconds": 60,
+      "expected_output_file": "/tmp/oposite-altdns-permutations.txt"
     },
     {
       "id": "cloudsplaining_local_iam_policy_fixture",
@@ -1257,7 +1258,8 @@
         "{workspace_path}/hashcat/md5.txt"
       ],
       "expected_output_regex": "(?i)(5f4dcc3b5aa765d61d8327deb882cf99:password)",
-      "timeout_seconds": 45
+      "timeout_seconds": 45,
+      "writable_workspace": true
     },
     {
       "id": "ssh_audit_local_paramiko_server_handshake",
@@ -1300,6 +1302,8 @@
       "profile": "web_fixture",
       "command": [
         "kube-bench",
+        "--config-dir",
+        "/etc/kube-bench/cfg",
         "run",
         "--targets",
         "node,policies",
