@@ -305,22 +305,34 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         finally:
             temporary.cleanup()
 
-    def test_zap_cases_get_exec_enabled_private_tmpfs_for_java_runtime(self):
-        for tool in ("zap_scan", "dom_webapp_scan"):
-            with self.subTest(tool=tool):
-                args = docker_case_args(
-                    {"tool": tool}, "zap-tools:lab", "isolated-net", ["zap-baseline.py"]
-                )
-                tmpfs_args = [
-                    args[index + 1] for index, value in enumerate(args[:-1]) if value == "--tmpfs"
-                ]
-                self.assertEqual(tmpfs_args[0], "/tmp:rw,nosuid,size=256m,mode=1777")
-                self.assertEqual(args[args.index("--workdir") + 1], "/tmp")
-                self.assertIn("--read-only", args)
-                self.assertEqual(args[args.index("--cap-drop") + 1], "ALL")
-                self.assertIn("no-new-privileges", args)
-                self.assertIn("1g", args)
-                self.assertIn("256", args)
+    def test_zap_cases_use_expected_workdir_and_only_a_disposable_writable_log_file(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            root.chmod(0o755)
+            log_path = root / "zap.out"
+            log_path.touch()
+            log_path.chmod(0o666)
+            for tool in ("zap_scan", "dom_webapp_scan"):
+                with self.subTest(tool=tool):
+                    args = docker_case_args(
+                        {"tool": tool}, "zap-tools:lab", "isolated-net",
+                        ["zap-baseline.py"], zap_log_path=log_path,
+                    )
+                    tmpfs_args = [
+                        args[index + 1] for index, value in enumerate(args[:-1]) if value == "--tmpfs"
+                    ]
+                    self.assertEqual(tmpfs_args[0], "/tmp:rw,nosuid,size=256m,mode=1777")
+                    self.assertEqual(args[args.index("--workdir") + 1], "/zap")
+                    self.assertIn(
+                        f"type=bind,src={log_path.resolve()},dst=/zap/zap.out", args
+                    )
+                    self.assertIn("--read-only", args)
+                    self.assertEqual(args[args.index("--cap-drop") + 1], "ALL")
+                    self.assertIn("no-new-privileges", args)
+                    self.assertIn("1g", args)
+                    self.assertIn("256", args)
 
         ordinary_args = docker_case_args(
             {"tool": "nmap"}, "tools:lab", "isolated-net", ["nmap", "-sT"]
