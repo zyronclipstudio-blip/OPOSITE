@@ -414,7 +414,7 @@ RUN git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/tools/jwt_tool 
 
 RUN uv pip install --python /opt/toolsenv/bin/python --no-cache impacket \
     && /opt/toolsenv/bin/python -c 'from impacket import nmb, smb, smbconnection, smb3' \
-    && git clone --depth 1 https://github.com/cddmp/enum4linux-ng /opt/tools/enum4linux-ng \
+    && (git -c http.version=HTTP/1.1 clone --depth 1 --branch v1.3.10 https://github.com/cddmp/enum4linux-ng.git /opt/tools/enum4linux-ng || (rm -rf /opt/tools/enum4linux-ng && git -c http.version=HTTP/1.1 clone --depth 1 --branch v1.3.10 https://github.com/cddmp/enum4linux-ng.git /opt/tools/enum4linux-ng)) \
     && printf '#!/bin/sh\nexec /opt/toolsenv/bin/python3 "/opt/tools/enum4linux-ng/enum4linux-ng.py" "$@"\n' > /usr/local/bin/enum4linux-ng \
     && chmod +x /usr/local/bin/enum4linux-ng \
     && /usr/local/bin/enum4linux-ng --help >/dev/null

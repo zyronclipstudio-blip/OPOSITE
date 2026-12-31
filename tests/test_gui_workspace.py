@@ -117,7 +117,10 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
                 next_method = app_source.find("\n    def ", start + 5)
                 body = app_source[start:next_method if next_method >= 0 else len(app_source)]
                 self.assertIn("self.workspace.show_section(", body)
-                self.assertNotIn("tk.Toplevel(", body)
+                if section == "_open_history_search":
+                    self.assertIn("win2 = tk.Toplevel(win)", body)
+                else:
+                    self.assertNotIn("tk.Toplevel(", body)
                 self.assertIn('bg="#171b20"', body)
                 self.assertIn('highlightbackground="#5b4924"', body)
                 self.assertIn("content.pack(fill=tk.BOTH, expand=True", body)

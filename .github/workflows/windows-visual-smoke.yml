@@ -227,32 +227,24 @@ jobs:
             $graphics.Dispose()
             $bitmap.Dispose()
           }
-          function Open-Nav([string]$name, [int]$xOffset, [int]$yOffset, [string]$title) {
+          function Open-Nav([string]$name, [int]$xOffset, [int]$yOffset) {
             $rootBounds = Get-WindowBounds $main
-            # Tools, Scope, History and Settings now use the single left
-            # activity rail. Dashboard remains in the top header.
             $clickX = if ($xOffset -lt 0) { $rootBounds.Right + $xOffset } else { $rootBounds.Left + $xOffset }
             $clickY = if ($yOffset -lt 0) { $rootBounds.Bottom + $yOffset } else { $rootBounds.Top + $yOffset }
             [OpositeNavCapture]::Raise($main)
             [OpositeNavCapture]::Click($clickX, $clickY)
-            $handle = [IntPtr]::Zero
-            for ($attempt = 0; $attempt -lt 20 -and $handle -eq [IntPtr]::Zero; $attempt++) {
-              Start-Sleep -Milliseconds 250
-              $handle = [OpositeNavCapture]::Find($app.Id, $title)
-            }
-            if ($handle -eq [IntPtr]::Zero) {
-              throw "Clicking $name did not open the expected window '$title'."
-            }
-            Save-Window $name $handle
-            [OpositeNavCapture]::PostMessage($handle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
-            Start-Sleep -Milliseconds 500
+            Start-Sleep -Milliseconds 900
+            $app.Refresh()
+            if ($app.HasExited) { throw "OPOSITE exited after opening $name." }
+            Save-Window $name $main
           }
 
-          Open-Nav "tools" 23 206 "OPOSITE - Tools"
-          Open-Nav "scope" 23 258 "OPOSITE - authorized targets"
-          Open-Nav "history" 23 154 "OPOSITE - history"
-          Open-Nav "dashboard" -60 52 "OPOSITE - dashboard"
-          Open-Nav "settings" 23 -24 "OPOSITE - settings"
+          # Activity rail: History, Tools, Scope. Dashboard is in the top header.
+          Open-Nav "tools" 23 175
+          Open-Nav "scope" 23 227
+          Open-Nav "history" 23 123
+          Open-Nav "dashboard" -60 52
+          Open-Nav "settings" 23 -24
 
           $app.Refresh()
           if ($app.HasExited) { throw "OPOSITE exited while inspecting navigation screens." }
@@ -321,70 +313,38 @@ jobs:
           $rootWidth = $rootBounds.Right - $rootBounds.Left
           $captureDir = Join-Path $PWD "visual-capture"
 
+          # Tools and History are sections inside the same main workspace.
           [OpositeSearchCapture]::Raise($main)
-          [OpositeSearchCapture]::Click(
-            ($rootBounds.Left + 23),
-            ($rootBounds.Top + 206)
-          )
-          $tools = [IntPtr]::Zero
-          for ($attempt = 0; $attempt -lt 20 -and $tools -eq [IntPtr]::Zero; $attempt++) {
-            Start-Sleep -Milliseconds 250
-            $tools = [OpositeSearchCapture]::Find($app.Id, "OPOSITE - Tools")
-          }
-          if ($tools -eq [IntPtr]::Zero) { throw "Tools window did not open for search test." }
-          [OpositeSearchCapture]::Raise($tools)
+          [OpositeSearchCapture]::Click(($rootBounds.Left + 23), ($rootBounds.Top + 175))
           Start-Sleep -Seconds 2
           [System.Windows.Forms.SendKeys]::SendWait("password")
           Start-Sleep -Seconds 2
-
           $bounds = New-Object OpositeSearchCapture+RECT
-          [OpositeSearchCapture]::GetWindowRect($tools, [ref]$bounds) | Out-Null
+          [OpositeSearchCapture]::GetWindowRect($main, [ref]$bounds) | Out-Null
           $width = $bounds.Right - $bounds.Left
           $height = $bounds.Bottom - $bounds.Top
           $bitmap = New-Object System.Drawing.Bitmap($width, $height)
           $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.CopyFromScreen(
-            (New-Object System.Drawing.Point($bounds.Left, $bounds.Top)),
-            [System.Drawing.Point]::Empty,
-            (New-Object System.Drawing.Size($width, $height))
-          )
+          $graphics.CopyFromScreen((New-Object System.Drawing.Point($bounds.Left, $bounds.Top)), [System.Drawing.Point]::Empty, (New-Object System.Drawing.Size($width, $height)))
           $bitmap.Save((Join-Path $captureDir "tools-search-password.png"), [System.Drawing.Imaging.ImageFormat]::Png)
           $graphics.Dispose()
           $bitmap.Dispose()
-          [OpositeSearchCapture]::PostMessage($tools, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
-          Start-Sleep -Milliseconds 500
 
           [OpositeSearchCapture]::Raise($main)
-          [OpositeSearchCapture]::Click(
-            ($rootBounds.Left + 23),
-            ($rootBounds.Top + 154)
-          )
-          $history = [IntPtr]::Zero
-          for ($attempt = 0; $attempt -lt 20 -and $history -eq [IntPtr]::Zero; $attempt++) {
-            Start-Sleep -Milliseconds 250
-            $history = [OpositeSearchCapture]::Find($app.Id, "OPOSITE - history")
-          }
-          if ($history -eq [IntPtr]::Zero) { throw "History window did not open for search test." }
-          [OpositeSearchCapture]::Raise($history)
-          Start-Sleep -Seconds 1
+          [OpositeSearchCapture]::Click(($rootBounds.Left + 23), ($rootBounds.Top + 123))
+          Start-Sleep -Seconds 2
           [System.Windows.Forms.SendKeys]::SendWait("visual-smoke-no-match-7391")
           Start-Sleep -Seconds 2
-
           $bounds = New-Object OpositeSearchCapture+RECT
-          [OpositeSearchCapture]::GetWindowRect($history, [ref]$bounds) | Out-Null
+          [OpositeSearchCapture]::GetWindowRect($main, [ref]$bounds) | Out-Null
           $width = $bounds.Right - $bounds.Left
           $height = $bounds.Bottom - $bounds.Top
           $bitmap = New-Object System.Drawing.Bitmap($width, $height)
           $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.CopyFromScreen(
-            (New-Object System.Drawing.Point($bounds.Left, $bounds.Top)),
-            [System.Drawing.Point]::Empty,
-            (New-Object System.Drawing.Size($width, $height))
-          )
+          $graphics.CopyFromScreen((New-Object System.Drawing.Point($bounds.Left, $bounds.Top)), [System.Drawing.Point]::Empty, (New-Object System.Drawing.Size($width, $height)))
           $bitmap.Save((Join-Path $captureDir "history-search-no-match.png"), [System.Drawing.Imaging.ImageFormat]::Png)
           $graphics.Dispose()
           $bitmap.Dispose()
-          [OpositeSearchCapture]::PostMessage($history, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
 
           $app.Refresh()
           if ($app.HasExited) { throw "OPOSITE exited during safe search interaction checks." }

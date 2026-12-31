@@ -109,30 +109,13 @@ Start-Sleep -Seconds 3
 [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
 Start-Sleep -Seconds 5
 
-# Open the actual Tools catalogue and search it, without running anything.
+# Tools is a workspace section, not a separate top-level window.
+# The activity rail sits below the 42px header: Tools is the third 52px item.
 [DemoInput]::Raise($main)
-# Tools now lives in the single primary navigation rail. The rail starts
-# below the 42px workspace header; Explorer and History are the first two
-# 52px slots, so click the center of the Tools slot rather than the old
-# duplicated header link.
-[DemoInput]::Click(
-  ($bounds.Left + 23),
-  ($bounds.Top + 206)
-)
-$tools = [IntPtr]::Zero
-for ($attempt = 0; $attempt -lt 20 -and $tools -eq [IntPtr]::Zero; $attempt++) {
-  Start-Sleep -Milliseconds 250
-  $tools = [DemoInput]::Find($app.Id, "OPOSITE - Tools")
-}
-if ($tools -eq [IntPtr]::Zero) {
-  throw "The Tools catalogue did not open during the product demo."
-}
-[DemoInput]::Raise($tools)
+[DemoInput]::Click(($bounds.Left + 23), ($bounds.Top + 175))
 Start-Sleep -Seconds 2
 [System.Windows.Forms.SendKeys]::SendWait("password")
 Start-Sleep -Seconds 4
-[DemoInput]::PostMessage($tools, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
-Start-Sleep -Milliseconds 700
 [DemoInput]::Raise($main)
 
 # Leave the main workspace visible for the closing shot.
