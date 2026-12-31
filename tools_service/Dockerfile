@@ -335,13 +335,15 @@ RUN npm install -g retire \
 # MDN's documented CLI requires Node.js 24 or newer.
 # Pin its production runtime and override the affected transitive glob release.
 # Trivy reports CVE-2026-162268 fixed in glob 15.0.14; pin that patched release.
-RUN git clone --depth 1 https://github.com/luisfontes19/xxexploiter /opt/tools/xxexploiter \
-    && cd /opt/tools/xxexploiter \
-    && npm ci --no-audit --no-fund \
+WORKDIR /opt/tools
+RUN git clone --depth 1 https://github.com/luisfontes19/xxexploiter xxexploiter
+WORKDIR /opt/tools/xxexploiter
+RUN npm ci --no-audit --no-fund \
     && npm run build \
     && npm prune --omit=dev --no-audit --no-fund \
     && printf '#!/bin/sh\nexec /opt/node24/bin/node /opt/tools/xxexploiter/dist/cli.js "$@"\n' > /usr/local/bin/xxexploiter \
     && chmod +x /usr/local/bin/xxexploiter
+WORKDIR /
 
 RUN mkdir -p /opt/node24/lib/node_modules/oposite-mdn-observatory-runtime \
     && printf '%s\n' '{"private":true,"dependencies":{"@mdn/mdn-http-observatory":"1.7.2"},"overrides":{"glob":"15.0.14"}}' > /opt/node24/lib/node_modules/oposite-mdn-observatory-runtime/package.json \
