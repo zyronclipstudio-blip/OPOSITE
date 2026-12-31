@@ -76,7 +76,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
                 "code_scan", "python_code_scan", "iac_scan", "secret_scan",
                 "verified_secret_scan", "go_code_scan", "node_code_scan", "dns_toolkit_scan", "directory_scan", "vuln_scan", "smtp_enum_scan", "jslib_scan", "param_scan",
                 "ruby_code_scan", "container_scan", "mobile_scan", "vhost_scan",
-                "subdomain_permutation_scan", "iam_risk_scan", "bruteforce_scan", "hash_crack_scan",
+                "subdomain_permutation_scan", "iam_risk_scan", "bruteforce_scan", "hash_crack_scan", "ssrf_scan",
             },
         )
         for case in workspace_cases:
@@ -187,9 +187,9 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         ssrf = cases["ssrf_scan"]
         typosquat = cases["typosquat_scan"]
         self.assertEqual(ssrf["profile"], "web_fixture")
-        self.assertIn("/workspace/ssrf/request.txt", ssrf["command"])
+        self.assertIn("{workspace_path}/ssrf/request.txt", ssrf["command"])
         self.assertEqual(typosquat["profile"], "dnstwist_fixture")
-        self.assertEqual(typosquat["command"][-1], "example.com")
+        self.assertEqual(typosquat["command"][-1], "{target_alias}")
         self.assertEqual(manifest["profiles"]["dnstwist_fixture"]["target_alias"], "example.com")
         self.assertNotIn("ssrf_scan", manifest["unverified_tools"])
         self.assertNotIn("typosquat_scan", manifest["unverified_tools"])

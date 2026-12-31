@@ -322,7 +322,7 @@
         "--format",
         "json",
         "--registered",
-        "example.com"
+        "{target_alias}"
       ],
       "expected_output_regex": "example\\.com",
       "timeout_seconds": 90
@@ -1180,7 +1180,7 @@
       "command": [
         "ssrfmap",
         "-r",
-        "/workspace/ssrf/request.txt",
+        "{workspace_path}/ssrf/request.txt",
         "-p",
         "url",
         "--modules",
