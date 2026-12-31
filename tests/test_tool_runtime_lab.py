@@ -90,14 +90,15 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
                 )
                 mount = args[args.index("--mount") + 1]
                 if case.get("writable_workspace"):
-                    self.assertEqual(case["tool"], "hash_crack_scan")
+                    self.assertIn(case["tool"], {"hash_crack_scan", "subdomain_permutation_scan"})
                     self.assertTrue(mount.endswith(",dst=/workspace"))
                     self.assertNotIn("readonly", mount)
                 else:
                     self.assertTrue(mount.endswith(",dst=/workspace,readonly"))
                 self.assertEqual(args[args.index("--name") + 1], "isolated-net-" + case["id"])
                 if case.get("expected_output_file"):
-                    self.assertNotIn("--rm", args)
+                    self.assertTrue(case["expected_output_file"].startswith("/workspace/"))
+                    self.assertIn("--rm", args)
                 else:
                     self.assertIn("--rm", args)
 
@@ -125,7 +126,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         finally:
             temporary.cleanup()
 
-    def test_altdns_file_output_is_collected_from_a_stopped_container(self):
+    def test_altdns_file_output_is_collected_from_a_disposable_writable_workspace(self):
         import subprocess
         from scripts.run_tool_runtime_lab import execute_case
 
@@ -137,11 +138,12 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         calls = []
         def fake_docker(args, timeout=180, input_text=None):
             calls.append(args)
-            if args[0] == "cp":
-                Path(args[2]).write_text(
+            if args[0] == "run":
+                mount = args[args.index("--mount") + 1]
+                source = Path(mount.split("src=", 1)[1].split(",", 1)[0])
+                (source / "altdns" / "permutations.txt").write_text(
                     "dev-api.example\nstaging-api.example\n", encoding="utf-8",
                 )
-                return subprocess.CompletedProcess(args, 0, "", "")
             return subprocess.CompletedProcess(args, 0, "", "")
 
         with (
@@ -153,8 +155,31 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
                 "tools:lab", "isolated-net",
             )
         self.assertEqual(result["status"], "passed")
-        self.assertTrue(any(call[0] == "cp" for call in calls))
+        self.assertFalse(any(call[0] == "cp" for call in calls))
+        run_args = next(call for call in calls if call[0] == "run")
+        self.assertIn("--rm", run_args)
         self.assertIn("dev-api.example", result["output_excerpt"])
+
+    def test_altdns_output_is_precreated_writable_only_in_a_disposable_copy(self):
+        import os
+        from scripts.run_tool_runtime_lab import materialize_workspace_fixture
+
+        manifest_data = load_manifest()
+        case = next(
+            item for item in manifest_data["cases"]
+            if item["id"] == "altdns_local_offline_permutation_generation"
+        )
+        source = Path(__file__).resolve().parent / "tool_runtime_lab/fixtures/source-audit"
+        temporary, staged = materialize_workspace_fixture(case, source)
+        try:
+            output_file = staged / "altdns" / "permutations.txt"
+            self.assertIsNotNone(temporary)
+            self.assertNotEqual(staged, source)
+            self.assertTrue(output_file.is_file())
+            self.assertTrue(os.access(output_file, os.W_OK))
+            self.assertFalse((source / "altdns" / "permutations.txt").exists())
+        finally:
+            temporary.cleanup()
 
     def test_wpscan_discovery_is_not_misreported_as_vulnerability_verification(self):
         coverage = validate_manifest(load_manifest())
@@ -169,7 +194,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertIn("--no-update", case["command"])
         self.assertNotIn("--api-token", case["command"])
 
-    def test_altdns_missing_output_includes_tool_diagnostics(self):
+    def test_altdns_missing_workspace_output_is_reported_with_tool_output(self):
         import subprocess
         from scripts.run_tool_runtime_lab import execute_case
 
@@ -179,13 +204,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             if item["id"] == "altdns_local_offline_permutation_generation"
         )
         def fake_docker(args, timeout=180, input_text=None):
-            if args[0] == "cp":
-                return subprocess.CompletedProcess(args, 1, "", "missing output file")
-            if args[0] == "inspect":
-                return subprocess.CompletedProcess(args, 0, "exited exit=1", "")
-            if args[0] == "logs":
-                return subprocess.CompletedProcess(args, 0, "altdns failed to write", "")
-            return subprocess.CompletedProcess(args, 0, "runner output", "runner stderr")
+            return subprocess.CompletedProcess(args, 0, "altdns command finished", "")
 
         with (
             mock.patch("scripts.run_tool_runtime_lab.docker", side_effect=fake_docker),
@@ -196,17 +215,17 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
                 "tools:lab", "isolated-net",
             )
         self.assertEqual(result["status"], "failed")
-        self.assertIn("missing output file", result["reason"])
-        self.assertIn("altdns failed to write", result["reason"])
-        self.assertIn("runner output", result["reason"])
+        self.assertIn("not created in the disposable workspace", result["reason"])
+        self.assertIn("altdns command finished", result["reason"])
 
     def test_runtime_manifest_restricts_writable_workspace_and_expected_output_files(self):
         manifest = load_manifest()
         cases = {case["id"]: case for case in manifest["cases"]}
         self.assertTrue(cases["hashcat_local_synthetic_hash_potfile_display"]["writable_workspace"])
+        self.assertTrue(cases["altdns_local_offline_permutation_generation"]["writable_workspace"])
         self.assertEqual(
             cases["altdns_local_offline_permutation_generation"]["expected_output_file"],
-            "/tmp/oposite-altdns-permutations.txt",
+            "/workspace/altdns/permutations.txt",
         )
         self.assertIn(
             "--config-dir",

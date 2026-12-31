@@ -328,7 +328,9 @@ RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
 # ---------------------------------------------------------------------------
 # Ruby gems and Node/npm global tools.
 # ---------------------------------------------------------------------------
-RUN gem install wpscan --no-document
+RUN gem install wpscan --no-document \
+    && XDG_CACHE_HOME=/root/.cache wpscan --update \
+    && test -d /root/.cache/wpscan/db
 RUN gem install brakeman --no-document
 RUN npm install -g retire \
     && test -x /opt/node24/bin/retire
@@ -676,6 +678,7 @@ COPY --from=builder /opt/mobsfscan-venv /opt/mobsfscan-venv
 COPY --from=builder /opt/njsscan-venv /opt/njsscan-venv
 COPY --from=builder /opt/tools /opt/tools
 COPY --from=builder /root/.whatwaf /home/oposite/.whatwaf
+COPY --from=builder /root/.cache/wpscan /home/oposite/.cache/wpscan
 COPY --from=builder /var/lib/gems /var/lib/gems
 
 COPY guardian /app/guardian
@@ -729,6 +732,7 @@ RUN /usr/local/go/bin/go version >/dev/null \
     && /usr/local/bin/droopescan --help >/dev/null \
     && /usr/local/bin/graphql-cop --help >/dev/null \
     && /usr/local/bin/wpscan --version >/dev/null \
+    && test -d /home/oposite/.cache/wpscan/db \
     && perl -MXML::Writer -e 'exit 0' \
     && /usr/local/bin/gospider -h >/dev/null \
     && /usr/local/bin/gowitness -h >/dev/null \

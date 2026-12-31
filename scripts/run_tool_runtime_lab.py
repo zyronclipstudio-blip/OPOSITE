@@ -172,17 +172,19 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
         if not isinstance(writable_workspace, bool):
             raise ValueError(f"Case {cid} writable_workspace must be true or false")
         if writable_workspace and (
-            tool != "hash_crack_scan" or not isinstance(workspace_fixture, str)
+            tool not in {"hash_crack_scan", "subdomain_permutation_scan"}
+            or not isinstance(workspace_fixture, str)
         ):
-            raise ValueError(f"Case {cid} may use a writable workspace only for the isolated Hashcat fixture")
+            raise ValueError(f"Case {cid} may use a writable workspace only for the isolated Hashcat or Altdns fixture")
         expected_output_file = case.get("expected_output_file")
         if expected_output_file is not None:
             if (
                 not isinstance(expected_output_file, str)
-                or not expected_output_file.startswith("/tmp/")
+                or expected_output_file != "/workspace/altdns/permutations.txt"
                 or "\\" in expected_output_file
                 or ".." in expected_output_file.split("/")
                 or tool != "subdomain_permutation_scan"
+                or not writable_workspace
             ):
                 raise ValueError(f"Case {cid} has an unsafe or unsupported expected_output_file")
         generated_aws_credentials = case.get("generate_aws_dummy_credentials", False)
@@ -316,13 +318,19 @@ def materialize_workspace_fixture(
     staged_workspace = Path(temporary.name) / "workspace"
     try:
         shutil.copytree(workspace_path, staged_workspace)
-        if case.get("writable_workspace"):
+        if case.get("writable_workspace") and case.get("tool") == "hash_crack_scan":
             writable_dir = staged_workspace / "hashcat"
             potfile = writable_dir / "potfile"
             if not writable_dir.is_dir() or not potfile.is_file():
                 raise LabError(f"Case {case['id']} is missing the Hashcat writable fixture")
             writable_dir.chmod(0o777)
             potfile.chmod(0o666)
+        elif case.get("writable_workspace") and case.get("tool") == "subdomain_permutation_scan":
+            output_file = staged_workspace / "altdns" / "permutations.txt"
+            if not output_file.parent.is_dir():
+                raise LabError(f"Case {case['id']} is missing the Altdns output directory")
+            output_file.touch(exist_ok=True)
+            output_file.chmod(0o666)
         if case.get("generate_aws_dummy_credentials"):
             credentials_file = staged_workspace / "secrets" / "dummy-credentials.env"
             content = credentials_file.read_text(encoding="utf-8")
@@ -370,7 +378,10 @@ def docker_case_args(
 ) -> list[str]:
     """Build a bounded scanner container command with explicitly scoped fixture permissions."""
     args = ["run"]
-    if not case.get("expected_output_file"):
+    if (
+        not case.get("expected_output_file")
+        or str(case.get("expected_output_file", "")).startswith("/workspace/")
+    ):
         args.append("--rm")
     if container_name:
         args.extend(["--name", container_name])
@@ -381,6 +392,8 @@ def docker_case_args(
         "--env", "HOME=/tmp", "--env", "XDG_CONFIG_HOME=/tmp/.config",
         "--cap-drop", "ALL",
     ])
+    if case.get("tool") == "wordpress_scan":
+        args.extend(["--env", "HOME=/home/oposite"])
     for capability in case.get("capabilities", []):
         if capability not in ALLOWED_CASE_CAPABILITIES:
             raise ValueError(f"Unsupported Linux capability: {capability}")
@@ -445,29 +458,20 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
         output = (result.stdout or "") + (result.stderr or "")
         expected_output_file = case.get("expected_output_file")
         if expected_output_file:
-            with tempfile.TemporaryDirectory(prefix="oposite-lab-output-") as output_dir:
-                copied_output = Path(output_dir) / "expected-output.txt"
-                copied = docker(
-                    ["cp", f"{container_name}:{expected_output_file}", str(copied_output)],
-                    30,
+            if workspace_path is None or not expected_output_file.startswith("/workspace/"):
+                raise LabError("Expected output files must be collected from a disposable writable workspace")
+            relative_output = Path(expected_output_file.removeprefix("/workspace/"))
+            copied_output = (workspace_path / relative_output).resolve()
+            try:
+                copied_output.relative_to(workspace_path.resolve())
+            except ValueError as exc:
+                raise LabError("Expected output path escaped the disposable workspace") from exc
+            if not copied_output.is_file():
+                raise LabError(
+                    f"Expected tool output was not created in the disposable workspace: "
+                    f"{relative_output}; tool output: {output[-2500:]}"
                 )
-                if copied.returncode != 0 or not copied_output.is_file():
-                    detail = copied.stderr.strip() or copied.stdout.strip() or "output file was not created"
-                    state = docker(
-                        ["inspect", "--format", "{{.State.Status}} exit={{.State.ExitCode}}", container_name],
-                        30,
-                    )
-                    logs = docker(["logs", container_name], 30)
-                    diagnostics = "\\n".join(
-                        value for value in (
-                            f"copy: {detail}",
-                            f"container: {(state.stdout or state.stderr).strip()}",
-                            f"tool output: {output[-2500:]}",
-                            f"container logs: {((logs.stdout or '') + (logs.stderr or ''))[-2500:]}",
-                        ) if value.strip()
-                    )
-                    raise LabError(f"Could not collect expected tool output: {diagnostics}")
-                output += "\n" + copied_output.read_text(encoding="utf-8", errors="replace")
+            output += "\\n" + copied_output.read_text(encoding="utf-8", errors="replace")
         normalized_output = normalize_terminal_output(output)
         matched = re.search(case["expected_output_regex"], normalized_output, re.I | re.M) is not None
         passed = case_result_passed(case, result.returncode, matched)

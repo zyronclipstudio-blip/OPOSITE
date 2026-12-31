@@ -60,7 +60,7 @@ class WpscanAdapterTests(unittest.TestCase):
         self.assertTrue(result.ok)
         self.assertEqual(
             run.call_args.args[0],
-            ["wpscan", "--url", "https://example.com", "--no-banner", "--format", "json", "--random-user-agent"],
+            ["wpscan", "--url", "https://example.com", "--no-banner", "--format", "json", "--no-update", "--random-user-agent"],
         )
         self.assertEqual(run.call_args.kwargs["timeout"], 120)
         self.assertTrue(any("WordPress version" in item for item in result.findings))

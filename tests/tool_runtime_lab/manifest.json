@@ -86,13 +86,14 @@
         "-i",
         "{workspace_path}/altdns/seeds.txt",
         "-o",
-        "/tmp/oposite-altdns-permutations.txt",
+        "/workspace/altdns/permutations.txt",
         "-w",
         "{workspace_path}/altdns/words.txt"
       ],
       "expected_output_regex": "(?i)(dev-api|staging-api|api-dev|permutation|subdomain)",
       "timeout_seconds": 60,
-      "expected_output_file": "/tmp/oposite-altdns-permutations.txt"
+      "expected_output_file": "/workspace/altdns/permutations.txt",
+      "writable_workspace": true
     },
     {
       "id": "arjun_local_search_parameter_discovery",

@@ -37,7 +37,7 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
         return ToolResult(tool="wpscan", target=target, ok=False, raw_output="", error="Select plugin enumeration before choosing a plugin detection mode.")
 
     base_url = target if target.startswith(("http://", "https://")) else f"https://{target}"
-    command = ["wpscan", "--url", base_url, "--no-banner", "--format", "json", "--random-user-agent"]
+    command = ["wpscan", "--url", base_url, "--no-banner", "--format", "json", "--no-update", "--random-user-agent"]
     if enumerate_items:
         command.extend(["--enumerate", ",".join(enumerate_items)])
     if plugins_detection:
