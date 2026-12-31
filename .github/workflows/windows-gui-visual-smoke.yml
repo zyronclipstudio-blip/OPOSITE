@@ -6,13 +6,14 @@ on:
       - '**'
     paths:
       - 'gui/**'
+      - 'engine/**'
+      - 'parser/**'
       - 'assets/**'
       - 'build_exe.ps1'
       - 'requirements.txt'
       - 'scripts/capture_marketing_demo.ps1'
       - 'tests/test_gui*.py'
       - 'tests/test_tool_wiring_completeness.py'
-      - '.github/workflows/windows-gui-visual-smoke.yml'
   workflow_dispatch:
 permissions:
   contents: read

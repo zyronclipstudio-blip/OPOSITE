@@ -5,19 +5,15 @@ on:
     branches:
       - '**'
     paths:
-      - 'gui/**'
-      - 'engine/**'
-      - 'parser/**'
       - 'assets/**'
       - 'build_exe.ps1'
       - 'requirements.txt'
       - 'installer/**'
-      - 'scripts/capture_marketing_demo.ps1'
-      - 'tests/test_gui*.py'
+      - 'gui/update_manager.py'
       - 'tests/test_installer*.py'
+      - 'tests/test_update_manager.py'
       - 'tests/test_mcp_pairing.py'
       - 'tests/test_local_mcp_server.py'
-      - '.github/workflows/build-exe.yml'
     tags: ['v*']
   workflow_dispatch: {}
 permissions:
