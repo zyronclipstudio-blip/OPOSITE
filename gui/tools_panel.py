@@ -378,21 +378,23 @@ class ToolsPanel(tk.Frame):
         explanation = get_explanation(tool_key)
         one_liner = explanation.plain_summary if explanation else "No description yet."
 
-        tk.Label(
-            name_col, text=name, bg=_CARD, fg=_FG, font=_FONT_BOLD,
-            anchor="w",
-        ).pack(fill=tk.X)
+        name_label = tk.Label(
+            name_col, text=name, bg=_CARD, fg=_FG,
+            font=_FONT_BOLD, anchor="w", justify=tk.LEFT,
+        )
+        name_label.pack(fill=tk.X)
         description = tk.Label(
             name_col, text=one_liner, bg=_CARD, fg=_MUTED,
             font=("Segoe UI", 9), anchor="w", wraplength=360, justify=tk.LEFT,
         )
         description.pack(fill=tk.X, pady=(3, 0))
-        name_col.bind(
-            "<Configure>",
-            lambda event, label=description: label.configure(
-                wraplength=max(180, min(520, event.width - 4))
-            ),
-        )
+
+        def fit_name_column(event):
+            wrap = max(120, min(520, event.width - 4))
+            name_label.configure(wraplength=wrap)
+            description.configure(wraplength=wrap)
+
+        name_col.bind("<Configure>", fit_name_column)
 
         status_var = tk.StringVar()
         status_label = tk.Label(
@@ -431,6 +433,7 @@ class ToolsPanel(tk.Frame):
 
         self._rows[tool_key] = {
             "frame": row,
+            "name_label": name_label,
             "actions": actions,
             "status_var": status_var,
             "status_label": status_label,
