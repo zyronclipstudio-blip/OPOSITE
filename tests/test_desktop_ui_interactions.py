@@ -123,6 +123,57 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
         self.root.update()
         self.assertEqual(workspace.active_section, "Security dashboard")
 
+    def test_welcome_quick_actions_are_connected(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            mock.patch("gui.workspace.filedialog.askdirectory", return_value=directory),
+            mock.patch("gui.oposite_gui.guardian.load_scope", return_value=[]),
+        ):
+            buttons = {
+                widget.cget("text").replace("  ›", ""): widget
+                for widget in self._walk(self.app.workspace.editor)
+                if isinstance(widget, tk.Button)
+            }
+            for label in ("Open Project Folder", "Browse Tools", "Authorize Target", "Guided Audit"):
+                self.assertIn(label, buttons)
+                self.assertTrue(buttons[label].cget("command"))
+
+            buttons["Open Project Folder"].invoke()
+            self.root.update()
+            self.assertEqual(self.app.workspace.current_path, Path(directory).resolve())
+
+            buttons["Browse Tools"].invoke()
+            self.root.update()
+            self.assertEqual(self.app.workspace.active_section, "Tools catalogue")
+
+            buttons["Authorize Target"].invoke()
+            self.root.update()
+            self.assertEqual(self.app.workspace.active_section, "Authorized scope")
+
+            buttons["Guided Audit"].invoke()
+            self.root.update()
+            wizard = self.app._wizard_win
+            self.assertTrue(wizard.winfo_exists())
+            wizard.destroy()
+            self.root.update()
+
+            self.assertTrue(self.app.entry.bind("<Return>"))
+            self.assertTrue(self.app.entry.bind("<Control-l>"))
+
+    def test_dashboard_empty_state_action_opens_scope_manager(self):
+        with mock.patch("gui.oposite_gui.guardian.load_scope", return_value=[]):
+            self.app._open_dashboard()
+            self.root.update()
+            button = next(
+                widget for widget in self._walk(self.app.workspace.editor)
+                if isinstance(widget, tk.Button)
+                and widget.cget("text") == "Manage authorized scope"
+            )
+            self.assertTrue(button.cget("command"))
+            button.invoke()
+            self.root.update()
+            self.assertEqual(self.app.workspace.active_section, "Authorized scope")
+
     def test_project_folder_action_loads_a_real_local_fixture(self):
         with tempfile.TemporaryDirectory() as directory:
             Path(directory, "README.txt").write_text("local fixture", encoding="utf-8")
