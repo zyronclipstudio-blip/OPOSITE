@@ -1,0 +1,357 @@
+"""Windows-only interaction checks for OPOSITE's real desktop controls.
+
+These tests open the actual Tkinter screens but never launch a scanner,
+download a tool, or run an audit against a network target. Tool actions are
+opened only as review dialogs; installation and execution remain untouched.
+"""
+
+from __future__ import annotations
+
+import os
+import tempfile
+import time
+import tkinter as tk
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+try:
+    from tkinter import ttk
+except ImportError:  # pragma: no cover - Tk may be absent on minimal Linux runners.
+    ttk = None
+
+
+_WINDOWS_GUI = os.name == "nt" and ttk is not None
+
+
+@unittest.skipUnless(_WINDOWS_GUI, "Requires the Windows desktop runner.")
+class DesktopInteractionSmokeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from gui.oposite_gui import OpositeApp
+
+        cls.app_class = OpositeApp
+
+    def setUp(self):
+        self.root = tk.Tk()
+        self.root.title("OPOSITE interaction test")
+        self.root.geometry("1100x760+30+30")
+        self.startup_patches = (
+            mock.patch.object(self.app_class, "_maybe_show_terms", lambda _self: None),
+            mock.patch.object(self.app_class, "_check_connectivity", lambda _self: None),
+            mock.patch.object(self.app_class, "_check_for_update", lambda _self: None),
+        )
+        for patcher in self.startup_patches:
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.app = self.app_class(self.root)
+        self.root.update()
+
+    def tearDown(self):
+        try:
+            self.app.agent_center.shutdown(wait=False)
+        except Exception:
+            pass
+        try:
+            self.root.destroy()
+        except tk.TclError:
+            pass
+
+    def _walk(self, widget):
+        yield widget
+        try:
+            children = widget.winfo_children()
+        except tk.TclError:
+            return
+        for child in children:
+            yield from self._walk(child)
+
+    def _top_levels(self):
+        return [
+            child for child in self.root.winfo_children()
+            if isinstance(child, tk.Toplevel) and child.winfo_exists()
+        ]
+
+    def _pump_until(self, predicate, timeout=8.0):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            self.root.update()
+            if predicate():
+                return True
+            time.sleep(0.015)
+        self.root.update()
+        return bool(predicate())
+
+    def test_every_primary_navigation_control_opens_its_destination(self):
+        workspace = self.app.workspace
+        canvases = [
+            child for child in workspace.activity.winfo_children()
+            if isinstance(child, tk.Canvas)
+        ]
+        self.assertEqual(len(canvases), 7)
+
+        expected = (
+            "Welcome",
+            "Run history",
+            "Tools catalogue",
+            "Agent command center",
+            "Authorized scope",
+            "wizard",
+            "Settings",
+        )
+        for canvas, destination in zip(canvases, expected):
+            with self.subTest(destination=destination):
+                canvas.event_generate("<Button-1>", x=22, y=22)
+                self.root.update()
+                if destination == "wizard":
+                    wizard = self.app._wizard_win
+                    self.assertTrue(wizard.winfo_exists())
+                    self.assertEqual(wizard.title(), "OPOSITE - not sure where to start?")
+                    wizard.destroy()
+                    self.root.update()
+                else:
+                    self.assertEqual(workspace.active_section, destination)
+
+        dashboard = next(
+            widget for widget in self._walk(workspace._header_actions)
+            if isinstance(widget, tk.Button) and widget.cget("text") == "Dashboard"
+        )
+        self.assertTrue(dashboard.cget("command"))
+        dashboard.invoke()
+        self.root.update()
+        self.assertEqual(workspace.active_section, "Security dashboard")
+
+    def test_project_folder_action_loads_a_real_local_fixture(self):
+        with tempfile.TemporaryDirectory() as directory:
+            Path(directory, "README.txt").write_text("local fixture", encoding="utf-8")
+            button = next(
+                widget for widget in self._walk(self.app.workspace.sidebar)
+                if isinstance(widget, tk.Button)
+                and "Open Project Folder" in widget.cget("text")
+            )
+            with mock.patch("gui.workspace.filedialog.askdirectory", return_value=directory):
+                button.invoke()
+                self.root.update()
+            self.assertEqual(self.app.workspace.current_path, Path(directory).resolve())
+            self.assertTrue(self.app.workspace.tree.get_children())
+
+    def test_scope_add_remove_and_schedule_controls_are_wired(self):
+        state = ["owned.example"]
+        with (
+            mock.patch("gui.oposite_gui.guardian.load_scope", side_effect=lambda: list(state)),
+            mock.patch("gui.oposite_gui.guardian.add_to_scope", side_effect=lambda value: state.append(value)),
+            mock.patch("gui.oposite_gui.guardian.remove_from_scope", side_effect=lambda value: state.remove(value)),
+            mock.patch("gui.oposite_gui.messagebox.showinfo") as show_info,
+        ):
+            self.app._open_scope_manager()
+            self.root.update()
+            page = self.app.workspace.editor
+            entry = next(widget for widget in self._walk(page) if isinstance(widget, tk.Entry))
+            listbox = next(widget for widget in self._walk(page) if isinstance(widget, tk.Listbox))
+            buttons = {
+                widget.cget("text"): widget
+                for widget in self._walk(page) if isinstance(widget, tk.Button)
+            }
+            entry.insert(0, "second-owned.example")
+            buttons["Add"].invoke()
+            self.assertIn("second-owned.example", state)
+
+            listbox.selection_set(0)
+            buttons["Remove selected"].invoke()
+            self.assertNotIn("owned.example", state)
+
+            self.assertTrue(buttons["Schedule weekly recheck"].cget("command"))
+            buttons["Schedule weekly recheck"].invoke()
+            show_info.assert_called()
+
+    def test_history_search_and_compare_controls_render_records(self):
+        entries = [
+            {
+                "timestamp": "2026-12-30T10:00:00",
+                "tool": "nmap",
+                "target": "owned.example",
+                "outcome": "completed",
+                "phrase": "scan ports",
+                "summary": "Port 443 open",
+            },
+            {
+                "timestamp": "2026-12-31T10:00:00",
+                "tool": "nmap",
+                "target": "owned.example",
+                "outcome": "completed",
+                "phrase": "scan ports",
+                "summary": "Port 443 and 8443 open",
+            },
+        ]
+        with mock.patch("gui.oposite_gui.history_mod.general_history", return_value=entries):
+            self.app._open_history_search()
+            self.root.update()
+            widgets = list(self._walk(self.app.workspace.editor))
+            search = next(widget for widget in widgets if isinstance(widget, tk.Entry))
+            table = next(widget for widget in widgets if isinstance(widget, ttk.Treeview))
+            self.assertEqual(len(table.get_children()), 2)
+            search.insert(0, "owned.example")
+            self.root.update()
+            self.assertEqual(len(table.get_children()), 2)
+
+            compare = next(
+                widget for widget in widgets
+                if isinstance(widget, tk.Button)
+                and widget.cget("text") == "Compare latest two runs"
+            )
+            compare.invoke()
+            self.root.update()
+            self.assertTrue(any(
+                window.title() == "Compare - nmap on owned.example"
+                for window in self._top_levels()
+            ))
+
+    def test_dashboard_shows_authorized_target_health_cards(self):
+        health = SimpleNamespace(
+            score=82, grade="A", scans_run=2, total_findings=1, note="Saved scan data",
+        )
+        with (
+            mock.patch("gui.oposite_gui.guardian.load_scope", return_value=["owned.example"]),
+            mock.patch("gui.oposite_gui.compute_for_target", return_value=health),
+        ):
+            self.app._open_dashboard()
+            self.root.update()
+            labels = [
+                widget.cget("text")
+                for widget in self._walk(self.app.workspace.editor)
+                if isinstance(widget, tk.Label)
+            ]
+            self.assertIn("AUTHORIZED TARGETS", labels)
+            self.assertTrue(any("82/100" in str(value) for value in labels))
+            self.assertTrue(any("owned.example" == str(value) for value in labels))
+
+    def test_settings_buttons_are_clickable_without_writing_user_settings(self):
+        with (
+            mock.patch("gui.oposite_gui.theme.set_accent") as set_accent,
+            mock.patch("gui.oposite_gui.messagebox.showinfo"),
+            mock.patch("gui.oposite_gui.colorchooser.askcolor", return_value=(None, None)),
+            mock.patch("gui.oposite_gui.filedialog.asksaveasfilename", return_value=""),
+        ):
+            self.app._open_settings()
+            self.root.update()
+            buttons = [
+                widget for widget in self._walk(self.app.workspace.editor)
+                if isinstance(widget, tk.Button)
+            ]
+            labels = {str(widget.cget("text")): widget for widget in buttons}
+            self.assertIn("Gold (default)", labels)
+            self.assertIn("Choose custom accent", labels)
+            self.assertIn("Export report", labels)
+            labels["Gold (default)"].invoke()
+            labels["Choose custom accent"].invoke()
+            labels["Export report"].invoke()
+            set_accent.assert_called_once()
+
+    def test_guided_audit_validates_empty_target_without_running_any_scan(self):
+        self.app._open_audit_wizard()
+        self.root.update()
+        wizard = self.app._wizard_win
+        plan = next(
+            widget for widget in self._walk(wizard)
+            if isinstance(widget, tk.Button) and widget.cget("text") == "Show me the plan"
+        )
+        plan.invoke()
+        self.root.update()
+        self.assertTrue(any(
+            isinstance(widget, tk.Label)
+            and "Enter a domain or URL first" in widget.cget("text")
+            for widget in self._walk(wizard)
+        ))
+        wizard.destroy()
+
+    def test_agent_run_all_button_completes_local_diagnostics(self):
+        self.app._open_agent_center()
+        self.root.update()
+        run_button = next(
+            widget for widget in self._walk(self.app.workspace.editor)
+            if isinstance(widget, tk.Button) and widget.cget("text") == "Run all local checks"
+        )
+        self.assertTrue(run_button.cget("command"))
+        run_button.invoke()
+        self.assertTrue(self._pump_until(lambda: str(run_button.cget("state")) == "normal", timeout=12))
+        statuses = self.app.agent_center.agent_status()
+        self.assertTrue(any(item["succeeded"] for item in statuses))
+
+    def test_every_tool_row_opens_help_and_run_review_dialogs(self):
+        from engine import registry
+        from gui import theme
+
+        self.app._open_tools_panel()
+        panel = self.app._tools_panel
+        expected_tools = set(registry._REGISTRY)
+        self.assertTrue(
+            self._pump_until(lambda: set(panel._rows) == expected_tools, timeout=10),
+            "The full registered catalogue did not finish rendering.",
+        )
+        unlocked = set(theme.get_unlocked_tiers())
+
+        for tool_key, row in panel._rows.items():
+            with self.subTest(tool=tool_key):
+                self.assertTrue(row["run_btn"].cget("command"), "Run button has no action.")
+                self.assertTrue(row["install_btn"].cget("command"), "Download button has no action.")
+                help_button = next(
+                    widget for widget in row["actions"].winfo_children()
+                    if isinstance(widget, tk.Button) and widget.cget("text") == "Help"
+                )
+                self.assertTrue(help_button.cget("command"), "Help button has no action.")
+
+                if registry.tier_for(tool_key) in unlocked:
+                    row["run_btn"].invoke()
+                    self.root.update()
+                    run_dialog = next(
+                        (
+                            window for window in self._top_levels()
+                            if window.title().startswith(f"Run - ")
+                        ),
+                        None,
+                    )
+                    self.assertIsNotNone(run_dialog, "Run did not open its review dialog.")
+                    run_dialog.destroy()
+                    self.root.update()
+
+                help_button.invoke()
+                self.root.update()
+                help_dialog = next(
+                    (
+                        window for window in self._top_levels()
+                        if window.title().startswith("How it works - ")
+                    ),
+                    None,
+                )
+                self.assertIsNotNone(help_dialog, "Help did not open its explanation dialog.")
+                help_dialog.destroy()
+                self.root.update()
+
+    def test_update_header_opens_the_branded_update_center(self):
+        from gui import oposite_gui
+
+        with mock.patch.object(oposite_gui.sys, "frozen", True, create=True):
+            self.app._show_update_available(
+                "v1.999",
+                "https://github.com/zyronclipstudio-blip/OPOSITE/releases/download/v1.999/OPOSITE-Setup.exe",
+                "sha256:" + "a" * 64,
+            )
+            self.root.update()
+            update_button = self.app._update_btn
+            self.assertIn("UPDATE READY", update_button.cget("text"))
+            update_button.invoke()
+            self.root.update()
+            win = self.app._update_dialog
+            self.assertTrue(win.winfo_exists())
+            self.assertEqual(win.title(), "OPOSITE Update Center")
+            self.assertEqual(len(win._step_labels), 4)
+            self.assertTrue(win._action_button.cget("command"))
+            self.assertTrue(win._close_button.cget("command"))
+            win._close_button.invoke()
+            self.root.update()
+            self.assertFalse(win.winfo_exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
