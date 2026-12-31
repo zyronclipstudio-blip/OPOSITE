@@ -938,7 +938,7 @@ _PAUSED_TOOLS = set()
         coverage = validate_manifest(manifest)
         self.assertEqual(len(manifest["cases"]), 74)
         self.assertEqual(len(coverage["tested_tools"]), 72)
-        self.assertEqual(len(manifest["unverified_tools"]), 86)
+        self.assertEqual(len(manifest["unverified_tools"]), 84)
         expected = {
             "ssti_scan", "graphql_scan", "xxe_scan", "joomla_scan", "api_scan",
             "ad_scan", "subdomain_permutation_scan", "iam_risk_scan", "git_scan",
@@ -979,7 +979,7 @@ _PAUSED_TOOLS = set()
         coverage = validate_manifest(manifest)
         self.assertEqual(len(manifest["cases"]), 74)
         self.assertEqual(len(coverage["tested_tools"]), 72)
-        self.assertEqual(len(manifest["unverified_tools"]), 86)
+        self.assertEqual(len(manifest["unverified_tools"]), 84)
         expected = {
             "bruteforce_scan", "hash_crack_scan", "ssh_audit_scan",
             "websocket_scan", "k8s_compliance_scan", "rdp_scan", "vpn_scan",
