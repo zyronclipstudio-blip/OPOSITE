@@ -16,7 +16,7 @@ from scripts.install_pre_push_hook import HOOK_CONTENT
 
 
 class ToolRuntimeLabManifestTests(unittest.TestCase):
-    def test_runtime_lab_batches_up_to_20_cases_with_a_safe_five_worker_limit(self):
+    def test_runtime_lab_batches_up_to_20_distinct_tools_with_ten_workers(self):
         from scripts.run_tool_runtime_lab import (
             DEFAULT_BATCH_SIZE, DEFAULT_WORKERS, MAX_BATCH_SIZE, MAX_WORKERS,
             iter_case_batches,
@@ -27,13 +27,22 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertEqual([case["id"] for batch in batches for case in batch],
                          [case["id"] for case in cases])
         self.assertEqual(DEFAULT_BATCH_SIZE, 20)
-        self.assertEqual(DEFAULT_WORKERS, 5)
+        self.assertEqual(DEFAULT_WORKERS, 10)
         self.assertEqual(MAX_BATCH_SIZE, 20)
-        self.assertEqual(MAX_WORKERS, 5)
+        self.assertEqual(MAX_WORKERS, 10)
         with self.assertRaisesRegex(ValueError, "batch_size must be between"):
             list(iter_case_batches(cases, 21))
         with self.assertRaisesRegex(ValueError, "batch_size must be between"):
             list(iter_case_batches(cases, 0))
+        grouped_cases = [
+            {"id": "tool-a-one", "tool": "tool-a"},
+            {"id": "tool-b-one", "tool": "tool-b"},
+            {"id": "tool-a-two", "tool": "tool-a"},
+            {"id": "tool-c-one", "tool": "tool-c"},
+        ]
+        grouped_batches = list(iter_case_batches(grouped_cases, 2))
+        self.assertEqual([[case["tool"] for case in batch] for batch in grouped_batches],
+                         [["tool-a", "tool-a", "tool-b"], ["tool-c"]])
 
     def test_pre_push_hook_runs_fast_suite_and_keeps_full_docker_lab_opt_in(self):
         self.assertIn("tests.test_tool_runtime_lab", HOOK_CONTENT)
