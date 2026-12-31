@@ -6,6 +6,7 @@ on:
       - '**'
     paths:
       - 'tools_service/**'
+      - '!tools_service/Dockerfile.zap'
       - 'engine/adapters/**'
       - 'engine/registry.py'
       - 'scripts/run_tool_runtime_lab.py'
