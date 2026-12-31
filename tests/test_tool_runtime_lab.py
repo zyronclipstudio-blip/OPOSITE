@@ -878,7 +878,7 @@ _PAUSED_TOOLS = set()
     def test_batch_three_expands_to_70_distinct_tools(self):
         manifest = load_manifest()
         coverage = validate_manifest(manifest)
-        self.assertEqual(len(manifest["cases"]), 71)
+        self.assertEqual(len(manifest["cases"]), 72)
         self.assertEqual(len(coverage["tested_tools"]), 70)
         self.assertEqual(len(manifest["unverified_tools"]), 86)
         expected = {
@@ -919,7 +919,7 @@ _PAUSED_TOOLS = set()
     def test_batch_three_adds_seven_more_distinct_tools(self):
         manifest = load_manifest()
         coverage = validate_manifest(manifest)
-        self.assertEqual(len(manifest["cases"]), 71)
+        self.assertEqual(len(manifest["cases"]), 72)
         self.assertEqual(len(coverage["tested_tools"]), 70)
         self.assertEqual(len(manifest["unverified_tools"]), 86)
         expected = {
