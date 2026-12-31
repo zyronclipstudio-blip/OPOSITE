@@ -223,15 +223,14 @@ jobs:
             $graphics.Dispose()
             $bitmap.Dispose()
           }
-          function Open-Nav([string]$name, [double]$ratio, [string]$title) {
+          function Open-Nav([string]$name, [int]$xOffset, [int]$yOffset, [string]$title) {
             $rootBounds = Get-WindowBounds $main
-            $width = $rootBounds.Right - $rootBounds.Left
-            # Header controls are spaced across the real OPOSITE window. Use
-            # measured centers rather than the old offsets that hit the next button.
+            # Tools, Scope, History and Settings now use the single left
+            # activity rail. Dashboard remains in the top header.
             [OpositeNavCapture]::Raise($main)
             [OpositeNavCapture]::Click(
-              ($rootBounds.Left + [int]($width * $ratio)),
-              ($rootBounds.Top + 52)
+              ($rootBounds.Left + $xOffset),
+              ($rootBounds.Top + $yOffset)
             )
             $handle = [IntPtr]::Zero
             for ($attempt = 0; $attempt -lt 20 -and $handle -eq [IntPtr]::Zero; $attempt++) {
@@ -246,11 +245,11 @@ jobs:
             Start-Sleep -Milliseconds 500
           }
 
-          Open-Nav "tools" 0.625 "OPOSITE - Tools"
-          Open-Nav "scope" 0.695 "OPOSITE - authorized targets"
-          Open-Nav "history" 0.770 "OPOSITE - history"
-          Open-Nav "dashboard" 0.855 "OPOSITE - dashboard"
-          Open-Nav "settings" 0.945 "OPOSITE - settings"
+          Open-Nav "tools" 23 175 "OPOSITE - Tools"
+          Open-Nav "scope" 23 227 "OPOSITE - authorized targets"
+          Open-Nav "history" 23 123 "OPOSITE - history"
+          Open-Nav "dashboard" 940 52 "OPOSITE - dashboard"
+          Open-Nav "settings" 23 -54 "OPOSITE - settings"
 
           $app.Refresh()
           if ($app.HasExited) { throw "OPOSITE exited while inspecting navigation screens." }
@@ -321,8 +320,8 @@ jobs:
 
           [OpositeSearchCapture]::Raise($main)
           [OpositeSearchCapture]::Click(
-            ($rootBounds.Left + [int]($rootWidth * 0.625)),
-            ($rootBounds.Top + 52)
+            ($rootBounds.Left + 23),
+            ($rootBounds.Top + 175)
           )
           $tools = [IntPtr]::Zero
           for ($attempt = 0; $attempt -lt 20 -and $tools -eq [IntPtr]::Zero; $attempt++) {
@@ -354,8 +353,8 @@ jobs:
 
           [OpositeSearchCapture]::Raise($main)
           [OpositeSearchCapture]::Click(
-            ($rootBounds.Left + [int]($rootWidth * 0.770)),
-            ($rootBounds.Top + 52)
+            ($rootBounds.Left + 23),
+            ($rootBounds.Top + 123)
           )
           $history = [IntPtr]::Zero
           for ($attempt = 0; $attempt -lt 20 -and $history -eq [IntPtr]::Zero; $attempt++) {
