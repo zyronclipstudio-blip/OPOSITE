@@ -18,6 +18,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from threading import Semaphore
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -84,6 +85,33 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
     profiles, cases = data.get("profiles"), data.get("cases")
     if not isinstance(profiles, dict) or not profiles or not isinstance(cases, list) or not cases:
         raise ValueError("Manifest must contain one or more target profiles and at least one case")
+    tool_images = data.get("tool_images", {})
+    if not isinstance(tool_images, dict):
+        raise ValueError("Manifest tool_images must be an object")
+    for image_id, image_config in tool_images.items():
+        if not isinstance(image_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,30}", image_id):
+            raise ValueError("Tool image IDs must contain only letters, numbers, underscores, or hyphens")
+        if not isinstance(image_config, dict):
+            raise ValueError(f"Tool image {image_id} must be an object")
+        image_name = image_config.get("image")
+        if not isinstance(image_name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}", image_name):
+            raise ValueError(f"Tool image {image_id} must declare a valid Docker image tag")
+        dockerfile = image_config.get("dockerfile")
+        if not isinstance(dockerfile, str) or not dockerfile:
+            raise ValueError(f"Tool image {image_id} must declare a Dockerfile path")
+        dockerfile_path = Path(dockerfile)
+        if dockerfile_path.is_absolute() or ".." in dockerfile_path.parts:
+            raise ValueError(f"Tool image {image_id} Dockerfile must stay inside the repository")
+        resolved_dockerfile = (ROOT / dockerfile_path).resolve()
+        try:
+            resolved_dockerfile.relative_to(ROOT.resolve())
+        except ValueError as exc:
+            raise ValueError(f"Tool image {image_id} Dockerfile must stay inside the repository") from exc
+        if not resolved_dockerfile.is_file():
+            raise ValueError(f"Tool image {image_id} Dockerfile does not exist")
+        max_concurrent = image_config.get("max_concurrent", MAX_WORKERS)
+        if isinstance(max_concurrent, bool) or not isinstance(max_concurrent, int) or not 1 <= max_concurrent <= MAX_WORKERS:
+            raise ValueError(f"Tool image {image_id} max_concurrent must be between 1 and {MAX_WORKERS}")
     binaries, paused = registry_inventory(registry_path)
     aliases: set[str] = set()
     for profile_id, profile in profiles.items():
@@ -97,6 +125,9 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
         if alias in aliases:
             raise ValueError(f"Duplicate target alias: {alias}")
         aliases.add(alias)
+        worker_image_id = profile.get("tool_image", "default")
+        if not isinstance(worker_image_id, str) or (worker_image_id != "default" and worker_image_id not in tool_images):
+            raise ValueError(f"Profile {profile_id} references an unknown tool image")
         profile_image = profile.get("image", data["target_image"])
         if profile_image == "tools_image":
             if profile.get("fixture_type") not in {"tls", "smtp", "ftp", "smb", "whois", "web", "hydra", "ssh", "websocket", "rdp"}:
@@ -1001,16 +1032,34 @@ def iter_case_batches(cases: list[dict[str, Any]], batch_size: int = DEFAULT_BAT
 def execute_case_queue(
     cases: list[dict[str, Any]], profiles: dict[str, Any], image: str,
     network: str, workers_limit: int = DEFAULT_WORKERS,
+    tool_images: dict[str, dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """Run every case through one bounded worker pool; failures never stop queued cases."""
     if isinstance(workers_limit, bool) or not isinstance(workers_limit, int) or not 1 <= workers_limit <= MAX_WORKERS:
         raise ValueError(f"workers_limit must be between 1 and {MAX_WORKERS}")
     if not cases:
         return []
+    tool_images = tool_images or {}
+    image_gates = {
+        image_id: Semaphore(min(workers_limit, config.get("max_concurrent", workers_limit)))
+        for image_id, config in tool_images.items()
+    }
+
+    def run_case(case: dict[str, Any]) -> dict[str, Any]:
+        profile = profiles[case["profile"]]
+        image_id = profile.get("tool_image", "default")
+        if image_id == "default":
+            return execute_case(case, profile, image, network)
+        image_config = tool_images.get(image_id)
+        if not image_config:
+            raise ValueError(f"Unknown tool image selected by profile: {image_id}")
+        with image_gates[image_id]:
+            return execute_case(case, profile, image_config["image"], network)
+
     results: list[dict[str, Any]] = []
     with ThreadPoolExecutor(max_workers=min(workers_limit, len(cases)), thread_name_prefix="oposite-lab") as executor:
         future_cases = {
-            executor.submit(execute_case, case, profiles[case["profile"]], image, network): case
+            executor.submit(run_case, case): case
             for case in cases
         }
         for future in as_completed(future_cases):
@@ -1032,7 +1081,6 @@ def execute_case_queue(
             )
     return results
 
-
 def run_lab(
     data: dict[str, Any], coverage: dict[str, Any], build: bool,
     batch_size: int = DEFAULT_BATCH_SIZE, workers_limit: int = DEFAULT_WORKERS,
@@ -1041,6 +1089,7 @@ def run_lab(
         raise ValueError(f"workers_limit must be between 1 and {MAX_WORKERS}")
     batches = list(iter_case_batches(data["cases"], batch_size))
     image, default_target_image = data["tool_image"], data["target_image"]
+    tool_images = data.get("tool_images", {})
     suffix = uuid.uuid4().hex[:10]
     network = f"oposite-lab-{suffix}"
     target_names: list[str] = []
@@ -1054,8 +1103,21 @@ def run_lab(
             built = docker(["build", "-f", "tools_service/Dockerfile", "-t", image, "."], 3600)
             if built.returncode:
                 raise LabError((built.stderr or built.stdout)[-4000:])
-        elif docker(["image", "inspect", image]).returncode:
-            raise LabError(f"Tools image {image!r} is missing; build it or omit --skip-build")
+            for image_id, image_config in tool_images.items():
+                print(f"BUILD {image_config['image']} ({image_id})", flush=True)
+                built = docker(["build", "-f", image_config["dockerfile"], "-t", image_config["image"], "."], 3600)
+                if built.returncode:
+                    raise LabError((built.stderr or built.stdout)[-4000:])
+        else:
+            required_images = [("default", image)] + [
+                (image_id, image_config["image"])
+                for image_id, image_config in tool_images.items()
+            ]
+            for image_id, image_name in required_images:
+                if docker(["image", "inspect", image_name]).returncode:
+                    raise LabError(
+                        f"Tools image {image_name!r} ({image_id}) is missing; build it or omit --skip-build"
+                    )
 
         pulled_images: set[str] = set()
         for profile_id, profile in data["profiles"].items():
@@ -1138,7 +1200,7 @@ def run_lab(
             flush=True,
         )
         results.extend(execute_case_queue(
-            data["cases"], data["profiles"], image, network, workers_limit
+            data["cases"], data["profiles"], image, network, workers_limit, tool_images
         ))
         print(f"FINISHED CONTINUOUS QUEUE: {len(results)}/{len(data['cases'])} cases accounted for", flush=True)
     except LabError as exc:
@@ -1182,7 +1244,9 @@ def run_lab(
     return {
         "started_at": started, "finished_at": datetime.now(timezone.utc).isoformat(),
         "lab_status": lab_status, "catalogue_coverage_status": coverage_status,
-        "tool_image": image, "target_profiles": list(data["profiles"]),
+        "tool_image": image,
+        "tool_images": {image_id: config["image"] for image_id, config in tool_images.items()},
+        "target_profiles": list(data["profiles"]),
         "target_network_is_internal": True, "target_published_to_host": False, "results": results,
         "summary": {
             "cases_total": len(data["cases"]), "cases_passed": passed, "cases_failed": failed,

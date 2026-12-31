@@ -83,6 +83,51 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
         self.assertLessEqual(peak, 3)
         self.assertGreater(peak, 1)
 
+
+
+    def test_auxiliary_worker_images_route_cases_and_limit_same_image_concurrency(self):
+        import threading
+        import time
+
+        cases = [
+            {"id": "zap-one", "tool": "zap_scan", "binary": "zap-baseline.py", "profile": "zap"},
+            {"id": "zap-two", "tool": "dom_webapp_scan", "binary": "zap-full-scan.py", "profile": "zap"},
+        ]
+        profiles = {"zap": {"tool_image": "zap_worker"}}
+        lock = threading.Lock()
+        active = 0
+        peak = 0
+        seen_images = []
+
+        def fake_execute(case, profile, image, network):
+            nonlocal active, peak
+            with lock:
+                active += 1
+                peak = max(peak, active)
+                seen_images.append(image)
+            try:
+                time.sleep(0.02)
+                return {
+                    "id": case["id"], "tool": case["tool"], "binary": case["binary"],
+                    "status": "passed", "expected_output_matched": True,
+                    "duration_seconds": 0.02, "output_excerpt": "", "reason": "",
+                }
+            finally:
+                with lock:
+                    active -= 1
+
+        with mock.patch("scripts.run_tool_runtime_lab.execute_case", side_effect=fake_execute):
+            results = execute_case_queue(
+                cases, profiles, "default-tools:lab", "isolated-net",
+                workers_limit=4,
+                tool_images={"zap_worker": {"image": "zap-tools:lab", "max_concurrent": 1}},
+            )
+
+        self.assertEqual(len(results), 2)
+        self.assertTrue(all(result["status"] == "passed" for result in results))
+        self.assertEqual(seen_images, ["zap-tools:lab", "zap-tools:lab"])
+        self.assertEqual(peak, 1)
+
     def test_pre_push_hook_runs_fast_suite_and_keeps_full_docker_lab_opt_in(self):
         self.assertIn("tests.test_tool_runtime_lab", HOOK_CONTENT)
         self.assertIn("tests.test_tool_wiring_completeness", HOOK_CONTENT)
@@ -396,8 +441,8 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             "mobile_scan", "vhost_scan",
         }
         coverage = validate_manifest(manifest)
-        self.assertEqual(len(manifest["cases"]), 74)
-        self.assertEqual(len(coverage["tested_tools"]), 72)
+        self.assertEqual(len(manifest["cases"]), 76)
+        self.assertEqual(len(coverage["tested_tools"]), 74)
         self.assertTrue(expected.issubset(coverage["tested_tools"]))
         self.assertTrue(expected.isdisjoint(coverage["pending_tools"]))
         self.assertIn("wordpress_scan", coverage["pending_tools"])
@@ -750,6 +795,58 @@ _PAUSED_TOOLS = set()
         self.assertIn("[200]", normalized)
         self.assertIn("[OWASP Juice Shop]", normalized)
 
+
+
+    def test_zap_runtime_cases_use_dedicated_worker_and_isolated_juice_shop(self):
+        manifest = load_manifest()
+        coverage = validate_manifest(manifest)
+        self.assertEqual(
+            manifest["tool_images"]["zap_worker"],
+            {
+                "image": "oposite-zap-tools:lab",
+                "dockerfile": "tools_service/Dockerfile.zap",
+                "max_concurrent": 1,
+            },
+        )
+        self.assertEqual(
+            manifest["profiles"]["juice_shop_zap"]["tool_image"],
+            "zap_worker",
+        )
+        cases = {case["id"]: case for case in manifest["cases"]}
+        baseline = cases["zap_local_juice_shop_passive_baseline"]
+        active = cases["zap_local_juice_shop_bounded_active_scan"]
+        self.assertEqual(baseline["tool"], "zap_scan")
+        self.assertEqual(active["tool"], "dom_webapp_scan")
+        self.assertEqual(baseline["profile"], "juice_shop_zap")
+        self.assertEqual(active["profile"], "juice_shop_zap")
+        self.assertIn("http://{target_alias}:3000", " ".join(baseline["command"]))
+        self.assertIn("http://{target_alias}:3000", " ".join(active["command"]))
+        self.assertIn("-m 2", " ".join(active["command"]))
+        self.assertEqual(active["timeout_seconds"], 380)
+        self.assertTrue({"zap_scan", "dom_webapp_scan"}.issubset(coverage["tested_tools"]))
+        self.assertTrue({"zap_scan", "dom_webapp_scan"}.isdisjoint(coverage["pending_tools"]))
+        self.assertEqual(len(manifest["cases"]), 76)
+        self.assertEqual(len(coverage["tested_tools"]), 74)
+        self.assertEqual(len(manifest["unverified_tools"]), 82)
+
+    def test_manifest_rejects_unknown_auxiliary_tool_image_reference(self):
+        import copy
+
+        manifest = load_manifest()
+        altered = copy.deepcopy(manifest)
+        altered["profiles"]["juice_shop_zap"]["tool_image"] = "missing-worker"
+        with self.assertRaisesRegex(ValueError, "unknown tool image"):
+            validate_manifest(altered)
+
+    def test_manifest_rejects_auxiliary_dockerfiles_outside_the_repository(self):
+        import copy
+
+        manifest = load_manifest()
+        altered = copy.deepcopy(manifest)
+        altered["tool_images"]["zap_worker"]["dockerfile"] = "../outside/Dockerfile"
+        with self.assertRaisesRegex(ValueError, "stay inside the repository"):
+            validate_manifest(altered)
+
     def test_multiple_isolated_target_profiles_are_supported(self):
         manifest = load_manifest()
         manifest["profiles"]["juice_shop_secondary"] = {
@@ -990,9 +1087,9 @@ _PAUSED_TOOLS = set()
     def test_batch_three_expands_to_72_distinct_tools(self):
         manifest = load_manifest()
         coverage = validate_manifest(manifest)
-        self.assertEqual(len(manifest["cases"]), 74)
-        self.assertEqual(len(coverage["tested_tools"]), 72)
-        self.assertEqual(len(manifest["unverified_tools"]), 84)
+        self.assertEqual(len(manifest["cases"]), 76)
+        self.assertEqual(len(coverage["tested_tools"]), 74)
+        self.assertEqual(len(manifest["unverified_tools"]), 82)
         expected = {
             "ssti_scan", "graphql_scan", "xxe_scan", "joomla_scan", "api_scan",
             "ad_scan", "subdomain_permutation_scan", "iam_risk_scan", "git_scan",
@@ -1031,9 +1128,9 @@ _PAUSED_TOOLS = set()
     def test_batch_three_adds_seven_more_distinct_tools(self):
         manifest = load_manifest()
         coverage = validate_manifest(manifest)
-        self.assertEqual(len(manifest["cases"]), 74)
-        self.assertEqual(len(coverage["tested_tools"]), 72)
-        self.assertEqual(len(manifest["unverified_tools"]), 84)
+        self.assertEqual(len(manifest["cases"]), 76)
+        self.assertEqual(len(coverage["tested_tools"]), 74)
+        self.assertEqual(len(manifest["unverified_tools"]), 82)
         expected = {
             "bruteforce_scan", "hash_crack_scan", "ssh_audit_scan",
             "websocket_scan", "k8s_compliance_scan", "rdp_scan", "vpn_scan",

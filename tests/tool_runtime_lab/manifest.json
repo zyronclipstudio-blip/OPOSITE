@@ -78,6 +78,11 @@
       "image": "tools_image",
       "fixture_type": "web",
       "ready_url": "http://{target_alias}:8081/"
+    },
+    "juice_shop_zap": {
+      "target_alias": "juice-shop-zap",
+      "tool_image": "zap_worker",
+      "description": "Disposable OWASP Juice Shop instance for real ZAP baseline and active-scan runtime cases."
     }
   },
   "cases": [
@@ -1407,6 +1412,48 @@
         0,
         1
       ]
+    },
+    {
+      "id": "zap_local_juice_shop_passive_baseline",
+      "tool": "zap_scan",
+      "binary": "zap-baseline.py",
+      "profile": "juice_shop_zap",
+      "command": [
+        "zap-baseline.py",
+        "-t",
+        "http://{target_alias}:3000",
+        "-j"
+      ],
+      "expected_output_regex": "(?i)(WARN-NEW|FAIL-NEW|PASS)",
+      "timeout_seconds": 210,
+      "accepted_exit_codes": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "id": "zap_local_juice_shop_bounded_active_scan",
+      "tool": "dom_webapp_scan",
+      "binary": "zap-full-scan.py",
+      "profile": "juice_shop_zap",
+      "command": [
+        "zap-full-scan.py",
+        "-t",
+        "http://{target_alias}:3000",
+        "-m",
+        "2",
+        "-T",
+        "3",
+        "-s"
+      ],
+      "expected_output_regex": "(?i)(WARN-NEW|FAIL-NEW|PASS|ALERT|scan complete)",
+      "timeout_seconds": 380,
+      "accepted_exit_codes": [
+        0,
+        1,
+        2
+      ]
     }
   ],
   "unverified_tools": [
@@ -1458,7 +1505,6 @@
     "default_creds_scan",
     "dependency_scan",
     "docker_host_scan",
-    "dom_webapp_scan",
     "email_scan",
     "exposure_scan",
     "firebase_scan",
@@ -1492,7 +1538,13 @@
     "takeover_scan",
     "username_scan",
     "winpeas_local_enum_scan",
-    "wordpress_scan",
-    "zap_scan"
-  ]
+    "wordpress_scan"
+  ],
+  "tool_images": {
+    "zap_worker": {
+      "image": "oposite-zap-tools:lab",
+      "dockerfile": "tools_service/Dockerfile.zap",
+      "max_concurrent": 1
+    }
+  }
 }
