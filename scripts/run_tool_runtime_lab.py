@@ -540,7 +540,7 @@ def execute_case(case: dict[str, Any], profile: dict[str, Any], image: str, netw
             zap_log_path.touch()
             zap_log_path.chmod(0o666)
             zap_jvm_path = zap_log_root / ".ZAP_JVM.properties"
-            zap_jvm_path.write_text("-Xmx512m\\n", encoding="utf-8")
+            zap_jvm_path.write_text("-Xmx512m\n", encoding="utf-8")
             zap_jvm_path.chmod(0o644)
         input_text = case.get("stdin")
         if isinstance(input_text, str):
