@@ -743,19 +743,10 @@ class OpositeApp:
         # A real list view for authorized targets, instead of typing
         # "authorize <target>" blind with no way to see or remove what's
         # already there.
-        existing = getattr(self, "_scope_win", None)
-        if existing is not None and existing.winfo_exists():
-            existing.deiconify()
-            existing.lift()
-            existing.focus_force()
-            return
-        win = tk.Toplevel(self.root)
-        self._scope_win = win
-        win.title("OPOSITE - authorized targets")
-        win.configure(bg=_PANEL)
-        win.geometry("440x540")
-        win.transient(self.root)
-        self._add_exit_controls(win)
+        win = self.workspace.show_section(
+            "Authorized scope",
+            "Guardian's hard gate. Only targets listed here may be scanned.",
+        )
 
         tk.Label(
             win, text="Authorized targets", bg=_PANEL, fg=_FG,
@@ -868,19 +859,10 @@ class OpositeApp:
     def _open_history_search(self):
         # "Show me everything I ran against this domain" without
         # scrolling the whole log by hand.
-        existing = getattr(self, "_history_win", None)
-        if existing is not None and existing.winfo_exists():
-            existing.deiconify()
-            existing.lift()
-            existing.focus_force()
-            return
-        win = tk.Toplevel(self.root)
-        self._history_win = win
-        win.title("OPOSITE - history")
-        win.configure(bg=_PANEL)
-        win.geometry("560x420")
-        win.transient(self.root)
-        self._add_exit_controls(win)
+        win = self.workspace.show_section(
+            "Run history",
+            "Search previous tool runs by tool, target, status, or summary.",
+        )
 
         search_row = tk.Frame(win, bg=_PANEL)
         search_row.pack(fill=tk.X, padx=14, pady=14)
@@ -991,19 +973,10 @@ class OpositeApp:
         # One screen, worst-first: every authorized target's health
         # score in one place, instead of running "health" on each one
         # separately and holding the numbers in your head.
-        existing = getattr(self, "_dashboard_win", None)
-        if existing is not None and existing.winfo_exists():
-            existing.deiconify()
-            existing.lift()
-            existing.focus_force()
-            return
-        win = tk.Toplevel(self.root)
-        self._dashboard_win = win
-        win.title("OPOSITE - dashboard")
-        win.configure(bg=_PANEL)
-        win.geometry("520x420")
-        win.transient(self.root)
-        self._add_exit_controls(win)
+        win = self.workspace.show_section(
+            "Security dashboard",
+            "Health across the targets currently authorized in Guardian.",
+        )
 
         tk.Label(
             win, text="Health across every authorized target", bg=_PANEL,
@@ -1042,19 +1015,10 @@ class OpositeApp:
         # Theme picker (#16), beginner-mode reminder, and report export
         # (#5) in one place, since none of these need their own
         # top-level button clutter.
-        existing = getattr(self, "_settings_win", None)
-        if existing is not None and existing.winfo_exists():
-            existing.deiconify()
-            existing.lift()
-            existing.focus_force()
-            return
-        win = tk.Toplevel(self.root)
-        self._settings_win = win
-        win.title("OPOSITE - settings")
-        win.configure(bg=_PANEL)
-        win.geometry("420x380")
-        win.transient(self.root)
-        self._add_exit_controls(win)
+        win = self.workspace.show_section(
+            "Settings",
+            "Appearance, beta access information, and report export.",
+        )
 
         tk.Label(
             win, text="Accent color", bg=_PANEL, fg=_FG, font=_FONT_BOLD, anchor="w",
