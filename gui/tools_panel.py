@@ -239,7 +239,11 @@ class ToolsPanel(tk.Frame):
 
         canvas = tk.Canvas(container, bg=_BG, highlightthickness=0)
         scrollbar = tk.Scrollbar(container, orient="vertical", command=canvas.yview)
+        self._catalogue_canvas = canvas
         self.list_frame = tk.Frame(canvas, bg=_BG)
+        self._catalogue_window = canvas.create_window(
+            (0, 0), window=self.list_frame, anchor="nw",
+        )
         self._loading_label = tk.Label(
             self.list_frame, text="Loading tool catalogue…",
             bg=_BG, fg=_MUTED, font=_FONT,
@@ -249,7 +253,14 @@ class ToolsPanel(tk.Frame):
         self.list_frame.bind(
             "<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
         )
-        canvas.create_window((0, 0), window=self.list_frame, anchor="nw")
+
+        def fit_catalogue_width(event):
+            # The embedded frame must follow the viewport width. Otherwise
+            # fixed action columns can extend underneath the scrollbar on
+            # smaller desktop windows.
+            canvas.itemconfigure(self._catalogue_window, width=max(1, event.width))
+
+        canvas.bind("<Configure>", fit_catalogue_width)
         canvas.configure(yscrollcommand=scrollbar.set)
 
         canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
