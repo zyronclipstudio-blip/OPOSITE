@@ -122,24 +122,36 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             with self.subTest(case=case["id"]):
                 self.assertTrue(case["workspace_fixture"].startswith("tests/tool_runtime_lab/fixtures/"))
                 self.assertTrue(any("{workspace_path}" in arg for arg in case["command"]))
-                args = docker_case_args(
-                    case, "tools:lab", "isolated-net", case["command"],
-                    workspace_path=Path(__file__).resolve().parents[1] / case["workspace_fixture"],
-                    container_name="isolated-net-" + case["id"],
-                )
-                mount = args[args.index("--mount") + 1]
-                if case.get("writable_workspace"):
-                    self.assertIn(case["tool"], {"hash_crack_scan", "subdomain_permutation_scan"})
-                    self.assertTrue(mount.endswith(",dst=/workspace"))
-                    self.assertNotIn("readonly", mount)
-                else:
-                    self.assertTrue(mount.endswith(",dst=/workspace,readonly"))
-                self.assertEqual(args[args.index("--name") + 1], "isolated-net-" + case["id"])
-                if case.get("expected_output_file"):
-                    self.assertTrue(case["expected_output_file"].startswith("/workspace/"))
-                    self.assertIn("--rm", args)
-                else:
-                    self.assertIn("--rm", args)
+                fixture_path = Path(__file__).resolve().parents[1] / case["workspace_fixture"]
+                temporary_workspace = None
+                if case.get("writable_log_file"):
+                    temporary_workspace, fixture_path = materialize_workspace_fixture(case, fixture_path)
+                try:
+                    args = docker_case_args(
+                        case, "tools:lab", "isolated-net", case["command"],
+                        workspace_path=fixture_path,
+                        container_name="isolated-net-" + case["id"],
+                    )
+                    mount = next(
+                        value for index, value in enumerate(args[:-1])
+                        if value == "--mount" and args[index + 1].endswith("dst=/workspace")
+                        or value == "--mount" and args[index + 1].endswith("dst=/workspace,readonly")
+                    )
+                    if case.get("writable_workspace"):
+                        self.assertIn(case["tool"], {"hash_crack_scan", "subdomain_permutation_scan"})
+                        self.assertTrue(mount.endswith(",dst=/workspace"))
+                        self.assertNotIn("readonly", mount)
+                    else:
+                        self.assertTrue(mount.endswith(",dst=/workspace,readonly"))
+                    self.assertEqual(args[args.index("--name") + 1], "isolated-net-" + case["id"])
+                    if case.get("expected_output_file"):
+                        self.assertTrue(case["expected_output_file"].startswith("/workspace/"))
+                        self.assertIn("--rm", args)
+                    else:
+                        self.assertIn("--rm", args)
+                finally:
+                    if temporary_workspace is not None:
+                        temporary_workspace.cleanup()
 
     def test_hashcat_writable_workspace_is_a_disposable_copy(self):
         import os
