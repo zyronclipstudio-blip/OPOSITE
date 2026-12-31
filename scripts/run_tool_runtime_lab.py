@@ -385,7 +385,6 @@ def docker_case_args(
         args.append("--rm")
     if container_name:
         args.extend(["--name", container_name])
-    args.extend([
     home = "/home/oposite" if case.get("tool") == "wordpress_scan" else "/tmp"
     args.extend([
         "--network", network, "--read-only",
