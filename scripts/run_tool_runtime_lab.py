@@ -25,9 +25,9 @@ MANIFEST = ROOT / "tests/tool_runtime_lab/manifest.json"
 REGISTRY = ROOT / "engine/registry.py"
 DEFAULT_REPORT = ROOT / "artifacts/tool-runtime-lab-results.json"
 ALLOWED_CASE_CAPABILITIES = frozenset({"NET_RAW"})
-DEFAULT_BATCH_SIZE = 50
+DEFAULT_BATCH_SIZE = 20
 DEFAULT_WORKERS = 5
-MAX_BATCH_SIZE = 50
+MAX_BATCH_SIZE = 20
 MAX_WORKERS = 5
 
 
