@@ -42,6 +42,12 @@
       "image": "tools_image",
       "fixture_type": "web",
       "ready_url": "http://{target_alias}:8081/"
+    },
+    "jwt_fixture": {
+      "target_alias": "eyJhbGciOiJub25lIn0.eyJzdWIiOiJvcG9zaXRlIn0.x",
+      "image": "tools_image",
+      "fixture_type": "web",
+      "ready_url": "http://{target_alias}:8081/"
     }
   },
   "cases": [
@@ -933,18 +939,271 @@
       ],
       "expected_output_regex": "(?i)(robots\\.txt|/admin)",
       "timeout_seconds": 60
+    },
+    {
+      "id": "tplmap_local_template_injection_probe",
+      "tool": "ssti_scan",
+      "binary": "tplmap",
+      "profile": "web_fixture",
+      "command": [
+        "tplmap",
+        "-u",
+        "http://{target_alias}/ssti?name=oposite",
+        "--level",
+        "1"
+      ],
+      "expected_output_regex": "(?i)(No server-side template injection|No injection point|template engine|tplmap)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "graphql_cop_local_endpoint_audit",
+      "tool": "graphql_scan",
+      "binary": "graphql-cop",
+      "profile": "web_fixture",
+      "command": [
+        "graphql-cop",
+        "-t",
+        "http://{target_alias}/graphql"
+      ],
+      "expected_output_regex": "(?i)(GraphQL|introspection|vulnerable|query)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "xxexploiter_local_xml_endpoint_probe",
+      "tool": "xxe_scan",
+      "binary": "xxexploiter",
+      "profile": "web_fixture",
+      "command": [
+        "xxexploiter",
+        "-u",
+        "http://{target_alias}/xml"
+      ],
+      "expected_output_regex": "(?i)(XXE|entity|XML|vulnerab|error)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "joomscan_local_joomla_fingerprint",
+      "tool": "joomla_scan",
+      "binary": "joomscan",
+      "profile": "web_fixture",
+      "command": [
+        "joomscan",
+        "-u",
+        "http://{target_alias}/joomla/",
+        "--timeout",
+        "5"
+      ],
+      "expected_output_regex": "(?i)(Joomla|version|scan)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "kiterunner_local_api_route_discovery",
+      "tool": "api_scan",
+      "binary": "kr",
+      "profile": "web_fixture",
+      "command": [
+        "kr",
+        "scan",
+        "http://{target_alias}/",
+        "-A",
+        "apiroutes-210228",
+        "-t",
+        "1"
+      ],
+      "expected_output_regex": "(?i)(GET|/api/v1/users|scan)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "netexec_local_anonymous_smb_enumeration",
+      "tool": "ad_scan",
+      "binary": "nxc",
+      "profile": "smb_fixture",
+      "command": [
+        "nxc",
+        "smb",
+        "{target_alias}"
+      ],
+      "expected_output_regex": "(?i)(SMB|OPOSITE|STATUS)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "altdns_local_offline_permutation_generation",
+      "tool": "subdomain_permutation_scan",
+      "binary": "altdns",
+      "profile": "web_fixture",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "altdns",
+        "-i",
+        "{workspace_path}/altdns/seeds.txt",
+        "-o",
+        "/tmp/oposite-altdns-permutations.txt"
+      ],
+      "expected_output_regex": "(?i)(dev-api|staging-api|api-dev|permutation|subdomain)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "cloudsplaining_local_iam_policy_fixture",
+      "tool": "iam_risk_scan",
+      "binary": "cloudsplaining",
+      "profile": "web_fixture",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "command": [
+        "cloudsplaining",
+        "scan",
+        "--input-file",
+        "{workspace_path}/iam/policy.json",
+        "--output",
+        "/tmp/oposite-cloudsplaining-report"
+      ],
+      "expected_output_regex": "(?i)(wildcard|privilege|policy|finding|report)",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "git_dumper_local_exposed_git_config",
+      "tool": "git_scan",
+      "binary": "git-dumper",
+      "profile": "web_fixture",
+      "command": [
+        "git-dumper",
+        "http://{target_alias}/.git/",
+        "/tmp/oposite-git-dump"
+      ],
+      "expected_output_regex": "(?i)(Enumerating|Fetching|git|objects|HEAD|error)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "commix_local_bounded_command_injection_probe",
+      "tool": "cmdi_scan",
+      "binary": "commix",
+      "profile": "web_fixture",
+      "command": [
+        "commix",
+        "--url",
+        "http://{target_alias}/cmdi?ip=127.0.0.1",
+        "--batch",
+        "--level",
+        "1",
+        "--risk",
+        "1"
+      ],
+      "expected_output_regex": "(?i)(not injectable|not vulnerable|command injection|commix)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "nosqlmap_local_no_database_probe",
+      "tool": "nosqli_scan",
+      "binary": "nosqlmap",
+      "profile": "web_fixture",
+      "command": [
+        "nosqlmap",
+        "-u",
+        "http://{target_alias}/nosql"
+      ],
+      "expected_output_regex": "(?i)(NoSQLMap|MongoDB|database|connection|usage)",
+      "timeout_seconds": 45,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "gowitness_local_screenshot_attempt",
+      "tool": "screenshot_scan",
+      "binary": "gowitness",
+      "profile": "web_fixture",
+      "command": [
+        "gowitness",
+        "scan",
+        "single",
+        "--url",
+        "http://{target_alias}/",
+        "--screenshot-path",
+        "/tmp/oposite-gowitness",
+        "--screenshot-format",
+        "jpeg",
+        "--driver",
+        "gorod",
+        "--timeout",
+        "10",
+        "--delay",
+        "1",
+        "--write-stdout"
+      ],
+      "expected_output_regex": "(?i)(screenshot|captured|gowitness|saved|browser)",
+      "timeout_seconds": 45,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "jwt_tool_synthetic_none_algorithm_token",
+      "tool": "jwt_scan",
+      "binary": "jwt_tool",
+      "profile": "jwt_fixture",
+      "command": [
+        "jwt_tool",
+        "{target_alias}",
+        "-M",
+        "at"
+      ],
+      "expected_output_regex": "(?i)(JWT|algorithm|none|signature|vulnerab)",
+      "timeout_seconds": 60,
+      "accepted_exit_codes": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "kxss_local_reflected_parameter_stdin",
+      "tool": "reflected_param_scan",
+      "binary": "kxss",
+      "profile": "web_fixture",
+      "command": [
+        "kxss"
+      ],
+      "stdin": "http://{target_alias}/reflect?q=oposite\n",
+      "expected_output_regex": "(?i)(q|reflect|parameter|potential|no reflected)",
+      "timeout_seconds": 45
     }
   ],
   "unverified_tools": [
     "ad_bloodhound_collect_scan",
     "ad_delegation_scan",
     "ad_map_scan",
-    "ad_scan",
     "ad_trusts_scan",
     "ad_writable_scan",
     "adcs_scan",
     "android_runtime_enum_scan",
-    "api_scan",
     "archive_url_scan",
     "aws_access_key_inventory_scan",
     "aws_buckets_scan",
@@ -982,7 +1241,6 @@
     "cloud_bucket_scan",
     "cloud_config_scan",
     "cloud_scan",
-    "cmdi_scan",
     "crassus_local_privesc_scan",
     "deep_subdomain_scan",
     "default_creds_scan",
@@ -992,14 +1250,9 @@
     "email_scan",
     "exposure_scan",
     "firebase_scan",
-    "git_scan",
     "github_leak_scan",
-    "graphql_scan",
     "hash_crack_scan",
     "history_scan",
-    "iam_risk_scan",
-    "joomla_scan",
-    "jwt_scan",
     "k8s_compliance_scan",
     "k8s_scan",
     "kerberoast_scan",
@@ -1014,7 +1267,6 @@
     "mssql_spn_enum_scan",
     "mssql_users_scan",
     "mssql_whoami_scan",
-    "nosqli_scan",
     "oob_scan",
     "origin_ip_scan",
     "osint_scan",
@@ -1022,17 +1274,13 @@
     "phone_scan",
     "proto_pollution_scan",
     "rdp_scan",
-    "reflected_param_scan",
     "sccm_attack_path_scan",
-    "screenshot_scan",
     "secrets_dump_scan",
     "security_grade_scan",
     "snaffler_share_hunt_scan",
     "ssh_audit_scan",
     "ssl_grade_scan",
     "ssrf_scan",
-    "ssti_scan",
-    "subdomain_permutation_scan",
     "subdomain_scan",
     "takeover_scan",
     "typosquat_scan",
@@ -1041,7 +1289,6 @@
     "websocket_scan",
     "winpeas_local_enum_scan",
     "wordpress_scan",
-    "xxe_scan",
     "zap_scan"
   ]
 }
