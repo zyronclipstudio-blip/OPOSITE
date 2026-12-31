@@ -138,6 +138,7 @@ class DesktopWorkspace:
         # in the header because it has no matching rail destination.
         top_actions = tk.Frame(top, bg=_CARD)
         top_actions.pack(side=tk.RIGHT, padx=8)
+        self.header_actions = top_actions
         self.app._header_actions = top_actions
         self._action(top_actions, "Dashboard", self.app._open_dashboard)
 
