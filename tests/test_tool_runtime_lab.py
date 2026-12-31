@@ -79,9 +79,102 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
                     container_name="isolated-net-" + case["id"],
                 )
                 mount = args[args.index("--mount") + 1]
-                self.assertTrue(mount.endswith(",dst=/workspace,readonly"))
+                if case.get("writable_workspace"):
+                    self.assertEqual(case["tool"], "hash_crack_scan")
+                    self.assertTrue(mount.endswith(",dst=/workspace"))
+                    self.assertNotIn("readonly", mount)
+                else:
+                    self.assertTrue(mount.endswith(",dst=/workspace,readonly"))
                 self.assertEqual(args[args.index("--name") + 1], "isolated-net-" + case["id"])
-                self.assertIn("--rm", args)
+                if case.get("expected_output_file"):
+                    self.assertNotIn("--rm", args)
+                else:
+                    self.assertIn("--rm", args)
+
+    def test_hashcat_writable_workspace_is_a_disposable_copy(self):
+        import os
+        from scripts.run_tool_runtime_lab import materialize_workspace_fixture
+
+        source = Path(__file__).resolve().parent / "tool_runtime_lab/fixtures/source-audit"
+        source_potfile = source / "hashcat/potfile"
+        original = source_potfile.read_text(encoding="utf-8")
+        temporary, staged = materialize_workspace_fixture(
+            {
+                "id": "hashcat_local_synthetic_hash_potfile_display",
+                "writable_workspace": True,
+            },
+            source,
+        )
+        try:
+            self.assertIsNotNone(temporary)
+            self.assertNotEqual(staged, source)
+            staged_potfile = staged / "hashcat/potfile"
+            self.assertTrue(os.access(staged_potfile, os.W_OK))
+            staged_potfile.write_text(original + "\n", encoding="utf-8")
+            self.assertEqual(source_potfile.read_text(encoding="utf-8"), original)
+        finally:
+            temporary.cleanup()
+
+    def test_altdns_file_output_is_collected_from_a_stopped_container(self):
+        import subprocess
+        from scripts.run_tool_runtime_lab import execute_case
+
+        manifest_data = load_manifest()
+        case = next(
+            item for item in manifest_data["cases"]
+            if item["id"] == "altdns_local_offline_permutation_generation"
+        )
+        calls = []
+        def fake_docker(args, timeout=180, input_text=None):
+            calls.append(args)
+            if args[0] == "cp":
+                Path(args[2]).write_text(
+                    "dev-api.example\nstaging-api.example\n", encoding="utf-8",
+                )
+                return subprocess.CompletedProcess(args, 0, "", "")
+            return subprocess.CompletedProcess(args, 0, "", "")
+
+        with (
+            mock.patch("scripts.run_tool_runtime_lab.docker", side_effect=fake_docker),
+            mock.patch("scripts.run_tool_runtime_lab.cleanup_case_container", return_value=None),
+        ):
+            result = execute_case(
+                case, manifest_data["profiles"][case["profile"]],
+                "tools:lab", "isolated-net",
+            )
+        self.assertEqual(result["status"], "passed")
+        self.assertTrue(any(call[0] == "cp" for call in calls))
+        self.assertIn("dev-api.example", result["output_excerpt"])
+
+    def test_runtime_manifest_restricts_writable_workspace_and_expected_output_files(self):
+        manifest = load_manifest()
+        cases = {case["id"]: case for case in manifest["cases"]}
+        self.assertTrue(cases["hashcat_local_synthetic_hash_potfile_display"]["writable_workspace"])
+        self.assertEqual(
+            cases["altdns_local_offline_permutation_generation"]["expected_output_file"],
+            "/tmp/oposite-altdns-permutations.txt",
+        )
+        self.assertIn(
+            "--config-dir",
+            cases["kube_bench_local_container_scope_audit"]["command"],
+        )
+        bad = dict(cases["altdns_local_offline_permutation_generation"])
+        bad["expected_output_file"] = "/etc/passwd"
+        altered = dict(manifest)
+        altered["cases"] = [bad if item["id"] == bad["id"] else item for item in manifest["cases"]]
+        with self.assertRaisesRegex(ValueError, "unsafe or unsupported expected_output_file"):
+            validate_manifest(altered)
+        bad_workspace = dict(cases["hashcat_local_synthetic_hash_potfile_display"])
+        bad_workspace["tool"] = "port_scan"
+        bad_workspace["binary"] = "nmap"
+        bad_workspace["command"] = ["nmap", "-iL", "{workspace_path}/hashcat/md5.txt"]
+        altered = dict(manifest)
+        altered["cases"] = [
+            bad_workspace if item["id"] == bad_workspace["id"] else item
+            for item in manifest["cases"]
+        ]
+        with self.assertRaisesRegex(ValueError, "writable workspace only"):
+            validate_manifest(altered)
 
     def test_photon_and_retire_cases_use_only_local_bounded_inputs(self):
         cases = {case["id"]: case for case in load_manifest()["cases"]}
