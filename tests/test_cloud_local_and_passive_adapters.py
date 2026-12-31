@@ -194,7 +194,7 @@ class LocalProjectAndImageAdapterTests(unittest.TestCase):
 
         self.assertFalse(result.ok)
         self.assertIn("Choose Trivy scanners", result.error)
-        check.assert_not_called()
+        check.assert_called_once_with("trivy")
         run.assert_not_called()
 
     def test_osv_scanner_requires_a_real_local_project_directory(self):
