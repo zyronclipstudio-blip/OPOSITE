@@ -1177,6 +1177,7 @@
       "binary": "ssrfmap",
       "profile": "web_fixture",
       "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit",
+      "writable_log_file": true,
       "command": [
         "ssrfmap",
         "-r",
