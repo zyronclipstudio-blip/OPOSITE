@@ -301,7 +301,7 @@ RUN git clone --depth 1 https://github.com/Ekultek/WhatWaf /opt/tools/whatwaf \
     && cp -a /opt/tools/whatwaf/content/tampers/. /root/.whatwaf/tampers/ \
     && $TOOLSENV_PIP install --no-cache-dir -r /opt/tools/whatwaf/requirements.txt \
     && printf '#!/bin/sh\ncd /opt/tools/whatwaf\nexec /opt/toolsenv/bin/python3 /opt/tools/whatwaf/whatwaf "$@"\n' > /usr/local/bin/whatwaf \
-    && chmod +x /usr/local/bin/whatwaf
+    && chmod +x /usr/local/bin/whatwaf \
     && /usr/local/bin/whatwaf -h >/dev/null
 
 # ---------------------------------------------------------------------------
