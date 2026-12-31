@@ -549,6 +549,7 @@ class DesktopWorkspace:
             highlightthickness=1, padx=5, pady=4,
         )
         actions.pack(anchor="w", fill=tk.X)
+        self.welcome_actions = actions
         actions.grid_columnconfigure(0, weight=1, uniform="welcome-actions")
         actions.grid_columnconfigure(1, weight=1, uniform="welcome-actions")
         action_items = (
@@ -560,7 +561,7 @@ class DesktopWorkspace:
         for index, (title, detail, command) in enumerate(action_items):
             row = tk.Frame(
                 actions, bg=_CARD_ALT, highlightbackground=_CARD_BORDER,
-                highlightthickness=1, cursor="hand2", padx=8, pady=6,
+                highlightthickness=1, cursor="hand2", padx=7, pady=5,
             )
             row.grid(
                 row=index // 2, column=index % 2, sticky="nsew",
