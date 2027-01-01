@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 from engine.kali_catalog import (
     KALI_GROUPS, KaliCatalogError, KaliPackageCatalog, _direct_dependencies,
-    classify_tier, _is_tool_package, _package_metadata_from_apt,
+    classify_tier, _has_offensive_purpose, _is_tool_package, _package_metadata_from_apt,
 )
 
 
@@ -44,6 +44,13 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertFalse(_is_tool_package("wireshark"))
         self.assertFalse(_is_tool_package("gvm"))
         self.assertFalse(_is_tool_package("python3-impacket"))
+    def test_offensive_purpose_requires_a_clear_description_or_reviewed_exception(self):
+        self.assertTrue(_has_offensive_purpose("sqlmap", "A general utility"))
+        self.assertTrue(_has_offensive_purpose("mystery-sql-tool", "Automatic SQL injection testing tool"))
+        self.assertFalse(_has_offensive_purpose("mystery-net-tool", "A general network administration utility"))
+        self.assertFalse(_has_offensive_purpose("gvm", "Vulnerability management platform"))
+        self.assertFalse(_has_offensive_purpose("mystery-scanner", ""))
+
     def test_all_imported_groups_are_offensive_testing_groups(self):
         self.assertIn("kali-tools-exploitation", KALI_GROUPS)
         self.assertNotIn("kali-tools-forensics", KALI_GROUPS)
@@ -72,11 +79,16 @@ class KaliCatalogTests(unittest.TestCase):
             if "apt-cache" in args and "depends" in args:
                 group = args[-1]
                 package = "nmap" if group == "kali-tools-information-gathering" else "metasploit-framework"
-                return subprocess.CompletedProcess(args, 0, f"{group}\n  Depends: {package}\n", "")
+                extras = "\n  Depends: mystery-net-tool" if group == "kali-tools-information-gathering" else ""
+                return subprocess.CompletedProcess(args, 0, f"{group}\n  Depends: {package}{extras}\n", "")
             if "apt-cache" in args and "show" in args:
                 packages = args[args.index("show") + 1:]
                 output = "\n\n".join(
-                    f"Package: {package}\nVersion: 1.2.3\nDescription: {package} summary\nHomepage: https://example.org/{package}"
+                    (
+                        f"Package: {package}\nVersion: 1.2.3\n"
+                        f"Description: {'A general network administration utility' if package == 'mystery-net-tool' else package + ' summary'}\n"
+                        f"Homepage: https://example.org/{package}"
+                    )
                     for package in packages
                 )
                 return subprocess.CompletedProcess(args, 0, output, "")
@@ -89,6 +101,7 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertTrue(all(tool.version == "1.2.3" for tool in tools))
         self.assertTrue(all(tool.homepage.startswith("https://example.org/") for tool in tools))
         self.assertEqual(catalog._approved_packages, {"nmap", "metasploit-framework"})
+        self.assertNotIn("mystery-net-tool", {tool.package for tool in tools})
 
     def test_discovery_fails_if_no_kali_groups_resolve(self):
         runner = Mock(return_value=subprocess.CompletedProcess([], 100, "", "missing"))
