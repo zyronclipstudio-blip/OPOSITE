@@ -64,7 +64,7 @@ export default function DownloadPage() {
         <section className="download-hero">
           <div className="hero-copy">
             <div className="eyebrow"><span className="eyebrow-dot" /> WINDOWS DESKTOP APP</div>
-            <h1>Security work.<br /><em>In plain English.</em></h1>
+            <h1>Your security toolkit.<br /><em>Under control.</em></h1>
             <p className="intro">
               Download OPOSITE for Windows. Discover tools, install them into Kali Linux, and manage their setup from your desktop.
             </p>
