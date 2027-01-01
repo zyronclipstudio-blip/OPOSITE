@@ -10,6 +10,33 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3-venv \
     && test -f /zap/plugin/spider-release-0.21.0.zap \
     && test -n "$(find /zap/plugin -maxdepth 1 -type f -name 'network-*.zap' -print -quit)"
 
+# The packaged scan scripts run ZAP inline with -cmd. In that mode ZAP 2.17
+# rejects daemon-only -port/-host flags. Keep those flags for daemon mode only.
+RUN python3 - <<'PY'
+from pathlib import Path
+path = Path("/zap/zap_common.py")
+source = path.read_text(encoding="utf-8")
+old = """    params = [
+        '/zap/zap-x.sh', mode,
+        '-port', str(port),
+        '-host', '0.0.0.0',
+        '-config', 'database.recoverylog=false',
+        '-config', 'api.disablekey=true',
+        '-config', 'api.addrs.addr.name=.*',
+        '-config', 'api.addrs.addr.regex=true']"""
+new = """    params = ['/zap/zap-x.sh', mode]
+    if mode != '-cmd':
+        params.extend(['-port', str(port), '-host', '0.0.0.0'])
+    params.extend([
+        '-config', 'database.recoverylog=false',
+        '-config', 'api.disablekey=true',
+        '-config', 'api.addrs.addr.name=.*',
+        '-config', 'api.addrs.addr.regex=true'])"""
+if source.count(old) != 1:
+    raise SystemExit("Expected upstream ZAP create_start_options block was not found exactly once")
+path.write_text(source.replace(old, new), encoding="utf-8")
+PY
+
 WORKDIR /app
 COPY --chown=zap:zap guardian/ /app/guardian/
 COPY --chown=zap:zap tools_service/app.py /app/app.py
