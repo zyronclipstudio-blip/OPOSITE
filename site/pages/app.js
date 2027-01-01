@@ -27,7 +27,7 @@ export default function RetiredBrowserWorkspace() {
           </p>
           <h1>OPOSITE has moved to Windows desktop.</h1>
           <p style={{color: "#a3a3a3", lineHeight: 1.6}}>
-            The browser workspace has been retired. Continue to the official Windows download page.
+            The browser workspace has been retired. OPOSITE is available for Windows 10 or Windows 11. Continue to the official download page.
           </p>
           <Link href="/download" style={{color: "#ead18c"}}>Go to OPOSITE download</Link>
         </section>
