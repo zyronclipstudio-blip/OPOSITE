@@ -2,54 +2,97 @@
 
 **Scope:** the 42 packages approved in `docs/kali-tool-tier-audit.md`.
 
-**Current status:** package installation and limited help/version checks are being run in official Kali rolling containers in CI. No real Windows WSL2/Kali installation, wireless USB, GPU, GUI/service or functional test has been completed on the user's PC.
+**CI result (1 January 2027):** all 42 packages passed APT metadata discovery, install simulation and actual installation in fresh official Kali rolling containers. 35 passed a non-networking help/version probe. Seven are marked for manual review because they require GUI/service/TTY validation or their startup probe can trigger external data retrieval. All 42 functional tests remain `Not run`.
+
+This CI run does not prove Windows WSL2 compatibility, wireless USB, GPU support or desktop GUI/service startup on the user's PC.
 
 ## Per-package status
 
-| Package | Tier | Local APT metadata | Install simulation | Installed | Help/version probe | Safe functional test |
-|---|---|---|---|---|---|---|
-| `nmap` | Standard | Not run | Not run | Not run | Not run | Not run |
-| `dnsrecon` | Standard | Not run | Not run | Not run | Not run | Not run |
-| `theharvester` | Standard | Not run | Not run | Not run | Not run | Not run |
-| `enum4linux-ng` | Standard | Not run | Not run | Not run | Not run | Not run |
-| `gobuster` | Standard | Not run | Not run | Not run | Not run | Not run |
-| `ffuf` | Standard | Not run | Not run | Not run | Not run | Not run |
-| `sqlmap` | Standard | Not run | Not run | Not run | Not run | Not run |
-| `nikto` | Standard | Not run | Not run | Not run | Not run | Not run |
-| `wpscan` | Standard | Not run | Not run | Not run | Not run | Not run |
-| `whatweb` | Standard | Not run | Not run | Not run | Not run | Not run |
-| `aircrack-ng` | Standard | Not run | Not run | Not run | Not run | Not run |
-| `subfinder` | Standard | Not run | Not run | Not run | Not run | Not run |
-| `burpsuite` | Pro | Not run | Not run | Not run | Not run | Not run |
-| `hydra` | Pro | Not run | Not run | Not run | Not run | Not run |
-| `john` | Pro | Not run | Not run | Not run | Not run | Not run |
-| `hashcat` | Pro | Not run | Not run | Not run | Not run | Not run |
-| `masscan` | Pro | Not run | Not run | Not run | Not run | Not run |
-| `mitmproxy` | Pro | Not run | Not run | Not run | Not run | Not run |
-| `bettercap` | Pro | Not run | Not run | Not run | Not run | Not run |
-| `radare2` | Pro | Not run | Not run | Not run | Not run | Not run |
-| `jadx` | Pro | Not run | Not run | Not run | Not run | Not run |
-| `apktool` | Pro | Not run | Not run | Not run | Not run | Not run |
-| `amass` | Pro | Not run | Not run | Not run | Not run | Not run |
-| `reaver` | Pro | Not run | Not run | Not run | Not run | Not run |
-| `nuclei` | Pro | Not run | Not run | Not run | Not run | Not run |
-| `katana` | Pro | Not run | Not run | Not run | Not run | Not run |
-| `arjun` | Pro | Not run | Not run | Not run | Not run | Not run |
-| `dalfox` | Pro | Not run | Not run | Not run | Not run | Not run |
-| `zaproxy` | Pro | Not run | Not run | Not run | Not run | Not run |
-| `metasploit-framework` | Pro Max | Not run | Not run | Not run | Not run | Not run |
-| `netexec` | Pro Max | Not run | Not run | Not run | Not run | Not run |
-| `certipy-ad` | Pro Max | Not run | Not run | Not run | Not run | Not run |
-| `impacket-scripts` | Pro Max | Not run | Not run | Not run | Not run | Not run |
-| `evil-winrm` | Pro Max | Not run | Not run | Not run | Not run | Not run |
-| `coercer` | Pro Max | Not run | Not run | Not run | Not run | Not run |
-| `adaptixc2` | Pro Max | Not run | Not run | Not run | Not run | Not run |
-| `responder` | Pro Max | Not run | Not run | Not run | Not run | Not run |
-| `bloodyad` | Pro Max | Not run | Not run | Not run | Not run | Not run |
-| `beef-xss` | Pro Max | Not run | Not run | Not run | Not run | Not run |
-| `ghidra` | Pro Max | Not run | Not run | Not run | Not run | Not run |
-| `afl++` | Pro Max | Not run | Not run | Not run | Not run | Not run |
-| `penelope` | Pro Max | Not run | Not run | Not run | Not run | Not run |
+| Package | Tier | Installed version | Local APT metadata | Install simulation | Installed | Help/version probe | Safe functional test |
+| `aircrack-ng` | Standard | `1:1.7+git20230807.4bf83f1a-5` | Passed | Passed | Passed | Passed | Not run |
+| `dnsrecon` | Standard | `1.6.3-1` | Passed | Passed | Passed | Passed | Not run |
+| `enum4linux-ng` | Standard | `1.3.10-0kali1` | Passed | Passed | Passed | Passed | Not run |
+| `ffuf` | Standard | `2.3.0-1` | Passed | Passed | Passed | Passed | Not run |
+| `gobuster` | Standard | `3.8.2-1` | Passed | Passed | Passed | Passed | Not run |
+| `nikto` | Standard | `1:2.6.1-0kali1` | Passed | Passed | Passed | Passed | Not run |
+| `nmap` | Standard | `7.993+dfsg-1kali1` | Passed | Passed | Passed | Passed | Not run |
+| `sqlmap` | Standard | `1.10.12-1` | Passed | Passed | Passed | Passed | Not run |
+| `subfinder` | Standard | `2.17.0-0kali1` | Passed | Passed | Passed | Passed | Not run |
+| `theharvester` | Standard | `4.11.1-0kali2` | Passed | Passed | Passed | Passed | Not run |
+| `whatweb` | Standard | `0.6.4-1` | Passed | Passed | Passed | Passed | Not run |
+| `wpscan` | Standard | `4.2.1-0kali2` | Passed | Passed | Passed | Passed | Not run |
+| `amass` | Pro | `5.1.3-0kali1` | Passed | Passed | Passed | Manual review | Not run |
+| `apktool` | Pro | `2.7.0+dfsg-7.2` | Passed | Passed | Passed | Passed | Not run |
+| `arjun` | Pro | `2.2.7-1` | Passed | Passed | Passed | Passed | Not run |
+| `bettercap` | Pro | `2.41.5-0kali1` | Passed | Passed | Passed | Passed | Not run |
+| `burpsuite` | Pro | `2026.12.4-0kali1` | Passed | Passed | Passed | Manual review | Not run |
+| `dalfox` | Pro | `3.4.0-0kali1` | Passed | Passed | Passed | Passed | Not run |
+| `hashcat` | Pro | `8.1.0+ds1-1` | Passed | Passed | Passed | Passed | Not run |
+| `hydra` | Pro | `9.9-1` | Passed | Passed | Passed | Passed | Not run |
+| `jadx` | Pro | `1.5.7-0kali1` | Passed | Passed | Passed | Passed | Not run |
+| `john` | Pro | `1.9.0-Jumbo-1+git20261116-0kali1` | Passed | Passed | Passed | Passed | Not run |
+| `katana` | Pro | `1.9.0-0kali1` | Passed | Passed | Passed | Passed | Not run |
+| `masscan` | Pro | `2:1.3.2+ds1-2` | Passed | Passed | Passed | Passed | Not run |
+| `mitmproxy` | Pro | `12.3.1-0kali1` | Passed | Passed | Passed | Passed | Not run |
+| `nuclei` | Pro | `3.11.1-0kali1` | Passed | Passed | Passed | Passed | Not run |
+| `radare2` | Pro | `6.0.4+dfsg-1` | Passed | Passed | Passed | Passed | Not run |
+| `reaver` | Pro | `1.6.6-2+b1` | Passed | Passed | Passed | Passed | Not run |
+| `zaproxy` | Pro | `2.17.1-0kali1` | Passed | Passed | Passed | Manual review | Not run |
+| `adaptixc2` | Pro Max | `1.1~git20260208.6605760-0kali1+b2` | Passed | Passed | Passed | Manual review | Not run |
+| `afl++` | Pro Max | `5.03c-1.1` | Passed | Passed | Passed | Passed | Not run |
+| `beef-xss` | Pro Max | `0.6.0.0-0kali6` | Passed | Passed | Passed | Manual review | Not run |
+| `bloodyad` | Pro Max | `2.5.7-0kali1` | Passed | Passed | Passed | Passed | Not run |
+| `certipy-ad` | Pro Max | `5.1.0-0kali1` | Passed | Passed | Passed | Passed | Not run |
+| `coercer` | Pro Max | `2.4.3-0kali2` | Passed | Passed | Passed | Passed | Not run |
+| `evil-winrm` | Pro Max | `4.1-0kali3` | Passed | Passed | Passed | Passed | Not run |
+| `ghidra` | Pro Max | `12.2+ds-0kali2` | Passed | Passed | Passed | Manual review | Not run |
+| `impacket-scripts` | Pro Max | `1.10` | Passed | Passed | Passed | Passed | Not run |
+| `metasploit-framework` | Pro Max | `6.5.15-0kali1` | Passed | Passed | Passed | Passed | Not run |
+| `netexec` | Pro Max | `1.5.1-0kali2` | Passed | Passed | Passed | Passed | Not run |
+| `penelope` | Pro Max | `0.21.0-1` | Passed | Passed | Passed | Manual review | Not run |
+| `responder` | Pro Max | `3.2.2.0-0kali2` | Passed | Passed | Passed | Passed | Not run |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ## Automated Kali container checks
 
