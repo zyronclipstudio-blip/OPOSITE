@@ -148,7 +148,6 @@ _MANUAL_DOWNLOAD_URLS = {
     "smtp-user-enum": "https://github.com/pentestmonkey/smtp-user-enum",
     "dig": "https://www.isc.org/bind/ (package 'dnsutils' on apt, 'bind' on brew)",
     "observatory": "https://github.com/mdn/mdn-http-observatory",
-    "arachni": "https://github.com/Arachni/arachni",
     "ike-scan": "https://github.com/royhills/ike-scan",
     "rdp-sec-check": "https://github.com/portcullislabs/rdp-sec-check",
     "rustscan": "https://github.com/RustScan/RustScan",
