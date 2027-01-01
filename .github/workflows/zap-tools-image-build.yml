@@ -42,9 +42,16 @@ jobs:
       - name: Verify ZAP packaged scan scripts exist in the final image
         run: |
           docker run --rm --entrypoint sh oposite-zap-tools:ci -c 'echo "PATH=$PATH"; ls -l /zap/zap-baseline.py /zap/zap-full-scan.py; command -v zap-baseline.py; command -v zap-full-scan.py'
-      - name: Verify ZAP Network add-on command-line flags are loaded
+      - name: Verify packaged ZAP scan flags match inline and daemon modes
         run: |
-          docker run --rm --entrypoint sh oposite-zap-tools:ci -c 'zap.sh -h > /tmp/zap-help.txt 2>&1; cat /tmp/zap-help.txt; grep -E -- "^[[:space:]]*-port([[:space:]]|$)" /tmp/zap-help.txt'
+          docker run --rm --entrypoint sh oposite-zap-tools:ci -c 'cd /zap && python3 - <<'PY'
+          from zap_common import create_start_options
+          inline = create_start_options("-cmd", 37305, [])
+          daemon = create_start_options("-daemon", 37305, [])
+          assert "-port" not in inline and "-host" not in inline, inline
+          assert "-port" in daemon and "-host" in daemon, daemon
+          print("ZAP inline mode omits daemon-only flags; daemon mode retains them")
+          PY'
       - name: Smoke-test ZAP packaged scan script help
         run: |
           docker run --rm --entrypoint sh oposite-zap-tools:ci -c 'zap-baseline.py -h >/dev/null && zap-full-scan.py -h >/dev/null'
