@@ -139,6 +139,54 @@ _EXCLUDED_SUFFIXES = ("-dev", "-doc", "-docs", "-dbgsym", "-dbg", "-common", "-e
 # This explicit allowlist is the source of catalogue approval. APT
 # descriptions provide metadata only; they cannot auto-approve new packages.
 # New Kali packages stay hidden until they are reviewed and deliberately added.
+KALI_PACKAGE_TIERS = {
+    # Standard: common reconnaissance and entry-level assessment.
+    "nmap": "standard",
+    "dnsrecon": "standard",
+    "theharvester": "standard",
+    "enum4linux-ng": "standard",
+    "gobuster": "standard",
+    "ffuf": "standard",
+    "sqlmap": "standard",
+    "nikto": "standard",
+    "wpscan": "standard",
+    "whatweb": "standard",
+    "aircrack-ng": "standard",
+    "subfinder": "standard",
+    # Pro: specialist web, password, network and reverse-engineering tools.
+    "burpsuite": "pro",
+    "hydra": "pro",
+    "john": "pro",
+    "hashcat": "pro",
+    "masscan": "pro",
+    "mitmproxy": "pro",
+    "bettercap": "pro",
+    "radare2": "pro",
+    "jadx": "pro",
+    "apktool": "pro",
+    "amass": "pro",
+    "reaver": "pro",
+    "nuclei": "pro",
+    "katana": "pro",
+    "arjun": "pro",
+    "dalfox": "pro",
+    "zaproxy": "pro",
+    # Pro Max: advanced exploitation, AD, post-exploitation and specialist work.
+    "metasploit-framework": "pro_max",
+    "netexec": "pro_max",
+    "certipy-ad": "pro_max",
+    "impacket-scripts": "pro_max",
+    "evil-winrm": "pro_max",
+    "coercer": "pro_max",
+    "adaptixc2": "pro_max",
+    "responder": "pro_max",
+    "bloodyad": "pro_max",
+    "beef-xss": "pro_max",
+    "ghidra": "pro_max",
+    "afl++": "pro_max",
+    "penelope": "pro_max",
+}
+
 _OFFENSIVE_PACKAGE_ALLOWLIST = {
     "nmap",
     "dnsrecon",
