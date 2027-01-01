@@ -15,6 +15,11 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertEqual(classify_tier("hashcat", ["pro"]), "pro")
         self.assertEqual(classify_tier("metasploit-framework", ["standard"]), "pro_max")
         self.assertEqual(classify_tier("shared-tool", ["standard", "pro"]), "pro")
+        self.assertEqual(classify_tier("masscan", ["standard"]), "pro")
+        self.assertEqual(classify_tier("mitmproxy", ["standard"]), "pro")
+        self.assertEqual(classify_tier("bettercap", ["standard"]), "pro")
+        self.assertEqual(classify_tier("responder", ["standard"]), "pro_max")
+        self.assertIn("kali-tools-top10", KALI_GROUPS)
         with self.assertRaises(ValueError):
             classify_tier("unclassified-tool", [])
 
@@ -44,6 +49,11 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertFalse(_is_tool_package("wireshark"))
         self.assertFalse(_is_tool_package("gvm"))
         self.assertFalse(_is_tool_package("python3-impacket"))
+        self.assertFalse(_is_tool_package("wifite"))
+        self.assertFalse(_is_tool_package("airgeddon"))
+        self.assertFalse(_is_tool_package("johnny"))
+        self.assertFalse(_is_tool_package("mimikatz"))
+        self.assertFalse(_is_tool_package("shellter"))
     def test_offensive_purpose_requires_a_clear_description_or_reviewed_exception(self):
         self.assertTrue(_has_offensive_purpose("sqlmap", "A general utility"))
         self.assertTrue(_has_offensive_purpose("mystery-sql-tool", "Automatic SQL injection testing tool"))
@@ -102,6 +112,55 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertTrue(all(tool.homepage.startswith("https://example.org/") for tool in tools))
         self.assertEqual(catalog._approved_packages, {"nmap", "metasploit-framework"})
         self.assertNotIn("mystery-net-tool", {tool.package for tool in tools})
+
+    def test_discovery_includes_reviewed_extra_packages_and_top10_members(self):
+        top10 = [
+            "aircrack-ng", "burpsuite", "hydra", "john",
+            "metasploit-framework", "netexec", "nmap", "responder",
+            "sqlmap", "wireshark",
+        ]
+        extra = [
+            "enum4linux-ng", "gobuster", "ffuf", "certipy-ad",
+            "coercer", "impacket-scripts", "evil-winrm", "adaptixc2",
+            "bloodyad",
+        ]
+
+        def run(args, **kwargs):
+            if "apt-cache" in args and "depends" in args:
+                group = args[-1]
+                packages = top10 if group == "kali-tools-top10" else (
+                    ["masscan"] if group == "kali-tools-information-gathering" else
+                    ["mitmproxy", "bettercap"] if group == "kali-tools-sniffing-spoofing" else []
+                )
+                if packages:
+                    output = "\\n".join(f"  Depends: {package}" for package in packages)
+                    return subprocess.CompletedProcess(args, 0, f"{group}\\n{output}\\n", "")
+                return subprocess.CompletedProcess(args, 1, "", "not present")
+            if "apt-cache" in args and "show" in args:
+                packages = args[args.index("show") + 1:]
+                output = "\\n\\n".join(
+                    f"Package: {package}\\nVersion: 1.0\\nDescription: reviewed package\\nHomepage: https://example.org/{package}"
+                    for package in packages
+                )
+                return subprocess.CompletedProcess(args, 0, output, "")
+            return subprocess.CompletedProcess(args, 1, "", "unexpected")
+
+        catalog = KaliPackageCatalog(run=run)
+        tools = catalog.discover()
+        by_package = {tool.package: tool for tool in tools}
+        for package in extra + [p for p in top10 if p != "wireshark"] + ["masscan", "mitmproxy", "bettercap"]:
+            self.assertIn(package, by_package)
+        self.assertNotIn("wireshark", by_package)
+        self.assertEqual(by_package["masscan"].tier, "pro")
+        self.assertEqual(by_package["mitmproxy"].tier, "pro")
+        self.assertEqual(by_package["bettercap"].tier, "pro")
+        self.assertEqual(by_package["responder"].tier, "pro_max")
+        self.assertEqual(by_package["metasploit-framework"].tier, "pro_max")
+        self.assertEqual(by_package["netexec"].tier, "pro_max")
+        self.assertEqual(by_package["certipy-ad"].tier, "pro_max")
+        self.assertEqual(by_package["nmap"].tier, "standard")
+        self.assertEqual(by_package["gobuster"].tier, "standard")
+        self.assertEqual(by_package["ffuf"].tier, "standard")
 
     def test_discovery_fails_if_no_kali_groups_resolve(self):
         runner = Mock(return_value=subprocess.CompletedProcess([], 100, "", "missing"))
