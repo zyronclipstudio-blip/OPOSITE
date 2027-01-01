@@ -95,14 +95,16 @@ class PairingTests(unittest.TestCase):
 
     def test_pairing_cli_emits_local_client_config(self):
         output = self._authorize_cli("generic")
-        payload = json.loads(output[output.index("{"):])
+        decoder = json.JSONDecoder()
+        payload, _end = decoder.raw_decode(output[output.index("{"):])
         entry = payload["mcpServers"]["oposite"]
         self.assertTrue(entry["env"]["OPOSITE_MCP_TOKEN"].startswith("opm_"))
         self.assertEqual(entry["args"], ["-m", "oposite_mcp.server"])
 
     def test_pairing_cli_supports_vscode_stdio_config(self):
         output = self._authorize_cli("vscode")
-        payload = json.loads(output[output.index("{"):])
+        decoder = json.JSONDecoder()
+        payload, _end = decoder.raw_decode(output[output.index("{"):])
         entry = payload["servers"]["oposite"]
         self.assertEqual(entry["type"], "stdio")
         self.assertEqual(entry["args"], ["-m", "oposite_mcp.server"])
