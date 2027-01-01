@@ -140,6 +140,47 @@ class KaliEnvironmentTests(unittest.TestCase):
         self.assertTrue(result.stdout.startswith("RESTART_REQUIRED:"))
         elevate.assert_called_once_with("wsl.exe", ["--install", "--no-distribution"])
 
+    def test_missing_wsl_accepts_dism_restart_exit_code(self):
+        elevate = Mock(side_effect=[
+            subprocess.CompletedProcess([], 3010, "", ""),
+            subprocess.CompletedProcess([], 3010, "", ""),
+        ])
+        result = install_kali(
+            confirmed=True, system="Windows",
+            which=lambda name: "dism.exe" if name == "dism.exe" else None,
+            run=Mock(), elevate=elevate,
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertTrue(result.stdout.startswith("RESTART_REQUIRED:"))
+        self.assertEqual(elevate.call_count, 2)
+
+    def test_missing_wsl_uses_systemroot_dism_fallback(self):
+        from unittest.mock import patch
+        import os
+
+        elevate = Mock(return_value=subprocess.CompletedProcess([], 0, "", ""))
+        with patch.dict(os.environ, {"SystemRoot": r"C:\\Windows"}), \
+             patch("engine.kali_environment.os.path.isfile", return_value=True):
+            result = install_kali(
+                confirmed=True, system="Windows", which=lambda _: None,
+                run=Mock(), elevate=elevate,
+            )
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(elevate.call_args_list[0].args[0], r"C:\\Windows\\System32\\dism.exe")
+
+    def test_wsl_runtime_preparation_accepts_restart_exit_code(self):
+        run = Mock(return_value=subprocess.CompletedProcess(
+            ["wsl"], 1, "", "The WSL platform is not ready."
+        ))
+        elevate = Mock(return_value=subprocess.CompletedProcess([], 3010, "", ""))
+        result = install_kali(
+            confirmed=True, system="Windows", which=lambda _: "wsl.exe",
+            run=run, elevate=elevate,
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertTrue(result.stdout.startswith("RESTART_REQUIRED:"))
+        elevate.assert_called_once_with("wsl.exe", ["--install", "--no-distribution"])
+
     def test_missing_dism_is_reported_without_running_commands(self):
         run = Mock()
         with self.assertRaisesRegex(FileNotFoundError, "DISM"):
