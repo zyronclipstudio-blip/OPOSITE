@@ -1166,6 +1166,17 @@ _PAUSED_TOOLS = set()
             self.assertEqual(docker_mock.call_count, 2)
             self.assertEqual(docker_mock.call_args_list[1].args[0], ["rm", "-f", "isolated-lab-semgrep"])
 
+    def test_final_image_help_probes_cover_registered_hosted_binaries(self):
+        from tools_service.check_image_inventory import RUNTIME_HELP_PROBES
+        binaries, paused = registry_inventory()
+        self.assertTrue(set(RUNTIME_HELP_PROBES).issubset(set(binaries.values())))
+        self.assertTrue(set(RUNTIME_HELP_PROBES).isdisjoint(paused))
+        for binary, args in RUNTIME_HELP_PROBES.items():
+            with self.subTest(binary=binary):
+                self.assertTrue(args)
+                self.assertTrue(all(isinstance(arg, str) and arg for arg in args))
+                self.assertFalse(any("{" in arg or "}" in arg for arg in args))
+
     def test_case_cleanup_failure_is_reported_only_if_container_remains(self):
         from types import SimpleNamespace
         from unittest.mock import patch
