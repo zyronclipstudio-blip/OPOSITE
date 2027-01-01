@@ -1,0 +1,57 @@
+{
+  "version": "2027-01-02",
+  "title": "OPOSITE authorized-use terms",
+  "summary": "OPOSITE is a Windows desktop application for discovering, installing and managing offensive-security packages through a local Kali Linux environment. Security tools can affect real systems and data. Read these terms before using the application or any tool obtained through it.",
+  "sections": [
+    {
+      "heading": "1. Authorized use only",
+      "paragraphs": [
+        "Use every security tool only against systems you own or for which you have explicit, current permission from the owner. Permission must cover the exact asset and the type of testing you intend to perform.",
+        "For client work, obtain written authorization and a defined scope. For bug-bounty work, follow the program's current published scope, exclusions, rate limits and testing rules. A domain appearing in a program or a previous approval does not automatically authorize every host, method or activity."
+      ]
+    },
+    {
+      "heading": "2. Prohibited use",
+      "paragraphs": [
+        "Do not use OPOSITE or any tool obtained through it to:"
+      ],
+      "bullets": [
+        "access, scan, probe, exploit or interfere with systems without authorization;",
+        "steal, expose, alter or destroy data, credentials, accounts or services;",
+        "bypass access controls, persist in systems, deploy malware, disrupt availability or conduct denial-of-service activity unless the system owner has specifically and lawfully authorized that exact test;",
+        "conduct phishing, social engineering, credential attacks or tests against real people unless explicitly authorized and legally permitted;",
+        "evade a program's rules, contractual restrictions, safety limits or applicable law."
+      ]
+    },
+    {
+      "heading": "3. Local execution and scope limitations",
+      "paragraphs": [
+        "OPOSITE manages the local Windows and Kali WSL2 environment, package catalogue and installation process. You launch installed security tools yourself in Kali. OPOSITE's hosted service does not run scans or execute security tools for you.",
+        "The saved Authorized Scope list is a personal reference and an aid to organizing approved work. It does not independently verify permission, confirm bug-bounty scope, intercept commands or technically restrict commands that you launch directly in Kali. A target listed there is not automatically authorized.",
+        "You must verify the target and permitted test methods before every activity. Any local confirmation or audit record is a safety aid, not proof of permission and not a substitute for authorization."
+      ]
+    },
+    {
+      "heading": "4. Operational and security risks",
+      "paragraphs": [
+        "Security testing can cause service disruption, account lockouts, data loss, unexpected changes, privacy exposure, rate-limit enforcement or damage to systems. Tools may contain defects, use external services, require credentials or behave differently across versions and environments.",
+        "Review each tool's official documentation, license, dependencies and limitations. Back up systems where appropriate, use test environments when possible, keep activity within the approved scope, and stop if unexpected impact occurs."
+      ]
+    },
+    {
+      "heading": "5. Your responsibilities",
+      "paragraphs": [
+        "You are responsible for choosing targets, securing permission, checking current scope, selecting commands and options, protecting credentials and data, and complying with applicable laws, contracts, program rules and each tool's terms.",
+        "You must not treat OPOSITE's availability, catalogue listing, installation checks, examples, saved scope or confirmations as a representation that a test is lawful or approved."
+      ]
+    },
+    {
+      "heading": "6. Platform safeguards and legal rights",
+      "paragraphs": [
+        "OPOSITE may provide notices, local scope records, protected-asset checks, confirmations and audit records. These controls reduce some mistakes but cannot prevent every misuse or make an unauthorized activity acceptable.",
+        "Nothing in these terms removes or limits any responsibility or liability that cannot lawfully be excluded or limited under applicable law. These terms do not replace a written engagement, authorization document or bug-bounty program agreement."
+      ]
+    }
+  ],
+  "agreement": "By selecting “Accept and continue”, you confirm that you have read and understood these authorized-use terms and agree to use OPOSITE and tools obtained through it only for lawful, authorized work. You understand that the saved scope list is not a technical command restriction and that you remain responsible for each action and target."
+}
