@@ -89,3 +89,8 @@ The exposed-Git fixture is a real disposable bare repository with a commit and d
 ### Batch 3 runtime corrections
 
 The 70-tool run isolated missing runtime dependencies and fixture setup. The image now builds XXEExploiter from its upstream Node CLI, retains Git for Git-Dumper, installs the Perl Encoding::BER module for RDP-Sec-Check, and includes the pinned kube-bench configuration. Hashcat receives a writable, bounded session tmpfs. Altdns now uses an explicit local wordlist; CloudSplaining writes to an existing temporary directory; Commix uses supported flags; SSH-audit treats its weak-algorithm findings as valid scan evidence while skipping the rate test. kube-bench remains a container-scope local check, not a Kubernetes cluster certification.
+
+
+### Batch 5: offline dependency scanning
+
+The dependency scanner now has a real, network-isolated runtime case. The lab generates a synthetic npm advisory database in a disposable workspace, runs OSV-Scanner in offline mode, and requires the expected synthetic advisory ID in its JSON output. The generated database and package-lock fixture are read-only inside the scanner container and are removed after the case. Adapter result handling now distinguishes vulnerability findings (exit code 1) from scanner/setup errors and invalid JSON, so a failed scan cannot be reported as clean.
