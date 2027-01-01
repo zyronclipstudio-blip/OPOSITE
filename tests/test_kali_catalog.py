@@ -42,7 +42,7 @@ class KaliCatalogTests(unittest.TestCase):
         args, kwargs = runner.call_args
         self.assertEqual(args[0], [
             "wsl.exe", "--distribution", "kali-linux", "--",
-            "sudo", "apt-get", "update",
+            "sudo", "-n", "apt-get", "update",
         ])
         self.assertFalse(kwargs.get("shell", False))
 
