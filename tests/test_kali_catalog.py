@@ -1,0 +1,89 @@
+"""Tests for Kali package discovery, tiering and safe APT command construction."""
+import subprocess
+import unittest
+from unittest.mock import Mock
+
+from engine.kali_catalog import (
+    KALI_GROUPS, KaliCatalogError, KaliPackageCatalog, _direct_dependencies,
+    classify_tier,
+)
+
+
+class KaliCatalogTests(unittest.TestCase):
+    def test_uses_kali_group_membership_for_tier_defaults(self):
+        self.assertEqual(classify_tier("nmap", ["standard"]), "standard")
+        self.assertEqual(classify_tier("hashcat", ["pro"]), "pro")
+        self.assertEqual(classify_tier("metasploit-framework", ["standard"]), "pro_max")
+        self.assertEqual(classify_tier("shared-tool", ["standard", "pro"]), "pro")
+
+    def test_dependency_parser_ignores_non_dependency_lines_and_deduplicates(self):
+        output = (
+            "nmap\n  Depends: libpcap0.8\n  Depends: nmap-common\n"
+            "  Recommends: zenmap\n  Depends: nmap-common\n"
+        )
+        self.assertEqual(_direct_dependencies(output), ["libpcap0.8", "nmap-common"])
+
+    def test_all_imported_groups_are_offensive_testing_groups(self):
+        self.assertIn("kali-tools-exploitation", KALI_GROUPS)
+        self.assertNotIn("kali-tools-forensics", KALI_GROUPS)
+        self.assertNotIn("kali-tools-protect", KALI_GROUPS)
+
+    def test_refresh_requires_confirmation(self):
+        runner = Mock()
+        catalog = KaliPackageCatalog(run=runner)
+        with self.assertRaises(PermissionError):
+            catalog.refresh_indexes(confirmed=False)
+        runner.assert_not_called()
+
+    def test_refresh_runs_apt_update_in_kali_without_shell(self):
+        runner = Mock(return_value=subprocess.CompletedProcess([], 0, "updated", ""))
+        catalog = KaliPackageCatalog(run=runner)
+        catalog.refresh_indexes(confirmed=True)
+        args, kwargs = runner.call_args
+        self.assertEqual(args[0], [
+            "wsl.exe", "--distribution", "kali-linux", "--",
+            "sudo", "apt-get", "update",
+        ])
+        self.assertFalse(kwargs.get("shell", False))
+
+    def test_discovery_reads_all_group_dependencies_and_package_descriptions(self):
+        def run(args, **kwargs):
+            if "apt-cache" in args and "depends" in args:
+                group = args[-1]
+                package = "nmap" if group == "kali-tools-information-gathering" else "metasploit-framework"
+                return subprocess.CompletedProcess(args, 0, f"{group}\n  Depends: {package}\n", "")
+            if "apt-cache" in args and "show" in args:
+                package = args[-1]
+                return subprocess.CompletedProcess(args, 0, f"Package: {package}\nDescription: {package} summary\n", "")
+            return subprocess.CompletedProcess(args, 1, "", "unexpected")
+
+        catalog = KaliPackageCatalog(run=run)
+        tools = catalog.discover()
+        self.assertEqual({tool.package for tool in tools}, {"nmap", "metasploit-framework"})
+        self.assertEqual({tool.tier for tool in tools}, {"standard", "pro_max"})
+
+    def test_discovery_fails_if_no_kali_groups_resolve(self):
+        runner = Mock(return_value=subprocess.CompletedProcess([], 100, "", "missing"))
+        with self.assertRaises(KaliCatalogError):
+            KaliPackageCatalog(run=runner).discover()
+
+    def test_single_install_requires_confirmation_and_valid_package(self):
+        catalog = KaliPackageCatalog()
+        with self.assertRaises(PermissionError):
+            catalog.install_args("nmap", confirmed=False)
+        with self.assertRaises(ValueError):
+            catalog.install_args("libc6", confirmed=True)
+        self.assertEqual(catalog.install_args("nmap", confirmed=True)[-1], "nmap")
+
+    def test_bulk_install_deduplicates_and_validates_selection(self):
+        catalog = KaliPackageCatalog()
+        args = catalog.install_many_args(["nmap", "sqlmap", "nmap"], confirmed=True)
+        self.assertEqual(args[-2:], ["nmap", "sqlmap"])
+        with self.assertRaises(ValueError):
+            catalog.install_many_args([], confirmed=True)
+        with self.assertRaises(ValueError):
+            catalog.install_many_args(["nmap", "libc6"], confirmed=True)
+
+
+if __name__ == "__main__":
+    unittest.main()
