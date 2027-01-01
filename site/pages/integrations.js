@@ -211,7 +211,7 @@ export default function IntegrationsPage() {
       <Head>
         <title>AI Connections · OPOSITE</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#090909" />
+        <meta name="theme-color" content="#090c10" />
       </Head>
       <main className="wrap">
         <header className="top">
@@ -328,19 +328,19 @@ export default function IntegrationsPage() {
         <footer>OPOSITE · You stay in control of connected clients.</footer>
       </main>
       <style jsx>{`
-        :global(*){box-sizing:border-box}:global(body){margin:0;background:#090909;color:#f2eee4;font-family:Inter,system-ui,-apple-system,sans-serif}
-        .wrap{max-width:920px;margin:0 auto;padding:28px 22px 60px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #29251c;padding-bottom:18px}
-        .brand{font-weight:900;letter-spacing:.12em;color:#f3eee3;text-decoration:none;font-size:19px}.brand span{color:#c8a34e}.back{color:#cbb77f;text-decoration:none;font-size:13px}
-        .hero{padding:48px 0 24px}.eyebrow{color:#c7a34f;font-size:10px;font-weight:800;letter-spacing:.18em;margin:0 0 10px}.hero h1{font-size:clamp(32px,6vw,52px);letter-spacing:-.045em;margin:0}.sub{color:#a7a197;max-width:620px;line-height:1.7}
-        .panel{border:1px solid #3b3323;background:#111;padding:26px;border-radius:18px;margin-top:16px}.authPanel{max-width:540px}.panelHead,.listHead,.connection,.connect{display:flex;justify-content:space-between;gap:20px;align-items:center}
-        h2{font-size:23px;margin:0 0 8px}h3{font-size:16px;margin:0 0 8px}.muted{color:#9d988d;line-height:1.6;font-size:13px}.quiet,.danger,.endpoint button,.primary{border:1px solid #66532b;border-radius:9px;padding:10px 14px;background:#17140d;color:#e7d4a0;cursor:pointer}
-        .connect{padding:22px 0;border-bottom:1px solid #302a1e;align-items:flex-start}.endpoint{display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:100%}.endpoint code{overflow-wrap:anywhere;color:#e5d39f;font-size:12px}
-        .setupGuide{padding:20px 0 4px;border-bottom:1px solid #302a1e}.setupGuide ol{color:#c5bfae;font-size:13px;line-height:1.8;padding-left:20px}.setupGuide li{padding:3px 0}.clientList{padding-top:22px}.approvalDetails{min-width:0;flex:1}.approvalDetails p{overflow-wrap:anywhere}.approvalStatus{color:#d8c184;font-size:12px}.approvalActions{display:flex;gap:8px;flex-wrap:wrap}.small{width:auto;margin:0}.listHead{margin-bottom:10px}.listHead span,.connection small{color:#8d877c;font-size:12px}.connection{padding:16px 0;border-top:1px solid #29251d}.connection p{margin:4px 0}.danger{border-color:#673c35;color:#e3a69a}.empty{padding:14px 0}
-        .switch{display:flex;gap:8px;margin-bottom:26px}.switch button{background:#191919;border:1px solid #333;color:#aaa;padding:9px 15px;border-radius:8px;cursor:pointer}.switch .selected{border-color:#a98a45;color:#e9d59e}
-        form{margin-top:20px}label{display:block;color:#c9c2b4;font-size:13px;margin:16px 0}input{display:block;width:100%;margin-top:7px;padding:13px;background:#080808;border:1px solid #393327;border-radius:9px;color:white;font:inherit}
-        .primary{width:100%;background:#c8a34e;color:#111;font-weight:800;margin-top:8px}.primary.small{width:auto;padding:9px 12px}.google{display:block;text-align:center;margin-top:14px;padding:12px;border:1px solid #51472f;border-radius:9px;color:#eee2c2;text-decoration:none}.textButton{margin-top:15px;border:0;background:none;color:#cbb77f;cursor:pointer;padding:0}
-        .notice,.error{padding:13px 16px;border-radius:10px;margin:12px 0;font-size:13px}.notice{background:#17180f;border:1px solid #62542e;color:#dfcb91}.error{background:#211211;border:1px solid #75443e;color:#edaaa0}
-        .safety{border-left:2px solid #8c7037;padding:16px 18px;margin-top:28px;background:#10100d}.safety p{color:#aaa497;font-size:13px;line-height:1.7;margin-bottom:0}.safety code{color:#e4d09b}footer{color:#666;font-size:12px;margin-top:40px;text-align:center}
+        :global(*){box-sizing:border-box}:global(body){margin:0;background:#090c10;color:#edf1f6;font-family:"Segoe UI",system-ui,-apple-system,sans-serif}
+        .wrap{max-width:920px;margin:0 auto;padding:28px 22px 60px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #293340;padding-bottom:18px}
+        .brand{font-weight:900;letter-spacing:.12em;color:#edf1f6;text-decoration:none;font-size:19px}.brand span{color:#d4af37}.back{color:#ead18c;text-decoration:none;font-size:13px}
+        .hero{padding:48px 0 24px}.eyebrow{color:#d4af37;font-size:10px;font-weight:800;letter-spacing:.18em;margin:0 0 10px}.hero h1{font-size:clamp(32px,6vw,52px);letter-spacing:-.045em;margin:0}.sub{color:#a3a3a3;max-width:620px;line-height:1.7}
+        .panel{border:1px solid #293340;background:#10151c;padding:26px;border-radius:18px;margin-top:16px}.authPanel{max-width:540px}.panelHead,.listHead,.connection,.connect{display:flex;justify-content:space-between;gap:20px;align-items:center}
+        h2{font-size:23px;margin:0 0 8px}h3{font-size:16px;margin:0 0 8px}.muted{color:#a3a3a3;line-height:1.6;font-size:13px}.quiet,.danger,.endpoint button,.primary{border:1px solid #6b5528;border-radius:9px;padding:10px 14px;background:#151a20;color:#ead18c;cursor:pointer}
+        .connect{padding:22px 0;border-bottom:1px solid #293340;align-items:flex-start}.endpoint{display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:100%}.endpoint code{overflow-wrap:anywhere;color:#ead18c;font-size:12px}
+        .setupGuide{padding:20px 0 4px;border-bottom:1px solid #293340}.setupGuide ol{color:#c5cdd6;font-size:13px;line-height:1.8;padding-left:20px}.setupGuide li{padding:3px 0}.clientList{padding-top:22px}.approvalDetails{min-width:0;flex:1}.approvalDetails p{overflow-wrap:anywhere}.approvalStatus{color:#ead18c;font-size:12px}.approvalActions{display:flex;gap:8px;flex-wrap:wrap}.small{width:auto;margin:0}.listHead{margin-bottom:10px}.listHead span,.connection small{color:#858d97;font-size:12px}.connection{padding:16px 0;border-top:1px solid #293340}.connection p{margin:4px 0}.danger{border-color:#75413d;color:#edaaa0}.empty{padding:14px 0}
+        .switch{display:flex;gap:8px;margin-bottom:26px}.switch button{background:#151c25;border:1px solid #293340;color:#aaa;padding:9px 15px;border-radius:8px;cursor:pointer}.switch .selected{border-color:#a98a45;color:#e9d59e}
+        form{margin-top:20px}label{display:block;color:#c5cdd6;font-size:13px;margin:16px 0}input{display:block;width:100%;margin-top:7px;padding:13px;background:#090c10;border:1px solid #293340;border-radius:9px;color:white;font:inherit}
+        .primary{width:100%;background:#d4af37;color:#10151c;font-weight:800;margin-top:8px}.primary.small{width:auto;padding:9px 12px}.google{display:block;text-align:center;margin-top:14px;padding:12px;border:1px solid #6b5528;border-radius:9px;color:#eee2c2;text-decoration:none}.textButton{margin-top:15px;border:0;background:none;color:#ead18c;cursor:pointer;padding:0}
+        .notice,.error{padding:13px 16px;border-radius:10px;margin:12px 0;font-size:13px}.notice{background:#171c20;border:1px solid #6b5528;color:#ead18c}.error{background:#211719;border:1px solid #75413d;color:#edaaa0}
+        .safety{border-left:2px solid #d4af37;padding:16px 18px;margin-top:28px;background:#10151c}.safety p{color:#a3a3a3;font-size:13px;line-height:1.7;margin-bottom:0}.safety code{color:#ead18c}footer{color:#858d97;font-size:12px;margin-top:40px;text-align:center}
         button:disabled{opacity:.5;cursor:not-allowed}@media(max-width:640px){.panel{padding:18px}.connect,.panelHead,.connection{align-items:flex-start;flex-direction:column}.endpoint{width:100%}.endpoint button{width:100%}.back{font-size:12px}}
       `}</style>
     </>
