@@ -75,8 +75,8 @@ def inspect_environment(
                            "WSL is available, but the Kali Linux distribution is missing.")
 
 
-def _run_elevated_wsl(wsl: str, args: list[str]) -> subprocess.CompletedProcess:
-    """Run the fixed WSL install command through the visible Windows UAC prompt."""
+def _run_elevated_program(executable: str, args: list[str]) -> subprocess.CompletedProcess:
+    """Run a fixed system command through the visible Windows UAC prompt."""
     if platform.system() != "Windows":
         raise OSError("Windows elevation is available only on Windows.")
     import ctypes
@@ -98,7 +98,7 @@ def _run_elevated_wsl(wsl: str, args: list[str]) -> subprocess.CompletedProcess:
     info.cbSize = ctypes.sizeof(info)
     info.fMask = 0x00000040  # SEE_MASK_NOCLOSEPROCESS
     info.lpVerb = "runas"
-    info.lpFile = wsl
+    info.lpFile = executable
     info.lpParameters = subprocess.list2cmdline(args)
     info.nShow = 1
     shell32 = ctypes.WinDLL("shell32", use_last_error=True)
@@ -107,15 +107,20 @@ def _run_elevated_wsl(wsl: str, args: list[str]) -> subprocess.CompletedProcess:
         error = ctypes.get_last_error()
         if error == 1223:
             raise PermissionError("Windows administrator approval was cancelled.")
-        raise OSError(error, "Windows could not start the elevated WSL installer.")
+        raise OSError(error, "Windows could not start the elevated setup command.")
     try:
         kernel32.WaitForSingleObject(info.hProcess, 0xFFFFFFFF)
         exit_code = wintypes.DWORD()
         if not kernel32.GetExitCodeProcess(info.hProcess, ctypes.byref(exit_code)):
             raise ctypes.WinError(ctypes.get_last_error())
-        return subprocess.CompletedProcess([wsl, *args], int(exit_code.value), "", "")
+        return subprocess.CompletedProcess([executable, *args], int(exit_code.value), "", "")
     finally:
         kernel32.CloseHandle(info.hProcess)
+
+
+def _run_elevated_wsl(wsl: str, args: list[str]) -> subprocess.CompletedProcess:
+    """Run a fixed WSL command through the visible Windows UAC prompt."""
+    return _run_elevated_program(wsl, args)
 
 def install_kali(*, confirmed: bool, system: str | None = None,
                  run: Callable = subprocess.run,
@@ -128,11 +133,46 @@ def install_kali(*, confirmed: bool, system: str | None = None,
         raise OSError("Kali setup through WSL is supported only on Windows.")
     wsl = which("wsl.exe") or which("wsl")
     if not wsl:
-        raise FileNotFoundError(
-            "WSL is not installed. Enable Windows Subsystem for Linux and Virtual Machine Platform, "
-            "restart Windows if requested, then run Kali setup again."
+        dism = which("dism.exe")
+        if not dism:
+            system_root = os.environ.get("SystemRoot", r"C:\\Windows")
+            candidate = os.path.join(system_root, "System32", "dism.exe")
+            if os.path.isfile(candidate):
+                dism = candidate
+        if not dism:
+            raise FileNotFoundError(
+                "Windows could not locate DISM to enable WSL. Check that this is a supported Windows installation."
+            )
+        # Enable both Microsoft prerequisites in one user-approved setup flow.
+        # A restart is required before Windows exposes the WSL command.
+        commands = (
+            ["/online", "/enable-feature", "/featurename:Microsoft-Windows-Subsystem-Linux", "/all", "/norestart"],
+            ["/online", "/enable-feature", "/featurename:VirtualMachinePlatform", "/all", "/norestart"],
+        )
+        for args in commands:
+            result = elevate(dism, args) if elevate is not None else _run_elevated_program(dism, args)
+            if result.returncode not in (0, 3010):
+                detail = (result.stderr or result.stdout or "").strip()
+                raise RuntimeError(detail or f"Windows could not enable a required feature (exit {result.returncode}).")
+        return subprocess.CompletedProcess(
+            [dism, *commands[-1]], 0,
+            "RESTART_REQUIRED: Windows features for WSL2 have been enabled. Restart Windows, reopen OPOSITE, and select Continue setup to install Kali Linux.",
+            "",
         )
     state = inspect_environment(system=system, which=which, run=run)
+    if not state.wsl_available:
+        # WSL is present but its platform components are not ready. Let Microsoft's
+        # installer repair/install the WSL runtime before attempting Kali.
+        command = ["--install", "--no-distribution"]
+        result = elevate(wsl, command) if elevate is not None else _run_elevated_wsl(wsl, command)
+        if result.returncode not in (0, 3010):
+            detail = (result.stderr or result.stdout or "").strip()
+            raise RuntimeError(detail or f"Windows could not prepare WSL (exit {result.returncode}).")
+        return subprocess.CompletedProcess(
+            [wsl, *command], 0,
+            "RESTART_REQUIRED: Windows has prepared the WSL2 runtime. Restart Windows, reopen OPOSITE, and select Continue setup to install Kali Linux.",
+            "",
+        )
     if state.kali_installed and state.kali_wsl_version == 2:
         return subprocess.CompletedProcess(
             [wsl, "--set-version", "kali-linux", "2"], 0,
