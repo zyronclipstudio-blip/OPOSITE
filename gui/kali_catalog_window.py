@@ -1,0 +1,283 @@
+"""Compact Kali package catalogue window for the Windows desktop app.
+
+Package operations run in a visible WSL console so sudo can request the
+user's Linux password. OPOSITE never hides or supplies that credential.
+"""
+from __future__ import annotations
+
+import subprocess
+import threading
+import tkinter as tk
+from tkinter import messagebox, ttk
+
+from engine.kali_catalog import KaliCatalogError, KaliPackageCatalog, KaliTool
+from gui import theme
+
+
+class KaliCatalogWindow:
+    def __init__(self, master):
+        self.win = tk.Toplevel(master)
+        self.win.title("OPOSITE — Kali tool catalogue")
+        self.win.geometry("1040x680")
+        self.win.minsize(780, 500)
+        self.win.configure(bg=theme.BG)
+        self.catalog = KaliPackageCatalog()
+        self.tools: dict[str, KaliTool] = {}
+        self._busy = False
+        self._build()
+        self._set_status("Connect to Kali and sync its official package groups.")
+
+    def _build(self):
+        style = ttk.Style(self.win)
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
+        style.configure(
+            "Kali.Treeview", background=theme.CARD, fieldbackground=theme.CARD,
+            foreground=theme.FG, borderwidth=0, rowheight=27,
+            font=("Segoe UI", 9),
+        )
+        style.configure(
+            "Kali.Treeview.Heading", background=theme.CARD_ALT,
+            foreground=theme.GOLD_SOFT, relief="flat",
+            font=("Segoe UI", 8, "bold"),
+        )
+        style.map(
+            "Kali.Treeview",
+            background=[("selected", theme.CARD_HIGHLIGHT)],
+            foreground=[("selected", theme.FG)],
+        )
+
+        shell = tk.Frame(
+            self.win, bg=theme.BG,
+            padx=14, pady=12,
+        )
+        shell.pack(fill=tk.BOTH, expand=True)
+
+        header = tk.Frame(
+            shell, bg=theme.CARD, padx=12, pady=9,
+            highlightthickness=1, highlightbackground=theme.CARD_BORDER,
+        )
+        header.pack(fill=tk.X)
+        tk.Label(
+            header, text="KALI TOOL CATALOGUE", bg=theme.CARD,
+            fg=theme.GOLD_SOFT, font=("Segoe UI", 9, "bold"),
+        ).pack(side=tk.LEFT)
+        tk.Label(
+            header, text="Official Kali package groups · WSL2",
+            bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 8),
+        ).pack(side=tk.LEFT, padx=(12, 0))
+        self.sync_button = self._button(header, "Sync catalogue", self._sync)
+        self.sync_button.pack(side=tk.RIGHT)
+
+        search_row = tk.Frame(shell, bg=theme.BG)
+        search_row.pack(fill=tk.X, pady=(9, 7))
+        self.search_var = tk.StringVar()
+        search = tk.Entry(
+            search_row, textvariable=self.search_var,
+            bg=theme.CARD, fg=theme.FG, insertbackground=theme.FG,
+            relief=tk.FLAT, highlightthickness=1,
+            highlightbackground=theme.CARD_BORDER,
+            font=("Segoe UI", 9),
+        )
+        search.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5)
+        search.insert(0, "")
+        self.search_var.trace_add("write", lambda *_: self._render())
+        self.tier_var = tk.StringVar(value="All tiers")
+        tier = ttk.Combobox(
+            search_row, textvariable=self.tier_var, state="readonly",
+            values=("All tiers", "Standard", "Pro", "Pro Max"),
+            width=12, font=("Segoe UI", 9),
+        )
+        tier.pack(side=tk.LEFT, padx=(8, 0))
+        tier.bind("<<ComboboxSelected>>", lambda _event: self._render())
+
+        actions = tk.Frame(shell, bg=theme.BG)
+        actions.pack(fill=tk.X, pady=(0, 7))
+        self._button(actions, "Select visible", self._select_visible).pack(side=tk.LEFT)
+        self._button(actions, "Download selected", self._download_selected).pack(side=tk.LEFT, padx=(6, 0))
+        self._button(actions, "Install selected", self._install_selected, primary=True).pack(side=tk.LEFT, padx=(6, 0))
+        self._button(actions, "Download all Kali groups", self._download_all).pack(side=tk.RIGHT)
+
+        table_card = tk.Frame(
+            shell, bg=theme.CARD, padx=5, pady=5,
+            highlightthickness=1, highlightbackground=theme.CARD_BORDER,
+        )
+        table_card.pack(fill=tk.BOTH, expand=True)
+        columns = ("tier", "category", "description")
+        self.table = ttk.Treeview(
+            table_card, columns=columns, show="tree headings",
+            selectmode="extended", style="Kali.Treeview",
+        )
+        self.table.heading("#0", text="PACKAGE")
+        self.table.heading("tier", text="TIER")
+        self.table.heading("category", text="CATEGORY")
+        self.table.heading("description", text="DESCRIPTION")
+        self.table.column("#0", width=190, minwidth=130, stretch=False)
+        self.table.column("tier", width=90, minwidth=75, stretch=False, anchor="center")
+        self.table.column("category", width=190, minwidth=130, stretch=False)
+        self.table.column("description", width=500, minwidth=220, stretch=True)
+        scroll = ttk.Scrollbar(table_card, orient="vertical", command=self.table.yview)
+        self.table.configure(yscrollcommand=scroll.set)
+        self.table.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        scroll.pack(side=tk.RIGHT, fill=tk.Y)
+        self.table.bind("<Double-1>", lambda _event: self._install_selected())
+
+        footer = tk.Frame(
+            shell, bg=theme.CARD, padx=10, pady=7,
+            highlightthickness=1, highlightbackground=theme.CARD_BORDER,
+        )
+        footer.pack(fill=tk.X, pady=(8, 0))
+        self.status_var = tk.StringVar()
+        tk.Label(
+            footer, textvariable=self.status_var, bg=theme.CARD,
+            fg=theme.MUTED, font=("Segoe UI", 8), anchor="w",
+        ).pack(side=tk.LEFT, fill=tk.X, expand=True)
+        self.count_var = tk.StringVar(value="0 tools")
+        tk.Label(
+            footer, textvariable=self.count_var, bg=theme.CARD,
+            fg=theme.GOLD_SOFT, font=("Segoe UI", 8, "bold"),
+        ).pack(side=tk.RIGHT)
+
+    def _button(self, parent, label, command, primary=False):
+        return tk.Button(
+            parent, text=label, command=command,
+            bg=theme.GOLD if primary else theme.CARD_ALT,
+            fg="#17140b" if primary else theme.FG,
+            activebackground=theme.GOLD_SOFT if primary else theme.CARD_HIGHLIGHT,
+            activeforeground="#17140b" if primary else theme.FG,
+            relief=tk.FLAT, bd=0, padx=10, pady=5,
+            font=("Segoe UI", 8, "bold"), cursor="hand2",
+        )
+
+    def _set_status(self, message):
+        if self.win.winfo_exists():
+            self.status_var.set(message)
+
+    def _set_busy(self, busy, message):
+        self._busy = busy
+        self.sync_button.configure(state=tk.DISABLED if busy else tk.NORMAL)
+        self._set_status(message)
+
+    def _sync(self):
+        if self._busy:
+            return
+        self._set_busy(True, "Reading Kali's official package groups…")
+
+        def worker():
+            try:
+                tools = self.catalog.discover()
+                error = None
+            except Exception as exc:
+                tools, error = [], str(exc)
+
+            def finish():
+                self._set_busy(False, "Catalogue sync failed." if error else "Kali catalogue synced from local APT metadata.")
+                if error:
+                    messagebox.showerror(
+                        "Kali catalogue unavailable",
+                        f"{error}\n\nIf package indexes are missing, use the Kali terminal to run: sudo apt-get update",
+                        parent=self.win,
+                    )
+                    return
+                self.tools = {tool.package: tool for tool in tools}
+                self._render()
+            self.win.after(0, finish)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _visible_tools(self):
+        query = self.search_var.get().strip().lower()
+        tier_filter = self.tier_var.get().lower()
+        result = []
+        for tool in self.tools.values():
+            if tier_filter != "all tiers" and tool.tier != tier_filter:
+                continue
+            haystack = " ".join((
+                tool.package, tool.name, tool.description, tool.category, tool.tier,
+            )).lower()
+            if query and query not in haystack:
+                continue
+            result.append(tool)
+        return sorted(result, key=lambda item: (
+            ("standard", "pro", "pro_max").index(item.tier), item.name.lower()
+        ))
+
+    def _render(self):
+        if not self.win.winfo_exists():
+            return
+        self.table.delete(*self.table.get_children())
+        visible = self._visible_tools()
+        for tool in visible:
+            self.table.insert(
+                "", "end", iid=tool.package,
+                text=tool.package,
+                values=(tool.tier.replace("_", " ").title(), tool.category, tool.description),
+            )
+        self.count_var.set(f"{len(visible)} shown · {len(self.tools)} discovered")
+
+    def _select_visible(self):
+        self.table.selection_set(self.table.get_children())
+
+    def _selected_packages(self):
+        return list(self.table.selection())
+
+    def _launch_command(self, args, title):
+        if self._busy:
+            return
+        try:
+            flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
+            subprocess.Popen(args, creationflags=flags)
+        except OSError as exc:
+            messagebox.showerror(title, str(exc), parent=self.win)
+            return
+        self._set_status(f"{title} opened in a separate Kali console. Complete any sudo prompt there.")
+
+    def _download_selected(self):
+        packages = self._selected_packages()
+        if not packages:
+            messagebox.showinfo("Select packages", "Select one or more tools first.", parent=self.win)
+            return
+        if len(packages) == 1:
+            args = self.catalog.download_args(packages[0], confirmed=True)
+        else:
+            args = self.catalog.download_many_args(packages, confirmed=True)
+        if not messagebox.askyesno(
+            "Download selected packages",
+            f"Download {len(packages)} selected tool package(s) and their dependencies into Kali's APT cache?",
+            parent=self.win,
+        ):
+            return
+        self._launch_command(args, "Package download")
+
+    def _install_selected(self):
+        packages = self._selected_packages()
+        if not packages:
+            messagebox.showinfo("Select packages", "Select one or more tools first.", parent=self.win)
+            return
+        if not messagebox.askyesno(
+            "Install selected tools",
+            f"Install {len(packages)} selected Kali tool package(s) and their dependencies?\n\n"
+            "Kali may ask for your Linux password in the separate console.",
+            parent=self.win,
+        ):
+            return
+        args = (
+            self.catalog.install_args(packages[0], confirmed=True)
+            if len(packages) == 1
+            else self.catalog.install_many_args(packages, confirmed=True)
+        )
+        self._launch_command(args, "Kali installation")
+
+    def _download_all(self):
+        count = len(self.tools)
+        if not messagebox.askyesno(
+            "Download all Kali tool groups",
+            "Download the complete set of supported offensive Kali tool groups and their dependencies?\n\n"
+            "This can require substantial disk space and bandwidth. Nothing will be installed.",
+            parent=self.win,
+        ):
+            return
+        args = self.catalog.download_all_args(confirmed=True)
+        self._launch_command(args, f"Full catalogue download ({count} discovered tools)")
