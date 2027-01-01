@@ -36,7 +36,7 @@ class TopicMatchingTests(unittest.TestCase):
 
     def test_browser_route_is_informational_and_does_not_run_commands(self):
         source = (ROOT / "site" / "pages" / "app.js").read_text(encoding="utf-8")
-        self.assertIn("The browser terminal has been retired.", source)
+        self.assertIn("The browser workspace has been retired.", source)
         self.assertIn('href="/download"', source)
         self.assertNotIn("runIntent(", source)
         self.assertNotIn("API_BASE", source)
