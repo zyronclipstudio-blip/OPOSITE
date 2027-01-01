@@ -113,7 +113,7 @@ Start-Sleep -Seconds 3
 # client area so non-client title-bar height cannot shift the navigation target.
 Remove-Item $stateFile -Force -ErrorAction SilentlyContinue
 [DemoInput]::Raise($main)
-[DemoInput]::ClickClient($main, 23, 22)
+[DemoInput]::ClickClient($main, 23, 90)
 $actualSection = "<missing>"
 for ($attempt = 0; $attempt -lt 30; $attempt++) {
   if (Test-Path $stateFile) {
