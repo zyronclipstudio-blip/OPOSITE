@@ -64,6 +64,13 @@ class ToolWiringCompletenessTests(unittest.TestCase):
         self.assertNotIn('text="Set up Kali Linux"', source)
         self.assertNotIn('text="Open Kali Linux"', source)
 
+    def test_help_center_can_search_and_open_individual_tool_guides(self):
+        source = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
+        self.assertIn("FIND A TOOL GUIDE", source)
+        self.assertIn("guide_search.trace_add", source)
+        self.assertIn("catalogue._show_guide(tools[package], page)", source)
+        self.assertIn("Open selected guide", source)
+
     def test_catalogue_uses_offensive_kali_importer(self):
         self.assertEqual(KaliCatalogWindow.__name__, "KaliCatalogWindow")
         self.assertTrue(_has_offensive_purpose("nmap", "Network mapper"))
