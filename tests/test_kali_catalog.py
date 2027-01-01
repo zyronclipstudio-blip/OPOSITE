@@ -53,8 +53,12 @@ class KaliCatalogTests(unittest.TestCase):
                 package = "nmap" if group == "kali-tools-information-gathering" else "metasploit-framework"
                 return subprocess.CompletedProcess(args, 0, f"{group}\n  Depends: {package}\n", "")
             if "apt-cache" in args and "show" in args:
-                package = args[-1]
-                return subprocess.CompletedProcess(args, 0, f"Package: {package}\nDescription: {package} summary\n", "")
+                packages = args[args.index("show") + 1:]
+                output = "\n\n".join(
+                    f"Package: {package}\nDescription: {package} summary"
+                    for package in packages
+                )
+                return subprocess.CompletedProcess(args, 0, output, "")
             return subprocess.CompletedProcess(args, 1, "", "unexpected")
 
         catalog = KaliPackageCatalog(run=run)
