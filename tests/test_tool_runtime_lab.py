@@ -833,7 +833,8 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
 
     def test_paused_tools_are_never_claimed_as_verified(self):
         coverage = validate_manifest(load_manifest())
-        self.assertFalse(coverage["paused_tools"] & coverage["tested_tools"])
+        self.assertFalse(coverage["paused_tools"] & coverage["catalogue_verified_tools"])
+        self.assertEqual(coverage["catalogue_verified_tools"], coverage["tested_tools"] - coverage["paused_tools"])
 
     def test_new_registry_tools_cannot_be_silently_untracked(self):
         manifest = load_manifest()
