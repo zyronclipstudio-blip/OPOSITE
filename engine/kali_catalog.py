@@ -219,14 +219,14 @@ class KaliPackageCatalog:
 
     def installed_packages(self) -> set[str]:
         result = _run_wsl(
-            ['dpkg-query', '-W', r'-f=${binary:Package}\\t${db:Status-Status}\\n'],
+            ['dpkg-query', '-W', r'-f=${binary:Package}\t${db:Status-Status}\n'],
             distro=self.distro, run=self._run, timeout=90,
         )
         if result.returncode not in (0, 1):
             raise KaliCatalogError((result.stderr or 'Could not read installed Kali packages').strip())
         installed = set()
         for line in (result.stdout or '').splitlines():
-            parts = line.split('\\t', 1)
+            parts = line.split('\t', 1)
             if len(parts) == 2 and parts[1].strip() == 'installed':
                 installed.add(parts[0].strip().split(':', 1)[0])
         return installed
