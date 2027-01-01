@@ -136,10 +136,9 @@ _EXCLUDED_EXACT = {
 _EXCLUDED_PREFIXES = ("lib", "python3-", "ruby-", "golang-", "node-", "fonts-")
 _EXCLUDED_SUFFIXES = ("-dev", "-doc", "-docs", "-dbgsym", "-dbg", "-common", "-examples", "-testdata")
 
-# Package descriptions are the primary purpose signal. These explicit package
-# names are reviewed exceptions for tools whose APT summary is too generic.
-# Only the package names documented in docs/kali-tool-tier-audit.md are
-# enabled in the product catalogue. New Kali packages stay hidden until reviewed.
+# This explicit allowlist is the source of catalogue approval. APT
+# descriptions provide metadata only; they cannot auto-approve new packages.
+# New Kali packages stay hidden until they are reviewed and deliberately added.
 _OFFENSIVE_PACKAGE_ALLOWLIST = {
     "nmap",
     "dnsrecon",
