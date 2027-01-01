@@ -148,7 +148,7 @@ export default function DownloadPage() {
           <span className="notice-mark" aria-hidden="true">i</span>
           <div>
             <strong>Windows only</strong>
-            <p>OPOSITE is a Windows desktop app. There is no Android, iPhone, or mobile-browser terminal. Some features work offline; internet-dependent features require a connection.</p>
+            <p>OPOSITE is a Windows desktop app. There is no Android or iPhone app, and the website is not a browser-based tool runner. Some features work offline; internet-dependent features require a connection.</p>
           </div>
         </aside>
 
