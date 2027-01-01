@@ -5,6 +5,7 @@ on:
     branches:
       - '**'
     paths:
+      - '.github/workflows/mcp-auth-tests.yml'
       - 'backend/mcp_*.py'
       - 'backend/mcp*.py'
       - 'backend/main.py'
