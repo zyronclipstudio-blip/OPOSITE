@@ -10,17 +10,17 @@ const highlights = [
   {
     number: "01",
     title: "Runs on your PC",
-    description: "The desktop terminal and its local features run on your Windows computer.",
+    description: "The OPOSITE desktop app manages your tools and their installation from Windows.",
   },
   {
     number: "02",
     title: "Your work stays local",
-    description: "Your saved scope, settings, and history are stored on your PC.",
+    description: "Your app settings and local preferences stay on your PC.",
   },
   {
     number: "03",
     title: "Internet only when needed",
-    description: "Network scans, online lookups, downloads, and update checks need a connection.",
+    description: "Tool downloads, package updates, and online lookups require a connection.",
   },
 ];
 
@@ -31,13 +31,13 @@ export default function DownloadPage() {
         <title>Download OPOSITE for Windows</title>
         <meta
           name="description"
-          content="Get OPOSITE for Windows. A plain-English desktop terminal for security testing, built to run locally on your PC."
+          content="Get OPOSITE for Windows. A Windows desktop app for discovering and managing security tools through Kali Linux."
         />
         <meta name="theme-color" content="#090c10" />
         <meta property="og:title" content="Download OPOSITE for Windows" />
         <meta
           property="og:description"
-          content="Install the OPOSITE desktop terminal and run local security workflows from your Windows PC."
+          content="Install OPOSITE for Windows and manage your security tools through Kali Linux."
         />
         <link rel="icon" type="image/png" href="/favicon.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -66,8 +66,7 @@ export default function DownloadPage() {
             <div className="eyebrow"><span className="eyebrow-dot" /> WINDOWS DESKTOP APP</div>
             <h1>Security work.<br /><em>In plain English.</em></h1>
             <p className="intro">
-              Download OPOSITE for Windows. Describe what you want to check, review the action,
-              and get results explained clearly. The desktop terminal runs locally on your PC.
+              Download OPOSITE for Windows. Discover tools, install them into Kali Linux, and manage their setup from your desktop.
             </p>
             <div className="hero-details">
               <div className="detail-icon" aria-hidden="true">▦</div>
@@ -123,7 +122,7 @@ export default function DownloadPage() {
               <span className="step-number">03</span>
               <div className="step-line" />
               <h3>Open OPOSITE</h3>
-              <p>Launch the desktop app and start with a plain-English request.</p>
+              <p>Open OPOSITE, browse the catalogue, and install the tools you need.</p>
             </article>
           </div>
         </section>
@@ -132,7 +131,7 @@ export default function DownloadPage() {
           <div className="local-heading">
             <p className="section-kicker">BUILT FOR YOUR DESKTOP</p>
             <h2 id="local-title">Local by design</h2>
-            <p>The desktop app keeps your day-to-day workspace on your PC.</p>
+            <p>OPOSITE keeps tool discovery and installation management on your Windows PC.</p>
           </div>
           <div className="local-grid">
             {highlights.map((item) => (
@@ -177,7 +176,7 @@ export default function DownloadPage() {
         }
         * { box-sizing: border-box; }
         html { background: var(--bg); }
-        body { margin: 0; background: var(--bg); color: var(--text); font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+        body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; }
         a { color: inherit; }
         .download-shell { min-height: 100vh; position: relative; overflow: hidden; isolation: isolate; }
         .download-glow { position: absolute; z-index: -2; pointer-events: none; width: 1050px; height: 780px; top: -510px; left: 49%; transform: translateX(-50%); background: radial-gradient(ellipse, rgba(212,175,55,.15), transparent 68%); }
