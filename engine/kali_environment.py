@@ -84,7 +84,7 @@ def _run_elevated_program(executable: str, args: list[str]) -> subprocess.Comple
 
     class ShellExecuteInfo(ctypes.Structure):
         _fields_ = [
-            ("cbSize", wintypes.DWORD), ("fMask", ctypes.c_ulong),
+            ("cbSize", wintypes.DWORD), ("fMask", wintypes.DWORD),
             ("hwnd", wintypes.HWND), ("lpVerb", wintypes.LPCWSTR),
             ("lpFile", wintypes.LPCWSTR), ("lpParameters", wintypes.LPCWSTR),
             ("lpDirectory", wintypes.LPCWSTR), ("nShow", ctypes.c_int),
@@ -103,13 +103,23 @@ def _run_elevated_program(executable: str, args: list[str]) -> subprocess.Comple
     info.nShow = 1
     shell32 = ctypes.WinDLL("shell32", use_last_error=True)
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    shell32.ShellExecuteExW.argtypes = [ctypes.POINTER(ShellExecuteInfo)]
+    shell32.ShellExecuteExW.restype = wintypes.BOOL
+    kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    kernel32.WaitForSingleObject.restype = wintypes.DWORD
+    kernel32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    kernel32.GetExitCodeProcess.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
     if not shell32.ShellExecuteExW(ctypes.byref(info)):
         error = ctypes.get_last_error()
         if error == 1223:
             raise PermissionError("Windows administrator approval was cancelled.")
         raise OSError(error, "Windows could not start the elevated setup command.")
     try:
-        kernel32.WaitForSingleObject(info.hProcess, 0xFFFFFFFF)
+        wait_result = kernel32.WaitForSingleObject(info.hProcess, 0xFFFFFFFF)
+        if wait_result == 0xFFFFFFFF:  # WAIT_FAILED
+            raise ctypes.WinError(ctypes.get_last_error())
         exit_code = wintypes.DWORD()
         if not kernel32.GetExitCodeProcess(info.hProcess, ctypes.byref(exit_code)):
             raise ctypes.WinError(ctypes.get_last_error())
