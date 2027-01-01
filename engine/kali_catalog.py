@@ -1,0 +1,229 @@
+"""Discover and classify offensive-security packages from Kali's own APT metadata.
+
+The catalogue is derived from Kali metapackages, not a hand-maintained list.
+Only direct members of offensive-testing metapackages are considered. Runtime
+package descriptions are read from APT; dependencies are installed by APT itself.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+import re
+import subprocess
+from typing import Callable, Iterable
+
+_PACKAGE_RE = re.compile(r"^[a-z0-9][a-z0-9+.-]*$")
+_DEPENDENCY_RE = re.compile(r"^\s*(?:Depends|PreDepends):\s*([a-z0-9][a-z0-9+.-]*)", re.I)
+
+# Kali-maintained groups that principally contain offensive assessment tools.
+# Defensive/forensics/reporting groups are intentionally not imported.
+KALI_GROUPS = {
+    "kali-tools-information-gathering": ("Reconnaissance", "standard"),
+    "kali-tools-web": ("Web application testing", "standard"),
+    "kali-tools-database": ("Database testing", "standard"),
+    "kali-tools-wireless": ("Wireless testing", "standard"),
+    "kali-tools-sniffing-spoofing": ("Network testing", "standard"),
+    "kali-tools-vulnerability": ("Vulnerability assessment", "standard"),
+    "kali-tools-passwords": ("Password auditing", "pro"),
+    "kali-tools-reverse-engineering": ("Reverse engineering", "pro"),
+    "kali-tools-fuzzing": ("Fuzzing", "pro"),
+    "kali-tools-crypto-stego": ("Cryptography and steganography", "pro"),
+    "kali-tools-exploitation": ("Exploitation", "pro_max"),
+    "kali-tools-post-exploitation": ("Post-exploitation", "pro_max"),
+    "kali-tools-social-engineering": ("Social engineering", "pro_max"),
+    "kali-tools-windows-resources": ("Windows red-team resources", "pro_max"),
+    "kali-tools-hardware": ("Hardware security testing", "pro"),
+    "kali-tools-802-11": ("Wi-Fi testing", "standard"),
+    "kali-tools-bluetooth": ("Bluetooth testing", "pro"),
+    "kali-tools-rfid": ("RFID testing", "pro"),
+    "kali-tools-sdr": ("Software-defined radio", "pro"),
+    "kali-tools-voip": ("VoIP testing", "pro"),
+}
+_TIER_RANK = {"standard": 0, "pro": 1, "pro_max": 2}
+# These are package-level exceptions where the Kali category alone is too broad.
+_TIER_OVERRIDES = {
+    "metasploit-framework": "pro_max",
+    "adaptixc2": "pro_max",
+    "bloodhound": "pro_max",
+    "bloodhound.py": "pro_max",
+    "bloodhound-ce-python": "pro_max",
+    "netexec": "pro_max",
+    "impacket-scripts": "pro_max",
+    "evil-winrm": "pro_max",
+    "evil-winrm-py": "pro_max",
+    "certipy-ad": "pro_max",
+    "burpsuite": "pro",
+    "caido": "pro",
+    "caido-cli": "pro",
+    "nmap": "standard",
+    "gobuster": "standard",
+    "sqlmap": "standard",
+}
+# Never expose metapackages, libraries, docs or development headers as tools.
+_EXCLUDED_EXACT = {
+    "kali-meta", "kali-linux-core", "kali-linux-headless",
+    "kali-linux-default", "kali-linux-large", "kali-linux-everything",
+}
+_EXCLUDED_PREFIXES = ("lib",)
+_EXCLUDED_SUFFIXES = ("-dev", "-doc", "-docs", "-dbgsym", "-dbg")
+
+
+@dataclass(frozen=True)
+class KaliTool:
+    package: str
+    name: str
+    description: str
+    category: str
+    tier: str
+    source: str = "Kali APT"
+    install_supported: bool = True
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def _run_wsl(
+    args: list[str],
+    *,
+    distro: str = "kali-linux",
+    run: Callable = subprocess.run,
+    timeout: int = 90,
+) -> subprocess.CompletedProcess:
+    if not args or any(not isinstance(part, str) or not part for part in args):
+        raise ValueError("A non-empty argument list is required.")
+    return run(
+        ["wsl.exe", "--distribution", distro, "--", *args],
+        capture_output=True, text=True, timeout=timeout, check=False,
+    )
+
+
+def _valid_package(package: str) -> bool:
+    return bool(_PACKAGE_RE.fullmatch(package))
+
+
+def _direct_dependencies(output: str) -> list[str]:
+    packages = []
+    for line in (output or "").splitlines():
+        match = _DEPENDENCY_RE.match(line)
+        if match:
+            name = match.group(1).lower()
+            if _valid_package(name) and name not in packages:
+                packages.append(name)
+    return packages
+
+
+def _is_tool_package(package: str) -> bool:
+    if package in _EXCLUDED_EXACT or package.startswith("kali-tools-"):
+        return False
+    if package.startswith(_EXCLUDED_PREFIXES):
+        return False
+    if package.endswith(_EXCLUDED_SUFFIXES):
+        return False
+    return True
+
+
+def classify_tier(package: str, group_tiers: Iterable[str]) -> str:
+    """Use Kali's group membership plus reviewed package exceptions.
+
+    A package in multiple groups receives the highest group tier. Exceptions
+    are explicit and testable; no popularity, price or install difficulty score.
+    """
+    override = _TIER_OVERRIDES.get(package.lower())
+    if override:
+        return override
+    tiers = [tier for tier in group_tiers if tier in _TIER_RANK]
+    return max(tiers, key=lambda tier: _TIER_RANK[tier]) if tiers else "standard"
+
+
+class KaliCatalogError(RuntimeError):
+    pass
+
+
+class KaliPackageCatalog:
+    def __init__(self, *, distro: str = "kali-linux", run: Callable = subprocess.run):
+        self.distro = distro
+        self._run = run
+
+    def refresh_indexes(self, *, confirmed: bool) -> subprocess.CompletedProcess:
+        """Refresh Kali APT metadata only after the UI obtains user consent."""
+        if not confirmed:
+            raise PermissionError("Refreshing Kali package indexes requires confirmation.")
+        result = _run_wsl(
+            ["sudo", "apt-get", "update"], distro=self.distro,
+            run=self._run, timeout=900,
+        )
+        if result.returncode:
+            raise KaliCatalogError((result.stderr or result.stdout or "APT update failed").strip())
+        return result
+
+    def discover(self) -> list[KaliTool]:
+        """Discover tools from Kali's official offensive metapackage membership."""
+        membership: dict[str, list[tuple[str, str]]] = {}
+        for group, (category, group_tier) in KALI_GROUPS.items():
+            result = _run_wsl(
+                ["apt-cache", "depends", "--no-recommends", "--no-suggests", group],
+                distro=self.distro, run=self._run, timeout=60,
+            )
+            if result.returncode:
+                # Missing group on an older Kali snapshot should not invalidate
+                # every other group, but surface a clear error if none resolve.
+                continue
+            for package in _direct_dependencies(result.stdout or ""):
+                if _is_tool_package(package):
+                    membership.setdefault(package, []).append((category, group_tier))
+
+        if not membership:
+            raise KaliCatalogError(
+                "No Kali tool groups were found. Check that Kali is installed and run APT update."
+            )
+
+        tools = []
+        for package, memberships in sorted(membership.items()):
+            show = _run_wsl(
+                ["apt-cache", "show", package], distro=self.distro,
+                run=self._run, timeout=30,
+            )
+            description = _description_from_apt(show.stdout or "")
+            if not description:
+                continue
+            category = memberships[0][0]
+            tier = classify_tier(package, (item[1] for item in memberships))
+            tools.append(KaliTool(
+                package=package,
+                name=package.replace("-", " ").title(),
+                description=description,
+                category=category,
+                tier=tier,
+            ))
+        return tools
+
+    def install_args(self, package: str, *, confirmed: bool) -> list[str]:
+        if not confirmed:
+            raise PermissionError("Installing a Kali package requires confirmation.")
+        if not _valid_package(package) or not _is_tool_package(package):
+            raise ValueError("That is not an approved Kali tool package.")
+        return [
+            "wsl.exe", "--distribution", self.distro, "--",
+            "sudo", "apt-get", "install", "--yes", "--no-install-recommends", package,
+        ]
+
+    def install_many_args(self, packages: Iterable[str], *, confirmed: bool) -> list[str]:
+        if not confirmed:
+            raise PermissionError("Installing Kali packages requires confirmation.")
+        unique = sorted(set(packages))
+        if not unique:
+            raise ValueError("Select at least one package.")
+        if any(not _valid_package(p) or not _is_tool_package(p) for p in unique):
+            raise ValueError("The selection contains an invalid or unsupported package.")
+        return [
+            "wsl.exe", "--distribution", self.distro, "--",
+            "sudo", "apt-get", "install", "--yes", "--no-install-recommends", *unique,
+        ]
+
+
+def _description_from_apt(output: str) -> str:
+    """Extract the short Description field, ignoring wrapped long description."""
+    for line in (output or "").splitlines():
+        if line.startswith("Description:"):
+            value = line.partition(":")[2].strip()
+            return value.split("  ", 1)[0].strip()
+    return ""
