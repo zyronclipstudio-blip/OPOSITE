@@ -59,6 +59,11 @@ KALI_EXTRA_PACKAGES = {
     "katana": ("Web application testing", "pro"),
     "arjun": ("Web application testing", "pro"),
     "dalfox": ("Web application testing", "pro"),
+    "zaproxy": ("Web application testing", "pro"),
+    "reaver": ("Wireless testing", "pro"),
+    "ghidra": ("Binary reverse engineering", "pro_max"),
+    "aflplusplus": ("Fuzzing", "pro_max"),
+    "penelope": ("Post-exploitation shell handling", "pro_max"),
 }
 _TIER_RANK = {"standard": 0, "pro": 1, "pro_max": 2}
 # These are package-level exceptions where the Kali category alone is too broad.
@@ -82,6 +87,11 @@ _TIER_OVERRIDES = {
     "arjun": "pro",
     "dalfox": "pro",
     "subfinder": "standard",
+    "zaproxy": "pro",
+    "reaver": "pro",
+    "ghidra": "pro_max",
+    "aflplusplus": "pro_max",
+    "penelope": "pro_max",
     "burpsuite": "pro",
     "caido": "pro",
     "caido-cli": "pro",
@@ -114,7 +124,10 @@ _EXCLUDED_EXACT = {
     "autopsy", "guymager", "regripper", "gvm", "defectdojo", "faraday",
     "faraday-cli", "zenmap", "hydra-gtk", "ccrypt", "clang",
     # GUI/automation wrappers whose underlying tool is already represented.
-    "wifite", "airgeddon", "johnny",
+    "wifite", "airgeddon", "johnny", "armitage",
+    # BloodHound server and ingestors are not a self-contained local tool
+    # experience in OPOSITE; dependent packages may still be installed by APT.
+    "bloodhound", "bloodhound.py", "bloodhound-ce-python",
     # Windows-only or platform-specific packages deferred until their
     # execution path from Kali under WSL2 has been tested.
     "mimikatz", "ollydbg", "shellter", "ncat-w32", "tftpd32",
@@ -148,6 +161,7 @@ _OFFENSIVE_PACKAGE_ALLOWLIST = {
     "cisco-global-exploiter", "cisco-torch", "msfpc", "donut", "shellter",
     "ettercap", "dsniff", "mitmproxy", "sslsplit", "sslsniff", "fragrouter",
     "subfinder", "amass", "nuclei", "katana", "arjun", "dalfox",
+    "ghidra", "aflplusplus", "penelope",
 }
 
 _OFFENSIVE_PURPOSE_PATTERNS = tuple(re.compile(pattern, re.I) for pattern in (
