@@ -167,7 +167,7 @@ def parse_package_output(package: str, tier: str, output: str, returncode: int) 
     elif probe_exit is None:
         probe_status = "failed"
     else:
-        probe_marker = "OPOSITE_PROBE_OUTPUT_BEGIN\\n"
+        probe_marker = "OPOSITE_PROBE_OUTPUT_BEGIN\n"
         probe_output = output.split(probe_marker, 1)[1].lower() if probe_marker in output else ""
         has_expected = not expected or expected.lower() in probe_output
         probe_status = "passed" if int(probe_exit) in accepted and has_expected else "failed"
@@ -178,7 +178,7 @@ def parse_package_output(package: str, tier: str, output: str, returncode: int) 
         "blocked"
     )
     install_status = (
-        "passed" if install_exit == "0" and dpkg_exit == "0" and dpkg_line else
+        "passed" if install_exit == "0" and dpkg_exit == "0" and dpkg_line and dpkg_line.startswith("install ok installed|") else
         "failed" if install_exit not in (None, "SKIPPED") else
         "not_run"
     )
