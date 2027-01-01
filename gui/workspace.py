@@ -272,7 +272,7 @@ class DesktopWorkspace:
                  ).pack(fill=tk.X, padx=5, pady=(0, 16))
         for label, detail, command in (
             ("Browse catalogue", "Explore available tools", self.app._open_tools_panel),
-            ("Kali Linux setup", "Configure your local environment", self.app._open_settings),
+            ("Kali Linux setup", "Configure your local environment", self.app._open_kali_setup),
             ("Authorized scope", "Manage approved targets", self.app._open_scope_manager),
             ("Recent activity", "Review recent activity", self.app._open_history_search),
         ):
@@ -464,8 +464,8 @@ class DesktopWorkspace:
             font=("Segoe UI", 8, "bold"),
         ).pack(anchor="w", pady=(0, 3))
 
-        # Keep the quick actions compact enough to remain visible above the
-        # terminal while retaining readable titles and descriptions.
+        # Keep the quick actions compact enough to remain visible in the
+        # workspace while retaining readable titles and descriptions.
         actions = tk.Frame(
             welcome, bg=_CARD, highlightbackground=_CARD_BORDER,
             highlightthickness=1, padx=5, pady=4,

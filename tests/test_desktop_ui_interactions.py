@@ -319,7 +319,7 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             for widget in self._walk(self.app.workspace.editor)
             if isinstance(widget, tk.Label)
         ]
-        self.assertTrue(any("run the installed tools yourself in Kali" in str(value) for value in labels))
+        self.assertTrue(any("Open the Kali terminal" in str(value) for value in labels))
         self.assertTrue(any("OPOSITE does not execute scans" in str(value) for value in labels))
 
     def test_agent_run_all_button_completes_local_diagnostics(self):

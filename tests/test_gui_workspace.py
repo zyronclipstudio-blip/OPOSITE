@@ -142,7 +142,7 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
         self.assertIn("self.editor = tk.Frame(editor_area, bg=_BG)", source)
         self.assertIn("def show_section(self, title: str, subtitle: str):", source)
         self.assertNotIn("self.app.entry =", source)
-        self.assertNotIn("ScrolledText(", source)
+        self.assertNotIn("self.app.output =", source)
         self.assertNotIn("LOCAL EXECUTION", source)
         self.assertIn("AUTHORIZED USE ONLY", source)
         self.assertIn("ACTIVE TARGET:", source)
