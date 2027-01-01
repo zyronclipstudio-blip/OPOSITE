@@ -31,6 +31,7 @@
 | `whatweb` | Web-technology fingerprinting |
 | `aircrack-ng` | Wireless security assessment; requires compatible monitor-mode hardware |
 | `subfinder` | Passive subdomain discovery |
+| `reaver` | Wi-Fi Protected Setup (WPS) security testing; requires monitor-mode hardware |
 
 ### Pro
 
@@ -51,6 +52,7 @@
 | `katana` | Crawling and endpoint discovery for modern web applications |
 | `arjun` | HTTP parameter discovery |
 | `dalfox` | Specialized reflected, stored and DOM XSS testing |
+| `zaproxy` | Open-source web-application penetration-testing proxy and scanner |
 
 ### Pro Max
 
@@ -66,12 +68,15 @@
 | `responder` | Local-network name-resolution and authentication-poisoning tests |
 | `bloodyad` | Active Directory privilege-escalation assessment |
 | `beef-xss` | Browser-side application security testing framework |
+| `ghidra` | Advanced binary reverse engineering and decompilation |
+| `aflplusplus` | Instrumented coverage-guided binary fuzzing |
+| `penelope` | Reverse/bind shell session handler for controlled post-exploitation labs |
 
 ## Compatibility and resource holds
 
 These caveats are important for OPOSITE's Windows + WSL2 runtime:
 
-- **Aircrack-ng:** wireless monitor mode generally requires a compatible USB Wi-Fi adapter and working USB pass-through. Do not advertise this as supported until tested on WSL2 hardware.
+- **Aircrack-ng and Reaver:** wireless monitor mode generally requires a compatible USB Wi-Fi adapter and working USB pass-through. Do not advertise this as supported until tested on WSL2 hardware.
 - **Bettercap:** some network and wireless functions depend on interface, raw-packet and privilege capabilities that may differ under WSL2.
 - **Hashcat:** CPU mode and GPU acceleration have different requirements. GPU support must be verified on the user's WSL2/driver combination.
 - **Masscan:** high scan rates can disrupt networks; test only against explicitly authorized targets and verify raw-packet behavior under WSL2.
@@ -79,7 +84,11 @@ These caveats are important for OPOSITE's Windows + WSL2 runtime:
 - **Amass:** broad recon can make many external queries and may require API-provider keys for some data sources. Keep active enumeration scoped and explicit.
 - **Subfinder:** passive sources may have service terms and rate limits; some providers need API keys.
 - **Burp Suite:** approximately 365 MB installed and Java-based; optional install, not part of a default bulk install.
+- **OWASP ZAP:** approximately 275 MB installed and Java-based; optional install, not part of a default bulk install.
 - **Metasploit Framework:** approximately 594 MB installed and uses supporting services; optional install, not a default bulk install.
+- **Ghidra:** approximately 828 MB installed and requires OpenJDK 25; optional specialist install, not suitable for a default bulk install.
+- **AFL++:** needs a suitable target program, source/instrumentation or a compatible binary-only mode, and can consume significant CPU and disk while fuzzing.
+- **Penelope:** opens listener ports and manages interactive shell sessions; use only in an isolated, explicitly authorized lab.
 - **AdaptixC2:** approximately 129 MB installed and includes client/server components; requires a separate setup and service test.
 - **Impacket scripts:** one Debian package exposes multiple separate commands. Verify the important commands individually; a package install or one help check does not certify all of them.
 - **BeEF, Responder and Coercer:** require isolated test environments and explicit authorization. Do not run them against public networks or unrelated users.
@@ -89,7 +98,8 @@ These caveats are important for OPOSITE's Windows + WSL2 runtime:
 
 - `wireshark`, `tcpdump`, `gvm`, `lynis`, antivirus, endpoint protection, defensive monitoring and incident-response packages: not offensive catalogue entries.
 - `wifite` and `airgeddon`: automation wrappers over other wireless tools; avoid duplicate entries.
-- `zenmap`, `hydra-gtk` and `johnny`: GUI front ends for tools already represented.
+- `zenmap`, `hydra-gtk`, `johnny` and `armitage`: GUI front ends for tools already represented.
+- `bloodhound`, `bloodhound.py` and `bloodhound-ce-python`: server/ingestor components are not a complete standalone tool workflow in OPOSITE; NetExec's APT dependencies can still install what it requires.
 - `naabu` and `assetfinder`: held out of the initial set because their basic port-scanning / passive subdomain-discovery roles substantially overlap Nmap/Masscan and Subfinder respectively.
 - `feroxbuster`: not included while Gobuster and ffuf cover the current directory/content-discovery need; reconsider only if a distinct capability is demonstrated.
 - `mimikatz`, `ollydbg`, `shellter`, `ncat-w32`, `tftpd32`, `windows-binaries`, `wce`, `regripper` and `hyperion`: deferred for platform compatibility or scope reasons.
