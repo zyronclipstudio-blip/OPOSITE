@@ -1,22 +1,24 @@
-"""Regression tests for the authenticated local OPOSITE MCP adapter."""
+"""Regression tests for OPOSITE's local read-only MCP server."""
 from __future__ import annotations
 
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
+from engine.kali_catalog import KaliTool
 from oposite_mcp import pairing, server
 
 
-class McpServerTests(unittest.TestCase):
+class LocalReadOnlyMCPTests(unittest.TestCase):
     def setUp(self):
         self.tempdir = tempfile.TemporaryDirectory()
         self.store_patch = patch.object(pairing, "STORE_FILE", Path(self.tempdir.name) / "clients.json")
         self.audit_patch = patch.object(pairing, "AUDIT_FILE", Path(self.tempdir.name) / "mcp_audit.log")
         self.store_patch.start()
         self.audit_patch.start()
-        code = pairing.issue_code("test client")
+        code = pairing.issue_code("read-only test client")
         self.token, self.client = pairing.redeem_code(code)
         self.token_patch = patch.object(server, "_CLIENT_TOKEN", self.token)
         self.token_patch.start()
@@ -27,78 +29,62 @@ class McpServerTests(unittest.TestCase):
         self.store_patch.stop()
         self.tempdir.cleanup()
 
-    def test_registers_every_desktop_registry_tool(self):
-        registered = {f"oposite_{name}" for name in server.registry._REGISTRY}
-        actual = set(server.mcp._tool_manager._tools)
-        self.assertTrue(registered.issubset(actual))
+    def test_exposes_only_status_catalogue_and_scope_tools(self):
+        self.assertEqual(
+            set(server.mcp._tool_manager._tools),
+            {"oposite_environment_status", "oposite_list_kali_packages", "oposite_authorized_scope"},
+        )
 
-    def test_health_reports_every_registered_tool_without_running_it(self):
-        with patch.object(server.registry, "run") as run:
-            health = server.oposite_tool_health()
-        self.assertEqual(health["registered_tools"], len(server.registry._REGISTRY))
-        self.assertEqual(health["checked_tools"], len(server.registry._REGISTRY))
-        run.assert_not_called()
-
-    def test_rejects_targets_outside_guardian_scope(self):
-        with patch.object(server.guardian, "check_scope", return_value=False):
-            result = server._run_tool("whois_scan", "not-authorized.example", client_token=self.token)
-        self.assertFalse(result["ok"])
-        self.assertTrue(result["needs_scope"])
-
-    def test_active_tool_requires_one_time_local_approval_token(self):
-        with (
-            patch.object(server.guardian, "check_scope", return_value=True),
-            patch.object(server, "_ACTIVE_ALLOWED", True),
-        ):
-            result = server._run_tool("port_scan", "owned.example", client_token=self.token)
-        self.assertFalse(result["ok"])
-        self.assertTrue(result["needs_confirmation"])
-
-    def test_active_execution_is_disabled_without_local_opt_in(self):
-        with patch.object(server.guardian, "check_scope", return_value=True), patch.object(server, "_ACTIVE_ALLOWED", False):
-            approval = pairing.issue_approval(self.client["client_id"], "port_scan", "owned.example")
-            result = server._run_tool(
-                "port_scan", "owned.example", approval_token=approval, client_token=self.token
-            )
-        self.assertFalse(result["ok"])
-        self.assertTrue(result["needs_opt_in"])
-
-    def test_confirmed_active_tool_runs_registry(self):
-        fake_result = type("Result", (), {"ok": True, "findings": ["open"], "error": None})()
-        with (
-            patch.object(server.guardian, "check_scope", return_value=True),
-            patch.object(server.guardian, "record_decision"),
-            patch.object(server, "_ACTIVE_ALLOWED", True),
-            patch.object(server.registry, "run", return_value=fake_result) as run,
-        ):
-            approval = pairing.issue_approval(self.client["client_id"], "port_scan", "owned.example")
-            result = server._run_tool(
-                "port_scan", "owned.example", approval_token=approval, client_token=self.token
-            )
-        self.assertTrue(result["ok"])
-        self.assertEqual(result["client_id"], self.client["client_id"])
-        run.assert_called_once_with("port_scan", "owned.example")
-        audit_text = pairing.AUDIT_FILE.read_text(encoding="utf-8")
-        self.assertIn(self.client["client_id"], audit_text)
-        self.assertIn("tool_dispatched", audit_text)
-        self.assertNotIn("owned.example", audit_text)
-
-    def test_unpaired_client_cannot_execute_tool(self):
-        with patch.object(server.registry, "run") as run:
-            result = server._run_tool("whois_scan", "owned.example", client_token="wrong-token")
-        self.assertFalse(result["ok"])
-        run.assert_not_called()
-
-    def test_client_tool_permissions_are_enforced(self):
-        code = pairing.issue_code("restricted client")
-        restricted_token, restricted = pairing.redeem_code(code, "whois_scan")
-        denied = server._run_tool("port_scan", "owned.example", client_token=restricted_token)
+    def test_environment_status_requires_a_paired_client(self):
+        environment = SimpleNamespace(
+            supported=True, wsl_available=True, kali_installed=True,
+            kali_wsl_version=2, summary="Kali ready", detail="WSL2",
+        )
+        with patch.object(server, "inspect_environment", return_value=environment):
+            payload = server.oposite_environment_status()
+        self.assertTrue(payload["ok"])
+        self.assertTrue(payload["ready"])
+        self.assertEqual(payload["client_id"], self.client["client_id"])
+        with patch.object(server, "_CLIENT_TOKEN", "invalid-token"):
+            denied = server.oposite_environment_status()
         self.assertFalse(denied["ok"])
-        self.assertIn("not authorized", denied["error"])
-        with patch.object(server.guardian, "check_scope", return_value=False):
-            allowed = server._run_tool("whois_scan", "owned.example", client_token=restricted_token)
-        self.assertTrue(allowed["needs_scope"])
-        self.assertEqual(restricted["allowed_tools"], ["whois_scan"])
+
+    def test_package_listing_uses_local_apt_catalogue_and_filters(self):
+        environment = SimpleNamespace(
+            supported=True, wsl_available=True, kali_installed=True,
+            kali_wsl_version=2, summary="Kali ready", detail="",
+        )
+        tools = [
+            KaliTool("nmap", "Nmap", "Network mapper", "Reconnaissance", "standard", "7.95", "https://nmap.org"),
+            KaliTool("sqlmap", "sqlmap", "SQL injection testing tool", "Web", "pro", "1.8", "https://sqlmap.org"),
+        ]
+        with (
+            patch.object(server, "inspect_environment", return_value=environment),
+            patch.object(server.KaliPackageCatalog, "discover", return_value=tools),
+            patch.object(server.KaliPackageCatalog, "installed_packages", return_value={"nmap"}),
+        ):
+            payload = server.oposite_list_kali_packages("pro", "sql")
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["count"], 1)
+        self.assertEqual(payload["packages"][0]["package"], "sqlmap")
+        self.assertFalse(payload["packages"][0]["installed"])
+        self.assertFalse(payload["execution_available"])
+
+    def test_package_listing_refuses_when_kali_is_not_ready(self):
+        environment = SimpleNamespace(
+            supported=True, wsl_available=True, kali_installed=False,
+            kali_wsl_version=None, summary="Kali missing", detail="Install Kali",
+        )
+        with patch.object(server, "inspect_environment", return_value=environment):
+            payload = server.oposite_list_kali_packages()
+        self.assertFalse(payload["ok"])
+        self.assertFalse(payload["ready"])
+
+    def test_mcp_has_no_scanner_or_mutation_tools(self):
+        source = Path(server.__file__).read_text(encoding="utf-8")
+        for token in ("registry.run(", "issue_approval", "install_args(", "os.system("):
+            with self.subTest(token=token):
+                self.assertNotIn(token, source)
 
 
 if __name__ == "__main__":
