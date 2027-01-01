@@ -152,7 +152,7 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             buttons = buttons_by_label()
             buttons["Kali Linux Setup"].invoke()
             self.root.update()
-            self.assertEqual(self.app.workspace.active_section, "Settings")
+            self.assertEqual(self.app.workspace.active_section, "Kali Linux setup")
             self.app.workspace._show_welcome()
             self.root.update()
 
