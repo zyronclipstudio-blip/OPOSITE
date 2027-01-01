@@ -456,16 +456,16 @@ class KaliCatalogWindow:
                 self._set_busy(False, f"Checked {len(results)} package(s). See the verification report.")
                 self._render()
                 detail = (
-                    f"APT metadata and install simulation passed: {passed}/{len(results)}\\n"
-                    f"Already installed: {installed}/{len(results)}\\n"
-                    f"Help/version probes passed: {probed}\\n"
-                    f"Manual GUI/service review required: {manual}\\n"
+                    f"APT metadata and install simulation passed: {passed}/{len(results)}\n"
+                    f"Already installed: {installed}/{len(results)}\n"
+                    f"Help/version probes passed: {probed}\n"
+                    f"Manual GUI/service review required: {manual}\n"
                     "Functional tests: not run."
                 )
                 if save_error:
-                    detail += f"\\n\\nCould not save report: {save_error}"
+                    detail += f"\n\nCould not save report: {save_error}"
                 else:
-                    detail += f"\\n\\nReport saved to:\\n{report_path}"
+                    detail += f"\n\nReport saved to:\n{report_path}"
                 messagebox.showinfo("Kali verification complete", detail, parent=self.win)
 
             try:
