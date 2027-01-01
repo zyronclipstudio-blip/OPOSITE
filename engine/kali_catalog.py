@@ -62,7 +62,7 @@ KALI_EXTRA_PACKAGES = {
     "zaproxy": ("Web application testing", "pro"),
     "reaver": ("Wireless testing", "pro"),
     "ghidra": ("Binary reverse engineering", "pro_max"),
-    "aflplusplus": ("Fuzzing", "pro_max"),
+    "afl++": ("Fuzzing", "pro_max"),
     "penelope": ("Post-exploitation shell handling", "pro_max"),
 }
 _TIER_RANK = {"standard": 0, "pro": 1, "pro_max": 2}
@@ -90,7 +90,7 @@ _TIER_OVERRIDES = {
     "zaproxy": "pro",
     "reaver": "pro",
     "ghidra": "pro_max",
-    "aflplusplus": "pro_max",
+    "afl++": "pro_max",
     "penelope": "pro_max",
     "burpsuite": "pro",
     "caido": "pro",
@@ -180,7 +180,7 @@ _OFFENSIVE_PACKAGE_ALLOWLIST = {
     "bloodyad",
     "beef-xss",
     "ghidra",
-    "aflplusplus",
+    "afl++",
     "penelope",
 }
 
