@@ -116,3 +116,12 @@ Do not merge or deploy from this branch. Do not delete existing catalogue entrie
 - Runtime validation remains incomplete: external scanner binaries and the necessary authorized AD, AWS, SCCM, SMB, SQL Server, Android, and ProcMon fixtures are not provisioned in CI. Mocked adapter tests validate argument construction and failure handling, not successful live execution.
 - No external MCP client session or visual Windows UI inspection has been completed.
 - No merge, release publication, Railway/Vercel deployment, or production configuration change is authorized or included.
+
+## Active catalogue cleanup (2027-01-01)
+
+- Removed family-style presentation: the desktop catalogue has no tool-family data model; it is presented by the existing Standard/Pro access tiers only. No family metadata or family selector was found in the current GUI or registry.
+- The registry still retains all 156 adapter definitions for audit and recovery, but the active catalogue now exposes only tools with a runtime-lab case and no defensive classification.
+- 96 entries are hidden from the active catalogue and blocked at registry execution. This includes all 80 entries without a runtime-lab case, plus defensive entries identified above (overlap counted once).
+- The visible catalogue is currently 60 tools: 59 Standard and 1 Pro. This is a temporary verified subset, not a target count. Do not re-enable hidden tools until the upstream project, Windows/runtime path, adapter behavior, and authorized-use controls have been verified.
+- The desktop Tools panel now reads from `registry.list_registered()`, rather than directly exposing every internal adapter. Tests assert the visible-catalogue boundary and direct-execution block for hidden entries.
+- No adapter source was deleted, no PR was merged, and no deployment was performed. Runtime CI still needs to run against this cleanup commit.
