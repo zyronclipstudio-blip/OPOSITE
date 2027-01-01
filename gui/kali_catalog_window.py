@@ -11,6 +11,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from engine.kali_catalog import KaliCatalogError, KaliPackageCatalog, KaliTool
+from engine.kali_environment import inspect_environment
 from gui import theme
 
 
@@ -171,6 +172,9 @@ class KaliCatalogWindow:
 
         def worker():
             try:
+                environment = inspect_environment()
+                if not environment.kali_installed or environment.kali_wsl_version != 2:
+                    raise KaliCatalogError(f"{environment.summary}: {environment.detail}")
                 tools = self.catalog.discover()
                 installed = self.catalog.installed_packages()
                 error = None
@@ -182,7 +186,7 @@ class KaliCatalogWindow:
                 if error:
                     messagebox.showerror(
                         "Kali catalogue unavailable",
-                        f"{error}\n\nIf package indexes are missing, use the Kali terminal to run: sudo apt-get update",
+                        f"{error}\n\nCheck Kali Linux Setup first. If Kali is ready, use Update package lists and then sync again.",
                         parent=self.win,
                     )
                     return
