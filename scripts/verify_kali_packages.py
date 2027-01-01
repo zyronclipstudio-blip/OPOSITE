@@ -17,6 +17,10 @@ import sys
 from datetime import datetime, timezone
 from typing import Any
 
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
+
 from engine.kali_catalog import _OFFENSIVE_PACKAGE_ALLOWLIST
 
 IMAGE = "kalilinux/kali-rolling:latest"
