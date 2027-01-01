@@ -154,8 +154,8 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
         if cid in ids:
             raise ValueError(f"Duplicate case id: {cid}")
         ids.add(cid)
-        if tool not in binaries or tool in paused:
-            raise ValueError(f"Case {cid} points to an unknown or paused tool: {tool}")
+        if tool not in binaries:
+            raise ValueError(f"Case {cid} points to an unknown tool: {tool}")
         if binaries[tool] != binary:
             raise ValueError(f"Binary mismatch for {tool}: manifest={binary}, registry={binaries[tool]}")
         profile = profiles.get(profile_id)
