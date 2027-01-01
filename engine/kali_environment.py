@@ -75,9 +75,52 @@ def inspect_environment(
                            "WSL is available, but the Kali Linux distribution is missing.")
 
 
+def _run_elevated_wsl(wsl: str, args: list[str]) -> subprocess.CompletedProcess:
+    """Run the fixed WSL install command through the visible Windows UAC prompt."""
+    if platform.system() != "Windows":
+        raise OSError("Windows elevation is available only on Windows.")
+    import ctypes
+    from ctypes import wintypes
+
+    class ShellExecuteInfo(ctypes.Structure):
+        _fields_ = [
+            ("cbSize", wintypes.DWORD), ("fMask", ctypes.c_ulong),
+            ("hwnd", wintypes.HWND), ("lpVerb", wintypes.LPCWSTR),
+            ("lpFile", wintypes.LPCWSTR), ("lpParameters", wintypes.LPCWSTR),
+            ("lpDirectory", wintypes.LPCWSTR), ("nShow", ctypes.c_int),
+            ("hInstApp", wintypes.HINSTANCE), ("lpIDList", ctypes.c_void_p),
+            ("lpClass", wintypes.LPCWSTR), ("hkeyClass", wintypes.HANDLE),
+            ("dwHotKey", wintypes.DWORD), ("hIcon", wintypes.HANDLE),
+            ("hProcess", wintypes.HANDLE),
+        ]
+
+    info = ShellExecuteInfo()
+    info.cbSize = ctypes.sizeof(info)
+    info.fMask = 0x00000040  # SEE_MASK_NOCLOSEPROCESS
+    info.lpVerb = "runas"
+    info.lpFile = wsl
+    info.lpParameters = subprocess.list2cmdline(args)
+    info.nShow = 1
+    shell32 = ctypes.WinDLL("shell32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    if not shell32.ShellExecuteExW(ctypes.byref(info)):
+        error = ctypes.get_last_error()
+        if error == 1223:
+            raise PermissionError("Windows administrator approval was cancelled.")
+        raise OSError(error, "Windows could not start the elevated WSL installer.")
+    try:
+        kernel32.WaitForSingleObject(info.hProcess, 0xFFFFFFFF)
+        exit_code = wintypes.DWORD()
+        if not kernel32.GetExitCodeProcess(info.hProcess, ctypes.byref(exit_code)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        return subprocess.CompletedProcess([wsl, *args], int(exit_code.value), "", "")
+    finally:
+        kernel32.CloseHandle(info.hProcess)
+
 def install_kali(*, confirmed: bool, system: str | None = None,
                  run: Callable = subprocess.run,
-                 which: Callable[[str], str | None] = shutil.which) -> subprocess.CompletedProcess:
+                 which: Callable[[str], str | None] = shutil.which,
+                 elevate: Callable | None = None) -> subprocess.CompletedProcess:
     """Install Kali through Microsoft's WSL installer after explicit user consent."""
     if not confirmed:
         raise PermissionError("Kali setup requires explicit user confirmation.")
@@ -98,5 +141,11 @@ def install_kali(*, confirmed: bool, system: str | None = None,
     if state.kali_installed and state.kali_wsl_version == 1:
         return run([wsl, "--set-version", "kali-linux", "2"],
                    capture_output=True, text=True, timeout=1800, check=False)
-    return run([wsl, "--install", "--distribution", "kali-linux", "--no-launch"],
-               capture_output=True, text=True, timeout=1800, check=False)
+    command = ["--install", "--distribution", "kali-linux", "--no-launch"]
+    # WSL installation changes Windows features and may require elevation.
+    # Use the visible UAC consent flow on real Windows; tests can inject it.
+    if elevate is not None:
+        return elevate(wsl, command)
+    if platform.system() == "Windows":
+        return _run_elevated_wsl(wsl, command)
+    return run([wsl, *command], capture_output=True, text=True, timeout=1800, check=False)
