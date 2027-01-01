@@ -9,6 +9,7 @@
 - Include offensive assessment, penetration-testing, red-team, exploitation, fuzzing, password-auditing and reverse-engineering tools.
 - Exclude defensive monitoring, antivirus, incident response, forensics-only products, generic utilities, libraries, development dependencies and GUI/automation wrappers that merely duplicate a selected tool.
 - Keep one package record per Kali package. A package being present in a Kali metapackage is not enough to qualify.
+- Only package names in OPOSITE's explicit reviewed allowlist can enter the catalogue. A new package is not auto-approved merely because its APT description contains words such as "scanner" or "security testing"; review and add it deliberately first.
 - Tier is a product decision, not a claim that one tool is objectively more powerful.
 - Hardware, GPU, Windows-only and heavy-service requirements must be disclosed separately.
 - A package appearing in the catalogue does not mean its install or runtime has passed. Each package and each important executable still requires individual verification.
@@ -102,7 +103,7 @@ These caveats are important for OPOSITE's Windows + WSL2 runtime:
 - `bloodhound`, `bloodhound.py` and `bloodhound-ce-python`: server/ingestor components are not a complete standalone tool workflow in OPOSITE; NetExec's APT dependencies can still install what it requires.
 - `naabu` and `assetfinder`: held out of the initial set because their basic port-scanning / passive subdomain-discovery roles substantially overlap Nmap/Masscan and Subfinder respectively.
 - `feroxbuster`: not included while Gobuster and ffuf cover the current directory/content-discovery need; reconsider only if a distinct capability is demonstrated.
-- `mimikatz`, `ollydbg`, `shellter`, `ncat-w32`, `tftpd32`, `windows-binaries`, `wce`, `regripper` and `hyperion`: deferred for platform compatibility or scope reasons.
+- `mimikatz`, `nishang`, `powersploit`, `ollydbg`, `shellter`, `ncat-w32`, `tftpd32`, `windows-binaries`, `wce`, `regripper` and `hyperion`: deferred for platform compatibility or scope reasons.
 - BloodHound CE's `bloodhound` server package is not in the initial set: it is explicitly dual-use and pulls in Neo4j and PostgreSQL. The CE ingestor alone is not a complete standalone tool experience.
 
 ## Verification status
