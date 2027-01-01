@@ -58,9 +58,10 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertFalse(_is_tool_package("bloodhound"))
         self.assertFalse(_is_tool_package("bloodhound.py"))
         self.assertFalse(_is_tool_package("bloodhound-ce-python"))
-    def test_offensive_purpose_requires_a_clear_description_or_reviewed_exception(self):
+    def test_only_explicitly_reviewed_packages_enter_offensive_catalogue(self):
         self.assertTrue(_has_offensive_purpose("sqlmap", "A general utility"))
-        self.assertTrue(_has_offensive_purpose("mystery-sql-tool", "Automatic SQL injection testing tool"))
+        self.assertTrue(_has_offensive_purpose("nuclei", "A general utility"))
+        self.assertFalse(_has_offensive_purpose("mystery-sql-tool", "Automatic SQL injection testing tool"))
         self.assertFalse(_has_offensive_purpose("mystery-net-tool", "A general network administration utility"))
         self.assertFalse(_has_offensive_purpose("gvm", "Vulnerability management platform"))
         self.assertFalse(_has_offensive_purpose("mystery-scanner", ""))
