@@ -1,6 +1,16 @@
 name: OPOSITE isolated tool runtime lab
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/tool-runtime-lab-smoke.yml'
+      - '.github/docker-bake.runtime.hcl'
+      - 'scripts/run_tool_runtime_lab.py'
+      - 'tests/test_tool_runtime_lab.py'
+      - 'tools_service/**'
+      - 'tests/tool_runtime_lab/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,6 +43,7 @@ jobs:
         run: python scripts/run_tool_runtime_lab.py --validate-only
 
   isolated-tool-runtime:
+    if: github.event_name == 'workflow_dispatch'
     name: Build OPOSITE tools and verify real lab cases
     runs-on: ubuntu-latest
     timeout-minutes: 90
