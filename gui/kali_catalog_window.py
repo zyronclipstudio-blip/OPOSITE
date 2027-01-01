@@ -248,6 +248,10 @@ class KaliCatalogWindow:
         tk.Label(card, text=tool.description, bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 9), justify=tk.LEFT, wraplength=500).pack(anchor="w", fill=tk.X)
         tk.Label(card, text="Kali package", bg=theme.CARD, fg=theme.GOLD_SOFT, font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(14, 3))
         tk.Label(card, text=tool.package, bg=theme.CARD, fg=theme.FG, font=("Consolas", 9)).pack(anchor="w")
+        if tool.version:
+            tk.Label(card, text=f"Kali version: {tool.version}", bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 8)).pack(anchor="w", pady=(3, 0))
+        if tool.homepage:
+            tk.Label(card, text=f"Upstream: {tool.homepage}", bg=theme.CARD, fg=theme.GOLD_SOFT, font=("Segoe UI", 8), wraplength=500, justify=tk.LEFT).pack(anchor="w", pady=(3, 0))
         command = f"sudo apt-get install --no-install-recommends {tool.package}"
         tk.Label(card, text="Install command", bg=theme.CARD, fg=theme.GOLD_SOFT, font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(12, 3))
         tk.Label(card, text=command, bg=theme.CARD_ALT, fg=theme.FG, font=("Consolas", 9), padx=8, pady=7, anchor="w").pack(fill=tk.X)
