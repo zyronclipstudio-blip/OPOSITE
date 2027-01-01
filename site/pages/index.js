@@ -273,7 +273,7 @@ export default function Home() {
           <div className="section-heading catalogue-heading">
             <div>
               <p className="section-kicker">INTEGRATED TOOLING</p>
-              <h2 id="catalogue-title">Integrated tool catalogue</h2>
+              <h2 id="catalogue-title">Curated tool catalogue</h2>
               <p className="catalogue-description">Browse available tools, check their requirements, and install them into Kali Linux.</p>
             </div>
             <div className="beta-note">
