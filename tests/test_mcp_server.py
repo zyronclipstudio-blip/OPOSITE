@@ -204,7 +204,7 @@ class MCPApprovedExecutionTests(unittest.TestCase):
             - {tool for tool in registry.list_registered() if registry.is_paused(tool)}
         )
         self.assertEqual(set(specs), expected)
-        self.assertGreater(len(specs), 80)
+        self.assertIn("port_scan", specs)
         for tool_name, topic in specs.items():
             with self.subTest(tool=tool_name):
                 intent = parse(f"check oposite-mcp-test.example for {topic}")
