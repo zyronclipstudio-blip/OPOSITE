@@ -6,7 +6,7 @@ from unittest.mock import Mock
 from engine.kali_catalog import (
     KALI_GROUPS, KaliCatalogError, KaliPackageCatalog, _direct_dependencies,
     classify_tier, _has_offensive_purpose, _is_tool_package, _package_metadata_from_apt,
-    _OFFENSIVE_PACKAGE_ALLOWLIST,
+    _OFFENSIVE_PACKAGE_ALLOWLIST, KALI_PACKAGE_TIERS, KALI_SAFE_PROBES,
 )
 
 
@@ -262,6 +262,54 @@ class KaliCatalogTests(unittest.TestCase):
         args, kwargs = runner.call_args
         self.assertIn("--simulate", args[0])
         self.assertFalse(kwargs.get("shell", False))
+    def test_verification_uses_read_only_apt_checks_and_safe_version_probe(self):
+        runner = Mock(side_effect=[
+            subprocess.CompletedProcess([], 0, "nmap:\\n  Installed: 7.95\\n  Candidate: 7.95\\n", ""),
+            subprocess.CompletedProcess([], 0, "Inst nmap (7.95 Kali: rolling)", ""),
+            subprocess.CompletedProcess([], 0, "installed\\t7.95", ""),
+            subprocess.CompletedProcess([], 0, "Nmap version 7.95", ""),
+        ])
+        catalog = KaliPackageCatalog(run=runner)
+        catalog._approved_packages = {"nmap"}
+
+        result = catalog.verify_package("nmap")
+
+        self.assertEqual(result["metadata_status"], "passed")
+        self.assertEqual(result["candidate_version"], "7.95")
+        self.assertEqual(result["simulation_status"], "passed")
+        self.assertEqual(result["installed_status"], "passed")
+        self.assertEqual(result["installed_version"], "7.95")
+        self.assertEqual(result["probe_status"], "passed")
+        self.assertEqual(result["functional_test_status"], "not_run")
+        calls = [call.args[0][-2:] for call in runner.call_args_list]
+        self.assertEqual(calls[-1], ["nmap", "--version"])
+        self.assertTrue(all("apt-get" not in call.args[0][0] or "--simulate" in call.args[0] for call in runner.call_args_list))
+        self.assertEqual(len(runner.call_args_list), 4)
+
+    def test_verification_marks_missing_package_as_not_installed(self):
+        runner = Mock(side_effect=[
+            subprocess.CompletedProcess([], 0, "nmap:\\n  Candidate: 7.95\\n", ""),
+            subprocess.CompletedProcess([], 0, "Inst nmap (7.95 Kali: rolling)", ""),
+            subprocess.CompletedProcess([], 1, "", "no packages found"),
+        ])
+        catalog = KaliPackageCatalog(run=runner)
+        catalog._approved_packages = {"nmap"}
+        result = catalog.verify_package("nmap")
+        self.assertEqual(result["metadata_status"], "passed")
+        self.assertEqual(result["simulation_status"], "passed")
+        self.assertEqual(result["installed_status"], "not_installed")
+        self.assertEqual(result["probe_status"], "not_run")
+        self.assertEqual(len(runner.call_args_list), 3)
+
+    def test_verification_requires_latest_catalogue_discovery(self):
+        with self.assertRaises(ValueError):
+            KaliPackageCatalog().verify_package("nmap")
+
+    def test_reviewed_package_tiers_and_verification_probes_are_consistent(self):
+        self.assertEqual(set(KALI_PACKAGE_TIERS), _OFFENSIVE_PACKAGE_ALLOWLIST)
+        self.assertEqual(len(KALI_PACKAGE_TIERS), 42)
+        self.assertTrue(set(KALI_SAFE_PROBES).issubset(KALI_PACKAGE_TIERS))
+
     def test_refresh_command_is_interactive(self):
         args = KaliPackageCatalog().refresh_args()
         self.assertEqual(args[-3:], ['sudo', 'apt-get', 'update'])
