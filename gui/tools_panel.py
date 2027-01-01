@@ -278,7 +278,7 @@ class ToolsPanel(tk.Frame):
         # local executables and creating all their widgets in one callback
         # made Windows mark the whole app "Not Responding" on first open.
         self._tools_to_populate = sorted(
-            registry._REGISTRY.keys(),
+            registry.list_registered(),
             key=lambda t: (
                 self._TIER_ORDER.get(registry.tier_for(t), 1),
                 _display_name(t, registry.binary_for(t)).lower(),
