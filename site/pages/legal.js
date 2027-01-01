@@ -8,12 +8,6 @@ export default function Legal() {
         <title>Authorized use only — OPOSITE</title>
         <meta name="description" content="OPOSITE is for testing systems you own or have explicit written permission to test. Read this before you scan anything." />
         <link rel="icon" type="image/png" href="/favicon.png" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500;1,600&family=Work+Sans:wght@400;500;600&display=swap"
-          rel="stylesheet"
-        />
       </Head>
 
       <div className="noise" aria-hidden="true" />
