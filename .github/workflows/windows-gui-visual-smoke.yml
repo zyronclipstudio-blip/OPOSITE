@@ -17,6 +17,8 @@ on:
       - 'tests/test_update_manager.py'
       - 'tests/test_kali_environment.py'
       - 'tests/test_tool_wiring_completeness.py'
+      - 'tests/test_legal_terms.py'
+      - 'site/data/**'
   pull_request:
     branches:
       - main
@@ -34,6 +36,8 @@ on:
       - 'tests/test_update_manager.py'
       - 'tests/test_kali_environment.py'
       - 'tests/test_tool_wiring_completeness.py'
+      - 'tests/test_legal_terms.py'
+      - 'site/data/**'
       - 'tests/test_tool_runtime_lab.py'
   workflow_dispatch:
 permissions:
@@ -67,9 +71,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Desktop dependencies could not be installed." }
           choco install ffmpeg --no-progress -y
           if ($LASTEXITCODE -ne 0) { throw "FFmpeg could not be installed for the product demo." }
-          python -m unittest tests.test_kali_catalog tests.test_kali_environment tests.test_desktop_ui_interactions tests.test_gui_workspace tests.test_update_manager tests.test_tool_wiring_completeness tests.test_local_mcp_server tests.test_mcp_pairing tests.test_agent_checks tests.test_backend_safety -v
+          python -m unittest tests.test_kali_catalog tests.test_kali_environment tests.test_desktop_ui_interactions tests.test_gui_workspace tests.test_update_manager tests.test_tool_wiring_completeness tests.test_local_mcp_server tests.test_mcp_pairing tests.test_agent_checks tests.test_backend_safety tests.test_legal_terms -v
           if ($LASTEXITCODE -ne 0) { throw "Kali catalogue, WSL2 setup, desktop UI or local MCP regression checks failed." }
-          python -m PyInstaller --clean --noconfirm --name OPOSITE --onedir --windowed --icon assets\icon.ico --version-file assets\version_info.txt --add-data "assets;assets" --paths . gui\oposite_gui.py
+          python -m PyInstaller --clean --noconfirm --name OPOSITE --onedir --windowed --icon assets\icon.ico --version-file assets\version_info.txt --add-data "assets;assets" --add-data "site\data\authorized-use-terms.json;site\data" --paths . gui\oposite_gui.py
           if ($LASTEXITCODE -ne 0) { throw "PyInstaller could not build OPOSITE." }
           if (-not (Test-Path "dist\OPOSITE\OPOSITE.exe")) { throw "OPOSITE.exe was not produced." }
 
@@ -96,10 +100,14 @@ jobs:
           }
           "@
 
-          # Accept the first-run notice only in the disposable Actions profile.
-          $termsDir = Join-Path $env:USERPROFILE ".oposite"
-          New-Item -ItemType Directory -Force -Path $termsDir | Out-Null
-          Set-Content -Path (Join-Path $termsDir "accepted_terms") -Value "accepted" -Encoding ascii
+          # Record acceptance only in the disposable Actions profile.
+          @'
+          from pathlib import Path
+          from gui.legal_terms import load_terms, write_acceptance_record
+          write_acceptance_record(Path.home() / ".oposite" / "terms_acceptance.json", load_terms())
+          '@ | Set-Content -Encoding utf8 seed_terms_acceptance.py
+          python seed_terms_acceptance.py
+          if ($LASTEXITCODE -ne 0) { throw "Could not seed disposable CI terms acceptance." }
 
           $appPath = (Resolve-Path "dist\OPOSITE\OPOSITE.exe").Path
           $app = Start-Process -FilePath $appPath -PassThru
