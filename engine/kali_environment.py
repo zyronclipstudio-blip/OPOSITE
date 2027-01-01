@@ -139,8 +139,12 @@ def install_kali(*, confirmed: bool, system: str | None = None,
             "Kali Linux is already configured for WSL2.", "",
         )
     if state.kali_installed and state.kali_wsl_version == 1:
-        return run([wsl, "--set-version", "kali-linux", "2"],
-                   capture_output=True, text=True, timeout=1800, check=False)
+        command = ["--set-version", "kali-linux", "2"]
+        if elevate is not None:
+            return elevate(wsl, command)
+        if (system or platform.system()) == "Windows":
+            return _run_elevated_wsl(wsl, command)
+        return run([wsl, *command], capture_output=True, text=True, timeout=1800, check=False)
     command = ["--install", "--distribution", "kali-linux", "--no-launch"]
     # WSL installation changes Windows features and may require elevation.
     # Use the visible UAC consent flow on real Windows; tests can inject it.
