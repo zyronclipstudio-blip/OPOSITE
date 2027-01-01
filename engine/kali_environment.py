@@ -160,7 +160,7 @@ def install_kali(*, confirmed: bool, system: str | None = None,
             "",
         )
     state = inspect_environment(system=system, which=which, run=run)
-    if not state.wsl_available:
+    if state.summary == "WSL needs attention":
         # WSL is present but its platform components are not ready. Let Microsoft's
         # installer repair/install the WSL runtime before attempting Kali.
         command = ["--install", "--no-distribution"]
