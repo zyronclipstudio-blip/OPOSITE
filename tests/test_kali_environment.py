@@ -55,6 +55,15 @@ class KaliEnvironmentTests(unittest.TestCase):
         result = install_kali(confirmed=True, system="Windows", which=lambda _: "wsl.exe", run=run)
         self.assertEqual(result.returncode, 0)
         self.assertEqual(run.call_count, 1)
+    def test_new_kali_install_uses_injected_visible_elevation_flow(self):
+        run = Mock(return_value=subprocess.CompletedProcess(["wsl"], 0, "NAME STATE VERSION\\n", ""))
+        elevate = Mock(return_value=subprocess.CompletedProcess(["wsl"], 0, "installed", ""))
+        result = install_kali(
+            confirmed=True, system="Windows", which=lambda _: "wsl.exe",
+            run=run, elevate=elevate,
+        )
+        self.assertEqual(result.returncode, 0)
+        elevate.assert_called_once_with("wsl.exe", ["--install", "--distribution", "kali-linux", "--no-launch"])
     def test_setup_uses_fixed_kali_command_without_shell(self):
         run = Mock(return_value=subprocess.CompletedProcess(["wsl"], 0, "", ""))
         result = install_kali(confirmed=True, system="Windows", which=lambda _: "wsl.exe", run=run)
