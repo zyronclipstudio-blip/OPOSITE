@@ -907,6 +907,13 @@ class OpositeApp:
             relief=tk.FLAT, bd=0, padx=16, pady=9, cursor="hand2",
         )
         install_button.pack(side=tk.LEFT)
+        launch_button = tk.Button(
+            actions, text="Open Kali Linux", font=_FONT_BOLD,
+            bg=_CARD_ALT, fg=_GOLD, activebackground=_CARD_HIGHLIGHT,
+            relief=tk.FLAT, bd=0, padx=14, pady=9, cursor="hand2",
+            state=tk.DISABLED,
+        )
+        launch_button.pack(side=tk.LEFT, padx=(8, 0))
 
         def refresh():
             state = inspect_environment()
@@ -914,10 +921,16 @@ class OpositeApp:
             detail_var.set(state.detail)
             if not state.supported:
                 install_button.configure(state=tk.DISABLED, text="Windows required")
+                launch_button.configure(state=tk.DISABLED)
             elif state.kali_installed and state.kali_wsl_version == 2:
-                install_button.configure(state=tk.DISABLED, text="Kali is ready")
+                install_button.configure(state=tk.DISABLED, text="Kali installed")
+                launch_button.configure(state=tk.NORMAL)
+                detail_var.set(
+                    state.detail + " Open Kali Linux once if it still needs its first-run username and password."
+                )
             else:
                 install_button.configure(state=tk.NORMAL, text="Set up Kali Linux")
+                launch_button.configure(state=tk.DISABLED)
 
         def setup():
             if not messagebox.askyesno(
@@ -947,7 +960,37 @@ class OpositeApp:
                     self.root.after(0, lambda: install_button.configure(state=tk.NORMAL, text="Try setup again"))
             threading.Thread(target=worker, daemon=True).start()
 
+        def open_kali():
+            if not messagebox.askokcancel(
+                "Open Kali Linux",
+                "A Kali terminal will open. If this is the first launch, create your Linux username and password there. "
+                "OPOSITE does not see or store that password.",
+                parent=self.root,
+            ):
+                return
+            try:
+                process = subprocess.Popen(
+                    ["wsl.exe", "--distribution", "kali-linux"],
+                    creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
+                )
+            except OSError as exc:
+                messagebox.showerror("Could not open Kali Linux", str(exc), parent=self.root)
+                return
+            status_var.set("Kali Linux console opened")
+            detail_var.set("Complete any first-run account setup in the terminal, then close it and return to OPOSITE.")
+            launch_button.configure(state=tk.DISABLED, text="Kali is open")
+
+            def wait_for_exit():
+                process.wait()
+                try:
+                    self.root.after(0, refresh)
+                except tk.TclError:
+                    pass
+
+            threading.Thread(target=wait_for_exit, daemon=True).start()
+
         install_button.configure(command=setup)
+        launch_button.configure(command=open_kali)
         refresh()
 
     def _open_tools_panel(self):
