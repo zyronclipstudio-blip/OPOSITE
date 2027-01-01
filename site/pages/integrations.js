@@ -72,7 +72,7 @@ export default function IntegrationsPage() {
         ol{color:#c5cdd6;font-size:13px;line-height:1.9;padding-left:22px}
         code{color:#ead18c;overflow-wrap:anywhere}footer{margin-top:24px;color:#858d97;font-size:12px}
         @media(max-width:600px){.panel{padding:20px}.hero{padding-top:34px}}
-      `}
+      `}</style>
     </>
   );
 }
