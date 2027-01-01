@@ -40,12 +40,6 @@ export default function DownloadPage() {
           content="Install OPOSITE for Windows and manage your security tools through Kali Linux."
         />
         <link rel="icon" type="image/png" href="/favicon.png" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
-          rel="stylesheet"
-        />
       </Head>
 
       <div className="download-glow" aria-hidden="true" />
