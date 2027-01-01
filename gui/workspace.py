@@ -170,7 +170,7 @@ class DesktopWorkspace:
         sidebar_head = tk.Frame(self.sidebar, bg=_CARD)
         sidebar_head.pack(fill=tk.X, padx=14, pady=(14, 8))
         tk.Label(
-            sidebar_head, text="EXPLORER", bg=_CARD, fg=_FG,
+            sidebar_head, text="LIBRARY", bg=_CARD, fg=_FG,
             font=_UI_BOLD,
         ).pack(side=tk.LEFT)
         tk.Button(
@@ -181,7 +181,7 @@ class DesktopWorkspace:
         tk.Button(
             self.sidebar, text="＋  Open Project Folder", bg=_CARD_ALT, fg=_GOLD,
             activebackground=_CARD, activeforeground=_GOLD, relief=tk.FLAT,
-            anchor="w", font=_UI_BOLD, command=self._open_folder,
+            anchor="w", font=_UI_BOLD, command=self.app._open_tools_panel,
         ).pack(fill=tk.X, padx=10, pady=(0, 8))
 
         self.workspace_label = tk.Label(
@@ -259,7 +259,7 @@ class DesktopWorkspace:
             bg=_CARD, fg=_FG, font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.LEFT, padx=14)
         tk.Label(
-            terminal_head, text="LOCAL EXECUTION",
+            terminal_head, text="LEGACY OUTPUT",
             bg=_CARD, fg=_GREEN, font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.RIGHT, padx=12)
 
@@ -353,7 +353,37 @@ class DesktopWorkspace:
 
         self.app._workspace_terminal = terminal
 
-        # Show a useful first-run prompt in the real command panel.
+        # OPOSITE is a tool manager, not an IDE or command terminal. Keep legacy
+        # widgets alive for compatibility, but remove them from the primary UI.
+        self.editor_and_terminal.forget(terminal)
+        command_bar.pack_forget()
+        self.tree_host.pack_forget()
+        library_panel = tk.Frame(self.sidebar, bg=_CARD)
+        library_panel.pack(fill=tk.BOTH, expand=True, padx=10, pady=(8, 12))
+        tk.Label(library_panel, text="YOUR TOOLKIT", bg=_CARD, fg=_GOLD_SOFT,
+                 font=("Segoe UI", 8, "bold"), anchor="w").pack(fill=tk.X, padx=5, pady=(5, 12))
+        tk.Label(library_panel,
+                 text="Discover security tools and manage installation through Kali Linux.",
+                 bg=_CARD, fg=_MUTED, font=_UI, justify=tk.LEFT, wraplength=190
+                 ).pack(fill=tk.X, padx=5, pady=(0, 16))
+        for label, detail, command in (
+            ("Browse catalogue", "Explore available tools", self.app._open_tools_panel),
+            ("Kali Linux setup", "Configure your local environment", self.app._open_settings),
+            ("Authorized scope", "Manage approved targets", self.app._open_scope_manager),
+            ("Recent activity", "Review recent activity", self.app._open_history_search),
+        ):
+            item = tk.Frame(library_panel, bg=_CARD_ALT, highlightthickness=1,
+                            highlightbackground=_CARD_BORDER, padx=10, pady=9)
+            item.pack(fill=tk.X, pady=4)
+            tk.Button(item, text=label, bg=_CARD_ALT, fg=_GOLD_SOFT,
+                      activebackground=_CARD_ALT, activeforeground=_GOLD,
+                      relief=tk.FLAT, bd=0, anchor="w", font=_UI_BOLD,
+                      cursor="hand2", command=command).pack(fill=tk.X)
+            tk.Label(item, text=detail, bg=_CARD_ALT, fg=_MUTED,
+                     font=("Segoe UI", 8), anchor="w").pack(fill=tk.X, pady=(3, 0))
+
+        # The legacy output panel remains available to internal callbacks only.
+
         self.app._write(
             "OPOSITE local workspace ready. Type 'help' for commands or open Tools to browse the catalogue."
         )
@@ -528,17 +558,17 @@ class DesktopWorkspace:
             font=("Segoe UI", 22, "bold"),
         ).pack(anchor="w", pady=(0, 1))
         tk.Label(
-            hero, text="Your security workspace.", bg=_CARD, fg=_FG,
-            font=("Segoe UI", 15, "bold"),
+            hero, text="Your security toolkit, under control.", bg=_CARD, fg=_FG,
+            font=("Segoe UI", 19, "bold"),
         ).pack(anchor="w")
         tk.Label(
             hero,
-            text="A local-first workspace for authorized security testing. Your tools run on this Windows PC.",
-            bg=_CARD, fg=_MUTED, font=theme.UI_FONT, wraplength=720,
+            text="Discover offensive security tools, install them into your local Kali Linux environment, and manage their setup from Windows.",
+            bg=_CARD, fg=_MUTED, font=theme.UI_FONT, wraplength=760,
             justify=tk.LEFT,
-        ).pack(anchor="w", pady=(5, 0))
+        ).pack(anchor="w", pady=(7, 0))
         tk.Label(
-            welcome, text="GET STARTED", bg=_BG, fg=_GOLD,
+            welcome, text="YOUR WORKFLOW", bg=_BG, fg=_GOLD,
             font=("Segoe UI", 8, "bold"),
         ).pack(anchor="w", pady=(0, 3))
 
@@ -553,10 +583,10 @@ class DesktopWorkspace:
         actions.grid_columnconfigure(0, weight=1, uniform="welcome-actions")
         actions.grid_columnconfigure(1, weight=1, uniform="welcome-actions")
         action_items = (
-            ("Open Project Folder", "Browse local project files. Tool installations are managed separately.", self._open_folder),
-            ("Browse Tools", "Find a scanner and read its plain-English help.", self.app._open_tools_panel),
-            ("Authorize Target", "Manage websites you own or have permission to test.", self.app._open_scope_manager),
-            ("Guided Audit", "Choose a target and let OPOSITE suggest a safe workflow.", self.app._open_audit_wizard),
+            ("Discover Tools", "Browse the curated catalogue and review each tool.", self.app._open_tools_panel),
+            ("Kali Linux Setup", "Configure the local environment used for installations.", self.app._open_settings),
+            ("Authorized Scope", "Manage systems you own or have permission to test.", self.app._open_scope_manager),
+            ("Recent Activity", "Review recent activity and history.", self.app._open_history_search),
         )
         for index, (title, detail, command) in enumerate(action_items):
             row = tk.Frame(
