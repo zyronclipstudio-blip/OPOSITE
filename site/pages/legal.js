@@ -25,9 +25,7 @@ export default function Legal() {
 
         <h1>Authorized use only</h1>
         <p className="lede">
-          OPOSITE runs real security tools — real port scans, real injection tests, real
-          credential checks. That is exactly why this page exists. Read it before your first
-          scan, not after.
+          OPOSITE is a Windows desktop tool manager. It helps you discover, install, update, and manage security tools through Kali Linux. The tools themselves can perform powerful actions, so use them only where you have permission.
         </p>
 
         <section>
@@ -54,9 +52,9 @@ export default function Legal() {
         <section>
           <h2>What OPOSITE does to help</h2>
           <ul>
-            <li>Active or intrusive checks in the Windows app require a separate confirmation before each run. Target-based checks must also pass Guardian's authorized-scope gate.</li>
+            <li>OPOSITE is an installation and management interface. It does not itself authorize you to use an installed tool against a system.</li>
             <li>OPOSITE does not independently verify bug-bounty scope or permission to test third-party systems. You must check the program's written rules yourself.</li>
-            <li>The hosted website provides the tool catalogue and Windows downloads; it does not execute security scans. Desktop activity is recorded in the local audit log.</li>
+            <li>The website provides product information and Windows downloads. Tool execution happens in the environment where you choose to run the installed tool, not on the OPOSITE website.</li>
           </ul>
           <p>
             None of that is a substitute for actually having permission. It&apos;s there to stop
@@ -76,13 +74,11 @@ export default function Legal() {
         </section>
 
         <p className="closing">
-          By using OPOSITE, you&apos;re confirming you have the right to test whatever you
-          point it at. We built the safeguards above to help you stay inside that line — using
-          them responsibly is on you.
+          By using OPOSITE to obtain or manage security tools, you agree to use those tools only on systems you own or have explicit permission to test. You remain responsible for complying with applicable laws, contracts, and each tool’s own terms. OPOSITE’s safeguards do not replace authorization.
         </p>
 
         <footer>
-          <span>Proudly built by Zyron</span>
+          <span>Built for responsible security work</span>
           <a href="https://github.com/zyronclipstudio-blip/OPOSITE" target="_blank" rel="noopener noreferrer">
             github.com/zyronclipstudio-blip/OPOSITE
           </a>
@@ -91,13 +87,13 @@ export default function Legal() {
 
       <style jsx global>{`
         :root {
-          --bg: #0a0906;
-          --panel: #15120c;
-          --panel-border: #2b2419;
-          --text: #ece4d3;
-          --muted: #948a71;
-          --gold: #c7a033;
-          --gold-bright: #e9c96c;
+          --bg: #090c10;
+          --panel: #151a20;
+          --panel-border: #293340;
+          --text: #edf1f6;
+          --muted: #a3a3a3;
+          --gold: #d4af37;
+          --gold-bright: #ead18c;
         }
         * {
           box-sizing: border-box;
@@ -109,13 +105,13 @@ export default function Legal() {
           color: var(--text);
         }
         body {
-          font-family: "Work Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+          font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
           -webkit-font-smoothing: antialiased;
         }
         h1,
         h2 {
-          font-family: "Fraunces", Georgia, serif;
-          font-weight: 600;
+          font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+          font-weight: 700;
           margin: 0;
         }
         .noise {
@@ -124,7 +120,7 @@ export default function Legal() {
           pointer-events: none;
           z-index: 0;
           background:
-            radial-gradient(ellipse 900px 500px at 50% -10%, rgba(199, 160, 51, 0.1), transparent 60%),
+            radial-gradient(ellipse 900px 500px at 50% -10%, rgba(212, 175, 55, 0.1), transparent 60%),
             repeating-linear-gradient(transparent 0, transparent 27px, rgba(255, 255, 255, 0.014) 28px);
         }
         main {
