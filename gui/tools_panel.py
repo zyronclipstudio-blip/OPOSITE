@@ -52,6 +52,7 @@ from parser.explanations import get_explanation, annotate_jargon, EXPLANATIONS
 from reporting import history
 from reporting.formatter import format_result
 from gui import theme
+from gui.kali_catalog_window import KaliCatalogWindow
 from gui.tool_operations import (
     TOOL_OPERATION_COMMANDS,
     LOCAL_NO_TARGET_TOOLS,
@@ -187,7 +188,7 @@ class ToolsPanel(tk.Frame):
         # Keep this as a compact action toolbar so the catalogue itself gets
         # the vertical space, especially on standard laptop displays.
         header = tk.Frame(
-            self, bg=_CARD, height=46,
+            self, bg=_CARD, height=42,
             highlightthickness=1, highlightbackground=_CARD_BORDER,
         )
         header.pack(fill=tk.X, side=tk.TOP)
@@ -196,6 +197,13 @@ class ToolsPanel(tk.Frame):
             header, text="CATALOGUE CONTROLS", bg=_CARD, fg=_GOLD_SOFT,
             font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.LEFT, padx=16)
+        tk.Button(
+            header, text="Kali packages", font=("Segoe UI", 8, "bold"),
+            bg=_CARD_ALT, fg=_GOLD, activebackground=_CARD_HIGHLIGHT,
+            activeforeground=_GOLD, relief=tk.FLAT, bd=0, padx=10, pady=5,
+            cursor="hand2",
+            command=lambda: KaliCatalogWindow(self.winfo_toplevel()),
+        ).pack(side=tk.LEFT, padx=(0, 8), pady=5)
         self._beginner_var = tk.BooleanVar(value=theme.get_beginner_mode())
         tk.Checkbutton(
             header, text="Explain more", variable=self._beginner_var,
@@ -212,7 +220,7 @@ class ToolsPanel(tk.Frame):
         ).pack(side=tk.RIGHT, padx=(0, 4), pady=6)
 
         search_bar = tk.Frame(self, bg=_BG)
-        search_bar.pack(fill=tk.X, padx=16, pady=(8, 5))
+        search_bar.pack(fill=tk.X, padx=12, pady=(6, 4))
         tk.Label(
             search_bar, text="SEARCH TOOLS", bg=_BG, fg=_GOLD_SOFT,
             font=("Segoe UI", 9, "bold"),
@@ -224,7 +232,7 @@ class ToolsPanel(tk.Frame):
             highlightthickness=1, highlightbackground=_CARD_BORDER,
             highlightcolor=_GOLD, borderwidth=0,
         )
-        search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=6, padx=(0, 2))
+        search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=4, padx=(0, 2))
         _add_paste_menu(search_entry)
         search_entry.focus_set()
         self._search_var.trace_add("write", lambda *_a: self._filter())
@@ -359,7 +367,7 @@ class ToolsPanel(tk.Frame):
             self.list_frame, bg=_CARD,
             highlightthickness=1, highlightbackground=_CARD_BORDER,
         )
-        row.pack(fill=tk.X, padx=14, pady=4)
+        row.pack(fill=tk.X, padx=10, pady=3)
         accent_edge = tk.Frame(row, bg=_CARD_BORDER, width=3)
         accent_edge.pack(side=tk.LEFT, fill=tk.Y)
 
@@ -370,10 +378,10 @@ class ToolsPanel(tk.Frame):
         # Reserve a fixed action column first. The description then gets
         # the remaining width instead of fighting the buttons for space.
         actions = tk.Frame(row, bg=_CARD)
-        actions.pack(side=tk.RIGHT, padx=(8, 12), pady=9)
+        actions.pack(side=tk.RIGHT, padx=(6, 8), pady=6)
 
         name_col = tk.Frame(row, bg=_CARD)
-        name_col.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(14, 8), pady=10)
+        name_col.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(10, 6), pady=7)
 
         explanation = get_explanation(tool_key)
         one_liner = explanation.plain_summary if explanation else "No description yet."
@@ -385,7 +393,7 @@ class ToolsPanel(tk.Frame):
         name_label.pack(fill=tk.X)
         description = tk.Label(
             name_col, text=one_liner, bg=_CARD, fg=_MUTED,
-            font=("Segoe UI", 9), anchor="w", wraplength=360, justify=tk.LEFT,
+            font=("Segoe UI", 8), anchor="w", wraplength=360, justify=tk.LEFT,
         )
         description.pack(fill=tk.X, pady=(3, 0))
 
@@ -400,7 +408,7 @@ class ToolsPanel(tk.Frame):
         status_label = tk.Label(
             actions, textvariable=status_var, bg=_CARD_ALT, fg=_MUTED,
             font=("Segoe UI", 8, "bold"), width=13, anchor="center",
-            padx=7, pady=5,
+            padx=6, pady=4,
         )
         status_label.pack(side=tk.LEFT, padx=(0, 8))
 
@@ -411,7 +419,7 @@ class ToolsPanel(tk.Frame):
         run_btn = tk.Button(
             actions, text="Unlock" if locked else "Run", font=_FONT_BOLD,
             bg=_GOLD, fg="#17140b", activebackground=_GOLD_SOFT,
-            relief=tk.FLAT, bd=0, padx=14, pady=6, cursor="hand2",
+            relief=tk.FLAT, bd=0, padx=12, pady=5, cursor="hand2",
             command=run_command,
         )
         run_btn.pack(side=tk.RIGHT, padx=(8, 0))
