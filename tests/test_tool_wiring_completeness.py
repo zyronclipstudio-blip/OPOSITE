@@ -46,10 +46,22 @@ class ToolWiringCompletenessTests(unittest.TestCase):
             "Download selected",
             "Install / update selected",
             "Verify selected",
-            "Download all catalogue tools",
         ):
             with self.subTest(expected=expected):
                 self.assertIn(expected, source)
+
+    def test_catalogue_requires_explicit_selection_and_has_no_bulk_download(self):
+        source = (ROOT / "gui" / "kali_catalog_window.py").read_text(encoding="utf-8")
+        self.assertNotIn("Download all catalogue tools", source)
+        self.assertNotIn("def _download_all", source)
+
+    def test_kali_setup_uses_single_switch_and_cyber_activity_panel(self):
+        source = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
+        self.assertIn("POWER  /  ON", source)
+        self.assertIn("SYSTEM INITIALIZATION  /  LIVE", source)
+        self.assertIn("def set_activity(active):", source)
+        self.assertNotIn('text="Set up Kali Linux"', source)
+        self.assertNotIn('text="Open Kali Linux"', source)
 
     def test_catalogue_uses_offensive_kali_importer(self):
         self.assertEqual(KaliCatalogWindow.__name__, "KaliCatalogWindow")
