@@ -143,12 +143,6 @@ export default function Home() {
         <meta name="description" content="Download OPOSITE for Windows. Discover, install, update, and manage security tools from one local desktop app." />
         <link rel="icon" type="image/png" href="/favicon.png" />
         <meta name="theme-color" content="#090c10" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
-          rel="stylesheet"
-        />
       </Head>
 
       <div className="page-glow" aria-hidden="true" />
@@ -181,7 +175,7 @@ export default function Home() {
               <a href="#how-it-works" className="btn-quiet">See how it works <span aria-hidden="true">↓</span></a>
             </div>
             <p className="permission-note">
-              Only point it at systems you own or have permission to test —{" "}
+              Only use tools on systems you own or have permission to test —{" "}
               <Link href="/legal" className="inline-link">read the full policy</Link>.
             </p>
             <div className="hero-facts" aria-label="Product details">
@@ -196,7 +190,7 @@ export default function Home() {
             <div className="app-preview">
               <div className="preview-titlebar">
                 <div className="window-dots" aria-hidden="true"><i /><i /><i /></div>
-                <div className="preview-wordmark"><img src="/favicon.png" alt="" /> OPOSITE <span>/ WORKSPACE</span></div>
+                <div className="preview-wordmark"><img src="/favicon.png" alt="" /> OPOSITE <span>/ TOOL MANAGER</span></div>
                 <span className="preview-window-mark">DESKTOP</span>
               </div>
               <div className="preview-layout">
@@ -215,7 +209,7 @@ export default function Home() {
                   <p className="preview-description">Find a tool, install it into Kali Linux, and track its setup from the Windows app.</p>
                   <div className="request-card">
                     <span className="request-label">TOOL INSTALLATION</span>
-                    <p>Metasploit Framework · Available</p>
+                    <p>Select a tool from the catalogue</p>
                     <div className="request-bottom"><span>Kali Linux environment</span><span className="request-arrow">↗</span></div>
                   </div>
                   <div className="preview-process">
