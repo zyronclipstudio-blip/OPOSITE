@@ -6,6 +6,7 @@ from unittest.mock import Mock
 from engine.kali_catalog import (
     KALI_GROUPS, KaliCatalogError, KaliPackageCatalog, _direct_dependencies,
     classify_tier, _has_offensive_purpose, _is_tool_package, _package_metadata_from_apt,
+    _OFFENSIVE_PACKAGE_ALLOWLIST,
 )
 
 
@@ -22,6 +23,12 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertIn("kali-tools-top10", KALI_GROUPS)
         with self.assertRaises(ValueError):
             classify_tier("unclassified-tool", [])
+
+    def test_allowlist_contains_only_the_reviewed_catalogue_set(self):
+        self.assertEqual(len(_OFFENSIVE_PACKAGE_ALLOWLIST), 42)
+        self.assertNotIn("spiderfoot", _OFFENSIVE_PACKAGE_ALLOWLIST)
+        self.assertNotIn("armitage", _OFFENSIVE_PACKAGE_ALLOWLIST)
+        self.assertNotIn("wifite", _OFFENSIVE_PACKAGE_ALLOWLIST)
 
     def test_dependency_parser_ignores_non_dependency_lines_and_deduplicates(self):
         output = (
@@ -62,6 +69,7 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertTrue(_has_offensive_purpose("sqlmap", "A general utility"))
         self.assertTrue(_has_offensive_purpose("nuclei", "A general utility"))
         self.assertFalse(_has_offensive_purpose("mystery-sql-tool", "Automatic SQL injection testing tool"))
+        self.assertFalse(_has_offensive_purpose("spiderfoot", "OSINT information gathering tool"))
         self.assertFalse(_has_offensive_purpose("mystery-net-tool", "A general network administration utility"))
         self.assertFalse(_has_offensive_purpose("gvm", "Vulnerability management platform"))
         self.assertFalse(_has_offensive_purpose("mystery-scanner", ""))
