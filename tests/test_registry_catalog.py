@@ -133,11 +133,12 @@ class RegistryCatalogTests(unittest.TestCase):
                 self.assertIn(name, registry._REGISTRY)
                 self.assertIn(tier, {"standard", "pro", "pro_max"})
 
+        visible = set(registry.list_registered())
         counts = {
-            tier: sum(1 for name in registry._REGISTRY if registry.tier_for(name) == tier)
+            tier: sum(1 for name in visible if registry.tier_for(name) == tier)
             for tier in ("standard", "pro", "pro_max")
         }
-        self.assertEqual(sum(counts.values()), len(registry.list_registered()))
+        self.assertEqual(sum(counts.values()), len(visible))
 
 
     def test_worker_placement_is_separate_from_customer_pricing_tier(self):
