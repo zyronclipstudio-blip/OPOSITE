@@ -131,8 +131,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: OPOSITE-Windows-GUI-and-Product-Demo
+          name: OPOSITE-Windows-Test-Build-and-GUI-Proof
           path: |
+            dist/OPOSITE/
             visual-artifacts/oposite-desktop.png
             marketing-artifacts/OPOSITE-product-demo.mp4
           if-no-files-found: warn
