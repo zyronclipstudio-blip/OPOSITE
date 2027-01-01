@@ -82,7 +82,7 @@ These caveats are important for OPOSITE's Windows + WSL2 runtime:
 - **Hashcat:** CPU mode and GPU acceleration have different requirements. GPU support must be verified on the user's WSL2/driver combination.
 - **Masscan:** high scan rates can disrupt networks; test only against explicitly authorized targets and verify raw-packet behavior under WSL2.
 - **Nuclei:** template-based requests can be intrusive; begin with reviewed templates and controlled test targets. At approximately 136 MB installed, make it an optional install.
-- **Amass:** broad recon can make many external queries and may require API-provider keys for some data sources. Keep active enumeration scoped and explicit.
+- **Amass:** broad recon can make many external queries and may require API-provider keys for some data sources. Keep active enumeration scoped and explicit. Its version command also checks for Libpostal data updates, so OPOSITE requires manual review rather than invoking the probe automatically.
 - **Subfinder:** passive sources may have service terms and rate limits; some providers need API keys.
 - **Burp Suite:** approximately 365 MB installed and Java-based; optional install, not part of a default bulk install.
 - **OWASP ZAP:** approximately 275 MB installed and Java-based; optional install, not part of a default bulk install.
@@ -90,7 +90,7 @@ These caveats are important for OPOSITE's Windows + WSL2 runtime:
 - **Ghidra:** approximately 828 MB installed and requires OpenJDK 25; optional specialist install, not suitable for a default bulk install.
 - **AFL++:** needs a suitable target program, source/instrumentation or a compatible binary-only mode, and can consume significant CPU and disk while fuzzing.
 - **Penelope:** opens listener ports and manages interactive shell sessions; use only in an isolated, explicitly authorized lab.
-- **AdaptixC2:** approximately 129 MB installed and includes client/server components; requires a separate setup and service test.
+- **AdaptixC2:** approximately 129 MB installed and includes client/server components; requires a separate setup and service test. Its Kali post-install script calls `openssl` without declaring it as a package dependency, so OPOSITE supplies `openssl` explicitly.
 - **Impacket scripts:** one Debian package exposes multiple separate commands. Verify the important commands individually; a package install or one help check does not certify all of them.
 - **BeEF, Responder and Coercer:** require isolated test environments and explicit authorization. Do not run them against public networks or unrelated users.
 - **Windows-native tools** such as Mimikatz, OllyDbg, Shellter and Windows-only helper bundles are deferred until execution from the supported Kali/WSL2 environment is proven.

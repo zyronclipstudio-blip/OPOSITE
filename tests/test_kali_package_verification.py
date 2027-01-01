@@ -5,8 +5,9 @@ from engine.kali_catalog import _OFFENSIVE_PACKAGE_ALLOWLIST
 from scripts.verify_kali_packages import (
     NO_HEADLESS_PROBE,
     SAFE_PROBES,
-    NO_HEADLESS_PROBE,
     PROBE_NONZERO_POLICIES,
+    INSTALL_EXTRA_DEPENDENCIES,
+    install_package_set,
     TOOL_TIERS,
     candidate_version,
     partition_packages,
@@ -44,7 +45,8 @@ class KaliPackageVerificationTests(unittest.TestCase):
     def test_probes_do_not_use_ambiguous_plain_version_subcommand(self):
         self.assertNotIn("version", [command[1] for command in SAFE_PROBES.values()])
         self.assertEqual(SAFE_PROBES["dalfox"], ("dalfox", "--version"))
-        self.assertEqual(SAFE_PROBES["amass"], ("amass", "-version"))
+        self.assertNotIn("amass", SAFE_PROBES)
+        self.assertIn("Libpostal", NO_HEADLESS_PROBE["amass"])
         self.assertEqual(SAFE_PROBES["gobuster"], ("gobuster", "--version"))
 
     def test_commands_match_kali_documentation_and_tty_restrictions(self):
@@ -68,6 +70,13 @@ class KaliPackageVerificationTests(unittest.TestCase):
                 self.assertFalse(probe_succeeded(package, code, "unrelated error"))
                 self.assertFalse(probe_succeeded(package, 97, output))
         self.assertFalse(probe_succeeded("dalfox", 2, "Dalfox v3.4.0"))
+
+    def test_adaptixc2_uses_explicit_openssl_install_prerequisite(self):
+        self.assertEqual(INSTALL_EXTRA_DEPENDENCIES, {"adaptixc2": ("openssl",)})
+        self.assertEqual(install_package_set("adaptixc2"), ["openssl", "adaptixc2"])
+        self.assertEqual(install_package_set("nmap"), ["nmap"])
+        with self.assertRaises(ValueError):
+            install_package_set("openssl")
 
     def test_candidate_version_parser(self):
         self.assertEqual(candidate_version("foo\n  Candidate: 1.2.3\n"), "1.2.3")

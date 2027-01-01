@@ -2,7 +2,7 @@
 
 **Scope:** the 42 packages approved in `docs/kali-tool-tier-audit.md`.
 
-**Current status:** no real Kali/WSL2 package installation or executable checks have been completed in this environment. The catalogue unit tests validate package filtering and tier assignment only; they are not package-runtime evidence.
+**Current status:** package installation and limited help/version checks are being run in official Kali rolling containers in CI. No real Windows WSL2/Kali installation, wireless USB, GPU, GUI/service or functional test has been completed on the user's PC.
 
 ## Per-package status
 
@@ -50,6 +50,14 @@
 | `ghidra` | Pro Max | Not run | Not run | Not run | Not run | Not run |
 | `afl++` | Pro Max | Not run | Not run | Not run | Not run | Not run |
 | `penelope` | Pro Max | Not run | Not run | Not run | Not run | Not run |
+
+## Automated Kali container checks
+
+CI installs each catalogue package individually in a fresh official Kali rolling container. It runs a limited help/version probe only after disconnecting the container from its network. This checks Kali container package resolution and installation; it does **not** prove Windows WSL2, wireless USB, GPU, GUI/service or end-to-end functional compatibility.
+
+- **Amass** is marked for manual review because its version command triggers an automatic Libpostal data update check.
+- **Penelope** is marked for manual review because it requires a real terminal (TTY).
+- **AdaptixC2** has an upstream packaging omission: its post-install script calls OpenSSL. OPOSITE supplies `openssl` explicitly when simulating, downloading or installing AdaptixC2.
 
 ## Running checks inside OPOSITE
 

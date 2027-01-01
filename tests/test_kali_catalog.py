@@ -7,7 +7,8 @@ from engine.kali_catalog import (
     KALI_GROUPS, KaliCatalogError, KaliPackageCatalog, _direct_dependencies,
     classify_tier, _has_offensive_purpose, _is_tool_package, _package_metadata_from_apt,
     _OFFENSIVE_PACKAGE_ALLOWLIST, KALI_PACKAGE_TIERS, KALI_SAFE_PROBES,
-    KALI_PROBE_SUCCESS_MARKERS,
+    KALI_PROBE_SUCCESS_MARKERS, KALI_INSTALL_EXTRA_PACKAGES,
+    KALI_MANUAL_PROBE_REASONS,
 )
 
 
@@ -210,6 +211,20 @@ class KaliCatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             catalog.install_args("apache2", confirmed=True)
 
+    def test_adaptixc2_install_and_download_include_openssl(self):
+        catalog = KaliPackageCatalog()
+        catalog._approved_packages = {"adaptixc2"}
+        self.assertEqual(catalog._installation_packages(["adaptixc2"]), ["openssl", "adaptixc2"])
+        self.assertEqual(catalog.install_args("adaptixc2", confirmed=True)[-2:], ["openssl", "adaptixc2"])
+        self.assertEqual(catalog.download_args("adaptixc2", confirmed=True)[-2:], ["openssl", "adaptixc2"])
+        self.assertEqual(catalog.install_many_args(["adaptixc2"], confirmed=True)[-2:], ["openssl", "adaptixc2"])
+
+    def test_regular_package_does_not_receive_adaptixc2_prerequisite(self):
+        catalog = KaliPackageCatalog()
+        catalog._approved_packages = {"nmap"}
+        self.assertEqual(catalog._installation_packages(["nmap"]), ["nmap"])
+        self.assertNotIn("openssl", catalog.install_args("nmap", confirmed=True))
+
     def test_bulk_install_deduplicates_and_validates_selection(self):
         catalog = KaliPackageCatalog()
         catalog._approved_packages = {"nmap", "sqlmap"}
@@ -289,6 +304,18 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertEqual(runner.call_args_list[2].args[0][-1], "nmap")
         self.assertEqual(len(runner.call_args_list), 4)
 
+    def test_adaptixc2_verification_simulates_openssl_prerequisite(self):
+        runner = Mock(side_effect=[
+            subprocess.CompletedProcess([], 0, "adaptixc2:\n  Candidate: 1.1\n", ""),
+            subprocess.CompletedProcess([], 0, "Inst openssl\nInst adaptixc2", ""),
+            subprocess.CompletedProcess([], 1, "", "not installed"),
+        ])
+        catalog = KaliPackageCatalog(run=runner)
+        catalog._approved_packages = {"adaptixc2"}
+        result = catalog.verify_package("adaptixc2")
+        self.assertEqual(result["extra_install_dependencies"], ["openssl"])
+        self.assertIn("openssl", runner.call_args_list[1].args[0])
+
     def test_verification_marks_missing_package_as_not_installed(self):
         runner = Mock(side_effect=[
             subprocess.CompletedProcess([], 0, "nmap:\n  Candidate: 7.95\n", ""),
@@ -314,7 +341,9 @@ class KaliCatalogTests(unittest.TestCase):
                 with self.subTest(package=package):
                     self.assertNotEqual(command[-1], "version")
         self.assertEqual(KALI_SAFE_PROBES["dalfox"][0][0], ("dalfox", "--version"))
-        self.assertEqual(KALI_SAFE_PROBES["amass"][0][0], ("amass", "-version"))
+        self.assertNotIn("amass", KALI_SAFE_PROBES)
+        self.assertIn("Libpostal", KALI_MANUAL_PROBE_REASONS["amass"])
+        self.assertEqual(KALI_SAFE_PROBES["afl++"][0][0], ("afl-fuzz", "-h"))
 
     def test_nonzero_desktop_probe_results_require_package_specific_markers(self):
         samples = {

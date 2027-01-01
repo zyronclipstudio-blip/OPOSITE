@@ -259,7 +259,6 @@ KALI_SAFE_PROBES = {
     "radare2": ((("r2", "-v"), (0,)),),
     "jadx": ((("jadx", "--version"), (0,)),),
     "apktool": ((("apktool", "--version"), (0,)),),
-    "amass": ((("amass", "-version"), (0,)),),
     "reaver": ((("reaver", "-h"), (0, 1)),),
     "nuclei": ((("nuclei", "-version"), (0,)),),
     "katana": ((("katana", "-version"), (0,)),),
@@ -275,7 +274,7 @@ KALI_SAFE_PROBES = {
     "coercer": ((("coercer", "-h"), (0, 1)),),
     "responder": ((("responder", "-h"), (0, 1)),),
     "bloodyad": ((("bloodyad", "-h"), (0, 1)),),
-    "afl++": ((("afl-showmap", "-h"), (0, 1)),),
+    "afl++": ((("afl-fuzz", "-h"), (0, 1)),),
 }
 
 
@@ -286,6 +285,19 @@ KALI_PROBE_SUCCESS_MARKERS = {
     "masscan": ("Masscan version",),
     "reaver": ("Reaver v", "Required Arguments:"),
     "netexec": ("usage: nxc", "Version :"),
+}
+
+
+KALI_INSTALL_EXTRA_PACKAGES = {"adaptixc2": ("openssl",)}
+
+KALI_MANUAL_PROBE_REASONS = {
+    "amass": "Amass checks for Libpostal data updates even during its version probe; manual review avoids automatic external requests.",
+    "burpsuite": "GUI application; verify startup on the actual Kali desktop.",
+    "zaproxy": "GUI/service application; verify startup in an isolated lab.",
+    "adaptixc2": "Client/server suite; verify startup and service configuration manually in an isolated lab.",
+    "beef-xss": "Service application; verify startup in an isolated lab.",
+    "ghidra": "GUI and headless analysis suite; verify with a controlled sample project.",
+    "penelope": "Interactive shell manager requires a real TTY.",
 }
 
 def _has_offensive_purpose(package: str, description: str) -> bool:
@@ -473,6 +485,18 @@ class KaliPackageCatalog:
             )
         return unique
 
+    def _installation_packages(self, packages: Iterable[str]) -> list[str]:
+        """Add fixed prerequisites to packages approved by catalogue discovery."""
+        selected = self._validated_selection(packages)
+        extras = sorted({
+            dependency
+            for package in selected
+            for dependency in KALI_INSTALL_EXTRA_PACKAGES.get(package, ())
+        })
+        if any(not _valid_package(dependency) for dependency in extras):
+            raise RuntimeError("An invalid fixed Kali install prerequisite was configured.")
+        return list(dict.fromkeys([*extras, *selected]))
+
     def installed_packages(self) -> set[str]:
         result = _run_wsl(
             ['dpkg-query', '-W', r'-f=${binary:Package}\t${db:Status-Status}\n'],
@@ -488,7 +512,7 @@ class KaliPackageCatalog:
         return installed
 
     def simulate_install(self, packages: Iterable[str]) -> subprocess.CompletedProcess:
-        unique = self._validated_selection(packages)
+        unique = self._installation_packages(packages)
         return _run_wsl(
             ['apt-get', '--simulate', '--no-install-recommends', 'install', *unique],
             distro=self.distro, run=self._run, timeout=180,
@@ -504,6 +528,8 @@ class KaliPackageCatalog:
             "candidate_version": "",
             "simulation_status": "not_checked",
             "simulation_output": "",
+            "extra_install_dependencies": list(KALI_INSTALL_EXTRA_PACKAGES.get(package, ())),
+            "probe_reason": KALI_MANUAL_PROBE_REASONS.get(package, ""),
             "installed_status": "not_checked",
             "installed_version": "",
             "probe_status": "not_run",
@@ -523,8 +549,10 @@ class KaliPackageCatalog:
             and result["candidate_version"] != "(none)" else "failed"
         )
 
+        install_packages = self._installation_packages([package])
+        result["extra_install_dependencies"] = [item for item in install_packages if item != package]
         simulation = _run_wsl(
-            ["apt-get", "--simulate", "--no-install-recommends", "install", package],
+            ["apt-get", "--simulate", "--no-install-recommends", "install", *install_packages],
             distro=self.distro, run=self._run, timeout=180,
         )
         result["simulation_status"] = "passed" if simulation.returncode == 0 else "failed"
@@ -547,6 +575,9 @@ class KaliPackageCatalog:
             probes = KALI_SAFE_PROBES.get(package, ())
             if not probes:
                 result["probe_status"] = "manual_review_required"
+                result["probe_reason"] = KALI_MANUAL_PROBE_REASONS.get(
+                    package, "No reviewed non-networking headless probe is defined."
+                )
             else:
                 for command, accepted_codes in probes:
                     try:
@@ -590,21 +621,23 @@ class KaliPackageCatalog:
         if not confirmed:
             raise PermissionError("Downloading a Kali package requires confirmation.")
         package = self._validated_selection([package])[0]
+        install_packages = self._installation_packages([package])
         return [
             "wsl.exe", "--distribution", self.distro, "--",
             "sudo", "apt-get", "install", "--download-only", "--yes",
-            "--no-install-recommends", package,
+            "--no-install-recommends", *install_packages,
         ]
 
     def download_many_args(self, packages: Iterable[str], *, confirmed: bool) -> list[str]:
         if not confirmed:
             raise PermissionError('Downloading Kali packages requires confirmation.')
-        unique = self._validated_selection(packages)
+        install_packages = self._installation_packages(packages)
         return [
             'wsl.exe', '--distribution', self.distro, '--',
             'sudo', 'apt-get', 'install', '--download-only', '--yes',
-            '--no-install-recommends', *unique,
+            '--no-install-recommends', *install_packages,
         ]
+
     def download_all_args(self, packages: Iterable[str], *, confirmed: bool) -> list[str]:
         """Download every currently available catalogue package, plus dependencies."""
         return self.download_many_args(packages, confirmed=confirmed)
@@ -613,18 +646,19 @@ class KaliPackageCatalog:
         if not confirmed:
             raise PermissionError("Installing a Kali package requires confirmation.")
         package = self._validated_selection([package])[0]
+        install_packages = self._installation_packages([package])
         return [
             "wsl.exe", "--distribution", self.distro, "--",
-            "sudo", "apt-get", "install", "--yes", "--no-install-recommends", package,
+            "sudo", "apt-get", "install", "--yes", "--no-install-recommends", *install_packages,
         ]
 
     def install_many_args(self, packages: Iterable[str], *, confirmed: bool) -> list[str]:
         if not confirmed:
             raise PermissionError("Installing Kali packages requires confirmation.")
-        unique = self._validated_selection(packages)
+        install_packages = self._installation_packages(packages)
         return [
             "wsl.exe", "--distribution", self.distro, "--",
-            "sudo", "apt-get", "install", "--yes", "--no-install-recommends", *unique,
+            "sudo", "apt-get", "install", "--yes", "--no-install-recommends", *install_packages,
         ]
 
 

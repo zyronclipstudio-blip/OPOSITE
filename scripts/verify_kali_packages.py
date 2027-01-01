@@ -97,7 +97,6 @@ SAFE_PROBES = {
     "radare2": ("r2", "-v"),
     "jadx": ("jadx", "--version"),
     "apktool": ("apktool", "--version"),
-    "amass": ("amass", "-version"),
     "reaver": ("reaver", "-h"),
     "nuclei": ("nuclei", "-version"),
     "katana": ("katana", "-version"),
@@ -123,6 +122,7 @@ NO_HEADLESS_PROBE = {
     "beef-xss": "Service application; service startup requires an isolated lab",
     "ghidra": "GUI and headless-analysis suite; validate with a controlled sample project",
     "penelope": "Interactive shell manager requires a real TTY; headless package CI cannot safely probe it",
+    "amass": "Amass checks for Libpostal data updates even during its version probe; automatic probing could make an external request",
 }
 
 # Reviewed nonzero informational exit codes. Each one additionally requires
@@ -134,6 +134,10 @@ PROBE_NONZERO_POLICIES = {
     "reaver": {"returncodes": (1,), "required_text": ("Reaver v", "Required Arguments:")},
     "netexec": {"returncodes": (1,), "required_text": ("usage: nxc", "Version :")},
 }
+
+# AdaptixC2's Kali post-install script invokes openssl to create a local certificate,
+# but its package metadata omits that prerequisite.
+INSTALL_EXTRA_DEPENDENCIES = {"adaptixc2": ("openssl",)}
 
 _PACKAGE_RE = re.compile(r"^[a-z0-9][a-z0-9+.-]*$")
 _CANDIDATE_RE = re.compile(r"^\s*Candidate:\s*(\S+)\s*$", re.MULTILINE)
@@ -149,6 +153,8 @@ def validate_catalogue() -> None:
         raise RuntimeError("A package cannot have both a CLI probe and a headless skip.")
     if set(SAFE_PROBES) | set(NO_HEADLESS_PROBE) != package_names:
         raise RuntimeError("Every package must have exactly one safe probe policy.")
+    if not set(INSTALL_EXTRA_DEPENDENCIES).issubset(package_names):
+        raise RuntimeError("Install prerequisites may only be assigned to reviewed catalogue packages")
     for package in package_names:
         if not _PACKAGE_RE.fullmatch(package):
             raise RuntimeError(f"Unsafe package identifier in allowlist: {package}")
@@ -175,6 +181,16 @@ def run_command(command: list[str], *, timeout: int = 300) -> subprocess.Complet
 
 def tail(value: str | None, limit: int = MAX_LOG_CHARS) -> str:
     return (value or "")[-limit:]
+
+
+def install_package_set(package: str) -> list[str]:
+    """Return a reviewed package and its fixed install-time prerequisites."""
+    if package not in TOOL_TIERS:
+        raise ValueError(f"Package is not in the reviewed Kali catalogue: {package}")
+    extras = list(INSTALL_EXTRA_DEPENDENCIES.get(package, ()))
+    if any(not _PACKAGE_RE.fullmatch(item) for item in extras):
+        raise RuntimeError(f"Invalid fixed install prerequisite for {package}")
+    return list(dict.fromkeys([*extras, package]))
 
 
 def candidate_version(output: str) -> str:
@@ -208,6 +224,7 @@ def _new_result(package: str) -> dict[str, Any]:
         "help_version_probe": "Not run",
         "probe_command": list(SAFE_PROBES[package]) if package in SAFE_PROBES else None,
         "probe_policy": NO_HEADLESS_PROBE.get(package, ""),
+        "install_prerequisites": list(INSTALL_EXTRA_DEPENDENCIES.get(package, ())),
         "probe_output": "",
         "error": "",
         "functional_test": "Not run",
@@ -269,8 +286,9 @@ def verify_one_package(
             return result
         result["apt_metadata"] = "Passed"
 
+        install_packages = install_package_set(package)
         simulation = _docker_exec(
-            container_name, "apt-get", "-s", "--no-install-recommends", "install", package,
+            container_name, "apt-get", "-s", "--no-install-recommends", "install", *install_packages,
             timeout=300,
         )
         if simulation.returncode:
@@ -284,7 +302,7 @@ def verify_one_package(
             [
                 "docker", "exec", "-e", "DEBIAN_FRONTEND=noninteractive",
                 "-e", "DEBIAN_PRIORITY=critical", container_name,
-                "apt-get", "-y", "--no-install-recommends", "install", package,
+                "apt-get", "-y", "--no-install-recommends", "install", *install_packages,
             ],
             capture_output=True, text=True, timeout=PACKAGE_TIMEOUT_SECONDS, check=False,
         )
