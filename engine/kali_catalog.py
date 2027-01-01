@@ -279,14 +279,14 @@ class KaliPackageCatalog:
                 if _is_tool_package(package):
                     membership.setdefault(package, []).append((category, group_tier))
 
-        for package, (category, tier) in KALI_EXTRA_PACKAGES.items():
-            if _is_tool_package(package):
-                membership.setdefault(package, []).append((category, tier))
-
         if not membership:
             raise KaliCatalogError(
                 "No Kali tool groups were found. Check that Kali is installed and run APT update."
             )
+
+        for package, (category, tier) in KALI_EXTRA_PACKAGES.items():
+            if _is_tool_package(package):
+                membership.setdefault(package, []).append((category, tier))
 
         # Query descriptions in batches rather than starting one WSL process
         # per package. A full Kali catalogue can contain hundreds of entries.
