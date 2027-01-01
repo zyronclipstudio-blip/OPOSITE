@@ -101,7 +101,7 @@ $record = Start-Process -FilePath $ffmpeg -ArgumentList @(
   "-y", "-hide_banner", "-loglevel", "warning",
   "-f", "gdigrab", "-framerate", "20", "-draw_mouse", "1",
   "-offset_x", [string]$bounds.Left, "-offset_y", [string]$bounds.Top,
-  "-video_size", $size, "-i", "desktop", "-t", "28",
+  "-video_size", $size, "-i", "desktop", "-t", "60",
   "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
   "-movflags", "+faststart", $videoPath
 ) -PassThru -WindowStyle Hidden -RedirectStandardError $ffmpegLog
@@ -109,32 +109,70 @@ $record = Start-Process -FilePath $ffmpeg -ArgumentList @(
 Start-Sleep -Seconds 3
 [DemoInput]::Raise($main)
 
-# Tools is a workspace section inside the main window. Click relative to the
-# client area so non-client title-bar height cannot shift the navigation target.
+# Record a guided tour of the real desktop sections. Each navigation click is
+# checked against the app's own smoke-state marker before continuing.
+function Show-Section([string]$expected, [int]$x, [int]$y, [int]$holdSeconds) {
+  Remove-Item $stateFile -Force -ErrorAction SilentlyContinue
+  [DemoInput]::Raise($main)
+  [DemoInput]::ClickClient($main, $x, $y)
+  $actualSection = "<missing>"
+  for ($attempt = 0; $attempt -lt 50; $attempt++) {
+    if (Test-Path $stateFile) {
+      $actualSection = (Get-Content $stateFile -Raw).Trim()
+      if ($actualSection -eq $expected) { break }
+    }
+    Start-Sleep -Milliseconds 200
+  }
+  if ($actualSection -ne $expected) {
+    throw "Expected '$expected' during the guided tour; found '$actualSection'."
+  }
+  Start-Sleep -Seconds $holdSeconds
+}
+
+# Opening dashboard / welcome.
+Start-Sleep -Seconds 3
+[DemoInput]::Raise($main)
+Start-Sleep -Seconds 6
+
+# Main tools catalogue.
+Show-Section "Tools catalogue" 23 90 9
+
+# Run history.
+Show-Section "Run history" 23 160 8
+
+# Authorized scope and Guardian boundary.
+Show-Section "Authorized scope" 23 245 8
+
+# Help wizard is a real modal window rather than a workspace page.
+[DemoInput]::Raise($main)
+[DemoInput]::ClickClient($main, 23, 325)
+Start-Sleep -Seconds 8
+[System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+Start-Sleep -Milliseconds 500
+
+# Settings.
+Show-Section "Settings" 23 570 8
+
+# Return to the dashboard for the closing shot.
 Remove-Item $stateFile -Force -ErrorAction SilentlyContinue
 [DemoInput]::Raise($main)
-[DemoInput]::ClickClient($main, 23, 90)
+[DemoInput]::ClickClient($main, 950, 27)
 $actualSection = "<missing>"
 for ($attempt = 0; $attempt -lt 30; $attempt++) {
   if (Test-Path $stateFile) {
     $actualSection = (Get-Content $stateFile -Raw).Trim()
-    if ($actualSection -eq "Tools catalogue") { break }
+    if ($actualSection -eq "Welcome") { break }
   }
   Start-Sleep -Milliseconds 200
 }
-if ($actualSection -ne "Tools catalogue") {
-  throw "Expected the Tools catalogue before searching; found '$actualSection'."
+if ($actualSection -ne "Welcome") {
+  throw "Expected the Welcome dashboard for the closing shot; found '$actualSection'."
 }
-Start-Sleep -Seconds 2
-[System.Windows.Forms.SendKeys]::SendWait("password")
-Start-Sleep -Seconds 4
-[DemoInput]::Raise($main)
+Start-Sleep -Seconds 8
 
-# Leave the main workspace visible for the closing shot.
-Start-Sleep -Seconds 4
-if (-not $record.WaitForExit(40000)) {
+if (-not $record.WaitForExit(75000)) {
   Stop-Process -Id $record.Id -Force -ErrorAction SilentlyContinue
-  throw "FFmpeg did not finish the product demo within 40 seconds."
+  throw "FFmpeg did not finish the 60-second product demo within 75 seconds."
 }
 $record.Refresh()
 if ($record.ExitCode -ne 0) {
