@@ -130,7 +130,7 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
         self.assertIn("Start-Sleep -Seconds 2", workflow)
 
         demo = (ROOT / "scripts" / "capture_marketing_demo.ps1").read_text(encoding="utf-8")
-        self.assertIn("ClickClient($main, 23, 238)", demo)
+        self.assertIn("ClickClient($main, 23, 22)", demo)
         self.assertIn('"Tools catalogue"', demo)
         self.assertIn("OPOSITE_GUI_SMOKE_STATE_FILE", demo)
 
