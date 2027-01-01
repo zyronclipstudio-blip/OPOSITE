@@ -50,8 +50,8 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
     def test_browser_workspace_no_longer_exposes_online_terminal(self):
         self.assertIn("The browser workspace has been retired.", APP_SOURCE)
         self.assertIn("Windows 10 or Windows 11", APP_SOURCE)
-        self.assertIn("not an Android or mobile app", APP_SOURCE)
-        self.assertIn('href="/download"', APP_SOURCE)
+        self.assertIn('httpEquiv="refresh"', APP_SOURCE)
+        self.assertIn('content="0;url=/download"', APP_SOURCE)
         self.assertNotIn("API_BASE", APP_SOURCE)
         self.assertNotIn("fetch(", APP_SOURCE)
 
