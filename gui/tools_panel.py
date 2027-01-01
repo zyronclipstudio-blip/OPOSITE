@@ -363,13 +363,41 @@ class ToolsPanel(tk.Frame):
             self._no_match_label.pack(pady=24)
 
     def _add_row(self, tool_key: str, binary: str | None):
-        row = tk.Frame(
-            self.list_frame, bg=_CARD,
-            highlightthickness=1, highlightbackground=_CARD_BORDER,
+        # Canvas-drawn rounded card shell: Tk Frames are square, so the
+        # background polygon supplies the soft curved edge while the
+        # inner frame keeps ordinary controls crisp and accessible.
+        row = tk.Canvas(
+            self.list_frame, bg=_BG, highlightthickness=0, bd=0, height=74,
         )
         row.pack(fill=tk.X, padx=10, pady=3)
-        accent_edge = tk.Frame(row, bg=_CARD_BORDER, width=3)
-        accent_edge.pack(side=tk.LEFT, fill=tk.Y)
+        card_shape = row.create_polygon(
+            12, 0, 120, 0, 132, 0, 140, 8, 140, 50, 132, 58, 12, 58, 4, 50,
+            4, 8, 12, 0, smooth=True, splinesteps=18,
+            fill=_CARD, outline=_CARD_BORDER, width=1,
+        )
+        card_content = tk.Frame(row, bg=_CARD)
+        card_window = row.create_window(8, 7, anchor="nw", window=card_content)
+
+        def resize_card(event=None):
+            width = max(40, row.winfo_width())
+            height = max(50, row.winfo_height())
+            radius = min(12, height // 2)
+            row.coords(card_shape,
+                radius, 0, width - radius, 0, width, radius,
+                width, height - radius, width - radius, height,
+                radius, height, 0, height - radius, 0, radius,
+            )
+            row.itemconfigure(card_window, width=max(1, width - 16))
+
+        def fit_card_height(_event=None):
+            requested = max(66, card_content.winfo_reqheight() + 14)
+            if abs(row.winfo_reqheight() - requested) > 2:
+                row.configure(height=requested)
+
+        row.bind("<Configure>", resize_card)
+        card_content.bind("<Configure>", lambda _event: row.after_idle(fit_card_height))
+        accent_edge = tk.Frame(card_content, bg=_CARD_BORDER, width=2)
+        accent_edge.pack(side=tk.LEFT, fill=tk.Y, pady=7)
 
         name = _display_name(tool_key, binary)
         tier = registry.tier_for(tool_key)
@@ -377,10 +405,10 @@ class ToolsPanel(tk.Frame):
 
         # Reserve a fixed action column first. The description then gets
         # the remaining width instead of fighting the buttons for space.
-        actions = tk.Frame(row, bg=_CARD)
+        actions = tk.Frame(card_content, bg=_CARD)
         actions.pack(side=tk.RIGHT, padx=(6, 8), pady=6)
 
-        name_col = tk.Frame(row, bg=_CARD)
+        name_col = tk.Frame(card_content, bg=_CARD)
         name_col.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(10, 6), pady=7)
 
         explanation = get_explanation(tool_key)
