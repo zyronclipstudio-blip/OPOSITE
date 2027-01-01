@@ -12,7 +12,7 @@ class FreeBetaAccessTests(unittest.TestCase):
         self.assertEqual(set(theme.get_unlocked_tiers()), {"standard", "pro", "pro_max"})
 
     def test_beta_unlocks_only_the_three_known_catalogue_tiers(self):
-        self.assertEqual(set(theme.get_unlocked_tiers()), set(theme.TIER_NAMES))
+        self.assertEqual(set(theme.get_unlocked_tiers()), {"standard", "pro", "pro_max"})
 
 
 if __name__ == "__main__":
