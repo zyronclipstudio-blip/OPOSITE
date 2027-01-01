@@ -259,7 +259,7 @@ class DesktopWorkspace:
             bg=_CARD, fg=_FG, font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.LEFT, padx=14)
         tk.Label(
-            terminal_head, text="LEGACY OUTPUT",
+            terminal_head, text="LOCAL EXECUTION",
             bg=_CARD, fg=_GREEN, font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.RIGHT, padx=12)
 
