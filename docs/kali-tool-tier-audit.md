@@ -1,0 +1,99 @@
+# Kali tool tier audit
+
+**Status:** Initial curated catalogue set. Package metadata and upstream descriptions checked; package installation and real tool execution are not yet certified.
+
+**Reference snapshot:** Kali's official `kali-meta` tool index, version `2026.4.4`, checked 1 January 2027. The live catalogue remains sourced from the user's local Kali APT metadata.
+
+## Selection rules
+
+- Include offensive assessment, penetration-testing, red-team, exploitation, fuzzing, password-auditing and reverse-engineering tools.
+- Exclude defensive monitoring, antivirus, incident response, forensics-only products, generic utilities, libraries, development dependencies and GUI/automation wrappers that merely duplicate a selected tool.
+- Keep one package record per Kali package. A package being present in a Kali metapackage is not enough to qualify.
+- Tier is a product decision, not a claim that one tool is objectively more powerful.
+- Hardware, GPU, Windows-only and heavy-service requirements must be disclosed separately.
+- A package appearing in the catalogue does not mean its install or runtime has passed. Each package and each important executable still requires individual verification.
+
+## Initial tier set
+
+### Standard
+
+| Kali package | Purpose |
+|---|---|
+| `nmap` | Network and service discovery |
+| `dnsrecon` | DNS reconnaissance |
+| `theharvester` | Public-source information gathering |
+| `enum4linux-ng` | SMB and Windows-domain enumeration |
+| `gobuster` | Directory, DNS and virtual-host discovery |
+| `ffuf` | HTTP content and parameter fuzzing |
+| `sqlmap` | SQL-injection testing |
+| `nikto` | Web-server testing |
+| `wpscan` | WordPress security testing |
+| `whatweb` | Web-technology fingerprinting |
+| `aircrack-ng` | Wireless security assessment; requires compatible monitor-mode hardware |
+
+### Pro
+
+| Kali package | Purpose |
+|---|---|
+| `burpsuite` | Interactive web-application testing platform |
+| `hydra` | Network authentication testing |
+| `john` | Offline password-hash auditing |
+| `hashcat` | CPU/GPU password-hash auditing |
+| `masscan` | High-speed TCP port scanning |
+| `mitmproxy` | Interactive HTTP(S) proxy and traffic inspection |
+| `bettercap` | Network and wireless reconnaissance / MITM testing |
+| `radare2` | Binary analysis and reverse engineering |
+| `jadx` | Android application decompilation and analysis |
+| `apktool` | Android package reverse engineering |
+
+### Pro Max
+
+| Kali package | Purpose |
+|---|---|
+| `metasploit-framework` | Exploit development and validation framework |
+| `netexec` | Network-service and Windows-domain assessment |
+| `certipy-ad` | Active Directory Certificate Services assessment |
+| `impacket-scripts` | Network-protocol and Windows-domain assessment scripts |
+| `evil-winrm` | Windows Remote Management assessment shell |
+| `coercer` | Windows authentication-coercion testing |
+| `adaptixc2` | Command-and-control and post-exploitation framework |
+| `responder` | Local-network name-resolution and authentication-poisoning tests |
+| `bloodyad` | Active Directory privilege-escalation assessment |
+| `beef-xss` | Browser-side application security testing framework |
+
+## Compatibility and resource holds
+
+These caveats are important for OPOSITE's Windows + WSL2 runtime:
+
+- **Aircrack-ng:** wireless monitor mode generally requires a compatible USB Wi-Fi adapter and working USB pass-through. Do not advertise this as supported until tested on WSL2 hardware.
+- **Bettercap:** some network and wireless functions depend on interface, raw-packet and privilege capabilities that may differ under WSL2.
+- **Hashcat:** CPU mode and GPU acceleration have different requirements. GPU support must be verified on the user's WSL2/driver combination.
+- **Masscan:** high scan rates can disrupt networks; test only against explicitly authorized targets and verify raw-packet behavior under WSL2.
+- **Burp Suite:** approximately 365 MB installed and Java-based; optional install, not part of a default bulk install.
+- **Metasploit Framework:** approximately 594 MB installed and uses supporting services; optional install, not a default bulk install.
+- **AdaptixC2:** approximately 129 MB installed and includes client/server components; requires a separate setup and service test.
+- **Impacket scripts:** one Debian package exposes multiple separate commands. Verify the important commands individually; a package install or one help check does not certify all of them.
+- **BeEF, Responder and Coercer:** require isolated test environments and explicit authorization. Do not run them against public networks or unrelated users.
+- **Windows-native tools** such as Mimikatz, OllyDbg, Shellter and Windows-only helper bundles are deferred until execution from the supported Kali/WSL2 environment is proven.
+
+## Deliberate exclusions
+
+- `wireshark`, `tcpdump`, `gvm`, `lynis`, antivirus, endpoint protection, defensive monitoring and incident-response packages: not offensive catalogue entries.
+- `wifite` and `airgeddon`: automation wrappers over other wireless tools; avoid duplicate entries.
+- `zenmap`, `hydra-gtk` and `johnny`: GUI front ends for tools already represented.
+- `mimikatz`, `ollydbg`, `shellter`, `ncat-w32`, `tftpd32`, `windows-binaries`, `wce`, `regripper` and `hyperion`: deferred for platform compatibility or scope reasons.
+- BloodHound CE's `bloodhound` server package is not in the initial set: it is explicitly dual-use and pulls in Neo4j and PostgreSQL. The CE ingestor alone is not a complete standalone tool experience.
+
+## Verification status
+
+| Check | Status |
+|---|---|
+| Kali metapackage membership / package pages | Reviewed against the official Kali index |
+| Local APT package availability on a user's Kali install | Not yet checked |
+| APT install simulation on a real WSL2/Kali environment | Not yet checked |
+| Actual installation | Not yet checked |
+| Individual executable help/version checks | Not yet checked |
+| Safe functional test in an isolated lab | Not yet checked |
+| WSL2 hardware / GPU compatibility | Not yet checked |
+
+The app must keep these states separate. Do not mark a tool as tested because its name appears in APT metadata or because a unit test mocked APT output.
