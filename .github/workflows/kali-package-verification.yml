@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/kali-package-verification.yml'
+      - 'engine/kali_catalog.py'
       - 'scripts/verify_kali_packages.py'
       - 'tests/test_kali_package_verification.py'
   workflow_dispatch: {}
