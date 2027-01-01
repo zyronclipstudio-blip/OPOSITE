@@ -25,7 +25,7 @@ export default function Legal() {
         <section>
           <h2>The one rule</h2>
           <p>
-            Only point OPOSITE at a system you own, or one you have explicit written
+            Only use an installed security tool against a system you own, or one you have explicit written
             permission to test — a signed scope document, a bug bounty program's published
             rules, or your own employer's infrastructure with sign-off. &ldquo;I think it's
             probably fine&rdquo; is not permission.
