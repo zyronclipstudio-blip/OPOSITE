@@ -1,0 +1,69 @@
+# Kali package verification register
+
+**Scope:** the 42 packages approved in `docs/kali-tool-tier-audit.md`.
+
+**Current status:** no real Kali/WSL2 package installation or executable checks have been completed in this environment. The catalogue unit tests validate package filtering and tier assignment only; they are not package-runtime evidence.
+
+## Per-package status
+
+| Package | Tier | Local APT metadata | Install simulation | Installed | Help/version probe | Safe functional test |
+|---|---|---|---|---|---|---|
+| `nmap` | Standard | Not run | Not run | Not run | Not run | Not run |
+| `dnsrecon` | Standard | Not run | Not run | Not run | Not run | Not run |
+| `theharvester` | Standard | Not run | Not run | Not run | Not run | Not run |
+| `enum4linux-ng` | Standard | Not run | Not run | Not run | Not run | Not run |
+| `gobuster` | Standard | Not run | Not run | Not run | Not run | Not run |
+| `ffuf` | Standard | Not run | Not run | Not run | Not run | Not run |
+| `sqlmap` | Standard | Not run | Not run | Not run | Not run | Not run |
+| `nikto` | Standard | Not run | Not run | Not run | Not run | Not run |
+| `wpscan` | Standard | Not run | Not run | Not run | Not run | Not run |
+| `whatweb` | Standard | Not run | Not run | Not run | Not run | Not run |
+| `aircrack-ng` | Standard | Not run | Not run | Not run | Not run | Not run |
+| `subfinder` | Standard | Not run | Not run | Not run | Not run | Not run |
+| `burpsuite` | Pro | Not run | Not run | Not run | Not run | Not run |
+| `hydra` | Pro | Not run | Not run | Not run | Not run | Not run |
+| `john` | Pro | Not run | Not run | Not run | Not run | Not run |
+| `hashcat` | Pro | Not run | Not run | Not run | Not run | Not run |
+| `masscan` | Pro | Not run | Not run | Not run | Not run | Not run |
+| `mitmproxy` | Pro | Not run | Not run | Not run | Not run | Not run |
+| `bettercap` | Pro | Not run | Not run | Not run | Not run | Not run |
+| `radare2` | Pro | Not run | Not run | Not run | Not run | Not run |
+| `jadx` | Pro | Not run | Not run | Not run | Not run | Not run |
+| `apktool` | Pro | Not run | Not run | Not run | Not run | Not run |
+| `amass` | Pro | Not run | Not run | Not run | Not run | Not run |
+| `reaver` | Pro | Not run | Not run | Not run | Not run | Not run |
+| `nuclei` | Pro | Not run | Not run | Not run | Not run | Not run |
+| `katana` | Pro | Not run | Not run | Not run | Not run | Not run |
+| `arjun` | Pro | Not run | Not run | Not run | Not run | Not run |
+| `dalfox` | Pro | Not run | Not run | Not run | Not run | Not run |
+| `zaproxy` | Pro | Not run | Not run | Not run | Not run | Not run |
+| `metasploit-framework` | Pro Max | Not run | Not run | Not run | Not run | Not run |
+| `netexec` | Pro Max | Not run | Not run | Not run | Not run | Not run |
+| `certipy-ad` | Pro Max | Not run | Not run | Not run | Not run | Not run |
+| `impacket-scripts` | Pro Max | Not run | Not run | Not run | Not run | Not run |
+| `evil-winrm` | Pro Max | Not run | Not run | Not run | Not run | Not run |
+| `coercer` | Pro Max | Not run | Not run | Not run | Not run | Not run |
+| `adaptixc2` | Pro Max | Not run | Not run | Not run | Not run | Not run |
+| `responder` | Pro Max | Not run | Not run | Not run | Not run | Not run |
+| `bloodyad` | Pro Max | Not run | Not run | Not run | Not run | Not run |
+| `beef-xss` | Pro Max | Not run | Not run | Not run | Not run | Not run |
+| `ghidra` | Pro Max | Not run | Not run | Not run | Not run | Not run |
+| `afl++` | Pro Max | Not run | Not run | Not run | Not run | Not run |
+| `penelope` | Pro Max | Not run | Not run | Not run | Not run | Not run |
+
+## Test sequence
+
+1. Refresh APT metadata in the target Kali environment and confirm the exact package name, candidate version, architecture and repository.
+2. Run an APT install simulation for this package alone. Record resolver errors and dependency changes.
+3. Install this package alone. Record success/failure and installed version.
+4. Inspect the package's actual executable names from Kali package metadata and `dpkg -L`. Run only a non-networking help or version probe where supported. Some GUI or service packages need a package-specific probe instead.
+5. Run a functional test only against a deliberately vulnerable local lab or a target explicitly owned and authorized for testing. Do not treat a help probe as a functional test.
+
+## Rules for recording results
+
+- Mark each of the five checks independently as `Passed`, `Failed`, `Blocked` or `Not run`.
+- A package install does not certify every executable bundled in it. In particular, validate important Impacket entry points individually.
+- Hardware-dependent checks stay `Blocked` until the actual adapter and WSL2 USB pass-through are tested.
+- GPU-dependent Hashcat support stays separate from CPU-mode checks.
+- Do not run active scans, password attempts, poisoning, exploitation or C2 actions as part of an automatic CI smoke test.
+- Keep package/version, OS/WSL version, test date and failure output with each result.
