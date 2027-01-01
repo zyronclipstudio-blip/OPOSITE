@@ -43,7 +43,7 @@ class KaliEnvironmentTests(unittest.TestCase):
 
     def test_existing_wsl1_kali_is_converted_to_wsl2(self):
         run = Mock(return_value=subprocess.CompletedProcess(
-            ["wsl"], 0, "NAME STATE VERSION\\nkali-linux Stopped 1\\n", ""
+            ["wsl"], 0, "NAME STATE VERSION\nkali-linux Stopped 1\n", ""
         ))
         elevate = Mock(return_value=subprocess.CompletedProcess(
             ["wsl"], 0, "Conversion complete", ""
@@ -58,7 +58,7 @@ class KaliEnvironmentTests(unittest.TestCase):
 
     def test_existing_wsl1_kali_uses_injected_visible_elevation_flow(self):
         run = Mock(return_value=subprocess.CompletedProcess(
-            ["wsl"], 0, "NAME STATE VERSION\\nkali-linux Stopped 1\\n", ""
+            ["wsl"], 0, "NAME STATE VERSION\nkali-linux Stopped 1\n", ""
         ))
         elevate = Mock(return_value=subprocess.CompletedProcess(
             ["wsl"], 0, "Conversion complete", ""
