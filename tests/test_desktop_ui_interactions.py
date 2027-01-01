@@ -349,6 +349,31 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             ("tier", "category", "status", "description"),
         )
 
+    def test_tool_catalogue_empty_state_and_columns_fit_minimum_window(self):
+        self.root.geometry("820x520+30+30")
+        self.root.update()
+        self.app._open_tools_panel()
+        catalogue = self.app._tools_panel.catalogue
+        self.root.update()
+
+        self.assertEqual(catalogue.empty_title.cget("text"), "CATALOGUE NOT SYNCED")
+        self.assertTrue(catalogue.empty_state.winfo_ismapped())
+        self.assertIn("Sync catalogue", catalogue.empty_message.cget("text"))
+
+        for geometry in ("820x520+30+30", "1100x760+30+30"):
+            with self.subTest(geometry=geometry):
+                self.root.geometry(geometry)
+                self.root.update()
+                column_widths = [
+                    int(catalogue.table.column(column, "width"))
+                    for column in ("#0", "tier", "category", "status", "description")
+                ]
+                self.assertLessEqual(
+                    sum(column_widths),
+                    catalogue.table.winfo_width() + 2,
+                    "Catalogue columns must fit without horizontal clipping.",
+                )
+
     def test_tool_catalogue_header_and_package_actions_are_wired_without_running_them(self):
         self.app._open_tools_panel()
         panel = self.app._tools_panel

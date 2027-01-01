@@ -35,6 +35,7 @@ class KaliCatalogWindow:
         self._busy = False
         self._build()
         self._set_status("Connect to Kali and sync its official package groups.")
+        self._render()
 
     def _build(self):
         style = ttk.Style(self.win)
@@ -126,16 +127,36 @@ class KaliCatalogWindow:
         self.table.heading("category", text="CATEGORY")
         self.table.heading("status", text="STATUS")
         self.table.heading("description", text="DESCRIPTION")
-        self.table.column("#0", width=190, minwidth=130, stretch=False)
-        self.table.column("tier", width=90, minwidth=75, stretch=False, anchor="center")
-        self.table.column("category", width=180, minwidth=120, stretch=False)
-        self.table.column("status", width=90, minwidth=80, stretch=False, anchor="center")
-        self.table.column("description", width=430, minwidth=180, stretch=True)
+        self.table.column("#0", width=125, minwidth=115, stretch=False)
+        self.table.column("tier", width=65, minwidth=60, stretch=False, anchor="center")
+        self.table.column("category", width=105, minwidth=90, stretch=False)
+        self.table.column("status", width=75, minwidth=65, stretch=False, anchor="center")
+        self.table.column("description", width=130, minwidth=120, stretch=False)
         scroll = ttk.Scrollbar(table_card, orient="vertical", command=self.table.yview)
         self.table.configure(yscrollcommand=scroll.set)
         self.table.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scroll.pack(side=tk.RIGHT, fill=tk.Y)
         self.table.bind("<Double-1>", self._show_details)
+        self.table.bind("<Configure>", self._fit_columns, add="+")
+
+        self.empty_state = tk.Frame(
+            table_card, bg=theme.CARD_ALT, padx=16, pady=12,
+            highlightthickness=1, highlightbackground=theme.CARD_BORDER,
+        )
+        self.empty_title = tk.Label(
+            self.empty_state, text="CATALOGUE NOT SYNCED",
+            bg=theme.CARD_ALT, fg=theme.GOLD_SOFT,
+            font=("Segoe UI", 9, "bold"),
+        )
+        self.empty_title.pack(anchor="center")
+        self.empty_message = tk.Label(
+            self.empty_state,
+            text="Connect Kali Linux, then choose Sync catalogue to load the official package list.",
+            bg=theme.CARD_ALT, fg=theme.MUTED,
+            font=("Segoe UI", 9), justify=tk.CENTER,
+            wraplength=330,
+        )
+        self.empty_message.pack(anchor="center", pady=(5, 0))
 
         footer = tk.Frame(
             shell, bg=theme.CARD, padx=10, pady=7,
@@ -152,6 +173,27 @@ class KaliCatalogWindow:
             footer, textvariable=self.count_var, bg=theme.CARD,
             fg=theme.GOLD_SOFT, font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.RIGHT)
+
+    def _fit_columns(self, _event=None):
+        """Keep every catalogue column visible at the minimum window size."""
+        available = self.table.winfo_width() - 4
+        if available <= 0:
+            return
+
+        package_width = max(115, min(190, int(available * 0.25)))
+        tier_width = max(60, min(84, int(available * 0.13)))
+        category_width = max(90, min(160, int(available * 0.21)))
+        status_width = max(65, min(96, int(available * 0.15)))
+        description_width = max(
+            120,
+            available - package_width - tier_width - category_width - status_width,
+        )
+
+        self.table.column("#0", width=package_width)
+        self.table.column("tier", width=tier_width)
+        self.table.column("category", width=category_width)
+        self.table.column("status", width=status_width)
+        self.table.column("description", width=description_width)
 
     def _button(self, parent, label, command, primary=False):
         return tk.Button(
@@ -319,6 +361,20 @@ class KaliCatalogWindow:
                 ),
             )
         self.count_var.set(f"{len(visible)} shown · {len(self.tools)} discovered")
+        if visible:
+            self.empty_state.place_forget()
+        else:
+            if self.tools:
+                self.empty_title.configure(text="NO MATCHING TOOLS")
+                self.empty_message.configure(
+                    text="Try another search or change the tier filter to All tiers."
+                )
+            else:
+                self.empty_title.configure(text="CATALOGUE NOT SYNCED")
+                self.empty_message.configure(
+                    text="Connect Kali Linux, then choose Sync catalogue to load the official package list."
+                )
+            self.empty_state.place(relx=0.5, rely=0.5, anchor="center")
 
     def _show_details(self, _event=None):
         selected = self.table.selection()
