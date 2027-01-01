@@ -25,7 +25,7 @@ class KaliCatalogTests(unittest.TestCase):
 
     def test_apt_metadata_parser_extracts_upstream_fields(self):
         metadata = _package_metadata_from_apt(
-            "Package: nmap\\nVersion: 7.95\\nDescription: Network mapper\\nHomepage: https://nmap.org\\nMaintainer: Kali Developers"
+            "Package: nmap\nVersion: 7.95\nDescription: Network mapper\nHomepage: https://nmap.org\nMaintainer: Kali Developers"
         )
         self.assertEqual(metadata["nmap"]["version"], "7.95")
         self.assertEqual(metadata["nmap"]["description"], "Network mapper")
@@ -123,7 +123,7 @@ class KaliCatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             catalog.download_all_args([], confirmed=True)
     def test_installed_package_inventory_parses_dpkg_status(self):
-        runner = Mock(return_value=subprocess.CompletedProcess([], 0, "nmap\\tinstalled\\nsqlmap\\tinstalled\\n", ""))
+        runner = Mock(return_value=subprocess.CompletedProcess([], 0, "nmap\tinstalled\nsqlmap\tinstalled\n", ""))
         installed = KaliPackageCatalog(run=runner).installed_packages()
         self.assertEqual(installed, {"nmap", "sqlmap"})
         self.assertIn("dpkg-query", runner.call_args[0][0])
