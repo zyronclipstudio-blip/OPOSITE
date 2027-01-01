@@ -18,7 +18,7 @@ In Git Bash or Linux:
 
     OPOSITE_FULL_LAB=1 git push
 
-The full Docker-backed lab also runs in GitHub Actions for relevant branch pushes, using the same Python runner. Its status is attached to the pushed commit and appears in the associated pull request. Manual dispatch is available for deliberate full runs.
+The full Docker-backed lab is manual-only in GitHub Actions. Use workflow dispatch when deliberately checking real tool behavior in the isolated lab; ordinary catalogue and installer changes do not rebuild the large tools images.
 
 Run the suite manually:
 
