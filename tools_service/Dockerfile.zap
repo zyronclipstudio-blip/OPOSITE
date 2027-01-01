@@ -10,7 +10,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3-venv \
     && test -f /zap/plugin/spider-release-0.21.0.zap \
     && if ! find /zap/plugin -maxdepth 1 -type f -name 'network-*.zap' -print -quit | grep -q .; then \
         zap.sh -cmd -silent -addoninstall network \
-        && cp /root/.ZAP/plugin/network-*.zap /zap/plugin/; \
+        && cp /home/zap/.ZAP/plugin/network-*.zap /zap/plugin/; \
     fi \
     && test -n "$(find /zap/plugin -maxdepth 1 -type f -name 'network-*.zap' -print -quit)"
 
