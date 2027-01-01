@@ -1,8 +1,8 @@
-"""VS Code-inspired, local-first desktop workspace for OPOSITE.
+"""Local-first Windows tool-manager workspace for OPOSITE.
 
-The workspace is a presentation layer over the existing app. Command
-execution, Guardian approvals, history, and tool integrations remain in
-OpositeApp; this module adds a real file explorer and read-only file viewer.
+The visible shell focuses on discovering tools, managing the Kali environment,
+authorized scope, and recent activity. Legacy editor and explorer helpers are
+kept isolated during migration and are not part of the primary manager surface.
 """
 
 from __future__ import annotations
