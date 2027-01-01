@@ -171,16 +171,8 @@ class DesktopWorkspace:
             sidebar_head, text="LIBRARY", bg=_CARD, fg=_FG,
             font=_UI_BOLD,
         ).pack(side=tk.LEFT)
-        tk.Button(
-            sidebar_head, text="…", bg=_CARD, fg=_MUTED, activebackground=_CARD,
-            activeforeground=_GOLD, relief=tk.FLAT, bd=0, font=_UI_BOLD,
-            command=self._open_folder,
-        ).pack(side=tk.RIGHT)
-        tk.Button(
-            self.sidebar, text="＋  Browse Tools", bg=_CARD_ALT, fg=_GOLD,
-            activebackground=_CARD, activeforeground=_GOLD, relief=tk.FLAT,
-            anchor="w", font=_UI_BOLD, command=self.app._open_tools_panel,
-        ).pack(fill=tk.X, padx=10, pady=(0, 8))
+        # Project-folder browsing is retired from the manager surface.
+        # Catalogue navigation lives in the activity rail and dashboard.
 
         self.workspace_label = tk.Label(
             self.sidebar, text="NO FOLDER OPEN", bg=_CARD, fg=_MUTED,
