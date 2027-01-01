@@ -148,7 +148,7 @@ class KaliPackageCatalog:
         if not confirmed:
             raise PermissionError("Refreshing Kali package indexes requires confirmation.")
         result = _run_wsl(
-            ["sudo", "apt-get", "update"], distro=self.distro,
+            ["sudo", "-n", "apt-get", "update"], distro=self.distro,
             run=self._run, timeout=900,
         )
         if result.returncode:
