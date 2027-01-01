@@ -404,7 +404,7 @@ class KaliCatalogWindow:
             return
         if not messagebox.askyesno(
             "Download all available tools",
-            f"Download all {len(packages)} tools available in your current tiers, plus their dependencies?\\n\\n"
+            f"Download all {len(packages)} tools available in your current tiers, plus their dependencies?\n\n"
             "This can require substantial disk space and bandwidth. Nothing will be installed.",
             parent=self.win,
         ):
