@@ -165,7 +165,41 @@ class KaliCatalogWindow:
         self.sync_button.configure(state=tk.DISABLED if busy else tk.NORMAL)
         self._set_status(message)
 
-    def _refresh_indexes(self):\n        if self._busy:\n            return\n        if not messagebox.askyesno(\n            "Update Kali package lists",\n            "Run sudo apt-get update inside Kali? A visible console will open so you can enter your Linux password.",\n            parent=self.win,\n        ):\n            return\n        try:\n            process = subprocess.Popen(\n                self.catalog.refresh_args(),\n                creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),\n            )\n        except OSError as exc:\n            messagebox.showerror("Kali update could not start", str(exc), parent=self.win)\n            return\n        self._set_busy(True, "Updating Kali package lists in the separate console…")\n\n        def worker():\n            code = process.wait()\n            def finish():\n                self._set_busy(False, "Kali package lists updated." if code == 0 else "Kali package-list update failed.")\n                if code == 0:\n                    self._sync()\n                else:\n                    messagebox.showwarning(\n                        "Kali update failed",\n                        "Check the separate Kali console for the APT or sudo error, then retry.",\n                        parent=self.win,\n                    )\n            self.win.after(0, finish)\n\n        threading.Thread(target=worker, daemon=True).start()\n    def _sync(self):
+    def _refresh_indexes(self):
+        if self._busy:
+            return
+        if not messagebox.askyesno(
+            "Update Kali package lists",
+            "Run sudo apt-get update inside Kali? A visible console will open so you can enter your Linux password.",
+            parent=self.win,
+        ):
+            return
+        try:
+            process = subprocess.Popen(
+                self.catalog.refresh_args(),
+                creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
+            )
+        except OSError as exc:
+            messagebox.showerror("Kali update could not start", str(exc), parent=self.win)
+            return
+        self._set_busy(True, "Updating Kali package lists in the separate console…")
+
+        def worker():
+            code = process.wait()
+            def finish():
+                self._set_busy(False, "Kali package lists updated." if code == 0 else "Kali package-list update failed.")
+                if code == 0:
+                    self._sync()
+                else:
+                    messagebox.showwarning(
+                        "Kali update failed",
+                        "Check the separate Kali console for the APT or sudo error, then retry.",
+                        parent=self.win,
+                    )
+            self.win.after(0, finish)
+
+        threading.Thread(target=worker, daemon=True).start()
+    def _sync(self):
         if self._busy:
             return
         self._set_busy(True, "Reading Kali's official package groups…")
