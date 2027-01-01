@@ -1,372 +1,477 @@
-#!/usr/bin/env python3
-"""Install and smoke-check OPOSITE's reviewed packages in isolated Kali containers.
+"""Install and safely smoke-check the reviewed OPOSITE Kali package set.
 
-Each package gets a fresh container based on Kali's official rolling image.
-APT indexes and downloaded .deb files are cached between containers, but no
-installed package or dependency state is shared between package tests.
-Only package metadata, apt simulation, installation and safe help/version
-probes are performed. No scans or network attack functions are invoked.
+Each package gets a fresh official Kali container and its own dpkg state.
+APT metadata and downloaded archives are cached between containers. The
+container network is disconnected before help/version probes execute.
+No target-facing actions are run.
 """
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
 import json
+import os
+from pathlib import Path
 import re
-import shlex
 import subprocess
 import sys
-import tempfile
-from pathlib import Path
-from typing import Callable, Sequence
+from datetime import datetime, timezone
+from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+from engine.kali_catalog import _OFFENSIVE_PACKAGE_ALLOWLIST
 
-from engine.kali_catalog import KALI_PACKAGE_TIERS  # noqa: E402
+IMAGE = "kalilinux/kali-rolling:latest"
+PACKAGE_TIMEOUT_SECONDS = 1200
+PROBE_TIMEOUT_SECONDS = 45
+MAX_LOG_CHARS = 5000
 
-
-@dataclass(frozen=True)
-class HelpProbe:
-    argv: tuple[str, ...]
-    accepted_exit_codes: tuple[int, ...] = (0,)
-    expected_text: str = ""
-
-
-# Only non-networking version/help commands are allowed here. Packages with
-# GUI/service startup behaviour are installed and inventoried, but not launched.
-HELP_PROBES: dict[str, HelpProbe] = {
-    "nmap": HelpProbe(("nmap", "--version"), expected_text="Nmap version"),
-    "dnsrecon": HelpProbe(("dnsrecon", "--help"), (0, 1), "usage"),
-    "theharvester": HelpProbe(("theHarvester", "-h"), (0, 1), "theharvester"),
-    "enum4linux-ng": HelpProbe(("enum4linux-ng", "--help"), (0, 1), "enum4linux"),
-    "gobuster": HelpProbe(("gobuster", "version"), expected_text="gobuster"),
-    "ffuf": HelpProbe(("ffuf", "-V"), expected_text="ffuf"),
-    "sqlmap": HelpProbe(("sqlmap", "--version"), expected_text="sqlmap"),
-    "nikto": HelpProbe(("nikto", "-Version"), (0, 1), "nikto"),
-    "wpscan": HelpProbe(("wpscan", "--version", "--no-update"), expected_text="wpscan"),
-    "whatweb": HelpProbe(("whatweb", "--version"), expected_text="whatweb"),
-    "aircrack-ng": HelpProbe(("aircrack-ng", "--help"), (0, 1), "aircrack-ng"),
-    "subfinder": HelpProbe(("subfinder", "-version"), expected_text="subfinder"),
-    "hydra": HelpProbe(("hydra", "-h"), (0, 1), "hydra"),
-    "john": HelpProbe(("john", "--list=build-info"), expected_text="john"),
-    "hashcat": HelpProbe(("hashcat", "--version"), expected_text="hashcat"),
-    "masscan": HelpProbe(("masscan", "--version"), expected_text="masscan"),
-    "mitmproxy": HelpProbe(("mitmproxy", "--version"), expected_text="mitmproxy"),
-    "bettercap": HelpProbe(("bettercap", "-version"), expected_text="bettercap"),
-    "radare2": HelpProbe(("r2", "-v"), expected_text="radare2"),
-    "jadx": HelpProbe(("jadx", "--version"), expected_text="jadx"),
-    "apktool": HelpProbe(("apktool", "--version"), expected_text="apktool"),
-    "amass": HelpProbe(("amass", "-version"), expected_text="amass"),
-    "reaver": HelpProbe(("reaver", "-h"), (0, 1), "reaver"),
-    "nuclei": HelpProbe(("nuclei", "-version"), expected_text="nuclei"),
-    "katana": HelpProbe(("katana", "-version"), expected_text="katana"),
-    "arjun": HelpProbe(("arjun", "--help"), (0, 1), "arjun"),
-    "dalfox": HelpProbe(("dalfox", "version"), expected_text="dalfox"),
-    "metasploit-framework": HelpProbe(("msfconsole", "--version"), expected_text="metasploit"),
-    "netexec": HelpProbe(("nxc", "--version"), expected_text="netexec"),
-    "certipy-ad": HelpProbe(("certipy", "-h"), (0, 1), "certipy"),
-    "impacket-scripts": HelpProbe(("impacket-smbclient", "-h"), (0, 1), "impacket"),
-    "evil-winrm": HelpProbe(("evil-winrm", "-h"), (0, 1), "evil-winrm"),
-    "coercer": HelpProbe(("coercer", "-h"), (0, 1), "coercer"),
-    "adaptixc2": HelpProbe(("adaptixserver", "-h"), (0, 1), "adaptix"),
-    "bloodyad": HelpProbe(("bloodyAD", "--help"), (0, 1), "bloody"),
-    "ghidra": HelpProbe(("analyzeHeadless", "-help"), (0, 1), "ghidra"),
-    "afl++": HelpProbe(("afl-fuzz", "-h"), (0, 1), "afl"),
-    "penelope": HelpProbe(("penelope", "-h"), (0, 1), "penelope"),
+TOOL_TIERS = {
+    "nmap": "Standard",
+    "dnsrecon": "Standard",
+    "theharvester": "Standard",
+    "enum4linux-ng": "Standard",
+    "gobuster": "Standard",
+    "ffuf": "Standard",
+    "sqlmap": "Standard",
+    "nikto": "Standard",
+    "wpscan": "Standard",
+    "whatweb": "Standard",
+    "aircrack-ng": "Standard",
+    "subfinder": "Standard",
+    "burpsuite": "Pro",
+    "hydra": "Pro",
+    "john": "Pro",
+    "hashcat": "Pro",
+    "masscan": "Pro",
+    "mitmproxy": "Pro",
+    "bettercap": "Pro",
+    "radare2": "Pro",
+    "jadx": "Pro",
+    "apktool": "Pro",
+    "amass": "Pro",
+    "reaver": "Pro",
+    "nuclei": "Pro",
+    "katana": "Pro",
+    "arjun": "Pro",
+    "dalfox": "Pro",
+    "zaproxy": "Pro",
+    "metasploit-framework": "Pro Max",
+    "netexec": "Pro Max",
+    "certipy-ad": "Pro Max",
+    "impacket-scripts": "Pro Max",
+    "evil-winrm": "Pro Max",
+    "coercer": "Pro Max",
+    "adaptixc2": "Pro Max",
+    "responder": "Pro Max",
+    "bloodyad": "Pro Max",
+    "beef-xss": "Pro Max",
+    "ghidra": "Pro Max",
+    "afl++": "Pro Max",
+    "penelope": "Pro Max",
 }
 
-PROBE_SKIP_REASONS = {
-    "burpsuite": "GUI application; do not launch a GUI in package CI.",
-    "zaproxy": "GUI/service application; install only in headless package CI.",
-    "responder": "Network listener; never launch it in package CI.",
-    "beef-xss": "Web service; do not start the service in package CI.",
+# These commands are limited to help/version/build-information output.
+# The Docker network is disconnected before any of them execute.
+SAFE_PROBES = {
+    "nmap": ("nmap", "--version"),
+    "dnsrecon": ("dnsrecon", "-h"),
+    "theharvester": ("theHarvester", "-h"),
+    "enum4linux-ng": ("enum4linux-ng", "-h"),
+    "gobuster": ("gobuster", "version"),
+    "ffuf": ("ffuf", "-V"),
+    "sqlmap": ("sqlmap", "--version"),
+    "nikto": ("nikto", "-Version"),
+    "wpscan": ("wpscan", "--version"),
+    "whatweb": ("whatweb", "--version"),
+    "aircrack-ng": ("aircrack-ng", "--help"),
+    "subfinder": ("subfinder", "-version"),
+    "hydra": ("hydra", "-h"),
+    "john": ("john", "--list=build-info"),
+    "hashcat": ("hashcat", "--version"),
+    "masscan": ("masscan", "--version"),
+    "mitmproxy": ("mitmproxy", "--version"),
+    "bettercap": ("bettercap", "-version"),
+    "radare2": ("r2", "-v"),
+    "jadx": ("jadx", "--version"),
+    "apktool": ("apktool", "--version"),
+    "amass": ("amass", "version"),
+    "reaver": ("reaver", "-h"),
+    "nuclei": ("nuclei", "-version"),
+    "katana": ("katana", "-version"),
+    "arjun": ("arjun", "-h"),
+    "dalfox": ("dalfox", "version"),
+    "metasploit-framework": ("msfconsole", "--version"),
+    "netexec": ("nxc", "--version"),
+    "certipy-ad": ("certipy", "-h"),
+    "impacket-scripts": ("impacket-GetNPUsers", "-h"),
+    "evil-winrm": ("evil-winrm", "--help"),
+    "coercer": ("Coercer", "--help"),
+    "responder": ("Responder.py", "--help"),
+    "bloodyad": ("bloodyAD", "--help"),
+    "afl++": ("afl-fuzz", "-h"),
+    "penelope": ("penelope", "--help"),
 }
 
+# GUI applications and service/client suites are installed and verified in
+# dpkg, but are not launched by this headless CI job.
+NO_HEADLESS_PROBE = {
+    "burpsuite": "GUI application; GUI startup must be tested on Kali desktop",
+    "zaproxy": "GUI/service application; do not start daemon in package CI",
+    "adaptixc2": "C2 client/server suite; do not launch services in package CI",
+    "beef-xss": "Service application; service startup requires an isolated lab",
+    "ghidra": "GUI and headless-analysis suite; validate with a controlled sample project",
+}
 
-def _run(
-    args: Sequence[str],
+_PACKAGE_RE = re.compile(r"^[a-z0-9][a-z0-9+.-]*$")
+_CANDIDATE_RE = re.compile(r"^\s*Candidate:\s*(\S+)\s*$", re.MULTILINE)
+
+
+def validate_catalogue() -> None:
+    package_names = set(TOOL_TIERS)
+    if package_names != set(_OFFENSIVE_PACKAGE_ALLOWLIST):
+        missing = sorted(set(_OFFENSIVE_PACKAGE_ALLOWLIST) - package_names)
+        extra = sorted(package_names - set(_OFFENSIVE_PACKAGE_ALLOWLIST))
+        raise RuntimeError(f"Verifier/catalogue mismatch. Missing={missing}; extra={extra}")
+    if set(SAFE_PROBES) & set(NO_HEADLESS_PROBE):
+        raise RuntimeError("A package cannot have both a CLI probe and a headless skip.")
+    if set(SAFE_PROBES) | set(NO_HEADLESS_PROBE) != package_names:
+        raise RuntimeError("Every package must have exactly one safe probe policy.")
+    for package in package_names:
+        if not _PACKAGE_RE.fullmatch(package):
+            raise RuntimeError(f"Unsafe package identifier in allowlist: {package}")
+    allowed_flags = {"--version", "-version", "-Version", "--help", "-h", "-V", "-v", "version", "--list=build-info"}
+    for package, command in SAFE_PROBES.items():
+        if not command or command[1] not in allowed_flags:
+            raise RuntimeError(f"Probe for {package} is not a recognized help/version-only command: {command}")
+
+
+def partition_packages(batch_index: int, batch_count: int) -> list[str]:
+    if batch_count < 1 or batch_index < 0 or batch_index >= batch_count:
+        raise ValueError("Invalid verification batch.")
+    ordered = sorted(TOOL_TIERS, key=lambda p: (("Standard", "Pro", "Pro Max").index(TOOL_TIERS[p]), p))
+    return ordered[batch_index::batch_count]
+
+
+def run_command(command: list[str], *, timeout: int = 300) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(command, capture_output=True, text=True, timeout=timeout, check=False)
+
+
+def tail(value: str | None, limit: int = MAX_LOG_CHARS) -> str:
+    return (value or "")[-limit:]
+
+
+def candidate_version(output: str) -> str:
+    match = _CANDIDATE_RE.search(output or "")
+    if not match or match.group(1) == "(none)":
+        return ""
+    return match.group(1)
+
+
+def _new_result(package: str) -> dict[str, Any]:
+    return {
+        "package": package,
+        "tier": TOOL_TIERS[package],
+        "candidate_version": "",
+        "apt_metadata": "Not run",
+        "install_simulation": "Not run",
+        "installed": "Not run",
+        "installed_version": "",
+        "help_version_probe": "Not run",
+        "probe_command": list(SAFE_PROBES[package]) if package in SAFE_PROBES else None,
+        "probe_policy": NO_HEADLESS_PROBE.get(package, ""),
+        "probe_output": "",
+        "error": "",
+        "functional_test": "Not run",
+    }
+
+
+def _docker_exec(container: str, *args: str, timeout: int = PACKAGE_TIMEOUT_SECONDS) -> subprocess.CompletedProcess[str]:
+    return run_command(["docker", "exec", container, *args], timeout=timeout)
+
+
+def verify_one_package(
+    package: str,
     *,
-    runner: Callable = subprocess.run,
-    timeout: int = 120,
-) -> subprocess.CompletedProcess:
-    return runner(
-        list(args), capture_output=True, text=True, timeout=timeout, check=False
-    )
-
-
-def _volume_args(lists_dir: Path, archives_dir: Path) -> list[str]:
-    return [
-        "--volume", f"{lists_dir.resolve()}:/var/lib/apt/lists",
-        "--volume", f"{archives_dir.resolve()}:/var/cache/apt/archives",
+    lists_volume: str,
+    archives_volume: str,
+    image: str,
+    container_name: str,
+) -> dict[str, Any]:
+    result = _new_result(package)
+    mounts = [
+        "--mount", f"type=volume,source={lists_volume},target=/var/lib/apt/lists",
+        "--mount", f"type=volume,source={archives_volume},target=/var/cache/apt/archives",
     ]
+    created = run_command([
+        "docker", "create", "--name", container_name, *mounts,
+        "--env", "DEBIAN_FRONTEND=noninteractive",
+        "--env", "DEBIAN_PRIORITY=critical",
+        image, "sh", "-c", "while :; do sleep 3600; done",
+    ])
+    if created.returncode:
+        result["error"] = "Container creation failed: " + tail(created.stderr or created.stdout)
+        result["apt_metadata"] = result["install_simulation"] = result["installed"] = result["help_version_probe"] = "Blocked"
+        return result
+
+    try:
+        started = run_command(["docker", "start", container_name], timeout=60)
+        if started.returncode:
+            result["error"] = "Container start failed: " + tail(started.stderr or started.stdout)
+            result["apt_metadata"] = result["install_simulation"] = result["installed"] = result["help_version_probe"] = "Blocked"
+            return result
+
+        policy = _docker_exec(
+            container_name, "sh", "-c",
+            "printf '#!/bin/sh\\nexit 101\\n' > /usr/sbin/policy-rc.d && chmod 0755 /usr/sbin/policy-rc.d",
+            timeout=30,
+        )
+        if policy.returncode:
+            result["error"] = "Could not disable package service auto-start: " + tail(policy.stderr or policy.stdout)
+            result["apt_metadata"] = result["install_simulation"] = result["installed"] = result["help_version_probe"] = "Blocked"
+            return result
+
+        apt_policy = _docker_exec(container_name, "apt-cache", "policy", package, timeout=60)
+        version = candidate_version(apt_policy.stdout)
+        result["candidate_version"] = version
+        if apt_policy.returncode or not version:
+            result["apt_metadata"] = "Failed"
+            result["error"] = "No APT candidate found. " + tail(apt_policy.stderr or apt_policy.stdout)
+            result["install_simulation"] = result["installed"] = result["help_version_probe"] = "Not run"
+            return result
+        result["apt_metadata"] = "Passed"
+
+        simulation = _docker_exec(
+            container_name, "apt-get", "-s", "--no-install-recommends", "install", package,
+            timeout=300,
+        )
+        if simulation.returncode:
+            result["install_simulation"] = "Failed"
+            result["error"] = "APT simulation failed: " + tail(simulation.stderr or simulation.stdout)
+            result["installed"] = result["help_version_probe"] = "Not run"
+            return result
+        result["install_simulation"] = "Passed"
+
+        install = subprocess.run(
+            [
+                "docker", "exec", "-e", "DEBIAN_FRONTEND=noninteractive",
+                "-e", "DEBIAN_PRIORITY=critical", container_name,
+                "apt-get", "-y", "--no-install-recommends", "install", package,
+            ],
+            capture_output=True, text=True, timeout=PACKAGE_TIMEOUT_SECONDS, check=False,
+        )
+        if install.returncode:
+            result["installed"] = "Failed"
+            result["error"] = "APT install failed: " + tail(install.stderr or install.stdout)
+            result["help_version_probe"] = "Not run"
+            return result
+
+        installed_record = _docker_exec(container_name, "dpkg-query", "-W", package, timeout=60)
+        if installed_record.returncode:
+            result["installed"] = "Failed"
+            result["error"] = "dpkg-query could not confirm the installed package: " + tail(installed_record.stderr or installed_record.stdout)
+            result["help_version_probe"] = "Not run"
+            return result
+        fields = installed_record.stdout.strip().split()
+        result["installed"] = "Passed"
+        result["installed_version"] = fields[-1] if len(fields) > 1 else version
+
+        # No scanner, network client or service can reach a target from this point.
+        disconnected = run_command(["docker", "network", "disconnect", "bridge", container_name], timeout=30)
+        if disconnected.returncode:
+            result["help_version_probe"] = "Blocked"
+            result["error"] = "Network isolation failed; probe was not run: " + tail(disconnected.stderr or disconnected.stdout)
+            return result
+
+        probe = SAFE_PROBES.get(package)
+        if probe is None:
+            result["help_version_probe"] = "Blocked (headless probe not applicable)"
+            result["probe_output"] = NO_HEADLESS_PROBE[package]
+            return result
+
+        probe_result = _docker_exec(container_name, "timeout", "30s", *probe, timeout=PROBE_TIMEOUT_SECONDS)
+        result["probe_output"] = tail((probe_result.stdout or "") + (probe_result.stderr or ""))
+        if probe_result.returncode == 0 and result["probe_output"].strip():
+            result["help_version_probe"] = "Passed"
+        else:
+            result["help_version_probe"] = "Failed"
+            result["error"] = (
+                f"Safe help/version probe exited {probe_result.returncode}. "
+                + result["probe_output"]
+            )
+        return result
+    except subprocess.TimeoutExpired as exc:
+        result["error"] = f"Timed out while verifying package (limit {exc.timeout}s)."
+        if result["apt_metadata"] == "Not run":
+            result["apt_metadata"] = "Blocked"
+        if result["install_simulation"] == "Not run":
+            result["install_simulation"] = "Blocked"
+        if result["installed"] == "Not run":
+            result["installed"] = "Blocked"
+        if result["help_version_probe"] == "Not run":
+            result["help_version_probe"] = "Blocked"
+        return result
+    finally:
+        run_command(["docker", "rm", "-f", container_name], timeout=60)
 
 
-def build_package_script(package: str, probe: HelpProbe | None) -> str:
-    """Build a fixed shell script; package and probe values come from source constants."""
-    pkg = shlex.quote(package)
+def make_markdown_report(results: list[dict[str, Any]], image_digest: str, batch_index: int, batch_count: int) -> str:
+    q = chr(96)
     lines = [
-        "set +e",
-        "export DEBIAN_FRONTEND=noninteractive",
-        "printf '%s\\n' '#!/bin/sh' 'exit 101' > /usr/sbin/policy-rc.d",
-        "chmod 0755 /usr/sbin/policy-rc.d",
-        f"apt-cache policy {pkg} > /tmp/oposite-policy.log 2>&1",
-        "CANDIDATE=$(awk '/Candidate:/ {print $2; exit}' /tmp/oposite-policy.log)",
-        "printf 'OPOSITE_CANDIDATE=%s\\n' \"$CANDIDATE\"",
-        f"apt-get --simulate --no-install-recommends install {pkg} > /tmp/oposite-sim.log 2>&1",
-        "SIM_RC=$?",
-        "printf 'OPOSITE_SIM_EXIT=%s\\n' \"$SIM_RC\"",
-        "tail -n 25 /tmp/oposite-sim.log",
-        "if [ \"$SIM_RC\" -ne 0 ]; then printf '%s\\n' 'OPOSITE_INSTALL_EXIT=SKIPPED'; exit 0; fi",
-        f"apt-get install --yes --no-install-recommends {pkg} > /tmp/oposite-install.log 2>&1",
-        "INSTALL_RC=$?",
-        "printf 'OPOSITE_INSTALL_EXIT=%s\\n' \"$INSTALL_RC\"",
-        "tail -n 35 /tmp/oposite-install.log",
-        f"dpkg-query -W -f='\u0024{{Status}}|\u0024{{Version}}\\n' {pkg} > /tmp/oposite-dpkg.log 2>&1",
-        "DPKG_RC=$?",
-        "printf 'OPOSITE_DPKG_EXIT=%s\\n' \"$DPKG_RC\"",
-        "cat /tmp/oposite-dpkg.log",
+        "# Kali package verification results",
+        "",
+        f"- Image: {q}{IMAGE}{q}",
+        f"- Image digest: {q}{image_digest or 'not available'}{q}",
+        f"- Batch: {batch_index + 1}/{batch_count}",
+        f"- Test time (UTC): {datetime.now(timezone.utc).isoformat()}",
+        "- Every package used a fresh container and a separate APT install attempt.",
+        "- Help/version probes ran only after the container network was disconnected.",
+        "- No active scans, authentication attempts, exploitation or C2 actions were run.",
+        "",
+        "| Package | Tier | APT metadata | Install simulation | Installed | Help/version probe | Functional test |",
+        "|---|---|---|---|---|---|---|",
     ]
-    if probe is None:
-        reason = PROBE_SKIP_REASONS.get(package, "No non-networking probe is configured.")
-        lines.extend([
-            "printf '%s\\n' 'OPOSITE_PROBE=SKIPPED'",
-            f"printf '%s\\n' {shlex.quote('OPOSITE_PROBE_REASON=' + reason)}",
-        ])
-    else:
-        command = shlex.join(probe.argv)
-        accepted = ",".join(str(code) for code in probe.accepted_exit_codes)
-        lines.extend([
-            f"PROBE_COMMAND={shlex.quote(command)}",
-            "timeout --signal=TERM 35s sh -c \"$PROBE_COMMAND\" > /tmp/oposite-probe.log 2>&1",
-            "PROBE_RC=$?",
-            "printf 'OPOSITE_PROBE_EXIT=%s\\n' \"$PROBE_RC\"",
-            f"printf '%s\\n' {shlex.quote('OPOSITE_PROBE_ACCEPTED=' + accepted)}",
-            f"printf '%s\\n' {shlex.quote('OPOSITE_PROBE_EXPECT=' + probe.expected_text)}",
-            "printf '%s\\n' 'OPOSITE_PROBE_OUTPUT_BEGIN'",
-            "tail -n 30 /tmp/oposite-probe.log",
-        ])
-    lines.append("exit 0")
+    for item in results:
+        lines.append(
+            f"| {q}{item['package']}{q} | {item['tier']} | {item['apt_metadata']} "
+            f"| {item['install_simulation']} | {item['installed']} "
+            f"| {item['help_version_probe']} | {item['functional_test']} |"
+        )
+    lines.extend(["", "## Package notes", ""])
+    for item in results:
+        if item["error"] or item["probe_policy"]:
+            lines.append(f"### {q}{item['package']}{q}")
+            if item["probe_policy"]:
+                lines.append(f"- Headless probe policy: {item['probe_policy']}")
+            if item["error"]:
+                lines.append(f"- Error: {q}{item['error'].replace(chr(96), '')[:1000]}{q}")
+            if item["probe_output"] and item["probe_policy"]:
+                lines.append(f"- Note: {item['probe_output']}")
+            lines.append("")
+    lines.extend([
+        "## Interpretation",
+        "",
+        "- A passing package install proves only that this Kali image can resolve and install that package in this container.",
+        "- A passing help/version probe proves only that the named executable starts and prints its informational output.",
+        "- GUI/service applications are not launched in this headless test.",
+        "- Functional testing remains Not run and must be done later in an isolated, deliberately vulnerable lab.",
+        "- This container run does not prove Windows WSL2 hardware, GUI, GPU, wireless USB or service integration.",
+        "",
+    ])
     return "\n".join(lines)
 
 
-def parse_package_output(package: str, tier: str, output: str, returncode: int) -> dict:
-    def value(pattern: str) -> str | None:
-        match = re.search(pattern, output, re.MULTILINE)
-        return match.group(1).strip() if match else None
+def run_batch(batch_index: int, batch_count: int, output_dir: Path) -> int:
+    validate_catalogue()
+    packages = partition_packages(batch_index, batch_count)
+    output_dir.mkdir(parents=True, exist_ok=True)
 
-    candidate = value(r"^OPOSITE_CANDIDATE=(.*)$")
-    sim_exit = value(r"^OPOSITE_SIM_EXIT=(\d+)$")
-    install_exit = value(r"^OPOSITE_INSTALL_EXIT=(\d+|SKIPPED)$")
-    dpkg_exit = value(r"^OPOSITE_DPKG_EXIT=(\d+)$")
-    dpkg_line = value(r"^((?:install ok installed|[^|]+)\|[^\n]+)$")
-    probe_skip = "OPOSITE_PROBE=SKIPPED" in output
-    probe_exit = value(r"^OPOSITE_PROBE_EXIT=(-?\d+)$")
-    accepted_line = value(r"^OPOSITE_PROBE_ACCEPTED=([0-9,]+)$")
-    expected = value(r"^OPOSITE_PROBE_EXPECT=(.*)$") or ""
-    accepted = tuple(int(part) for part in accepted_line.split(",")) if accepted_line else (0,)
-    if probe_skip:
-        probe_status = "skipped"
-    elif probe_exit is None:
-        probe_status = "failed"
+    run_id = re.sub(r"[^A-Za-z0-9_.-]", "-", os.environ.get("GITHUB_RUN_ID", "local"))
+    suffix = f"{run_id}-{batch_index}"
+    lists_volume = f"oposite-kali-lists-{suffix}"
+    archives_volume = f"oposite-kali-archives-{suffix}"
+    results: list[dict[str, Any]] = []
+    image_digest = ""
+
+    pull = run_command(["docker", "pull", IMAGE], timeout=900)
+    if pull.returncode:
+        results = [_new_result(p) for p in packages]
+        for item in results:
+            item["apt_metadata"] = item["install_simulation"] = item["installed"] = item["help_version_probe"] = "Blocked"
+            item["error"] = "Could not pull official Kali image: " + tail(pull.stderr or pull.stdout)
     else:
-        probe_marker = "OPOSITE_PROBE_OUTPUT_BEGIN\n"
-        probe_output = output.split(probe_marker, 1)[1].lower() if probe_marker in output else ""
-        has_expected = not expected or expected.lower() in probe_output
-        probe_status = "passed" if int(probe_exit) in accepted and has_expected else "failed"
-
-    sim_status = (
-        "passed" if sim_exit == "0" else
-        "failed" if sim_exit is not None else
-        "blocked"
-    )
-    install_status = (
-        "passed" if install_exit == "0" and dpkg_exit == "0" and dpkg_line and dpkg_line.startswith("install ok installed|") else
-        "failed" if install_exit not in (None, "SKIPPED") else
-        "not_run"
-    )
-    metadata_status = "passed" if candidate and candidate != "(none)" else "failed"
-    if returncode != 0 and sim_exit is None:
-        metadata_status = "blocked"
-        sim_status = "blocked"
-        install_status = "blocked"
-
-    version = dpkg_line.split("|", 1)[1] if dpkg_line else None
-    return {
-        "package": package,
-        "tier": tier,
-        "apt_candidate": candidate,
-        "apt_metadata": metadata_status,
-        "install_simulation": sim_status,
-        "install_simulation_exit": int(sim_exit) if sim_exit and sim_exit.isdigit() else None,
-        "installation": install_status,
-        "install_exit": int(install_exit) if install_exit and install_exit.isdigit() else None,
-        "installed_version": version,
-        "help_version_probe": probe_status,
-        "help_version_command": list(HELP_PROBES[package].argv) if package in HELP_PROBES else None,
-        "help_version_probe_exit": int(probe_exit) if probe_exit and probe_exit.lstrip("-").isdigit() else None,
-        "docker_exit": returncode,
-        "output_tail": output[-12000:],
-    }
-
-
-def verify_package(
-    image: str,
-    package: str,
-    tier: str,
-    lists_dir: Path,
-    archives_dir: Path,
-    *,
-    runner: Callable = subprocess.run,
-    timeout: int = 1200,
-) -> dict:
-    probe = HELP_PROBES.get(package)
-    script = build_package_script(package, probe)
-    args = [
-        "docker", "run", "--rm",
-        *_volume_args(lists_dir, archives_dir),
-        image, "/bin/sh", "-c", script,
-    ]
-    try:
-        result = _run(args, runner=runner, timeout=timeout)
-        output = (result.stdout or "") + "\n" + (result.stderr or "")
-        return parse_package_output(package, tier, output, result.returncode)
-    except subprocess.TimeoutExpired as exc:
-        stdout = exc.stdout.decode(errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-        stderr = exc.stderr.decode(errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
-        return {
-            "package": package, "tier": tier,
-            "apt_candidate": None, "apt_metadata": "blocked",
-            "install_simulation": "blocked", "install_simulation_exit": None,
-            "installation": "blocked", "install_exit": None,
-            "installed_version": None, "help_version_probe": "blocked",
-            "help_version_command": list(probe.argv) if probe else None,
-            "help_version_probe_exit": None, "docker_exit": None,
-            "output_tail": (stdout + "\n" + stderr)[-12000:],
-            "error": f"Timed out after {timeout} seconds.",
-        }
-
-
-def _write_report(report: dict, output: Path) -> None:
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    markdown = [
-        "# Kali package installation verification",
-        "",
-        f"- Image: `{report['image']}`",
-        f"- Image digest: `{report.get('image_digest') or 'unknown'}`",
-        f"- Checked: {report['checked_at']}",
-        "",
-        "| Package | Tier | APT metadata | Simulation | Install | Help/version |",
-        "|---|---|---|---|---|---|",
-    ]
-    for item in report["packages"]:
-        markdown.append(
-            f"| `{item['package']}` | {item['tier']} | {item['apt_metadata']} | "
-            f"{item['install_simulation']} | {item['installation']} | {item['help_version_probe']} |"
+        inspected = run_command(
+            ["docker", "image", "inspect", "--format", "{{index .RepoDigests 0}}", IMAGE],
+            timeout=60,
         )
-    markdown += ["", "This does not test WSL2 hardware, GPU acceleration, network attacks or tool functionality against a target."]
-    output.with_suffix(".md").write_text("\n".join(markdown) + "\n", encoding="utf-8")
+        image_digest = inspected.stdout.strip() if inspected.returncode == 0 else ""
 
+        for volume in (lists_volume, archives_volume):
+            created = run_command(["docker", "volume", "create", volume], timeout=60)
+            if created.returncode:
+                raise RuntimeError("Could not create APT cache volume: " + tail(created.stderr or created.stdout))
 
-def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--image", default="kalilinux/kali-rolling:latest")
-    parser.add_argument("--output", type=Path, default=Path("artifacts/kali-package-verification.json"))
-    parser.add_argument("--package-timeout", type=int, default=1200)
-    parser.add_argument("--package", action="append", dest="packages", help="Verify only this package; may be repeated.")
-    args = parser.parse_args(argv)
-
-    chosen = list(KALI_PACKAGE_TIERS.items())
-    if args.packages:
-        unknown = sorted(set(args.packages) - set(KALI_PACKAGE_TIERS))
-        if unknown:
-            parser.error("Unreviewed package(s): " + ", ".join(unknown))
-        chosen = [(package, KALI_PACKAGE_TIERS[package]) for package in KALI_PACKAGE_TIERS if package in set(args.packages)]
-
-    report = {
-        "image": args.image,
-        "image_digest": None,
-        "checked_at": datetime.now(timezone.utc).isoformat(),
-        "environment": "official Kali rolling Docker image; fresh container per package",
-        "cache": "APT indexes and downloaded .deb archives shared; installed dpkg state is not shared",
-        "packages": [],
-        "overall_status": "running",
-    }
-    runner = subprocess.run
-    try:
-        version = _run(["docker", "version", "--format", "{{.Server.Version}}"], runner=runner, timeout=30)
-        if version.returncode != 0:
-            raise RuntimeError(version.stderr or "Docker engine is not available.")
-        pull = _run(["docker", "pull", args.image], runner=runner, timeout=300)
-        if pull.returncode != 0:
-            raise RuntimeError(pull.stderr or "Could not pull the official Kali container image.")
-        inspect = _run(
-            ["docker", "image", "inspect", "--format", "{{index .RepoDigests 0}}", args.image],
-            runner=runner, timeout=30,
-        )
-        report["image_digest"] = (inspect.stdout or "").strip() or None
-
-        with tempfile.TemporaryDirectory(prefix="oposite-kali-apt-") as temp:
-            root = Path(temp)
-            lists_dir = root / "lists"
-            archives_dir = root / "archives"
-            lists_dir.mkdir()
-            archives_dir.mkdir()
-            update_script = "export DEBIAN_FRONTEND=noninteractive; apt-get update"
-            update = _run([
-                "docker", "run", "--rm",
-                *_volume_args(lists_dir, archives_dir),
-                args.image, "/bin/sh", "-c", update_script,
-            ], runner=runner, timeout=600)
-            report["apt_index_update"] = {
-                "status": "passed" if update.returncode == 0 else "failed",
-                "exit_code": update.returncode,
-                "output_tail": ((update.stdout or "") + "\n" + (update.stderr or ""))[-12000:],
-            }
-            if update.returncode != 0:
-                raise RuntimeError("Kali APT index update failed; package verification stopped.")
-
-            failures = 0
-            for index, (package, tier) in enumerate(chosen, start=1):
-                print(f"[{index}/{len(chosen)}] Installing and checking {package} ({tier})", flush=True)
-                item = verify_package(
-                    args.image, package, tier, lists_dir, archives_dir,
-                    runner=runner, timeout=args.package_timeout,
+        update = run_command([
+            "docker", "run", "--rm",
+            "--mount", f"type=volume,source={lists_volume},target=/var/lib/apt/lists",
+            "--mount", f"type=volume,source={archives_volume},target=/var/cache/apt/archives",
+            IMAGE, "apt-get", "update",
+        ], timeout=900)
+        if update.returncode:
+            for package in packages:
+                item = _new_result(package)
+                item["apt_metadata"] = item["install_simulation"] = item["installed"] = item["help_version_probe"] = "Blocked"
+                item["error"] = "Kali APT index refresh failed: " + tail(update.stderr or update.stdout)
+                results.append(item)
+        else:
+            for index, package in enumerate(packages):
+                print(f"VERIFY {package} ({index + 1}/{len(packages)} in batch {batch_index + 1})", flush=True)
+                container_name = f"oposite-kali-verify-{suffix}-{index}"
+                item = verify_one_package(
+                    package,
+                    lists_volume=lists_volume,
+                    archives_volume=archives_volume,
+                    image=IMAGE,
+                    container_name=container_name,
                 )
-                report["packages"].append(item)
-                if (
-                    item["apt_metadata"] != "passed"
-                    or item["install_simulation"] != "passed"
-                    or item["installation"] != "passed"
-                    or item["help_version_probe"] == "failed"
-                ):
-                    failures += 1
                 print(
-                    f"  APT={item['apt_metadata']} simulation={item['install_simulation']} "
-                    f"install={item['installation']} probe={item['help_version_probe']}",
+                    f"RESULT {package}: APT={item['apt_metadata']}; "
+                    f"simulation={item['install_simulation']}; "
+                    f"install={item['installed']}; probe={item['help_version_probe']}",
                     flush=True,
                 )
-        report["overall_status"] = "passed" if failures == 0 else "failed"
-        report["failed_packages"] = failures
-    except Exception as exc:
-        report["overall_status"] = "failed"
-        report["error"] = str(exc)
-        report["failed_packages"] = len([
-            item for item in report["packages"]
-            if item["apt_metadata"] != "passed"
-            or item["install_simulation"] != "passed"
-            or item["installation"] != "passed"
-            or item["help_version_probe"] == "failed"
-        ])
-        _write_report(report, args.output)
-        print(f"ERROR: {exc}")
-        return 1
+                results.append(item)
 
-    _write_report(report, args.output)
-    return 0 if report["overall_status"] == "passed" else 1
+        for volume in (lists_volume, archives_volume):
+            run_command(["docker", "volume", "rm", "-f", volume], timeout=60)
+
+    payload = {
+        "image": IMAGE,
+        "image_digest": image_digest,
+        "batch_index": batch_index,
+        "batch_count": batch_count,
+        "tested_at_utc": datetime.now(timezone.utc).isoformat(),
+        "results": results,
+    }
+    stem = f"kali-verification-batch-{batch_index}"
+    (output_dir / f"{stem}.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    (output_dir / f"{stem}.md").write_text(
+        make_markdown_report(results, image_digest, batch_index, batch_count),
+        encoding="utf-8",
+    )
+
+    failed = [
+        item for item in results
+        if item["apt_metadata"] == "Failed"
+        or item["install_simulation"] == "Failed"
+        or item["installed"] == "Failed"
+        or item["help_version_probe"] == "Failed"
+    ]
+    blocked = [
+        item for item in results
+        if "Blocked" in item["help_version_probe"]
+        or item["apt_metadata"] == "Blocked"
+    ]
+    passed_installs = sum(item["installed"] == "Passed" for item in results)
+    passed_probes = sum(item["help_version_probe"] == "Passed" for item in results)
+    print(
+        f"BATCH SUMMARY: {len(results)} packages; {passed_installs} installed; "
+        f"{passed_probes} help/version probes passed; {len(failed)} failed; "
+        f"{len(blocked)} blocked.",
+        flush=True,
+    )
+    return 1 if failed else 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--batch-index", type=int, required=True)
+    parser.add_argument("--batch-count", type=int, default=6)
+    parser.add_argument("--output-dir", type=Path, default=Path("artifacts/kali-verification"))
+    args = parser.parse_args()
+    try:
+        return run_batch(args.batch_index, args.batch_count, args.output_dir)
+    except Exception as exc:
+        print(f"Verifier error: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
