@@ -24,6 +24,22 @@ on:
       - 'tests/**'
       - 'requirements.txt'
       - 'pyproject.toml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'backend/**'
+      - 'gui/**'
+      - 'engine/**'
+      - 'parser/**'
+      - 'reporting/**'
+      - 'guardian/**'
+      - 'security_redaction.py'
+      - 'scripts/*.py'
+      - 'tools_service/*.py'
+      - 'tests/**'
+      - 'requirements.txt'
+      - 'pyproject.toml'
   workflow_dispatch: {}
 jobs:
   python-checks:
