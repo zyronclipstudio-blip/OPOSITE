@@ -264,9 +264,9 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertFalse(kwargs.get("shell", False))
     def test_verification_uses_read_only_apt_checks_and_safe_version_probe(self):
         runner = Mock(side_effect=[
-            subprocess.CompletedProcess([], 0, "nmap:\\n  Installed: 7.95\\n  Candidate: 7.95\\n", ""),
+            subprocess.CompletedProcess([], 0, "nmap:\n  Installed: 7.95\n  Candidate: 7.95\n", ""),
             subprocess.CompletedProcess([], 0, "Inst nmap (7.95 Kali: rolling)", ""),
-            subprocess.CompletedProcess([], 0, "installed\\t7.95", ""),
+            subprocess.CompletedProcess([], 0, "installed\t7.95", ""),
             subprocess.CompletedProcess([], 0, "Nmap version 7.95", ""),
         ])
         catalog = KaliPackageCatalog(run=runner)
@@ -283,12 +283,14 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertEqual(result["functional_test_status"], "not_run")
         calls = [call.args[0][-2:] for call in runner.call_args_list]
         self.assertEqual(calls[-1], ["nmap", "--version"])
-        self.assertTrue(all("apt-get" not in call.args[0][0] or "--simulate" in call.args[0] for call in runner.call_args_list))
+        self.assertIn("--simulate", runner.call_args_list[1].args[0])
+        self.assertEqual(runner.call_args_list[0].args[0][-2:], ["policy", "nmap"])
+        self.assertEqual(runner.call_args_list[2].args[0][-1], "nmap")
         self.assertEqual(len(runner.call_args_list), 4)
 
     def test_verification_marks_missing_package_as_not_installed(self):
         runner = Mock(side_effect=[
-            subprocess.CompletedProcess([], 0, "nmap:\\n  Candidate: 7.95\\n", ""),
+            subprocess.CompletedProcess([], 0, "nmap:\n  Candidate: 7.95\n", ""),
             subprocess.CompletedProcess([], 0, "Inst nmap (7.95 Kali: rolling)", ""),
             subprocess.CompletedProcess([], 1, "", "no packages found"),
         ])
