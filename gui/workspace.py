@@ -574,7 +574,7 @@ class DesktopWorkspace:
         actions.grid_columnconfigure(1, weight=1, uniform="welcome-actions")
         action_items = (
             ("Discover Tools", "Browse the curated catalogue and review each tool.", self.app._open_tools_panel),
-            ("Kali Linux Setup", "Configure the local environment used for installations.", self.app._open_settings),
+            ("Kali Linux Setup", "Configure the local environment used for installations.", self.app._open_kali_setup),
             ("Authorized Scope", "Manage systems you own or have permission to test.", self.app._open_scope_manager),
             ("Recent Activity", "Review recent activity and history.", self.app._open_history_search),
         )
