@@ -233,6 +233,51 @@ _OFFENSIVE_PACKAGE_ALLOWLIST = {
 }
 
 
+
+# Exact non-networking probes used after a package is installed. These commands
+# request version/help output only; they never accept targets or start scans.
+# Packages without a safe, stable CLI probe are deliberately marked manual.
+KALI_SAFE_PROBES = {
+    "nmap": ((("nmap", "--version"), (0,)),),
+    "dnsrecon": ((("dnsrecon", "--help"), (0, 1)),),
+    "theharvester": ((("theHarvester", "-h"), (0, 1)),),
+    "enum4linux-ng": ((("enum4linux-ng", "--help"), (0, 1)),),
+    "gobuster": ((("gobuster", "version"), (0,)),),
+    "ffuf": ((("ffuf", "-V"), (0,)),),
+    "sqlmap": ((("sqlmap", "--version"), (0,)),),
+    "nikto": ((("nikto", "-Version"), (0, 1)),),
+    "wpscan": ((("wpscan", "--version"), (0,)),),
+    "whatweb": ((("whatweb", "--version"), (0,)),),
+    "aircrack-ng": ((("aircrack-ng", "--help"), (0, 1)),),
+    "subfinder": ((("subfinder", "-version"), (0,)),),
+    "hydra": ((("hydra", "-h"), (0, 1)),),
+    "john": ((("john", "--list=build-info"), (0,)),),
+    "hashcat": ((("hashcat", "--version"), (0,)),),
+    "masscan": ((("masscan", "--version"), (0,)),),
+    "mitmproxy": ((("mitmproxy", "--version"), (0,)),),
+    "bettercap": ((("bettercap", "-version"), (0,)),),
+    "radare2": ((("r2", "-v"), (0,)),),
+    "jadx": ((("jadx", "--version"), (0,)),),
+    "apktool": ((("apktool", "--version"), (0,)),),
+    "amass": ((("amass", "version"), (0,)),),
+    "reaver": ((("reaver", "-h"), (0, 1)),),
+    "nuclei": ((("nuclei", "-version"), (0,)),),
+    "katana": ((("katana", "-version"), (0,)),),
+    "arjun": ((("arjun", "-h"), (0, 1)),),
+    "dalfox": ((("dalfox", "version"), (0,)),),
+    "netexec": ((("nxc", "--version"), (0,)),),
+    "certipy-ad": ((("certipy", "-h"), (0, 1)),),
+    "impacket-scripts": (
+        (("impacket-GetUserSPNs", "-h"), (0, 1)),
+        (("impacket-secretsdump", "-h"), (0, 1)),
+    ),
+    "evil-winrm": ((("evil-winrm", "--help"), (0, 1)),),
+    "coercer": ((("coercer", "--help"), (0, 1)),),
+    "responder": ((("responder", "--help"), (0, 1)),),
+    "bloodyad": ((("bloodyAD", "--help"), (0, 1)),),
+    "afl++": ((("afl-showmap", "-h"), (0, 1)),),
+}
+
 def _has_offensive_purpose(package: str, description: str) -> bool:
     """Admit only packages explicitly reviewed for OPOSITE's offensive catalogue."""
     return bool(
@@ -386,7 +431,9 @@ class KaliPackageCatalog:
             if not _has_offensive_purpose(package, description):
                 continue
             category = memberships[0][0]
-            tier = classify_tier(package, (item[1] for item in memberships))
+            tier = KALI_PACKAGE_TIERS.get(package)
+            if tier is None:
+                continue
             tools.append(KaliTool(
                 package=package,
                 name=package.replace("-", " ").title(),
@@ -436,6 +483,86 @@ class KaliPackageCatalog:
             ['apt-get', '--simulate', '--no-install-recommends', 'install', *unique],
             distro=self.distro, run=self._run, timeout=180,
         )
+
+    def verify_package(self, package: str) -> dict:
+        """Run read-only APT checks and safe local help/version probes for one package."""
+        package = self._validated_selection([package])[0]
+        result = {
+            "package": package,
+            "tier": KALI_PACKAGE_TIERS[package],
+            "metadata_status": "not_checked",
+            "candidate_version": "",
+            "simulation_status": "not_checked",
+            "simulation_output": "",
+            "installed_status": "not_checked",
+            "installed_version": "",
+            "probe_status": "not_run",
+            "probes": [],
+            "functional_test_status": "not_run",
+        }
+
+        policy = _run_wsl(
+            ["apt-cache", "policy", package],
+            distro=self.distro, run=self._run, timeout=45,
+        )
+        policy_output = (policy.stdout or "") + "\\n" + (policy.stderr or "")
+        candidate = re.search(r"^\\s*Candidate:\\s*(\\S+)", policy_output, re.M)
+        result["candidate_version"] = candidate.group(1) if candidate else ""
+        result["metadata_status"] = (
+            "passed" if policy.returncode == 0 and result["candidate_version"]
+            and result["candidate_version"] != "(none)" else "failed"
+        )
+
+        simulation = _run_wsl(
+            ["apt-get", "--simulate", "--no-install-recommends", "install", package],
+            distro=self.distro, run=self._run, timeout=180,
+        )
+        result["simulation_status"] = "passed" if simulation.returncode == 0 else "failed"
+        result["simulation_output"] = (
+            (simulation.stdout or "") + "\\n" + (simulation.stderr or "")
+        ).strip()[-4000:]
+
+        installed = _run_wsl(
+            ["dpkg-query", "-W", "-f=${db:Status-Status}\\t${Version}", package],
+            distro=self.distro, run=self._run, timeout=45,
+        )
+        installed_fields = (installed.stdout or "").strip().split("\\t", 1)
+        if installed.returncode == 0 and len(installed_fields) == 2 and installed_fields[0] == "installed":
+            result["installed_status"] = "passed"
+            result["installed_version"] = installed_fields[1].strip()
+        else:
+            result["installed_status"] = "not_installed"
+
+        if result["installed_status"] == "passed":
+            probes = KALI_SAFE_PROBES.get(package, ())
+            if not probes:
+                result["probe_status"] = "manual_review_required"
+            else:
+                for command, accepted_codes in probes:
+                    try:
+                        probe = _run_wsl(
+                            list(command), distro=self.distro,
+                            run=self._run, timeout=30,
+                        )
+                        output = ((probe.stdout or "") + "\\n" + (probe.stderr or "")).strip()
+                        result["probes"].append({
+                            "command": list(command),
+                            "status": "passed" if probe.returncode in accepted_codes else "failed",
+                            "returncode": probe.returncode,
+                            "output": output[-1500:],
+                        })
+                    except (OSError, subprocess.SubprocessError) as exc:
+                        result["probes"].append({
+                            "command": list(command),
+                            "status": "failed",
+                            "error": str(exc)[:500],
+                        })
+                result["probe_status"] = (
+                    "passed" if result["probes"] and all(item["status"] == "passed" for item in result["probes"])
+                    else "failed"
+                )
+        return result
+
     def refresh_args(self) -> list[str]:
         """Return the interactive command used to refresh APT indexes."""
         return [
