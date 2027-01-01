@@ -364,7 +364,6 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             "Select visible",
             "Download selected",
             "Install / update selected",
-            "Download all catalogue tools",
         ):
             with self.subTest(label=label):
                 self.assertIn(label, buttons)

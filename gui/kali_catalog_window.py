@@ -109,7 +109,6 @@ class KaliCatalogWindow:
         self._button(actions, "Download selected", self._download_selected).pack(side=tk.LEFT, padx=(6, 0))
         self._button(actions, "Install / update selected", self._install_selected, primary=True).pack(side=tk.LEFT, padx=(6, 0))
         self._button(actions, "Verify selected", self._verify_selected).pack(side=tk.LEFT, padx=(6, 0))
-        self._button(actions, "Download all catalogue tools", self._download_all).pack(side=tk.RIGHT)
 
         table_card = tk.Frame(
             shell, bg=theme.CARD, padx=5, pady=5,
@@ -567,22 +566,3 @@ class KaliCatalogWindow:
 
         threading.Thread(target=worker, daemon=True).start()
 
-    def _download_all(self):
-        if self._busy:
-            return
-        packages = sorted(
-            package for package, tool in self.tools.items()
-            if tool.tier in theme.get_unlocked_tiers()
-        )
-        if not packages:
-            messagebox.showinfo("Sync the catalogue", "Sync Kali first to discover available packages.", parent=self.win)
-            return
-        if not messagebox.askyesno(
-            "Download all available tools",
-            f"Download all {len(packages)} tools available in your current tiers, plus their dependencies?\n\n"
-            "This can require substantial disk space and bandwidth. Nothing will be installed.",
-            parent=self.win,
-        ):
-            return
-        args = self.catalog.download_all_args(packages, confirmed=True)
-        self._launch_command(args, f"Full catalogue download ({len(packages)} tools)")

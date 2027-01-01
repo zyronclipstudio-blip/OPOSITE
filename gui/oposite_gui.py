@@ -750,12 +750,12 @@ class OpositeApp:
         back_btn.place(x=6, y=6)
 
     def _open_kali_setup(self):
-        """Show and manage the local Kali Linux environment used for installs."""
+        """One-switch, animated setup for the local Kali environment."""
         from engine.kali_environment import inspect_environment, install_kali
 
         page = self.workspace.show_section(
             "Kali Linux setup",
-            "OPOSITE prepares the local Linux environment used to install your tools.",
+            "One switch prepares the local environment for your selected tools.",
         )
         card = tk.Frame(
             page, bg=_CARD, highlightbackground=_CARD_BORDER,
@@ -763,10 +763,11 @@ class OpositeApp:
         )
         card.pack(fill=tk.X, anchor="n")
         tk.Label(
-            card, text="LOCAL ENVIRONMENT", bg=_CARD, fg=_GOLD,
-            font=("Segoe UI", 9, "bold"),
+            card, text="OPOSITE  /  LOCAL CYBER ENVIRONMENT", bg=_CARD,
+            fg=_GOLD, font=("Segoe UI", 9, "bold"),
         ).pack(anchor="w")
-        status_var = tk.StringVar(value="Checking Windows and WSL…")
+
+        status_var = tk.StringVar(value="Checking your system…")
         tk.Label(
             card, textvariable=status_var, bg=_CARD, fg=_FG,
             font=("Segoe UI", 14, "bold"), anchor="w",
@@ -775,106 +776,180 @@ class OpositeApp:
         tk.Label(
             card, textvariable=detail_var, bg=_CARD, fg=_MUTED,
             font=_FONT, justify=tk.LEFT, anchor="w", wraplength=650,
-        ).pack(fill=tk.X, pady=(0, 14))
+        ).pack(fill=tk.X, pady=(0, 12))
 
-        actions = tk.Frame(card, bg=_CARD)
-        actions.pack(fill=tk.X)
-        install_button = tk.Button(
-            actions, text="Set up Kali Linux", font=_FONT_BOLD,
-            bg=_GOLD, fg="#171308", activebackground="#ecd18a",
-            relief=tk.FLAT, bd=0, padx=16, pady=9, cursor="hand2",
-        )
-        install_button.pack(side=tk.LEFT)
-        launch_button = tk.Button(
-            actions, text="Open Kali Linux", font=_FONT_BOLD,
-            bg=_CARD_ALT, fg=_GOLD, activebackground=_CARD_HIGHLIGHT,
-            relief=tk.FLAT, bd=0, padx=14, pady=9, cursor="hand2",
-            state=tk.DISABLED,
-        )
-        launch_button.pack(side=tk.LEFT, padx=(8, 0))
+        # Compact cyber-style activity panel: a restrained scan pulse and
+        # grid, using native Tk drawing so it works in the packaged app.
+        visual = tk.Canvas(card, height=104, bg="#0b1016", highlightthickness=1,
+                           highlightbackground=_CARD_BORDER, bd=0)
+        visual.pack(fill=tk.X, pady=(0, 12))
+        tick = {"value": 0, "active": False, "after": None}
+
+        def paint():
+            visual.delete("all")
+            width = max(visual.winfo_width(), 320)
+            height = 104
+            for x in range(0, width, 24):
+                visual.create_line(x, 0, x, height, fill="#17232b")
+            for y in range(0, height, 18):
+                visual.create_line(0, y, width, y, fill="#17232b")
+            cx, cy = width // 2, height // 2
+            visual.create_oval(cx-27, cy-27, cx+27, cy+27, outline="#5b4825", width=1)
+            visual.create_oval(cx-17, cy-17, cx+17, cy+17, outline="#8c6b30", width=1)
+            if tick["active"]:
+                radius = 9 + (tick["value"] % 24)
+                visual.create_oval(cx-radius, cy-radius, cx+radius, cy+radius,
+                                   outline=_GOLD, width=2)
+                y = 10 + (tick["value"] * 7) % 84
+                visual.create_line(14, y, width-14, y, fill="#b18a3d", width=1)
+                visual.create_text(14, 10, text="SYSTEM INITIALIZATION  /  LIVE",
+                                   anchor="nw", fill=_GOLD_SOFT,
+                                   font=("Segoe UI", 7, "bold"))
+            else:
+                visual.create_oval(cx-5, cy-5, cx+5, cy+5, fill=_GOLD, outline="")
+                visual.create_text(14, 10, text="LOCAL ENVIRONMENT  /  STANDBY",
+                                   anchor="nw", fill=_MUTED,
+                                   font=("Segoe UI", 7, "bold"))
+
+        def animate():
+            if not tick["active"] or not visual.winfo_exists():
+                return
+            tick["value"] += 1
+            paint()
+            tick["after"] = self.root.after(70, animate)
+
+        def set_activity(active):
+            tick["active"] = active
+            if not active and tick["after"] is not None:
+                try:
+                    self.root.after_cancel(tick["after"])
+                except tk.TclError:
+                    pass
+                tick["after"] = None
+            paint()
+            if active:
+                animate()
+
+        visual.bind("<Configure>", lambda _event: paint())
+
+        switch = tk.Canvas(card, width=94, height=48, bg=_CARD,
+                           highlightthickness=0, bd=0, cursor="hand2")
+        switch.pack(anchor="w", pady=(0, 6))
+        switch_state = {"on": False, "busy": False}
+
+        def draw_switch():
+            switch.delete("all")
+            on = switch_state["on"]
+            fill = _GOLD if on else "#303943"
+            switch.create_oval(2, 4, 46, 44, fill=fill, outline=fill)
+            switch.create_rectangle(24, 4, 70, 44, fill=fill, outline=fill)
+            switch.create_oval(48, 4, 92, 44, fill=fill, outline=fill)
+            knob_x = 49 if on else 25
+            switch.create_oval(knob_x-16, 8, knob_x+16, 40,
+                               fill="#111820", outline="#e8cf91" if on else "#64717e", width=1)
+
+        def set_switch(on):
+            switch_state["on"] = on
+            draw_switch()
 
         def refresh():
             state = inspect_environment()
             status_var.set(state.summary)
             detail_var.set(state.detail)
             if not state.supported:
-                install_button.configure(state=tk.DISABLED, text="Windows required")
-                launch_button.configure(state=tk.DISABLED)
+                set_switch(False)
+                switch_state["busy"] = True
+                set_activity(False)
+                switch.configure(cursor="arrow")
             elif state.kali_installed and state.kali_wsl_version == 2:
-                install_button.configure(state=tk.DISABLED, text="Kali installed")
-                launch_button.configure(state=tk.NORMAL)
-                detail_var.set(
-                    state.detail + " Open Kali Linux once if it still needs its first-run username and password."
-                )
+                set_switch(True)
+                switch_state["busy"] = False
+                set_activity(False)
+                detail_var.set(state.detail + " Your Kali environment is ready. Choose tools individually in the catalogue.")
             else:
-                install_button.configure(state=tk.NORMAL, text="Set up Kali Linux")
-                launch_button.configure(state=tk.DISABLED)
+                set_switch(False)
+                switch_state["busy"] = False
+                set_activity(False)
 
         def setup():
-            if not messagebox.askyesno(
-                "Set up Kali Linux",
-                "OPOSITE will ask Windows to install or configure WSL and the Kali Linux distribution. "
-                "This downloads Linux components, uses disk space, and may require administrator approval "
-                "or a Windows restart. Existing Linux distributions will not be removed. Continue?",
-                parent=self.root,
-            ):
+            if switch_state["busy"] or switch_state["on"]:
                 return
-            install_button.configure(state=tk.DISABLED, text="Setting up…")
-            status_var.set("Preparing Kali Linux…")
-            detail_var.set("Windows is handling the installation. This can take several minutes.")
+            switch_state["busy"] = True
+            set_switch(True)
+            set_activity(True)
+            status_var.set("Powering on your cyber environment…")
+            detail_var.set(
+                "OPOSITE is preparing WSL2 and Kali. Windows may show an administrator approval prompt; "
+                "a restart may be required. Your existing Linux distributions are not removed."
+            )
+
             def worker():
                 try:
                     result = install_kali(confirmed=True)
                     output = (result.stdout or "") + "\n" + (result.stderr or "")
                     if result.returncode != 0:
-                        raise RuntimeError(output.strip() or f"WSL installer exited with code {result.returncode}.")
+                        raise RuntimeError(output.strip() or f"WSL setup exited with code {result.returncode}.")
                     if output.startswith("RESTART_REQUIRED:"):
                         message = output.split(":", 1)[1].strip()
-                        self.root.after(0, lambda: status_var.set("Restart Windows to continue"))
-                        self.root.after(0, lambda msg=message: detail_var.set(msg))
-                        self.root.after(0, lambda: install_button.configure(state=tk.NORMAL, text="Continue setup"))
+                        def restart_required():
+                            set_activity(False)
+                            switch_state["busy"] = False
+                            set_switch(False)
+                            status_var.set("Restart Windows to continue")
+                            detail_var.set(message + " Reopen OPOSITE and turn the switch on again.")
+                        self.root.after(0, restart_required)
                         return
-                    message = "Windows finished the Kali installation request. A restart may be required."
-                    self.root.after(0, lambda: detail_var.set(message))
-                    self.root.after(0, refresh)
+
+                    # WSL registers Kali separately from its first-run Linux
+                    # account creation. Launch it automatically so the user
+                    # does not have to find or open a second setup control.
+                    process = subprocess.Popen(
+                        ["wsl.exe", "--distribution", "kali-linux"],
+                        creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
+                    )
+                    def first_run():
+                        set_activity(False)
+                        switch_state["busy"] = False
+                        status_var.set("One-time Kali account setup")
+                        detail_var.set(
+                            "Kali has opened automatically. Complete its first-run username and password prompt, "
+                            "then return here. OPOSITE never sees or stores that password."
+                        )
+                        set_switch(True)
+                    self.root.after(0, first_run)
+
+                    def wait_for_first_run():
+                        process.wait()
+                        try:
+                            self.root.after(0, refresh)
+                        except tk.TclError:
+                            pass
+                    threading.Thread(target=wait_for_first_run, daemon=True).start()
                 except Exception as exc:
                     message = str(exc)
-                    self.root.after(0, lambda msg=message: status_var.set("Setup needs attention"))
-                    self.root.after(0, lambda msg=message: detail_var.set(msg))
-                    self.root.after(0, lambda: install_button.configure(state=tk.NORMAL, text="Try setup again"))
+                    def failed():
+                        set_activity(False)
+                        switch_state["busy"] = False
+                        set_switch(False)
+                        status_var.set("Setup needs attention")
+                        detail_var.set(message)
+                    self.root.after(0, failed)
+
             threading.Thread(target=worker, daemon=True).start()
 
-        def open_kali():
-            if not messagebox.askokcancel(
-                "Open Kali Linux",
-                "A Kali terminal will open. If this is the first launch, create your Linux username and password there. "
-                "OPOSITE does not see or store that password.",
-                parent=self.root,
-            ):
-                return
-            try:
-                process = subprocess.Popen(
-                    ["wsl.exe", "--distribution", "kali-linux"],
-                    creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
-                )
-            except OSError as exc:
-                messagebox.showerror("Could not open Kali Linux", str(exc), parent=self.root)
-                return
-            status_var.set("Kali Linux console opened")
-            detail_var.set("Complete any first-run account setup in the terminal, then close it and return to OPOSITE.")
-            launch_button.configure(state=tk.DISABLED, text="Kali is open")
-
-            def wait_for_exit():
-                process.wait()
-                try:
-                    self.root.after(0, refresh)
-                except tk.TclError:
-                    pass
-
-            threading.Thread(target=wait_for_exit, daemon=True).start()
-
-        install_button.configure(command=setup)
-        launch_button.configure(command=open_kali)
+        switch.bind("<Button-1>", lambda _event: setup())
+        switch.bind("<Enter>", lambda _event: switch.configure(cursor="hand2"))
+        switch.bind("<Leave>", lambda _event: switch.configure(cursor="arrow" if switch_state["busy"] else "hand2"))
+        tk.Label(
+            card, text="POWER  /  ON", bg=_CARD, fg=_GOLD_SOFT,
+            font=("Segoe UI", 8, "bold"),
+        ).pack(anchor="w")
+        tk.Label(
+            card,
+            text="One-time Windows approval or restart may still be required. Switching off is not an uninstall.",
+            bg=_CARD, fg=_MUTED, font=("Segoe UI", 8), anchor="w",
+        ).pack(fill=tk.X, pady=(8, 0))
+        draw_switch()
         refresh()
 
     def _open_tools_panel(self):
