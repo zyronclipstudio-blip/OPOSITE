@@ -1,8 +1,7 @@
 """Main Tools page backed exclusively by the local Kali package catalogue.
 
-OPOSITE discovers, filters, downloads and installs Kali packages. Tool
-execution happens in the user's Kali environment, not through a bundled
-OPOSITE adapter registry.
+OPOSITE discovers, filters, downloads and installs Kali packages. Users
+launch installed tools themselves in Kali; this panel does not execute tools.
 """
 from __future__ import annotations
 

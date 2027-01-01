@@ -1,8 +1,8 @@
-"""Local, API-free coordination for OPOSITE specialist workers.
+"""Local, API-free coordination for OPOSITE environment diagnostics.
 
 Workers are trusted in-process Python handlers. They receive typed JSON payloads,
 run concurrently under a small resource cap, and report durable task status to a
-shared SQLite registry. This module does not execute arbitrary shell commands,
+shared SQLite task store. This module does not execute arbitrary shell commands,
 load remote code, or call an AI provider.
 """
 
@@ -29,8 +29,8 @@ class AgentDefinition:
 
 
 AGENT_DEFINITIONS: tuple[AgentDefinition, ...] = (
-    AgentDefinition("runtime", "Runtime agent", ("tool_test", "runtime_audit")),
-    AgentDefinition("build", "Build agent", ("build_check", "installer_check")),
+    AgentDefinition("runtime", "Kali runtime", ("local_diagnostic", "runtime_audit")),
+    AgentDefinition("build", "Build agent", ("build_check",)),
     AgentDefinition("mcp", "MCP agent", ("mcp_check",)),
     AgentDefinition("desktop", "Desktop agent", ("desktop_check",)),
     AgentDefinition("security", "Security agent", ("security_audit",)),

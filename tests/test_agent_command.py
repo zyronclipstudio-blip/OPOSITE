@@ -28,28 +28,28 @@ class AgentCommandCenterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.center.register_handler("runtime", "build_check", lambda _payload: {})
         with self.assertRaises(ValueError):
-            self.center.submit("unknown", "tool_test", {})
+            self.center.submit("unknown", "local_diagnostic", {})
 
     def test_tasks_run_and_persist_success_results(self):
         self.center.register_handler(
-            "runtime", "tool_test",
+            "runtime", "local_diagnostic",
             lambda payload: {"tool": payload["tool"], "passed": True},
         )
-        task_id = self.center.submit("runtime", "tool_test", {"tool": "fixture_scan"})
+        task_id = self.center.submit("runtime", "local_diagnostic", {"tool": "fixture_diagnostic"})
         task = self.center.wait(task_id, timeout=3)
         self.assertEqual(task.status, "succeeded")
-        self.assertEqual(task.result, {"tool": "fixture_scan", "passed": True})
+        self.assertEqual(task.result, {"tool": "fixture_diagnostic", "passed": True})
         self.assertIsNotNone(task.started_at)
         self.assertIsNotNone(task.finished_at)
         self.assertEqual(self.center.get_task(task_id), task)
 
     def test_independent_workers_execute_concurrently(self):
         gate = threading.Barrier(3)
-        self.center.register_handler("runtime", "tool_test", lambda _p: gate.wait(timeout=3))
+        self.center.register_handler("runtime", "local_diagnostic", lambda _p: gate.wait(timeout=3))
         self.center.register_handler("build", "build_check", lambda _p: gate.wait(timeout=3))
         self.center.register_handler("mcp", "mcp_check", lambda _p: gate.wait(timeout=3))
         ids = (
-            self.center.submit("runtime", "tool_test"),
+            self.center.submit("runtime", "local_diagnostic"),
             self.center.submit("build", "build_check"),
             self.center.submit("mcp", "mcp_check"),
         )
@@ -77,9 +77,9 @@ class AgentCommandCenterTests(unittest.TestCase):
         self.assertEqual(status["runtime"]["succeeded"], 0)
 
     def test_payload_must_be_json_serializable_and_secrets_are_not_required(self):
-        self.center.register_handler("runtime", "tool_test", lambda _p: {"ok": True})
+        self.center.register_handler("runtime", "local_diagnostic", lambda _p: {"ok": True})
         with self.assertRaises(TypeError):
-            self.center.submit("runtime", "tool_test", {"invalid": object()})
+            self.center.submit("runtime", "local_diagnostic", {"invalid": object()})
 
     def test_worker_limit_is_bounded_for_desktop_machines(self):
         with self.assertRaises(ValueError):

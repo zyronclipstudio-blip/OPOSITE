@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
 """
-OPOSITE's own desktop window.
+OPOSITE's Windows desktop tool manager.
 
-This is a real, standalone app window - not PowerShell wearing a new
-color. It runs the exact same engine as cli.py (same parser, same
-Guardian safety gate, same registry of real tools) - nothing here is
-a mockup or a different code path. The only thing that changes is the
-presentation: output goes into a window instead of a console, and
-"are you sure?" prompts become dialog boxes instead of blocking on a
-console input() call.
+The app manages the local Kali WSL2 environment and package catalogue.
+It does not parse scanner commands, launch scanners or act as a terminal.
+Users install packages through Kali APT and run them themselves in Kali.
 """
 
 import sys
@@ -16,20 +12,14 @@ import uuid
 import os
 import ctypes
 
-# The Windows desktop application always executes scanners on this PC.
+# The Windows desktop application manages packages in the user's local Kali WSL2.
 os.environ["OPOSITE_LOCAL_ONLY"] = "1"
 
 # The built .exe is compiled with --windowed (no console window), and on
-# Windows that means sys.stdout/sys.stderr are literally None - there's
-# no console to write to. Plenty of code underneath this GUI (the
-# installer, some adapters) still uses plain print() for status
-# messages, written back when everything ran in a terminal. Without
-# this fix, the first print() call in a background thread (e.g. "Not
-# sure where to start?", or installing a missing tool) raises
-# AttributeError on a None stdout, the thread dies silently, and
-# whatever was happening - a download, an install - just stops with no
-# error shown anywhere. This has to happen before any other import
-# that might print at import time.
+# Windows that means sys.stdout/sys.stderr are None. Keep those streams
+# safe for dependency and package-manager status messages emitted while
+# the desktop app is setting up its local environment. This happens before
+# any other import that might print during module initialization.
 if sys.stdout is None:
     sys.stdout = open(os.devnull, "w")
 if sys.stderr is None:
@@ -114,7 +104,7 @@ class OpositeApp:
 
         # Show the authorized-use notice once, after the window has had a
         # moment to actually appear on screen - never before anything has
-        # run, since this needs to be read before the first scan, not after.
+        # run, since this needs to be read before opening the package catalogue, not after.
         self.root.after(150, self._maybe_show_terms)
 
         # Quietly check for a newer build in the background. Never blocks
@@ -1260,7 +1250,7 @@ class OpositeApp:
         header = tk.Frame(content, bg=_CARD)
         header.pack(fill=tk.X, padx=4, pady=(2, 12))
         tk.Label(
-            header, text="SPECIALIST WORKERS", bg=_CARD, fg=_GOLD,
+            header, text="LOCAL DIAGNOSTICS", bg=_CARD, fg=_GOLD,
             font=_FONT_BOLD,
         ).pack(side=tk.LEFT)
         run_button = tk.Button(
@@ -1276,7 +1266,7 @@ class OpositeApp:
         cards_frame.grid_columnconfigure(1, weight=1, uniform="agent-cards")
         card_labels = {}
         definitions = (
-            ("runtime", "Runtime agent", "Tool registry and executable availability"),
+            ("runtime", "Kali runtime", "WSL2 and Kali environment readiness"),
             ("build", "Build agent", "Python, packaging and Docker prerequisites"),
             ("mcp", "MCP agent", "Local MCP package and server configuration"),
             ("desktop", "Desktop agent", "Windows GUI and bundled asset readiness"),
