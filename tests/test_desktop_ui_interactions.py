@@ -98,13 +98,11 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             child for child in workspace.activity.winfo_children()
             if isinstance(child, tk.Canvas)
         ]
-        self.assertEqual(len(canvases), 7)
+        self.assertEqual(len(canvases), 5)
 
         expected = (
-            "Welcome",
-            "Run history",
             "Tools catalogue",
-            "Agent command center",
+            "Run history",
             "Authorized scope",
             "wizard",
             "Settings",
