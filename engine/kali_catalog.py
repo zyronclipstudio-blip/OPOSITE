@@ -130,8 +130,8 @@ _EXCLUDED_EXACT = {
     "bloodhound", "bloodhound.py", "bloodhound-ce-python",
     # Windows-only or platform-specific packages deferred until their
     # execution path from Kali under WSL2 has been tested.
-    "mimikatz", "ollydbg", "shellter", "ncat-w32", "tftpd32",
-    "windows-binaries", "wce", "regripper", "hyperion",
+    "mimikatz", "nishang", "powersploit", "ollydbg", "shellter",
+    "ncat-w32", "tftpd32", "windows-binaries", "wce", "regripper", "hyperion",
 }
 _EXCLUDED_PREFIXES = ("lib", "python3-", "ruby-", "golang-", "node-", "fonts-")
 _EXCLUDED_SUFFIXES = ("-dev", "-doc", "-docs", "-dbgsym", "-dbg", "-common", "-examples", "-testdata")
@@ -161,36 +161,17 @@ _OFFENSIVE_PACKAGE_ALLOWLIST = {
     "cisco-global-exploiter", "cisco-torch", "msfpc", "donut", "shellter",
     "ettercap", "dsniff", "mitmproxy", "sslsplit", "sslsniff", "fragrouter",
     "subfinder", "amass", "nuclei", "katana", "arjun", "dalfox",
-    "ghidra", "aflplusplus", "penelope",
+    "ghidra", "aflplusplus", "penelope", "radare2", "jadx", "apktool",
 }
-
-_OFFENSIVE_PURPOSE_PATTERNS = tuple(re.compile(pattern, re.I) for pattern in (
-    r"\b(?:penetration[- ]testing|pentesting|penetration test(?:ing)?)\b",
-    r"\b(?:exploit(?:ation|ing)?|exploit development)\b",
-    r"\b(?:vulnerability (?:assessment|analysis|scanner|scanning|testing)|security (?:assessment|testing|scanner|scanning))\b",
-    r"\b(?:web application|webapp|web security).{0,35}\b(?:attack|testing|assessment|fuzz(?:er|ing)|scanner|enumeration|injection)\b",
-    r"\b(?:sql|command|ldap|xml|xpath|nosql|template|code) injection\b",
-    r"\b(?:password|hash|credential).{0,25}\b(?:crack(?:er|ing)?|brute[- ]?force|audit(?:ing)?|recovery|dump(?:ing)?)\b",
-    r"\b(?:login|logon|network authentication).{0,25}\b(?:cracker|brute[- ]?force|cracking)\b",
-    r"\b(?:brute[- ]?force|fuzz(?:er|ing)|enumeration|reconnaissance)\b",
-    r"\b(?:open[- ]source intelligence|osint|information gathering|active reconnaissance)\b",
-    r"\b(?:network|port|service|host|dns|smb|snmp|voip|bluetooth|wireless) (?:discovery|scanning|scanner|enumeration|fingerprinting)\b",
-    r"\b(?:spoof(?:ing|er)?|sniff(?:ing|er)?|poison(?:ing|er)?|packet crafting|traffic interception)\b",
-    r"\b(?:wireless|wi-?fi|bluetooth|rfid|voip) (?:security|attacks?|auditing|testing|assessment)\b",
-    r"\b(?:social engineering|phishing|post[- ]exploitation|privilege escalation)\b",
-    r"\b(?:payload (?:creation|creator|generator|builder)|shellcode|remote (?:code|command) execution)\b",
-    r"\b(?:directory traversal|cross[- ]site scripting|server[- ]side request forgery|ssrf)\b",
-    r"\b(?:firewall|network) (?:evasion|fingerprinting|assessment)\b",
-))
 
 
 def _has_offensive_purpose(package: str, description: str) -> bool:
-    """Require clear offensive purpose or a specifically reviewed package."""
-    if not description or not _is_tool_package(package):
-        return False
-    if package in _OFFENSIVE_PACKAGE_ALLOWLIST:
-        return True
-    return any(pattern.search(description) for pattern in _OFFENSIVE_PURPOSE_PATTERNS)
+    """Admit only packages explicitly reviewed for OPOSITE's offensive catalogue."""
+    return bool(
+        description
+        and _is_tool_package(package)
+        and package in _OFFENSIVE_PACKAGE_ALLOWLIST
+    )
 
 
 @dataclass(frozen=True)
