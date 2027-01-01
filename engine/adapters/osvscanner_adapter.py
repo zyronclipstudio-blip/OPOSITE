@@ -51,28 +51,67 @@ def scan(target: str, options: dict | None = None) -> ToolResult:
     except Exception as e:
         return ToolResult(tool="osv-scanner", target=target, ok=False, raw_output="", error=str(e))
 
-    findings = []
-    try:
-        data = json.loads(proc.stdout)
-        for result_entry in data.get("results", []):
-            source = result_entry.get("source", {}).get("path", "")
-            for package in result_entry.get("packages", []):
-                pkg_info = package.get("package", {})
-                name = pkg_info.get("name", "unknown")
-                version = pkg_info.get("version", "")
-                for vuln in package.get("vulnerabilities", []):
-                    vuln_id = vuln.get("id", "unknown")
-                    findings.append(f"{vuln_id}: {name}@{version} ({source})")
-    except Exception:
-        findings = ["Scan completed, but the output could not be parsed automatically."]
+    # OSV-Scanner uses exit code 1 for vulnerability findings. Other non-zero
+    # codes indicate scanner/setup errors or an unsupported/empty scan, not a clean result.
+    if proc.returncode not in {0, 1}:
+        detail = (proc.stderr or proc.stdout or "").strip()[-1500:]
+        return ToolResult(
+            tool="osv-scanner",
+            target=target,
+            ok=False,
+            raw_output=proc.stdout or "",
+            error=detail or f"OSV-Scanner exited with code {proc.returncode}.",
+        )
 
+    try:
+        data = json.loads(proc.stdout or "")
+    except (TypeError, json.JSONDecodeError):
+        return ToolResult(
+            tool="osv-scanner",
+            target=target,
+            ok=False,
+            raw_output=proc.stdout or "",
+            error="OSV-Scanner returned invalid JSON; the dependency scan could not be verified.",
+        )
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+        return ToolResult(
+            tool="osv-scanner",
+            target=target,
+            ok=False,
+            raw_output=proc.stdout or "",
+            error="OSV-Scanner JSON did not contain a valid results list.",
+        )
+
+    findings = []
+    for result_entry in data["results"]:
+        if not isinstance(result_entry, dict):
+            continue
+        source = result_entry.get("source", {}).get("path", "")
+        for package in result_entry.get("packages", []):
+            if not isinstance(package, dict):
+                continue
+            pkg_info = package.get("package", {})
+            name = pkg_info.get("name", "unknown")
+            version = pkg_info.get("version", "")
+            for vuln in package.get("vulnerabilities", []):
+                vuln_id = vuln.get("id", "unknown")
+                findings.append(f"{vuln_id}: {name}@{version} ({source})")
+
+    if proc.returncode == 1 and not findings:
+        return ToolResult(
+            tool="osv-scanner",
+            target=target,
+            ok=False,
+            raw_output=proc.stdout or "",
+            error="OSV-Scanner returned the vulnerability exit code but its JSON contained no vulnerability findings.",
+        )
     if not findings:
         findings.append("No known-vulnerable dependencies found.")
 
     return ToolResult(
         tool="osv-scanner",
         target=target,
-        ok=True,  # osv-scanner exits non-zero when it finds issues - not a tool failure
-        raw_output=proc.stdout,
+        ok=True,
+        raw_output=proc.stdout or "",
         findings=findings,
     )
