@@ -69,8 +69,16 @@ _EXCLUDED_EXACT = {
     "kube-bench", "brakeman", "njsscan", "docker-bench-security",
     "testssl.sh", "sslscan", "sslyze", "ssllabs-scan", "gitleaks",
     "trufflehog", "retire.js", "shcheck", "http-observatory",
+    # General-purpose system, network and web infrastructure packages that
+    # appear as dependencies of Kali tool groups, but are not attack tools.
+    "apache2", "default-mysql-server", "php", "php-mysql", "sqlitebrowser",
+    "mdbtools", "httrack", "cutycapt", "wireshark", "tcpdump", "ncat",
+    "netcat-traditional", "arping", "fping", "netmask", "iw", "bluez",
+    "hostapd", "freeradius", "sipp", "rdesktop", "ncat-w32", "tftpd32",
+    "autopsy", "guymager", "regripper", "gvm", "defectdojo", "faraday",
+    "faraday-cli", "zenmap", "hydra-gtk", "ccrypt", "clang",
 }
-_EXCLUDED_PREFIXES = ("lib",)
+_EXCLUDED_PREFIXES = ("lib", "python3-", "ruby-", "golang-", "node-", "fonts-")
 _EXCLUDED_SUFFIXES = ("-dev", "-doc", "-docs", "-dbgsym", "-dbg", "-common", "-examples", "-testdata")
 
 
@@ -141,7 +149,9 @@ def classify_tier(package: str, group_tiers: Iterable[str]) -> str:
     if override:
         return override
     tiers = [tier for tier in group_tiers if tier in _TIER_RANK]
-    return max(tiers, key=lambda tier: _TIER_RANK[tier]) if tiers else "standard"
+    if not tiers:
+        raise ValueError("A package must belong to a configured Kali offensive-tool group.")
+    return max(tiers, key=lambda tier: _TIER_RANK[tier])
 
 
 class KaliCatalogError(RuntimeError):
@@ -152,6 +162,9 @@ class KaliPackageCatalog:
     def __init__(self, *, distro: str = "kali-linux", run: Callable = subprocess.run):
         self.distro = distro
         self._run = run
+        # Installation and download APIs accept only packages discovered from
+        # the approved Kali offensive-tool groups during this session.
+        self._approved_packages: set[str] = set()
 
     def refresh_indexes(self, *, confirmed: bool) -> subprocess.CompletedProcess:
         """Refresh Kali APT metadata only after the UI obtains user consent."""
@@ -167,6 +180,7 @@ class KaliPackageCatalog:
 
     def discover(self) -> list[KaliTool]:
         """Discover tools from Kali's official offensive metapackage membership."""
+        self._approved_packages.clear()
         membership: dict[str, list[tuple[str, str]]] = {}
         for group, (category, group_tier) in KALI_GROUPS.items():
             result = _run_wsl(
@@ -215,7 +229,24 @@ class KaliPackageCatalog:
                 homepage=details.get("homepage", ""),
                 maintainer=details.get("maintainer", ""),
             ))
+        self._approved_packages = {tool.package for tool in tools}
         return tools
+
+    def _validated_selection(self, packages: Iterable[str]) -> list[str]:
+        unique = sorted(set(packages))
+        if (
+            not unique
+            or any(
+                not _valid_package(package)
+                or not _is_tool_package(package)
+                or package not in self._approved_packages
+                for package in unique
+            )
+        ):
+            raise ValueError(
+                "Select only packages discovered in the latest offensive Kali catalogue."
+            )
+        return unique
 
     def installed_packages(self) -> set[str]:
         result = _run_wsl(
@@ -232,9 +263,7 @@ class KaliPackageCatalog:
         return installed
 
     def simulate_install(self, packages: Iterable[str]) -> subprocess.CompletedProcess:
-        unique = sorted(set(packages))
-        if not unique or any(not _valid_package(p) or not _is_tool_package(p) for p in unique):
-            raise ValueError('Select valid Kali tool packages before checking installation.')
+        unique = self._validated_selection(packages)
         return _run_wsl(
             ['apt-get', '--simulate', '--no-install-recommends', 'install', *unique],
             distro=self.distro, run=self._run, timeout=180,
@@ -249,8 +278,7 @@ class KaliPackageCatalog:
     def download_args(self, package: str, *, confirmed: bool) -> list[str]:
         if not confirmed:
             raise PermissionError("Downloading a Kali package requires confirmation.")
-        if not _valid_package(package) or not _is_tool_package(package):
-            raise ValueError("That is not an approved Kali tool package.")
+        package = self._validated_selection([package])[0]
         return [
             "wsl.exe", "--distribution", self.distro, "--",
             "sudo", "apt-get", "install", "--download-only", "--yes",
@@ -260,11 +288,7 @@ class KaliPackageCatalog:
     def download_many_args(self, packages: Iterable[str], *, confirmed: bool) -> list[str]:
         if not confirmed:
             raise PermissionError('Downloading Kali packages requires confirmation.')
-        unique = sorted(set(packages))
-        if not unique:
-            raise ValueError('Select at least one package.')
-        if any(not _valid_package(p) or not _is_tool_package(p) for p in unique):
-            raise ValueError('The selection contains an invalid or unsupported package.')
+        unique = self._validated_selection(packages)
         return [
             'wsl.exe', '--distribution', self.distro, '--',
             'sudo', 'apt-get', 'install', '--download-only', '--yes',
@@ -277,8 +301,7 @@ class KaliPackageCatalog:
     def install_args(self, package: str, *, confirmed: bool) -> list[str]:
         if not confirmed:
             raise PermissionError("Installing a Kali package requires confirmation.")
-        if not _valid_package(package) or not _is_tool_package(package):
-            raise ValueError("That is not an approved Kali tool package.")
+        package = self._validated_selection([package])[0]
         return [
             "wsl.exe", "--distribution", self.distro, "--",
             "sudo", "apt-get", "install", "--yes", "--no-install-recommends", package,
@@ -287,11 +310,7 @@ class KaliPackageCatalog:
     def install_many_args(self, packages: Iterable[str], *, confirmed: bool) -> list[str]:
         if not confirmed:
             raise PermissionError("Installing Kali packages requires confirmation.")
-        unique = sorted(set(packages))
-        if not unique:
-            raise ValueError("Select at least one package.")
-        if any(not _valid_package(p) or not _is_tool_package(p) for p in unique):
-            raise ValueError("The selection contains an invalid or unsupported package.")
+        unique = self._validated_selection(packages)
         return [
             "wsl.exe", "--distribution", self.distro, "--",
             "sudo", "apt-get", "install", "--yes", "--no-install-recommends", *unique,
