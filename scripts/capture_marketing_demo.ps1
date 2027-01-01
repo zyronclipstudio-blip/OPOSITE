@@ -161,12 +161,12 @@ $actualSection = "<missing>"
 for ($attempt = 0; $attempt -lt 30; $attempt++) {
   if (Test-Path $stateFile) {
     $actualSection = (Get-Content $stateFile -Raw).Trim()
-    if ($actualSection -eq "Welcome") { break }
+    if ($actualSection -eq "Security dashboard") { break }
   }
   Start-Sleep -Milliseconds 200
 }
-if ($actualSection -ne "Welcome") {
-  throw "Expected the Welcome dashboard for the closing shot; found '$actualSection'."
+if ($actualSection -ne "Security dashboard") {
+  throw "Expected the Security dashboard for the closing shot; found '$actualSection'."
 }
 Start-Sleep -Seconds 8
 
