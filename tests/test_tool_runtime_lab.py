@@ -913,6 +913,8 @@ _PAUSED_TOOLS = set()
         self.assertIn("test -f /zap/plugin/spider-release-0.21.0.zap", zap_dockerfile)
         self.assertIn("zap.sh -cmd -silent -addoninstall network", zap_dockerfile)
         self.assertIn("network-*.zap", zap_dockerfile)
+        self.assertIn("cp /home/zap/.ZAP/plugin/network-*.zap", zap_dockerfile)
+        self.assertNotIn("/root/.ZAP/plugin", zap_dockerfile)
         self.assertNotIn("addoninstall api", zap_dockerfile)
         self.assertNotIn("-addoninstall spider", zap_dockerfile)
         for case in (baseline, active):
