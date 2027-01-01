@@ -89,5 +89,14 @@ def install_kali(*, confirmed: bool, system: str | None = None,
             "WSL is not installed. Enable Windows Subsystem for Linux and Virtual Machine Platform, "
             "restart Windows if requested, then run Kali setup again."
         )
+    state = inspect_environment(system=system, which=which, run=run)
+    if state.kali_installed and state.kali_wsl_version == 2:
+        return subprocess.CompletedProcess(
+            [wsl, "--set-version", "kali-linux", "2"], 0,
+            "Kali Linux is already configured for WSL2.", "",
+        )
+    if state.kali_installed and state.kali_wsl_version == 1:
+        return run([wsl, "--set-version", "kali-linux", "2"],
+                   capture_output=True, text=True, timeout=1800, check=False)
     return run([wsl, "--install", "--distribution", "kali-linux", "--no-launch"],
                capture_output=True, text=True, timeout=1800, check=False)
