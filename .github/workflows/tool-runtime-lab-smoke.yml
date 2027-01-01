@@ -65,6 +65,11 @@ jobs:
           targets: tools,zap
           load: true
 
+      - name: Verify ZAP Network add-on exposes host and port flags
+        run: |
+          docker run --rm --entrypoint zap.sh oposite-zap-tools:lab -h 2>&1 |
+            grep -E -- '(^|[[:space:]])-port([[:space:]]|$)'
+
       - name: Audit every registered tool executable in the cloud image
         run: python tools_service/check_image_inventory.py oposite-tools-service:lab
 
