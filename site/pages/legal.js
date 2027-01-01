@@ -1,5 +1,6 @@
 import Head from "next/head";
 import Link from "next/link";
+import terms from "../data/authorized-use-terms.json";
 
 export default function Legal() {
   return (
@@ -17,59 +18,25 @@ export default function Legal() {
           ← Back
         </Link>
 
-        <h1>Authorized use only</h1>
-        <p className="lede">
-          OPOSITE is a Windows desktop tool manager. It helps you discover, install, update, and manage security tools through Kali Linux. The tools themselves can perform powerful actions, so use them only where you have permission.
-        </p>
+        <h1>{terms.title}</h1>
+        <p className="lede">{terms.summary}</p>
+        <p className="version">Terms version {terms.version}</p>
 
-        <section>
-          <h2>The one rule</h2>
-          <p>
-            Only use an installed security tool against a system you own, or one you have explicit written
-            permission to test — a signed scope document, a bug bounty program's published
-            rules, or your own employer's infrastructure with sign-off. &ldquo;I think it's
-            probably fine&rdquo; is not permission.
-          </p>
-        </section>
+        {terms.sections.map((section) => (
+          <section key={section.heading}>
+            <h2>{section.heading}</h2>
+            {section.paragraphs?.map((paragraph, index) => (
+              <p key={index}>{paragraph}</p>
+            ))}
+            {section.bullets?.length > 0 && (
+              <ul>
+                {section.bullets.map((bullet, index) => <li key={index}>{bullet}</li>)}
+              </ul>
+            )}
+          </section>
+        ))}
 
-        <section>
-          <h2>Why this matters</h2>
-          <p>
-            Scanning or attacking a system without authorization may violate criminal or civil laws in your jurisdiction,
-            even when no damage is done and even when you&apos;re &ldquo;just testing.&rdquo;
-            This applies whether you meant harm or not — intent doesn&apos;t change the law,
-            and it won&apos;t change what happens to your account on the platform you used to
-            get access either.
-          </p>
-        </section>
-
-        <section>
-          <h2>What OPOSITE does to help</h2>
-          <ul>
-            <li>OPOSITE is an installation and management interface. It does not itself authorize you to use an installed tool against a system.</li>
-            <li>OPOSITE does not independently verify bug-bounty scope or permission to test third-party systems. You must check the program's written rules yourself.</li>
-            <li>The website provides product information and Windows downloads. Tool execution happens in the environment where you choose to run the installed tool, not on the OPOSITE website.</li>
-          </ul>
-          <p>
-            None of that is a substitute for actually having permission. It&apos;s there to stop
-            mistakes, not to make unauthorized testing acceptable.
-          </p>
-        </section>
-
-        <section>
-          <h2>If you're doing bug bounty work</h2>
-          <p>
-            Stick to the exact scope published in the program&apos;s rules — subdomains,
-            IP ranges, and the specific testing types allowed (some programs exclude things
-            like automated scanners, DoS-style tests, or social engineering even if the rest
-            of the domain is in scope). When in doubt, the program's scope page is the only
-            source of truth, not this page and not your own judgment.
-          </p>
-        </section>
-
-        <p className="closing">
-          By using OPOSITE to obtain or manage security tools, you agree to use those tools only on systems you own or have explicit permission to test. You remain responsible for complying with applicable laws, contracts, and each tool’s own terms. OPOSITE’s safeguards do not replace authorization.
-        </p>
+        <p className="closing">{terms.agreement}</p>
 
         <footer>
           <span>Built for responsible security work</span>
@@ -173,6 +140,11 @@ export default function Legal() {
           padding: 18px 20px;
           color: var(--text);
           margin-top: 36px;
+        }
+        .version {
+          color: var(--gold-bright);
+          font-size: 0.82rem;
+          margin: -24px 0 28px;
         }
         footer {
           display: flex;

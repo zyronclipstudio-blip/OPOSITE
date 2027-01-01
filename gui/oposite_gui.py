@@ -44,6 +44,7 @@ from gui import theme  # noqa: E402
 from reporting import history as history_mod  # noqa: E402
 from reporting.health_score import compute_for_target  # noqa: E402
 from guardian import guardian  # noqa: E402
+from gui.legal_terms import TermsError, acceptance_is_current, format_terms, load_terms, write_acceptance_record  # noqa: E402
 
 try:
     from gui._version import APP_VERSION  # noqa: E402
@@ -635,38 +636,90 @@ class OpositeApp:
             self._update_dialog = None
 
     def _terms_marker_path(self) -> str:
-        home = os.path.expanduser("~")
-        folder = os.path.join(home, ".oposite")
-        os.makedirs(folder, exist_ok=True)
-        return os.path.join(folder, "accepted_terms")
+        folder = os.path.join(os.path.expanduser("~"), ".oposite")
+        return os.path.join(folder, "terms_acceptance.json")
 
     def _maybe_show_terms(self):
         marker = self._terms_marker_path()
-        if os.path.exists(marker):
+        try:
+            terms = load_terms()
+        except TermsError as error:
+            messagebox.showerror("Terms unavailable", str(error), parent=self.root)
+            self.root.destroy()
             return
-        accepted = messagebox.askokcancel(
-            "OPOSITE - authorized use only",
-            "OPOSITE runs real security tools: real port scans, real injection tests, "
-            "real credential checks.\n\n"
-            "Only point it at systems you own, or ones you have explicit written "
-            "permission to test - a signed scope, a bug bounty program's published "
-            "rules, or your employer's sign-off. Scanning or attacking anything else "
-            "without authorization is illegal in most countries, even when you mean "
-            "no harm.\n\n"
-            "Active or intrusive checks require a separate confirmation before they run. "
-            "Target-based checks must stay within your authorized scope and desktop activity "
-            "is written to a local audit log - but that is there to help you stay inside your scope, "
-            "not to make unauthorized use acceptable.\n\n"
-            "Click OK to confirm you understand, or Cancel to close OPOSITE.",
+
+        if acceptance_is_current(marker, terms):
+            return
+
+        win = tk.Toplevel(self.root)
+        win.title("OPOSITE · Authorized use terms")
+        win.configure(bg=_BG)
+        win.geometry("720x650")
+        win.minsize(560, 480)
+        win.transient(self.root)
+        win.grab_set()
+        self._enable_dark_titlebar(win)
+
+        page = tk.Frame(win, bg=_BG, padx=20, pady=18)
+        page.pack(fill=tk.BOTH, expand=True)
+        tk.Label(
+            page, text="OPOSITE  /  AUTHORIZED USE ONLY",
+            bg=_BG, fg=_GOLD_SOFT, font=("Segoe UI", 9, "bold"),
+        ).pack(anchor="w")
+        tk.Label(
+            page, text=f"Terms version {terms['version']}",
+            bg=_BG, fg=_MUTED, font=("Segoe UI", 9),
+        ).pack(anchor="w", pady=(4, 10))
+        text_view = scrolledtext.ScrolledText(
+            page, wrap=tk.WORD, height=20, bg=_CARD, fg=_FG,
+            insertbackground=_FG, relief=tk.FLAT, borderwidth=0,
+            font=("Segoe UI", 9), padx=14, pady=12,
+            highlightthickness=1, highlightbackground=_CARD_BORDER,
+            highlightcolor=_GOLD,
         )
-        if accepted:
+        text_view.pack(fill=tk.BOTH, expand=True)
+        text_view.insert("1.0", format_terms(terms))
+        text_view.configure(state=tk.DISABLED)
+
+        buttons = tk.Frame(page, bg=_BG)
+        buttons.pack(fill=tk.X, pady=(12, 0))
+
+        def decline():
             try:
-                with open(marker, "w", encoding="utf-8") as fh:
-                    fh.write("accepted\n")
-            except Exception:
-                pass  # worst case, the notice shows again next launch
-        else:
-            self.root.quit()
+                win.grab_release()
+            except tk.TclError:
+                pass
+            win.destroy()
+            self.root.destroy()
+
+        def accept():
+            try:
+                write_acceptance_record(marker, terms)
+            except (TermsError, OSError, ValueError) as error:
+                messagebox.showerror(
+                    "Could not record acceptance",
+                    f"{error}\n\nOPOSITE cannot continue without recording this acceptance.",
+                    parent=win,
+                )
+                return
+            try:
+                win.grab_release()
+            except tk.TclError:
+                pass
+            win.destroy()
+
+        win.protocol("WM_DELETE_WINDOW", decline)
+        win.bind("<Escape>", lambda _event: decline())
+        tk.Button(
+            buttons, text="Decline and exit", font=_FONT_BOLD,
+            bg=_CARD_ALT, fg=_FG, activebackground=_CARD_HIGHLIGHT,
+            relief=tk.FLAT, bd=0, padx=14, pady=9, command=decline,
+        ).pack(side=tk.RIGHT)
+        tk.Button(
+            buttons, text="Accept and continue", font=_FONT_BOLD,
+            bg=_GOLD, fg="#17140b", activebackground=theme.GOLD_SOFT,
+            relief=tk.FLAT, bd=0, padx=16, pady=9, command=accept,
+        ).pack(side=tk.RIGHT, padx=(0, 8))
 
     def _enable_dark_titlebar(self, window=None):
         """Ask Windows 10/11 to use dark native title-bar chrome."""
@@ -1126,7 +1179,10 @@ class OpositeApp:
         )
         active_target_label.pack(fill=tk.X, padx=14, pady=(0, 8))
         tk.Label(
-            content, text="Only domains/URLs listed here can be scanned - this is Guardian's hard gate.",
+            content, text=(
+                "Saved targets help organize authorized work. OPOSITE does not verify permission "
+                "or technically restrict commands you launch directly in Kali."
+            ),
             bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9), anchor="w", justify=tk.LEFT,
             wraplength=390,
         ).pack(fill=tk.X, padx=14, pady=(0, 10))
