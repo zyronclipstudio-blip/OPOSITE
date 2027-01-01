@@ -221,6 +221,19 @@ class KaliPackageCatalog:
             "--no-install-recommends", package,
         ]
 
+    def download_many_args(self, packages: Iterable[str], *, confirmed: bool) -> list[str]:
+        if not confirmed:
+            raise PermissionError('Downloading Kali packages requires confirmation.')
+        unique = sorted(set(packages))
+        if not unique:
+            raise ValueError('Select at least one package.')
+        if any(not _valid_package(p) or not _is_tool_package(p) for p in unique):
+            raise ValueError('The selection contains an invalid or unsupported package.')
+        return [
+            'wsl.exe', '--distribution', self.distro, '--',
+            'sudo', 'apt-get', 'install', '--download-only', '--yes',
+            '--no-install-recommends', *unique,
+        ]
     def download_all_args(self, *, confirmed: bool) -> list[str]:
         if not confirmed:
             raise PermissionError("Downloading the Kali tool collection requires confirmation.")
