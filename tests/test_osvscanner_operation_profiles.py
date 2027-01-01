@@ -21,6 +21,70 @@ class OsvScannerOperationTests(unittest.TestCase):
         self.assertTrue(result.ok)
         self.assertEqual(run.call_args.args[0], ["osv-scanner", "scan", "source", "--format", "json", "-L", "./package-lock.json"])
 
+    def test_vulnerabilities_are_a_successful_scan_but_scanner_errors_are_not(self):
+        vulnerable = {
+            "results": [{
+                "source": {"path": "package-lock.json"},
+                "packages": [{
+                    "package": {"name": "fixture-package", "version": "1.0.0"},
+                    "vulnerabilities": [{"id": "OPOSITE-LAB-OSV-0001"}],
+                }],
+            }],
+        }
+        with (
+            patch.object(osvscanner_adapter, "check_binary", return_value=True),
+            patch.object(osvscanner_adapter.os.path, "isdir", return_value=True),
+            patch.object(
+                osvscanner_adapter, "run",
+                return_value=SimpleNamespace(returncode=1, stdout=__import__("json").dumps(vulnerable), stderr=""),
+            ) as run,
+        ):
+            result = osvscanner_adapter.scan("./fixture")
+        self.assertTrue(result.ok)
+        self.assertTrue(any("OPOSITE-LAB-OSV-0001" in item for item in result.findings))
+        self.assertEqual(run.call_args.args[0], [
+            "osv-scanner", "scan", "source", "--format", "json", "-r", "./fixture"
+        ])
+
+        for code in (2, 127, 128, 129):
+            with (
+                self.subTest(exit_code=code),
+                patch.object(osvscanner_adapter, "check_binary", return_value=True),
+                patch.object(osvscanner_adapter.os.path, "isdir", return_value=True),
+                patch.object(
+                    osvscanner_adapter, "run",
+                    return_value=SimpleNamespace(returncode=code, stdout='{"results": []}', stderr="fixture scanner error"),
+                ),
+            ):
+                failed = osvscanner_adapter.scan("./fixture")
+                self.assertFalse(failed.ok)
+                self.assertIn("fixture scanner error", failed.error)
+
+    def test_invalid_json_and_inconsistent_vulnerability_exit_are_failures(self):
+        with (
+            patch.object(osvscanner_adapter, "check_binary", return_value=True),
+            patch.object(osvscanner_adapter.os.path, "isdir", return_value=True),
+            patch.object(
+                osvscanner_adapter, "run",
+                return_value=SimpleNamespace(returncode=0, stdout="not-json", stderr=""),
+            ),
+        ):
+            invalid = osvscanner_adapter.scan("./fixture")
+        self.assertFalse(invalid.ok)
+        self.assertIn("invalid JSON", invalid.error)
+
+        with (
+            patch.object(osvscanner_adapter, "check_binary", return_value=True),
+            patch.object(osvscanner_adapter.os.path, "isdir", return_value=True),
+            patch.object(
+                osvscanner_adapter, "run",
+                return_value=SimpleNamespace(returncode=1, stdout='{"results": []}', stderr=""),
+            ),
+        ):
+            inconsistent = osvscanner_adapter.scan("./fixture")
+        self.assertFalse(inconsistent.ok)
+        self.assertIn("no vulnerability findings", inconsistent.error)
+
     def test_invalid_mode_is_rejected(self):
         with patch.object(osvscanner_adapter, "check_binary", return_value=True), patch.object(osvscanner_adapter, "run") as run:
             result = osvscanner_adapter.scan("./project", options={"mode": "fix"})
