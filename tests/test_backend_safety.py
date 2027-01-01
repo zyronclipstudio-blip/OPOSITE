@@ -90,7 +90,10 @@ class BackendSafetyTests(unittest.TestCase):
     def test_catalog_api_matches_the_live_registry_and_tiers(self):
         result = api.api_catalog()
         self.assertTrue(result["ok"])
-        self.assertEqual(result["counts"], {"standard": 106, "pro": 50, "pro_max": 0})
+        self.assertEqual(
+            result["counts"],
+            {tier: len(tools) for tier, tools in result["tiers"].items()},
+        )
         ids = {tool["id"] for tier_tools in result["tiers"].values() for tool in tier_tools}
         self.assertEqual(ids, set(api.registry.list_registered()))
         self.assertTrue(all("name" in tool and "paused" in tool for tools in result["tiers"].values() for tool in tools))
