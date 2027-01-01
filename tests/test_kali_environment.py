@@ -39,11 +39,11 @@ class KaliEnvironmentTests(unittest.TestCase):
 
     def test_setup_requires_explicit_confirmation(self):
         with self.assertRaises(PermissionError):
-            install_kali(confirmed=False, which=lambda _: "wsl.exe", run=Mock())
+            install_kali(confirmed=False, system="Windows", which=lambda _: "wsl.exe", run=Mock())
 
     def test_setup_uses_fixed_kali_command_without_shell(self):
         run = Mock(return_value=subprocess.CompletedProcess(["wsl"], 0, "", ""))
-        result = install_kali(confirmed=True, which=lambda _: "wsl.exe", run=run)
+        result = install_kali(confirmed=True, system="Windows", which=lambda _: "wsl.exe", run=run)
         self.assertEqual(result.returncode, 0)
         args, kwargs = run.call_args
         self.assertEqual(args[0], ["wsl.exe", "--install", "--distribution", "kali-linux", "--no-launch"])
