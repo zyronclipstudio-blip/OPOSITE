@@ -113,9 +113,9 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
 
         workflow = (ROOT / ".github" / "workflows" / "windows-visual-smoke.yml").read_text(encoding="utf-8")
         for expected in (
-            'Open-Nav "tools" 23 238 "Tools catalogue"',
-            'Open-Nav "scope" 23 386 "Authorized scope"',
-            'Open-Nav "history" 23 166 "Run history"',
+            'Open-Nav "tools" 23 22 "Tools catalogue"',
+            'Open-Nav "scope" 23 166 "Authorized scope"',
+            'Open-Nav "history" 23 95 "Run history"',
             'Open-Nav "dashboard" -60 22 "Security dashboard"',
             'Open-Nav "settings" 23 603 "Settings"',
         ):
