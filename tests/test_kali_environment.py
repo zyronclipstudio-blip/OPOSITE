@@ -97,13 +97,22 @@ class KaliEnvironmentTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         elevate.assert_called_once_with("wsl.exe", ["--install", "--distribution", "kali-linux", "--no-launch"])
     def test_setup_uses_fixed_kali_command_without_shell(self):
-        run = Mock(return_value=subprocess.CompletedProcess(["wsl"], 0, "", ""))
-        result = install_kali(confirmed=True, system="Windows", which=lambda _: "wsl.exe", run=run)
+        run = Mock(return_value=subprocess.CompletedProcess(["wsl"], 0, "NAME STATE VERSION\\n", ""))
+        elevate = Mock(return_value=subprocess.CompletedProcess(
+            ["wsl"], 0, "Kali installation started", ""
+        ))
+        result = install_kali(
+            confirmed=True, system="Windows", which=lambda _: "wsl.exe",
+            run=run, elevate=elevate,
+        )
         self.assertEqual(result.returncode, 0)
-        args, kwargs = run.call_args
-        self.assertEqual(args[0], ["wsl.exe", "--install", "--distribution", "kali-linux", "--no-launch"])
-        self.assertFalse(kwargs.get("shell", False))
-        self.assertEqual(kwargs["timeout"], 1800)
+        elevate.assert_called_once_with(
+            "wsl.exe", ["--install", "--distribution", "kali-linux", "--no-launch"]
+        )
+        run.assert_called_once_with(
+            ["wsl.exe", "--list", "--verbose"],
+            capture_output=True, text=True, timeout=15, check=False,
+        )
 
     def test_missing_wsl_enables_both_windows_features_and_requests_restart(self):
         run = Mock()
@@ -194,9 +203,12 @@ class KaliEnvironmentTests(unittest.TestCase):
         elevate.assert_called_once_with("wsl.exe", ["--install", "--no-distribution"])
 
     def test_missing_dism_is_reported_without_running_commands(self):
+        from unittest.mock import patch
+
         run = Mock()
-        with self.assertRaisesRegex(FileNotFoundError, "DISM"):
-            install_kali(confirmed=True, system="Windows", which=lambda _: None, run=run)
+        with patch("engine.kali_environment.os.path.isfile", return_value=False):
+            with self.assertRaisesRegex(FileNotFoundError, "DISM"):
+                install_kali(confirmed=True, system="Windows", which=lambda _: None, run=run)
         run.assert_not_called()
 
 
