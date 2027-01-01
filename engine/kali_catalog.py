@@ -37,6 +37,22 @@ KALI_GROUPS = {
     "kali-tools-rfid": ("RFID testing", "pro"),
     "kali-tools-sdr": ("Software-defined radio", "pro"),
     "kali-tools-voip": ("VoIP testing", "pro"),
+    "kali-tools-top10": ("Core assessment tools", "standard"),
+}
+
+# Additional reviewed Kali packages not consistently assigned to the selected
+# tool metapackages. A package is admitted only when local APT metadata exists
+# and the same offensive-purpose filter used for group members accepts it.
+KALI_EXTRA_PACKAGES = {
+    "enum4linux-ng": ("Windows and SMB enumeration", "standard"),
+    "gobuster": ("Web application testing", "standard"),
+    "ffuf": ("Web application testing", "standard"),
+    "certipy-ad": ("Active Directory testing", "pro_max"),
+    "coercer": ("Active Directory testing", "pro_max"),
+    "impacket-scripts": ("Network protocol testing", "pro_max"),
+    "evil-winrm": ("Windows remote management", "pro_max"),
+    "adaptixc2": ("Post-exploitation", "pro_max"),
+    "bloodyad": ("Active Directory testing", "pro_max"),
 }
 _TIER_RANK = {"standard": 0, "pro": 1, "pro_max": 2}
 # These are package-level exceptions where the Kali category alone is too broad.
@@ -51,11 +67,21 @@ _TIER_OVERRIDES = {
     "evil-winrm": "pro_max",
     "evil-winrm-py": "pro_max",
     "certipy-ad": "pro_max",
+    "coercer": "pro_max",
+    "impacket-scripts": "pro_max",
+    "evil-winrm": "pro_max",
+    "bloodyad": "pro_max",
+    "responder": "pro_max",
     "burpsuite": "pro",
     "caido": "pro",
     "caido-cli": "pro",
+    "masscan": "pro",
+    "mitmproxy": "pro",
+    "bettercap": "pro",
     "nmap": "standard",
     "gobuster": "standard",
+    "ffuf": "standard",
+    "enum4linux-ng": "standard",
     "sqlmap": "standard",
 }
 # Never expose metapackages, libraries, docs or development headers as tools.
@@ -77,6 +103,12 @@ _EXCLUDED_EXACT = {
     "hostapd", "freeradius", "sipp", "rdesktop", "ncat-w32", "tftpd32",
     "autopsy", "guymager", "regripper", "gvm", "defectdojo", "faraday",
     "faraday-cli", "zenmap", "hydra-gtk", "ccrypt", "clang",
+    # GUI/automation wrappers whose underlying tool is already represented.
+    "wifite", "airgeddon", "johnny",
+    # Windows-only or platform-specific packages deferred until their
+    # execution path from Kali under WSL2 has been tested.
+    "mimikatz", "ollydbg", "shellter", "ncat-w32", "tftpd32",
+    "windows-binaries", "wce", "regripper", "hyperion",
 }
 _EXCLUDED_PREFIXES = ("lib", "python3-", "ruby-", "golang-", "node-", "fonts-")
 _EXCLUDED_SUFFIXES = ("-dev", "-doc", "-docs", "-dbgsym", "-dbg", "-common", "-examples", "-testdata")
@@ -246,6 +278,10 @@ class KaliPackageCatalog:
             for package in _direct_dependencies(result.stdout or ""):
                 if _is_tool_package(package):
                     membership.setdefault(package, []).append((category, group_tier))
+
+        for package, (category, tier) in KALI_EXTRA_PACKAGES.items():
+            if _is_tool_package(package):
+                membership.setdefault(package, []).append((category, tier))
 
         if not membership:
             raise KaliCatalogError(
