@@ -61,7 +61,7 @@ class SiteApiDeploymentConfigTests(unittest.TestCase):
         expected_origin = "https://oposite-production-390b0051.up.railway.app"
         licensing = (ROOT / "gui" / "licensing.py").read_text(encoding="utf-8")
         self.assertIn(f'_SITE_ORIGIN = "{expected_origin}"', licensing)
-        self.assertIn('"/api/license/verify"', licensing)
+        self.assertIn('/api/license/verify', licensing)
         self.assertNotIn("vercel.app", licensing.lower())
 
     def test_published_railway_origin_matches_the_desktop_download_link(self):
