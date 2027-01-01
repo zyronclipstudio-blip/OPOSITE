@@ -28,10 +28,12 @@ Actual package discovery and installation use local Kali APT metadata.
 - The public health response reports liveness and the local-only scanner
   boundary; it does not disclose whether server secrets are configured.
 - API responses are marked Cache-Control: no-store.
-- Baseline browser headers include X-Content-Type-Options, X-Frame-Options,
-  Referrer-Policy, Permissions-Policy, Cross-Origin-Resource-Policy, and
-  host-only HSTS. Content Security Policy is not set yet; the static Next.js
-  export needs a policy designed around its generated assets and scripts.
+- Browser headers include X-Content-Type-Options, X-Frame-Options,
+  Referrer-Policy, Permissions-Policy, Cross-Origin-Resource-Policy, HSTS,
+  and a Content Security Policy. The CSP blocks plugins and framing, limits
+  resources and connections to the same origin, and allows inline scripts and
+  styles because the static Next.js export emits them. It does not use
+  nonces/hashes, so it is a baseline policy rather than a strict CSP.
 - CORS is restricted to the local development origin. The production site and
   API are intended to use one Railway origin.
 - Licence keys are accepted in a POST body, never in a URL. The API accepts

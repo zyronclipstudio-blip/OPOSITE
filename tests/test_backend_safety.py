@@ -49,6 +49,8 @@ class BackendLocalOnlyTests(unittest.TestCase):
         self.assertEqual(response.headers.get("x-frame-options"), "DENY")
         self.assertEqual(response.headers.get("referrer-policy"), "no-referrer")
         self.assertEqual(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()")
+        self.assertEqual(response.headers.get("content-security-policy"),
+                         "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; upgrade-insecure-requests")
         self.assertEqual(response.headers.get("strict-transport-security"), "max-age=31536000")
 
     def test_old_catalog_endpoint_is_gone_and_does_not_list_legacy_tools(self):
