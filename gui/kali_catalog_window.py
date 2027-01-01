@@ -23,6 +23,7 @@ class KaliCatalogWindow:
         self.win.configure(bg=theme.BG)
         self.catalog = KaliPackageCatalog()
         self.tools: dict[str, KaliTool] = {}
+        self.installed: set[str] = set()
         self._busy = False
         self._build()
         self._set_status("Connect to Kali and sync its official package groups.")
@@ -106,7 +107,7 @@ class KaliCatalogWindow:
             highlightthickness=1, highlightbackground=theme.CARD_BORDER,
         )
         table_card.pack(fill=tk.BOTH, expand=True)
-        columns = ("tier", "category", "description")
+        columns = ("tier", "category", "status", "description")
         self.table = ttk.Treeview(
             table_card, columns=columns, show="tree headings",
             selectmode="extended", style="Kali.Treeview",
@@ -114,11 +115,13 @@ class KaliCatalogWindow:
         self.table.heading("#0", text="PACKAGE")
         self.table.heading("tier", text="TIER")
         self.table.heading("category", text="CATEGORY")
+        self.table.heading("status", text="STATUS")
         self.table.heading("description", text="DESCRIPTION")
         self.table.column("#0", width=190, minwidth=130, stretch=False)
         self.table.column("tier", width=90, minwidth=75, stretch=False, anchor="center")
-        self.table.column("category", width=190, minwidth=130, stretch=False)
-        self.table.column("description", width=500, minwidth=220, stretch=True)
+        self.table.column("category", width=180, minwidth=120, stretch=False)
+        self.table.column("status", width=90, minwidth=80, stretch=False, anchor="center")
+        self.table.column("description", width=430, minwidth=180, stretch=True)
         scroll = ttk.Scrollbar(table_card, orient="vertical", command=self.table.yview)
         self.table.configure(yscrollcommand=scroll.set)
         self.table.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
@@ -169,9 +172,10 @@ class KaliCatalogWindow:
         def worker():
             try:
                 tools = self.catalog.discover()
+                installed = self.catalog.installed_packages()
                 error = None
             except Exception as exc:
-                tools, error = [], str(exc)
+                tools, installed, error = [], set(), str(exc)
 
             def finish():
                 self._set_busy(False, "Catalogue sync failed." if error else "Kali catalogue synced from local APT metadata.")
@@ -183,6 +187,7 @@ class KaliCatalogWindow:
                     )
                     return
                 self.tools = {tool.package: tool for tool in tools}
+                self.installed = installed
                 self._render()
             self.win.after(0, finish)
 
@@ -216,7 +221,7 @@ class KaliCatalogWindow:
             self.table.insert(
                 "", "end", iid=tool.package,
                 text=tool.package,
-                values=(tool.tier.replace("_", " ").title(), tool.category, tool.description),
+                values=(tool.tier.replace("_", " ").title(), tool.category, "Installed" if tool.package in self.installed else "Available", tool.description),
             )
         self.count_var.set(f"{len(visible)} shown · {len(self.tools)} discovered")
 
@@ -231,11 +236,26 @@ class KaliCatalogWindow:
             return
         try:
             flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
-            subprocess.Popen(args, creationflags=flags)
+            process = subprocess.Popen(args, creationflags=flags)
         except OSError as exc:
             messagebox.showerror(title, str(exc), parent=self.win)
             return
-        self._set_status(f"{title} opened in a separate Kali console. Complete any sudo prompt there.")
+        self._set_busy(True, f"{title} is running in the separate Kali console…")
+
+        def worker():
+            code = process.wait()
+            def finish():
+                self._set_busy(False, f"{title} completed." if code == 0 else f"{title} failed. Check the Kali console.")
+                if code == 0:
+                    self._sync()
+                elif self.win.winfo_exists():
+                    messagebox.showwarning(title, "The Kali command returned an error. Check the separate console for details.", parent=self.win)
+            try:
+                self.win.after(0, finish)
+            except tk.TclError:
+                pass
+
+        threading.Thread(target=worker, daemon=True).start()
 
     def _download_selected(self):
         packages = self._selected_packages()
@@ -271,7 +291,26 @@ class KaliCatalogWindow:
             if len(packages) == 1
             else self.catalog.install_many_args(packages, confirmed=True)
         )
-        self._launch_command(args, "Kali installation")
+        self._set_busy(True, "Checking package availability and dependencies…")
+
+        def worker():
+            try:
+                result = self.catalog.simulate_install(packages)
+                error = (result.stderr or result.stdout or "APT could not resolve this selection").strip() if result.returncode else None
+            except Exception as exc:
+                error = str(exc)
+            def finish():
+                self._set_busy(False, "Package check failed." if error else "Package selection is ready to install.")
+                if error:
+                    messagebox.showerror("Kali package check failed", error, parent=self.win)
+                else:
+                    self._launch_command(args, "Kali installation")
+            try:
+                self.win.after(0, finish)
+            except tk.TclError:
+                pass
+
+        threading.Thread(target=worker, daemon=True).start()
 
     def _download_all(self):
         count = len(self.tools)
