@@ -287,7 +287,7 @@ class KaliCatalogWindow:
             return "Locked"
         result = self.verification_results.get(tool.package)
         if result:
-            if result.get("metadata_status") == "failed" or result.get("simulation_status") == "failed":
+            if result.get("metadata_status") != "passed" or result.get("simulation_status") != "passed":
                 return "Check failed"
             if result.get("installed_status") == "not_installed":
                 return "Install needed"
