@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 from engine.kali_catalog import (
     KALI_GROUPS, KaliCatalogError, KaliPackageCatalog, _direct_dependencies,
-    classify_tier, _is_tool_package,
+    classify_tier, _is_tool_package, _package_metadata_from_apt,
 )
 
 
@@ -23,6 +23,13 @@ class KaliCatalogTests(unittest.TestCase):
         )
         self.assertEqual(_direct_dependencies(output), ["libpcap0.8", "nmap-common"])
 
+    def test_apt_metadata_parser_extracts_upstream_fields(self):
+        metadata = _package_metadata_from_apt(
+            "Package: nmap\\nVersion: 7.95\\nDescription: Network mapper\\nHomepage: https://nmap.org\\nMaintainer: Kali Developers"
+        )
+        self.assertEqual(metadata["nmap"]["version"], "7.95")
+        self.assertEqual(metadata["nmap"]["description"], "Network mapper")
+        self.assertEqual(metadata["nmap"]["homepage"], "https://nmap.org")
     def test_excludes_defensive_products_and_support_packages(self):
         self.assertTrue(_is_tool_package("nmap"))
         self.assertTrue(_is_tool_package("metasploit-framework"))
@@ -62,7 +69,7 @@ class KaliCatalogTests(unittest.TestCase):
             if "apt-cache" in args and "show" in args:
                 packages = args[args.index("show") + 1:]
                 output = "\n\n".join(
-                    f"Package: {package}\nDescription: {package} summary"
+                    f"Package: {package}\nVersion: 1.2.3\nDescription: {package} summary\nHomepage: https://example.org/{package}"
                     for package in packages
                 )
                 return subprocess.CompletedProcess(args, 0, output, "")
@@ -72,6 +79,8 @@ class KaliCatalogTests(unittest.TestCase):
         tools = catalog.discover()
         self.assertEqual({tool.package for tool in tools}, {"nmap", "metasploit-framework"})
         self.assertEqual({tool.tier for tool in tools}, {"standard", "pro_max"})
+        self.assertTrue(all(tool.version == "1.2.3" for tool in tools))
+        self.assertTrue(all(tool.homepage.startswith("https://example.org/") for tool in tools))
 
     def test_discovery_fails_if_no_kali_groups_resolve(self):
         runner = Mock(return_value=subprocess.CompletedProcess([], 100, "", "missing"))
