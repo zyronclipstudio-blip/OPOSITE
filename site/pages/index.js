@@ -139,8 +139,8 @@ export default function Home() {
   return (
     <div className="site-shell">
       <Head>
-        <title>OPOSITE — plain-English security testing</title>
-        <meta name="description" content="Download OPOSITE for Windows. Run the desktop terminal locally, including offline for local features." />
+        <title>OPOSITE — Windows security tool manager</title>
+        <meta name="description" content="Download OPOSITE for Windows. Discover, install, update, and manage security tools from one local desktop app." />
         <link rel="icon" type="image/png" href="/favicon.png" />
         <meta name="theme-color" content="#090c10" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -172,9 +172,9 @@ export default function Home() {
           <div className="hero-copy">
             <div className="eyebrow"><span className="eyebrow-dot" /> WINDOWS DESKTOP APP</div>
             <h1>OPOSITE<span className="hero-period">.</span></h1>
-            <p className="tagline">A plain-English interface for security testing and bug bounty work.</p>
+            <p className="tagline">Your Windows home for offensive security tools.</p>
             <p className="subtagline">
-              Download the Windows desktop app. The terminal runs locally; tools that need the internet will tell you.
+              Discover, install, and manage your security toolkit from one clean Windows desktop app.
             </p>
             <div className="hero-actions">
               <Link href="/download" className="btn">Download OPOSITE for Windows <span aria-hidden="true">↗</span></Link>
@@ -201,31 +201,32 @@ export default function Home() {
               </div>
               <div className="preview-layout">
                 <aside className="preview-sidebar" aria-hidden="true">
-                  <div className="preview-side-label">WORKSPACE</div>
-                  <div className="preview-nav-item selected"><span className="preview-nav-icon">⌂</span> Overview</div>
-                  <div className="preview-nav-item"><span className="preview-nav-icon">◎</span> Authorized scope</div>
-                  <div className="preview-nav-item"><span className="preview-nav-icon">▤</span> Results</div>
+                  <div className="preview-side-label">OPOSITE</div>
+                  <div className="preview-nav-item selected"><span className="preview-nav-icon">⌂</span> Dashboard</div>
+                  <div className="preview-nav-item"><span className="preview-nav-icon">▦</span> Discover tools</div>
+                  <div className="preview-nav-item"><span className="preview-nav-icon">✓</span> Installed tools</div>
+                  <div className="preview-nav-item"><span className="preview-nav-icon">↻</span> Updates</div>
                   <div className="preview-nav-item"><span className="preview-nav-icon">⚙</span> Settings</div>
-                  <div className="preview-sidebar-bottom"><span className="local-indicator" /> LOCAL WORKSPACE</div>
+                  <div className="preview-sidebar-bottom"><span className="local-indicator" /> WINDOWS DESKTOP</div>
                 </aside>
                 <div className="preview-content">
-                  <div className="preview-overline">YOUR SECURITY WORKSPACE</div>
-                  <h2>Start with what you need to check.</h2>
-                  <p className="preview-description">Describe the task in everyday language. Review the action before it runs.</p>
+                  <div className="preview-overline">YOUR SECURITY TOOLKIT</div>
+                  <h2>Everything you install, in one place.</h2>
+                  <p className="preview-description">Find a tool, install it into Kali Linux, and track its setup from the Windows app.</p>
                   <div className="request-card">
-                    <span className="request-label">PLAIN-ENGLISH REQUEST</span>
-                    <p>Check the security headers for my authorized domain.</p>
-                    <div className="request-bottom"><span>Describe a check in your own words</span><span className="request-arrow">↗</span></div>
+                    <span className="request-label">TOOL INSTALLATION</span>
+                    <p>Metasploit Framework · Available</p>
+                    <div className="request-bottom"><span>Kali Linux environment</span><span className="request-arrow">↗</span></div>
                   </div>
                   <div className="preview-process">
-                    <div><span>01</span><strong>Review scope</strong></div>
-                    <div><span>02</span><strong>Confirm action</strong></div>
-                    <div><span>03</span><strong>Understand results</strong></div>
+                    <div><span>01</span><strong>Discover</strong></div>
+                    <div><span>02</span><strong>Install</strong></div>
+                    <div><span>03</span><strong>Keep updated</strong></div>
                   </div>
                 </div>
               </div>
             </div>
-            <p className="preview-caption">A visual overview, not a live terminal. OPOSITE runs locally on your Windows PC.</p>
+            <p className="preview-caption">Illustrative preview of the Windows tool manager. Installation and management are handled from OPOSITE.</p>
           </div>
         </section>
 
@@ -233,25 +234,25 @@ export default function Home() {
           <div className="section-heading">
             <div>
               <p className="section-kicker">A CLEARER WORKFLOW</p>
-              <h2 id="workflow-title">From request to result.</h2>
+              <h2 id="workflow-title">From discovery to installation.</h2>
             </div>
-            <p className="section-summary">A focused workflow that keeps scope, actions, and results understandable.</p>
+            <p className="section-summary">A simple way to find the tools you need and keep their installation status organized.</p>
           </div>
           <div className="workflow-grid">
             <article className="workflow-card">
               <span className="step-number">01</span>
-              <h3>Say what you want, plainly</h3>
-              <p>&ldquo;Check example.com for open ports&rdquo; — no syntax, no flags to memorise.</p>
+              <h3>Find the right tool</h3>
+              <p>Browse a curated catalogue of offensive security tools with clear descriptions.</p>
             </article>
             <article className="workflow-card">
               <span className="step-number">02</span>
-              <h3>Review higher-risk actions</h3>
-              <p>Passive checks run after scope validation. Active and intrusive checks show the planned action and require your approval.</p>
+              <h3>Install through Kali</h3>
+              <p>OPOSITE uses Kali Linux on Windows as the installation environment instead of maintaining a separate tool runtime.</p>
             </article>
             <article className="workflow-card">
               <span className="step-number">03</span>
-              <h3>Get the answer, explained</h3>
-              <p>Results come back in plain language, with jargon defined inline, not a wall of raw output.</p>
+              <h3>Manage from Windows</h3>
+              <p>See what is installed, what needs attention, and which updates are available.</p>
             </article>
           </div>
         </section>
@@ -309,7 +310,7 @@ export default function Home() {
         </section>
 
         <footer className="site-footer">
-          <span>Proudly built by Zyron</span>
+          <span>Built for responsible security work</span>
           <div className="footer-links">
             <Link href="/legal">Authorized use policy</Link>
             <a href="https://github.com/zyronclipstudio-blip/OPOSITE" target="_blank" rel="noopener noreferrer">github.com/zyronclipstudio-blip/OPOSITE</a>
@@ -336,7 +337,7 @@ export default function Home() {
           margin: 0;
           background: var(--bg);
           color: var(--text);
-          font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+          font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
           -webkit-font-smoothing: antialiased;
         }
         a { color: inherit; }
