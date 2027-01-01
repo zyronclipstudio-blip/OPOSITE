@@ -15,6 +15,20 @@ on:
       - 'site/**'
       - 'requirements.txt'
       - '.dockerignore'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'Dockerfile'
+      - 'backend/**'
+      - 'engine/**'
+      - 'parser/**'
+      - 'reporting/**'
+      - 'guardian/**'
+      - 'security_redaction.py'
+      - 'site/**'
+      - 'requirements.txt'
+      - '.dockerignore'
   workflow_dispatch: {}
 
 permissions:
