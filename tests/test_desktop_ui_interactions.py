@@ -142,15 +142,11 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
                 for widget in self._walk(self.app.workspace.editor)
                 if isinstance(widget, tk.Button)
             }
-            for label in ("Open Project Folder", "Browse Tools", "Authorize Target", "Guided Audit"):
+            for label in ("Discover Tools", "Kali Linux Setup", "Authorized Scope", "Recent Activity"):
                 self.assertIn(label, buttons)
                 self.assertTrue(buttons[label].cget("command"))
 
-            buttons["Open Project Folder"].invoke()
-            self.root.update()
-            self.assertEqual(self.app.workspace.current_path, Path(directory).resolve())
-
-            buttons["Browse Tools"].invoke()
+            buttons["Discover Tools"].invoke()
             self.root.update()
             self.assertEqual(self.app.workspace.active_section, "Tools catalogue")
             self.app.workspace._show_welcome()
@@ -161,7 +157,7 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
                 if isinstance(widget, tk.Button)
             }
 
-            buttons["Authorize Target"].invoke()
+            buttons["Authorized Scope"].invoke()
             self.root.update()
             self.assertEqual(self.app.workspace.active_section, "Authorized scope")
             self.app.workspace._show_welcome()
@@ -503,20 +499,21 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
         self.assertIn("GUARDIAN GATE ON", footer_text)
         self.assertIn("LOCAL  •  WINDOWS", footer_text)
 
-    def test_welcome_cards_and_footer_fit_above_terminal(self):
+    def test_tool_manager_cards_and_footer_fit_without_ide_panels(self):
         self.root.update()
         workspace = self.app.workspace
         self.assertTrue(workspace.status_bar.winfo_ismapped())
         self.assertGreater(workspace.status_bar.winfo_height(), 0)
-        self.assertTrue(workspace.explorer_empty.winfo_ismapped())
+        self.assertFalse(workspace.explorer_empty.winfo_ismapped())
         actions = workspace.welcome_actions
         terminal = self.app._workspace_terminal
         self.root.update()
         action_bottom = actions.winfo_rooty() + actions.winfo_height()
-        terminal_top = terminal.winfo_rooty()
+        self.assertFalse(terminal.winfo_ismapped())
+        terminal_top = self.root.winfo_rooty() + self.root.winfo_height()
         self.assertLessEqual(
             action_bottom, terminal_top,
-            "Welcome actions must remain entirely visible above the terminal.",
+            "Welcome actions must remain visible in the manager workspace.",
         )
 
     def test_every_tool_row_opens_help_and_run_review_dialogs(self):
