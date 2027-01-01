@@ -31,7 +31,6 @@
 | `whatweb` | Web-technology fingerprinting |
 | `aircrack-ng` | Wireless security assessment; requires compatible monitor-mode hardware |
 | `subfinder` | Passive subdomain discovery |
-| `reaver` | Wi-Fi Protected Setup (WPS) security testing; requires monitor-mode hardware |
 
 ### Pro
 
@@ -48,6 +47,7 @@
 | `jadx` | Android application decompilation and analysis |
 | `apktool` | Android package reverse engineering |
 | `amass` | In-depth DNS enumeration and attack-surface mapping |
+| `reaver` | Wi-Fi Protected Setup (WPS) security testing; requires monitor-mode hardware |
 | `nuclei` | Template-based vulnerability scanning across supported protocols |
 | `katana` | Crawling and endpoint discovery for modern web applications |
 | `arjun` | HTTP parameter discovery |
