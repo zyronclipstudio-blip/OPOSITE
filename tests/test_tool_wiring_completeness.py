@@ -49,6 +49,6 @@ class ToolWiringCompletenessTests(unittest.TestCase):
                 self.assertIn(expected, source)
 
     def test_catalogue_uses_offensive_kali_importer(self):
-        self.assertIs(KaliCatalogWindow.__name__, "KaliCatalogWindow")
+        self.assertEqual(KaliCatalogWindow.__name__, "KaliCatalogWindow")
         self.assertTrue(_has_offensive_purpose("nmap", "Network mapper"))
         self.assertFalse(_has_offensive_purpose("clamav", "Antivirus"))

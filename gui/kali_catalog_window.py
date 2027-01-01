@@ -44,7 +44,7 @@ class KaliCatalogWindow:
         )
         style.configure(
             "Kali.Treeview.Heading", background=theme.CARD_ALT,
-            foreground=theme.GOLD_SOFT, relief="flat",
+            foreground=theme.get_accent()_SOFT, relief="flat",
             font=("Segoe UI", 8, "bold"),
         )
         style.map(
@@ -66,7 +66,7 @@ class KaliCatalogWindow:
         header.pack(fill=tk.X)
         tk.Label(
             header, text="KALI TOOL CATALOGUE", bg=theme.CARD,
-            fg=theme.GOLD_SOFT, font=("Segoe UI", 9, "bold"),
+            fg=theme.get_accent()_SOFT, font=("Segoe UI", 9, "bold"),
         ).pack(side=tk.LEFT)
         tk.Label(
             header, text="Official Kali package groups · WSL2",
@@ -144,15 +144,15 @@ class KaliCatalogWindow:
         self.count_var = tk.StringVar(value="0 tools")
         tk.Label(
             footer, textvariable=self.count_var, bg=theme.CARD,
-            fg=theme.GOLD_SOFT, font=("Segoe UI", 8, "bold"),
+            fg=theme.get_accent()_SOFT, font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.RIGHT)
 
     def _button(self, parent, label, command, primary=False):
         return tk.Button(
             parent, text=label, command=command,
-            bg=theme.GOLD if primary else theme.CARD_ALT,
+            bg=theme.get_accent() if primary else theme.CARD_ALT,
             fg="#17140b" if primary else theme.FG,
-            activebackground=theme.GOLD_SOFT if primary else theme.CARD_HIGHLIGHT,
+            activebackground=theme.get_accent()_SOFT if primary else theme.CARD_HIGHLIGHT,
             activeforeground="#17140b" if primary else theme.FG,
             relief=tk.FLAT, bd=0, padx=10, pady=5,
             font=("Segoe UI", 8, "bold"), cursor="hand2",
@@ -280,16 +280,16 @@ class KaliCatalogWindow:
         card = tk.Frame(dialog, bg=theme.CARD, padx=16, pady=14, highlightthickness=1, highlightbackground=theme.CARD_BORDER)
         card.pack(fill=tk.BOTH, expand=True, padx=12, pady=12)
         tk.Label(card, text=tool.name, bg=theme.CARD, fg=theme.FG, font=("Segoe UI", 14, "bold")).pack(anchor="w")
-        tk.Label(card, text=f"{tool.tier.replace(chr(95), chr(32)).title()} · {tool.category}", bg=theme.CARD, fg=theme.GOLD_SOFT, font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(3, 10))
+        tk.Label(card, text=f"{tool.tier.replace(chr(95), chr(32)).title()} · {tool.category}", bg=theme.CARD, fg=theme.get_accent()_SOFT, font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(3, 10))
         tk.Label(card, text=tool.description, bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 9), justify=tk.LEFT, wraplength=500).pack(anchor="w", fill=tk.X)
-        tk.Label(card, text="Kali package", bg=theme.CARD, fg=theme.GOLD_SOFT, font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(14, 3))
+        tk.Label(card, text="Kali package", bg=theme.CARD, fg=theme.get_accent()_SOFT, font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(14, 3))
         tk.Label(card, text=tool.package, bg=theme.CARD, fg=theme.FG, font=("Consolas", 9)).pack(anchor="w")
         if tool.version:
             tk.Label(card, text=f"Kali version: {tool.version}", bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 8)).pack(anchor="w", pady=(3, 0))
         if tool.homepage:
-            tk.Label(card, text=f"Upstream: {tool.homepage}", bg=theme.CARD, fg=theme.GOLD_SOFT, font=("Segoe UI", 8), wraplength=500, justify=tk.LEFT).pack(anchor="w", pady=(3, 0))
+            tk.Label(card, text=f"Upstream: {tool.homepage}", bg=theme.CARD, fg=theme.get_accent()_SOFT, font=("Segoe UI", 8), wraplength=500, justify=tk.LEFT).pack(anchor="w", pady=(3, 0))
         command = f"sudo apt-get install --no-install-recommends {tool.package}"
-        tk.Label(card, text="Install command", bg=theme.CARD, fg=theme.GOLD_SOFT, font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(12, 3))
+        tk.Label(card, text="Install command", bg=theme.CARD, fg=theme.get_accent()_SOFT, font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(12, 3))
         tk.Label(card, text=command, bg=theme.CARD_ALT, fg=theme.FG, font=("Consolas", 9), padx=8, pady=7, anchor="w").pack(fill=tk.X)
         tk.Label(card, text=f"After installation, check the package manual with: man {tool.package}. Executable names can differ from package names.", bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 8), justify=tk.LEFT, wraplength=500).pack(anchor="w", pady=(10, 0))
         footer = tk.Frame(card, bg=theme.CARD)
