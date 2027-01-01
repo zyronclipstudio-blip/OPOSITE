@@ -445,20 +445,61 @@ class DesktopWorkspace:
             highlightthickness=1, padx=18, pady=11,
         )
         hero.pack(fill=tk.X, pady=(0, 12))
+        hero_copy = tk.Frame(hero, bg=_CARD)
+        hero_copy.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         tk.Label(
-            hero, text="OPOSITE", bg=_CARD, fg=_GOLD,
-            font=("Segoe UI", 22, "bold"),
-        ).pack(anchor="w", pady=(0, 1))
+            hero_copy, text="OPOSITE  /  LOCAL SECURITY PLATFORM",
+            bg=_CARD, fg=_GOLD_SOFT, font=("Segoe UI", 8, "bold"),
+        ).pack(anchor="w", pady=(0, 5))
         tk.Label(
-            hero, text="Your security toolkit, under control.", bg=_CARD, fg=_FG,
-            font=("Segoe UI", 19, "bold"),
+            hero_copy, text="Your security workspace.",
+            bg=_CARD, fg=_FG, font=("Segoe UI", 20, "bold"),
         ).pack(anchor="w")
         tk.Label(
-            hero,
-            text="Discover offensive security tools, install them into your local Kali Linux environment, and manage their setup from Windows.",
-            bg=_CARD, fg=_MUTED, font=theme.UI_FONT, wraplength=560,
+            hero_copy,
+            text="Discover offensive security tools, install them into Kali, and manage your local environment from one clean workspace.",
+            bg=_CARD, fg=_MUTED, font=theme.UI_FONT, wraplength=510,
             justify=tk.LEFT,
-        ).pack(anchor="w", pady=(7, 0))
+        ).pack(anchor="w", pady=(6, 0))
+
+        # Small animated radar motif: visual telemetry only, never a claim
+        # that a scan or security operation is running.
+        radar = tk.Canvas(
+            hero, width=142, height=112, bg=_CARD,
+            highlightthickness=0, bd=0,
+        )
+        radar.pack(side=tk.RIGHT, padx=(12, 0), pady=2)
+        radar.create_rectangle(4, 4, 138, 108, outline=theme.GRID, width=1)
+        for x in range(18, 139, 19):
+            radar.create_line(x, 5, x, 107, fill=theme.GRID, width=1)
+        for y in range(20, 109, 19):
+            radar.create_line(5, y, 137, y, fill=theme.GRID, width=1)
+        cx, cy = 71, 56
+        for radius in (16, 30, 44):
+            radar.create_oval(
+                cx-radius, cy-radius, cx+radius, cy+radius,
+                outline=theme.CYBER_DIM if radius != 44 else _CARD_BORDER,
+                width=1,
+            )
+        radar.create_line(cx, 12, cx, 100, fill=theme.GRID, width=1)
+        radar.create_line(9, cy, 133, cy, fill=theme.GRID, width=1)
+        radar.create_oval(cx-3, cy-3, cx+3, cy+3, fill=_GOLD, outline="")
+        sweep = {"angle": 0}
+
+        def animate_radar():
+            if not radar.winfo_exists():
+                return
+            radar.delete("sweep")
+            angle = math.radians(sweep["angle"])
+            end_x = cx + 42 * math.cos(angle)
+            end_y = cy + 42 * math.sin(angle)
+            radar.create_line(cx, cy, end_x, end_y, fill=theme.CYBER, width=2, tags="sweep")
+            radar.create_oval(end_x-2, end_y-2, end_x+2, end_y+2,
+                              fill=theme.CYBER, outline="", tags="sweep")
+            sweep["angle"] = (sweep["angle"] + 4) % 360
+            radar.after(70, animate_radar)
+
+        animate_radar()
         tk.Label(
             welcome, text="YOUR WORKFLOW", bg=_BG, fg=_GOLD,
             font=("Segoe UI", 8, "bold"),
