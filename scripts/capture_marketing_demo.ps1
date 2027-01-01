@@ -109,16 +109,6 @@ $record = Start-Process -FilePath $ffmpeg -ArgumentList @(
 Start-Sleep -Seconds 3
 [DemoInput]::Raise($main)
 
-# Type a real plain-English help request. It resolves documentation only;
-# it does not authorize, install, or execute a security tool.
-[DemoInput]::Click(
-  ($bounds.Left + [int]($width * 0.60)),
-  ($bounds.Bottom - 46)
-)
-[System.Windows.Forms.SendKeys]::SendWait("help me with sql injection")
-[System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
-Start-Sleep -Seconds 5
-
 # Tools is a workspace section inside the main window. Click relative to the
 # client area so non-client title-bar height cannot shift the navigation target.
 Remove-Item $stateFile -Force -ErrorAction SilentlyContinue
