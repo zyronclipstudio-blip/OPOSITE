@@ -135,7 +135,7 @@ def install_kali(*, confirmed: bool, system: str | None = None,
     if not wsl:
         dism = which("dism.exe")
         if not dism:
-            system_root = os.environ.get("SystemRoot", r"C:\\Windows")
+            system_root = os.environ.get("SystemRoot", r"C:\Windows")
             candidate = os.path.join(system_root, "System32", "dism.exe")
             if os.path.isfile(candidate):
                 dism = candidate
