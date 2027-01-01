@@ -62,9 +62,16 @@ _TIER_OVERRIDES = {
 _EXCLUDED_EXACT = {
     "kali-meta", "kali-linux-core", "kali-linux-headless",
     "kali-linux-default", "kali-linux-large", "kali-linux-everything",
+    # Defensive auditing, code-quality and compliance products are outside
+    # OPOSITE’s offensive-tool catalogue policy.
+    "lynis", "chkrootkit", "rkhunter", "clamav", "trivy", "semgrep",
+    "prowler", "scout", "checkov", "osv-scanner", "bandit", "gosec",
+    "kube-bench", "brakeman", "njsscan", "docker-bench-security",
+    "testssl.sh", "sslscan", "sslyze", "ssllabs-scan", "gitleaks",
+    "trufflehog", "retire.js", "shcheck", "http-observatory",
 }
 _EXCLUDED_PREFIXES = ("lib",)
-_EXCLUDED_SUFFIXES = ("-dev", "-doc", "-docs", "-dbgsym", "-dbg")
+_EXCLUDED_SUFFIXES = ("-dev", "-doc", "-docs", "-dbgsym", "-dbg", "-common", "-examples", "-testdata")
 
 
 @dataclass(frozen=True)
