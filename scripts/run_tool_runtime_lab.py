@@ -79,6 +79,10 @@ def load_manifest(path: Path = MANIFEST) -> dict[str, Any]:
     return value
 
 
+def catalogue_unverified_tools(coverage: dict[str, Any]) -> set[str]:
+    """Return registered tools without a full real-lab case or partial-only check."""
+    return set(coverage["registered_tools"]) - set(coverage["catalogue_verified_tools"]) - set(coverage["partial_tools"])
+
 def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> dict[str, Any]:
     if data.get("schema_version") != 1:
         raise ValueError("Unsupported tool-lab manifest schema")
@@ -1208,6 +1212,8 @@ def execute_case_queue(
                 f"{result['reason'] or 'expected result found'}",
                 flush=True,
             )
+            if result["status"] == "failed" and result.get("output_excerpt"):
+                print(f"DIAGNOSTIC {case['id']}:\\n{result['output_excerpt']}", flush=True)
     return results
 
 def run_lab(
@@ -1389,7 +1395,7 @@ def run_lab(
             "catalogue_tools_with_real_lab_case": len(coverage["catalogue_verified_tools"]),
             "catalogue_tools_with_partial_lab_case": len(coverage["partial_tools"]),
             "partial_tools": sorted(coverage["partial_tools"]),
-            "catalogue_tools_not_yet_lab_tested": len(coverage["registered_tools"] - coverage["catalogue_verified_tools"] - set(coverage["partial_tools"])),
+            "catalogue_tools_not_yet_lab_tested": len(catalogue_unverified_tools(coverage)),
             "pending_tools": sorted(coverage["pending_tools"]),
             "paused_tools": sorted(coverage["paused_tools"]),
         },
