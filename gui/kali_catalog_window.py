@@ -221,7 +221,7 @@ class KaliCatalogWindow:
             self.table.insert(
                 "", "end", iid=tool.package,
                 text=tool.package,
-                values=(tool.tier.replace("_", " ").title(), tool.category, "Installed" if tool.package in self.installed else "Available", tool.description),
+                values=(tool.tier.replace("_", " ").title(), tool.category, "Locked" if tool.tier not in theme.get_unlocked_tiers() else ("Installed" if tool.package in self.installed else "Available"), tool.description),
             )
         self.count_var.set(f"{len(visible)} shown · {len(self.tools)} discovered")
 
@@ -229,7 +229,16 @@ class KaliCatalogWindow:
         self.table.selection_set(self.table.get_children())
 
     def _selected_packages(self):
-        return list(self.table.selection())
+        packages = list(self.table.selection())
+        locked = [package for package in packages if self.tools[package].tier not in theme.get_unlocked_tiers()]
+        if locked:
+            messagebox.showinfo(
+                "Tier access required",
+                f"{len(locked)} selected package(s) belong to a locked tier. They remain visible in the catalogue, but cannot be downloaded or installed on this plan.",
+                parent=self.win,
+            )
+            return []
+        return packages
 
     def _launch_command(self, args, title):
         if self._busy:
@@ -313,13 +322,19 @@ class KaliCatalogWindow:
         threading.Thread(target=worker, daemon=True).start()
 
     def _download_all(self):
-        count = len(self.tools)
+        packages = sorted(
+            package for package, tool in self.tools.items()
+            if tool.tier in theme.get_unlocked_tiers()
+        )
+        if not packages:
+            messagebox.showinfo("Sync the catalogue", "Sync Kali first to discover available packages.", parent=self.win)
+            return
         if not messagebox.askyesno(
-            "Download all Kali tool groups",
-            "Download the complete set of supported offensive Kali tool groups and their dependencies?\n\n"
+            "Download all available tools",
+            f"Download all {len(packages)} tools available in your current tiers, plus their dependencies?\\n\\n"
             "This can require substantial disk space and bandwidth. Nothing will be installed.",
             parent=self.win,
         ):
             return
-        args = self.catalog.download_all_args(confirmed=True)
-        self._launch_command(args, f"Full catalogue download ({count} discovered tools)")
+        args = self.catalog.download_all_args(packages, confirmed=True)
+        self._launch_command(args, f"Full catalogue download ({len(packages)} tools)")
