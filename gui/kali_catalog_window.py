@@ -70,6 +70,7 @@ class KaliCatalogWindow:
         ).pack(side=tk.LEFT, padx=(12, 0))
         self.sync_button = self._button(header, "Sync catalogue", self._sync)
         self.sync_button.pack(side=tk.RIGHT)
+        self._button(header, "Update package lists", self._refresh_indexes).pack(side=tk.RIGHT, padx=(0, 6))
 
         search_row = tk.Frame(shell, bg=theme.BG)
         search_row.pack(fill=tk.X, pady=(9, 7))
@@ -160,7 +161,7 @@ class KaliCatalogWindow:
         self.sync_button.configure(state=tk.DISABLED if busy else tk.NORMAL)
         self._set_status(message)
 
-    def _sync(self):
+    def _refresh_indexes(self):\n        if self._busy:\n            return\n        if not messagebox.askyesno(\n            "Update Kali package lists",\n            "Run sudo apt-get update inside Kali? A visible console will open so you can enter your Linux password.",\n            parent=self.win,\n        ):\n            return\n        try:\n            process = subprocess.Popen(\n                self.catalog.refresh_args(),\n                creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),\n            )\n        except OSError as exc:\n            messagebox.showerror("Kali update could not start", str(exc), parent=self.win)\n            return\n        self._set_busy(True, "Updating Kali package lists in the separate console…")\n\n        def worker():\n            code = process.wait()\n            def finish():\n                self._set_busy(False, "Kali package lists updated." if code == 0 else "Kali package-list update failed.")\n                if code == 0:\n                    self._sync()\n                else:\n                    messagebox.showwarning(\n                        "Kali update failed",\n                        "Check the separate Kali console for the APT or sudo error, then retry.",\n                        parent=self.win,\n                    )\n            self.win.after(0, finish)\n\n        threading.Thread(target=worker, daemon=True).start()\n    def _sync(self):
         if self._busy:
             return
         self._set_busy(True, "Reading Kali's official package groups…")
@@ -207,7 +208,9 @@ class KaliCatalogWindow:
     def _render(self):
         if not self.win.winfo_exists():
             return
-        self.table.delete(*self.table.get_children())
+        children = self.table.get_children()
+        if children:
+            self.table.delete(*children)
         visible = self._visible_tools()
         for tool in visible:
             self.table.insert(
