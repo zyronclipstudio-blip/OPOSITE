@@ -1,6 +1,6 @@
 # Kali tool tier audit
 
-**Status:** Initial curated catalogue set. Package metadata and upstream descriptions checked; package installation and real tool execution are not yet certified.
+**Status:** 42-package curated starter set selected from Kali's current package index. This selection does not certify upstream maintenance, WSL2 compatibility, installation or runtime; those checks remain per-tool work.
 
 **Reference snapshot:** Kali's official `kali-meta` tool index, version `2026.4.4`, checked 1 January 2027. The live catalogue remains sourced from the user's local Kali APT metadata.
 
