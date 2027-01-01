@@ -37,12 +37,15 @@ class ToolWiringCompletenessTests(unittest.TestCase):
         for expected in (
             "Kali package",
             "Kali version:",
+            "verify_package",
+            "kali-tool-verification.json",
             "Upstream:",
             "Install command",
             "sudo apt-get install --no-install-recommends",
             "man {tool.package}",
             "Download selected",
             "Install / update selected",
+            "Verify selected",
             "Download all catalogue tools",
         ):
             with self.subTest(expected=expected):
