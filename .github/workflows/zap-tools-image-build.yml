@@ -8,6 +8,13 @@ on:
       - 'tools_service/Dockerfile.zap'
       - 'tools_service/app.py'
       - 'tools_service/allowed_commands.json'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'tools_service/Dockerfile.zap'
+      - 'tools_service/app.py'
+      - 'tools_service/allowed_commands.json'
   workflow_dispatch: {}
 
 permissions:
