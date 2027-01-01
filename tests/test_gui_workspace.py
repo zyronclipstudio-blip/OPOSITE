@@ -92,10 +92,10 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
         tools_source = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
         catalog_source = (ROOT / "gui" / "kali_catalog_window.py").read_text(encoding="utf-8")
         for token in (
-            'CARD = "#151a20"',
-            'CARD_BORDER = "#6b5528"',
-            'CARD_ALT = "#1c242d"',
-            'GOLD_SOFT = "#ead18c"',
+            'CARD = "#111a24"',
+            'CARD_BORDER = "#695326"',
+            'CARD_ALT = "#172432"',
+            'GOLD_SOFT = "#f0d58c"',
         ):
             with self.subTest(token=token):
                 self.assertIn(token, theme_source)

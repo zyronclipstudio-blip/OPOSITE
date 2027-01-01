@@ -14,6 +14,7 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 
 from engine.kali_catalog import KaliCatalogError, KaliPackageCatalog, KaliTool
+from engine.tool_guides import build_tool_guide
 from engine.kali_environment import inspect_environment
 from gui import theme
 
@@ -353,7 +354,112 @@ class KaliCatalogWindow:
             dialog.clipboard_append(command)
             messagebox.showinfo("Copied", "Install command copied.", parent=dialog)
         self._button(footer, "Copy install command", copy_command).pack(side=tk.LEFT)
+        self._button(footer, "Open tool guide", lambda: self._show_guide(tool, dialog)).pack(side=tk.LEFT, padx=(6, 0))
         self._button(footer, "Close", dialog.destroy).pack(side=tk.RIGHT)
+    def _show_guide(self, tool: KaliTool, parent=None):
+        """Show a package-specific guide without executing a security tool."""
+        guide = build_tool_guide(tool)
+        dialog = tk.Toplevel(parent or self.win)
+        dialog.title(f"OPOSITE — {tool.name} guide")
+        dialog.configure(bg=theme.BG)
+        dialog.geometry("700x600")
+        dialog.minsize(560, 440)
+        dialog.transient(parent or self.win)
+
+        shell = tk.Frame(dialog, bg=theme.BG, padx=14, pady=12)
+        shell.pack(fill=tk.BOTH, expand=True)
+        card = tk.Frame(
+            shell, bg=theme.CARD, padx=16, pady=14,
+            highlightthickness=1, highlightbackground=theme.CARD_BORDER,
+        )
+        card.pack(fill=tk.BOTH, expand=True)
+        tk.Label(
+            card, text=f"{guide['name']}  ·  TOOL GUIDE",
+            bg=theme.CARD, fg=theme.GOLD_SOFT,
+            font=("Segoe UI", 13, "bold"),
+        ).pack(anchor="w")
+        tk.Label(
+            card,
+            text=f"{guide['tier'].replace('_', ' ').title()} · {guide['category']} · Kali package: {guide['package']}",
+            bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 8),
+        ).pack(anchor="w", pady=(4, 10))
+        tk.Label(
+            card, text=guide["description"], bg=theme.CARD, fg=theme.FG,
+            font=("Segoe UI", 9), justify=tk.LEFT, wraplength=620,
+        ).pack(anchor="w", fill=tk.X)
+
+        content = tk.Frame(card, bg=theme.CARD_ALT, padx=12, pady=10)
+        content.pack(fill=tk.BOTH, expand=True, pady=(12, 0))
+        tk.Label(
+            content, text="FIND THE INSTALLED EXECUTABLE",
+            bg=theme.CARD_ALT, fg=theme.GOLD_SOFT,
+            font=("Segoe UI", 8, "bold"),
+        ).pack(anchor="w")
+        tk.Label(
+            content,
+            text="Package names and executable names can differ. This read-only command lists files installed by this package. Look for executable files under /usr/bin, /usr/sbin or the package's own application directory.",
+            bg=theme.CARD_ALT, fg=theme.MUTED, font=("Segoe UI", 8),
+            justify=tk.LEFT, wraplength=590,
+        ).pack(anchor="w", pady=(4, 6))
+        self._guide_command_row(content, guide["package_files_command"])
+
+        tk.Label(
+            content, text="VERIFIED LOCAL CHECKS",
+            bg=theme.CARD_ALT, fg=theme.GOLD_SOFT,
+            font=("Segoe UI", 8, "bold"),
+        ).pack(anchor="w", pady=(12, 4))
+        if guide["safe_checks"]:
+            for check in guide["safe_checks"]:
+                label = "Help output" if check["kind"] == "help" else "Version check"
+                tk.Label(
+                    content, text=label, bg=theme.CARD_ALT, fg=theme.MUTED,
+                    font=("Segoe UI", 8, "bold"),
+                ).pack(anchor="w", pady=(4, 2))
+                self._guide_command_row(content, check["display"])
+        else:
+            reason = guide["manual_reason"] or "No fixed, non-interactive CLI probe is registered for this package yet."
+            tk.Label(
+                content, text=reason, bg=theme.CARD_ALT, fg=theme.MUTED,
+                font=("Segoe UI", 8), justify=tk.LEFT, wraplength=590,
+            ).pack(anchor="w", pady=(2, 4))
+
+        tk.Label(
+            content, text="MANUAL PAGE (IF PROVIDED BY THE PACKAGE)",
+            bg=theme.CARD_ALT, fg=theme.GOLD_SOFT,
+            font=("Segoe UI", 8, "bold"),
+        ).pack(anchor="w", pady=(12, 4))
+        self._guide_command_row(content, guide["man_page_command"])
+
+        if guide["homepage"]:
+            tk.Label(
+                content, text=f"Official project / package homepage: {guide['homepage']}",
+                bg=theme.CARD_ALT, fg=theme.GOLD_SOFT,
+                font=("Segoe UI", 8), justify=tk.LEFT, wraplength=590,
+            ).pack(anchor="w", pady=(12, 0))
+
+        tk.Label(
+            card,
+            text="OPOSITE does not launch this tool. Review its own help and documentation, and only use it within systems you are authorized to assess.",
+            bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 8),
+            justify=tk.LEFT, wraplength=620,
+        ).pack(anchor="w", pady=(10, 0))
+        self._button(card, "Close guide", dialog.destroy).pack(anchor="e", pady=(10, 0))
+
+    def _guide_command_row(self, parent, command: str):
+        row = tk.Frame(parent, bg=theme.CARD_ALT)
+        row.pack(fill=tk.X, pady=2)
+        tk.Label(
+            row, text=command, bg=theme.CARD, fg=theme.FG,
+            font=("Consolas", 8), padx=8, pady=6, anchor="w",
+        ).pack(side=tk.LEFT, fill=tk.X, expand=True)
+
+        def copy():
+            parent.clipboard_clear()
+            parent.clipboard_append(command)
+            messagebox.showinfo("Copied", "Command copied to clipboard.", parent=parent)
+
+        self._button(row, "Copy", copy).pack(side=tk.RIGHT, padx=(6, 0))
+
     def _select_visible(self):
         self.table.selection_set(self.table.get_children())
 
