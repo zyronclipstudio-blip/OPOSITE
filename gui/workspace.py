@@ -151,10 +151,8 @@ class DesktopWorkspace:
         )
         self.activity.pack(side=tk.LEFT, fill=tk.Y)
         self.activity.pack_propagate(False)
-        self._activity_button("▤", "Explorer", self._focus_explorer, active=True)
+        self._activity_button("⌘", "Tools", self.app._open_tools_panel, active=True)
         self._activity_button("⌕", "History", self.app._open_history_search)
-        self._activity_button("⌘", "Tools", self.app._open_tools_panel)
-        self._activity_button("✣", "Agents", self.app._open_agent_center)
         self._activity_button("◎", "Scope", self.app._open_scope_manager)
         tk.Frame(self.activity, bg=_BORDER, height=1).pack(fill=tk.X, padx=8, pady=8)
         self._activity_button("?", "Help", self.app._open_audit_wizard)
@@ -188,7 +186,7 @@ class DesktopWorkspace:
             self.sidebar, text="NO FOLDER OPEN", bg=_CARD, fg=_MUTED,
             font=("Segoe UI", 8, "bold"), anchor="w",
         )
-        self.workspace_label.pack(fill=tk.X, padx=14, pady=(4, 6))
+        self.workspace_label.pack_forget()
         self.tree_host = tk.Frame(self.sidebar, bg=_CARD)
         self.tree_host.pack(fill=tk.BOTH, expand=True, padx=(6, 4), pady=(0, 8))
         self.tree = ttk.Treeview(self.tree_host, show="tree", selectmode="browse")
@@ -564,7 +562,7 @@ class DesktopWorkspace:
         tk.Label(
             hero,
             text="Discover offensive security tools, install them into your local Kali Linux environment, and manage their setup from Windows.",
-            bg=_CARD, fg=_MUTED, font=theme.UI_FONT, wraplength=760,
+            bg=_CARD, fg=_MUTED, font=theme.UI_FONT, wraplength=560,
             justify=tk.LEFT,
         ).pack(anchor="w", pady=(7, 0))
         tk.Label(
