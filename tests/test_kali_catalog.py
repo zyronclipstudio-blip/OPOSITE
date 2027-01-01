@@ -140,7 +140,7 @@ class KaliCatalogTests(unittest.TestCase):
             "coercer", "impacket-scripts", "evil-winrm", "adaptixc2",
             "bloodyad", "subfinder", "amass", "nuclei", "katana",
             "arjun", "dalfox", "zaproxy", "reaver", "ghidra",
-            "aflplusplus", "penelope",
+            "afl++", "penelope",
         ]
 
         def run(args, **kwargs):
@@ -188,7 +188,7 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertEqual(by_package["zaproxy"].tier, "pro")
         self.assertEqual(by_package["reaver"].tier, "pro")
         self.assertEqual(by_package["ghidra"].tier, "pro_max")
-        self.assertEqual(by_package["aflplusplus"].tier, "pro_max")
+        self.assertEqual(by_package["afl++"].tier, "pro_max")
         self.assertEqual(by_package["penelope"].tier, "pro_max")
 
     def test_discovery_fails_if_no_kali_groups_resolve(self):
