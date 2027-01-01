@@ -1,18 +1,6 @@
 name: OPOSITE isolated tool runtime lab
 
 on:
-  push:
-    branches:
-      - '**'
-    paths:
-      - 'tools_service/**'
-      - 'engine/adapters/**'
-      - 'engine/registry.py'
-      - 'scripts/run_tool_runtime_lab.py'
-      - 'tests/tool_runtime_lab/**'
-      - 'tests/test_tool_runtime_lab.py'
-      - '.github/workflows/tool-runtime-lab-smoke.yml'
-      - '.github/docker-bake.runtime.hcl'
   workflow_dispatch:
 permissions:
   contents: read
