@@ -99,7 +99,7 @@ class KaliCatalogWindow:
         actions.pack(fill=tk.X, pady=(0, 7))
         self._button(actions, "Select visible", self._select_visible).pack(side=tk.LEFT)
         self._button(actions, "Download selected", self._download_selected).pack(side=tk.LEFT, padx=(6, 0))
-        self._button(actions, "Install selected", self._install_selected, primary=True).pack(side=tk.LEFT, padx=(6, 0))
+        self._button(actions, "Install / update selected", self._install_selected, primary=True).pack(side=tk.LEFT, padx=(6, 0))
         self._button(actions, "Download all Kali groups", self._download_all).pack(side=tk.RIGHT)
 
         table_card = tk.Frame(
@@ -126,7 +126,7 @@ class KaliCatalogWindow:
         self.table.configure(yscrollcommand=scroll.set)
         self.table.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scroll.pack(side=tk.RIGHT, fill=tk.Y)
-        self.table.bind("<Double-1>", lambda _event: self._install_selected())
+        self.table.bind("<Double-1>", self._show_details)
 
         footer = tk.Frame(
             shell, bg=theme.CARD, padx=10, pady=7,
@@ -225,6 +225,37 @@ class KaliCatalogWindow:
             )
         self.count_var.set(f"{len(visible)} shown · {len(self.tools)} discovered")
 
+    def _show_details(self, _event=None):
+        selected = self.table.selection()
+        if not selected:
+            return
+        tool = self.tools.get(selected[0])
+        if tool is None:
+            return
+        dialog = tk.Toplevel(self.win)
+        dialog.title(f"OPOSITE — {tool.name}")
+        dialog.configure(bg=theme.BG)
+        dialog.geometry("560x390")
+        dialog.transient(self.win)
+        card = tk.Frame(dialog, bg=theme.CARD, padx=16, pady=14, highlightthickness=1, highlightbackground=theme.CARD_BORDER)
+        card.pack(fill=tk.BOTH, expand=True, padx=12, pady=12)
+        tk.Label(card, text=tool.name, bg=theme.CARD, fg=theme.FG, font=("Segoe UI", 14, "bold")).pack(anchor="w")
+        tk.Label(card, text=f"{tool.tier.replace(chr(95), chr(32)).title()} · {tool.category}", bg=theme.CARD, fg=theme.GOLD_SOFT, font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(3, 10))
+        tk.Label(card, text=tool.description, bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 9), justify=tk.LEFT, wraplength=500).pack(anchor="w", fill=tk.X)
+        tk.Label(card, text="Kali package", bg=theme.CARD, fg=theme.GOLD_SOFT, font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(14, 3))
+        tk.Label(card, text=tool.package, bg=theme.CARD, fg=theme.FG, font=("Consolas", 9)).pack(anchor="w")
+        command = f"sudo apt-get install --no-install-recommends {tool.package}"
+        tk.Label(card, text="Install command", bg=theme.CARD, fg=theme.GOLD_SOFT, font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(12, 3))
+        tk.Label(card, text=command, bg=theme.CARD_ALT, fg=theme.FG, font=("Consolas", 9), padx=8, pady=7, anchor="w").pack(fill=tk.X)
+        tk.Label(card, text=f"After installation, check the package manual with: man {tool.package}. Executable names can differ from package names.", bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 8), justify=tk.LEFT, wraplength=500).pack(anchor="w", pady=(10, 0))
+        footer = tk.Frame(card, bg=theme.CARD)
+        footer.pack(fill=tk.X, pady=(14, 0))
+        def copy_command():
+            dialog.clipboard_clear()
+            dialog.clipboard_append(command)
+            messagebox.showinfo("Copied", "Install command copied.", parent=dialog)
+        self._button(footer, "Copy install command", copy_command).pack(side=tk.LEFT)
+        self._button(footer, "Close", dialog.destroy).pack(side=tk.RIGHT)
     def _select_visible(self):
         self.table.selection_set(self.table.get_children())
 
