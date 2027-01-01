@@ -57,6 +57,13 @@ class SiteApiDeploymentConfigTests(unittest.TestCase):
         self.assertIn('"Tier access required"', kali_catalog)
         self.assertIn("theme.get_unlocked_tiers()", kali_catalog)
 
+    def test_desktop_licence_verification_uses_the_railway_api(self):
+        expected_origin = "https://oposite-production-390b0051.up.railway.app"
+        licensing = (ROOT / "gui" / "licensing.py").read_text(encoding="utf-8")
+        self.assertIn(f'_SITE_ORIGIN = "{expected_origin}"', licensing)
+        self.assertIn('"/api/license/verify"', licensing)
+        self.assertNotIn("vercel.app", licensing.lower())
+
     def test_published_railway_origin_matches_the_desktop_download_link(self):
         expected_origin = "https://oposite-production-390b0051.up.railway.app"
         desktop = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")

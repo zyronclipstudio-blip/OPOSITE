@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 
 import httpx
 from fastapi import FastAPI, Request
@@ -20,6 +21,7 @@ from pydantic import BaseModel, Field
 _SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 _SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
 _supabase_configured = bool(_SUPABASE_URL and _SUPABASE_KEY)
+_LICENSE_KEY_RE = re.compile(r"[A-Za-z0-9_-]{1,256}\\Z")
 
 
 class _SupabaseTable:
@@ -51,7 +53,7 @@ def _table(name: str) -> _SupabaseTable:
 def _rate_limit_hit(key: str, limit: int, window_seconds: int) -> bool:
     """Atomically consume a rate-limit slot using the database advisory lock."""
     response = httpx.post(
-        f"{_SUPABASE_URL}/rest/v1/rpc/rate_limit_hit",
+        f"{_SUPABASE_URL}/rest/v1/rpc/oposite_rate_limit_hit",
         headers={
             "apikey": _SUPABASE_KEY,
             "Authorization": f"Bearer {_SUPABASE_KEY}",
@@ -106,15 +108,30 @@ app.add_middleware(
 
 
 
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    """Apply baseline browser protections and prevent API response caching."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+    response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 class LicenseVerifyIn(BaseModel):
     license_key: str = Field(min_length=1, max_length=256)
 
 
 @app.get("/api/health")
 def health():
+    """Public liveness check; do not disclose backend secret configuration."""
     return {
         "ok": True,
-        "supabase_configured": _supabase_configured,
         "scanner_execution": "local_kali_only",
     }
 
@@ -123,7 +140,9 @@ def health():
 def api_license_verify(body: LicenseVerifyIn, request: Request):
     """Verify a desktop Pro licence without exposing its key in a URL."""
     license_key = body.license_key.strip()
-    if not license_key or any(ord(char) < 32 for char in license_key):
+    # Licence keys are URL-safe random values. Reject filter syntax and
+    # control characters before constructing a PostgREST filter.
+    if not _LICENSE_KEY_RE.fullmatch(license_key):
         return {"valid": False, "reason": "That license key isn't valid."}
 
     limited = _rate_limit_response(request, "license_verify", limit=10, window_seconds=60)

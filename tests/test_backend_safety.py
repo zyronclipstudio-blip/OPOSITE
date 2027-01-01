@@ -1,8 +1,11 @@
 """Regression tests for OPOSITE's local-only website/backend boundary."""
 
+import asyncio
 import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
+
+import httpx
 
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -26,10 +29,27 @@ def make_request(path="/api/license/verify"):
 
 
 class BackendLocalOnlyTests(unittest.TestCase):
-    def test_health_reports_local_kali_execution(self):
-        result = api.health()
+    def test_health_reports_local_kali_execution_without_configuration_leaks(self):
+        with patch.object(api, "_supabase_configured", True):
+            result = api.health()
         self.assertTrue(result["ok"])
         self.assertEqual(result["scanner_execution"], "local_kali_only")
+        self.assertNotIn("supabase_configured", result)
+
+    def test_http_responses_include_security_headers_and_api_no_store(self):
+        async def request_health():
+            transport = httpx.ASGITransport(app=api.app)
+            async with httpx.AsyncClient(transport=transport, base_url="https://oposite.test") as client:
+                return await client.get("/api/health")
+
+        response = asyncio.run(request_health())
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers.get("cache-control"), "no-store")
+        self.assertEqual(response.headers.get("x-content-type-options"), "nosniff")
+        self.assertEqual(response.headers.get("x-frame-options"), "DENY")
+        self.assertEqual(response.headers.get("referrer-policy"), "no-referrer")
+        self.assertEqual(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()")
+        self.assertEqual(response.headers.get("strict-transport-security"), "max-age=31536000")
 
     def test_old_catalog_endpoint_is_gone_and_does_not_list_legacy_tools(self):
         result = api.api_catalog()
@@ -69,6 +89,14 @@ class BackendLocalOnlyTests(unittest.TestCase):
         self.assertEqual(result, {"valid": True, "tier": "pro"})
         self.assertNotIn("user_id", result)
 
+    def test_license_key_filter_syntax_is_rejected_before_database_access(self):
+        body = api.LicenseVerifyIn(license_key="oposite-test,active.eq.true")
+        with patch.object(api, "_rate_limit_response") as rate_limit, patch.object(api, "_table") as table:
+            result = api.api_license_verify(body, make_request())
+        self.assertFalse(result["valid"])
+        rate_limit.assert_not_called()
+        table.assert_not_called()
+
     def test_pro_max_license_is_rejected_until_that_tier_is_released(self):
         body = api.LicenseVerifyIn(license_key="oposite-pro-max-license")
         fake = SimpleNamespace(select_match=lambda **_kwargs: [{"tier": "pro_max", "active": True}])
@@ -103,6 +131,28 @@ class BackendLocalOnlyTests(unittest.TestCase):
         with patch.object(api, "_supabase_configured", False):
             result = api._rate_limit_response(make_request(), "test", 3, 60)
         self.assertEqual(result.status_code, 503)
+
+    def test_rate_limit_rpc_uses_service_role_and_validates_boolean_result(self):
+        fake_response = SimpleNamespace(raise_for_status=lambda: None, json=lambda: True)
+        with (
+            patch.object(api, "_SUPABASE_URL", "https://db.example.test"),
+            patch.object(api, "_SUPABASE_KEY", "server-only-service-key"),
+            patch.object(api.httpx, "post", return_value=fake_response) as post,
+        ):
+            self.assertTrue(api._rate_limit_hit("oposite:test:abc", 3, 60))
+        args, kwargs = post.call_args
+        self.assertEqual(args[0], "https://db.example.test/rest/v1/rpc/oposite_rate_limit_hit")
+        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer server-only-service-key")
+        self.assertEqual(kwargs["json"], {"p_key": "oposite:test:abc", "p_max": 3, "p_window_seconds": 60})
+
+        bad_response = SimpleNamespace(raise_for_status=lambda: None, json=lambda: {"allowed": True})
+        with (
+            patch.object(api, "_SUPABASE_URL", "https://db.example.test"),
+            patch.object(api, "_SUPABASE_KEY", "server-only-service-key"),
+            patch.object(api.httpx, "post", return_value=bad_response),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "invalid rate-limit result"):
+                api._rate_limit_hit("oposite:test:abc", 3, 60)
 
     def test_backend_has_no_remote_mcp_or_oauth_routes(self):
         paths = {getattr(route, "path", "") for route in api.app.routes}
