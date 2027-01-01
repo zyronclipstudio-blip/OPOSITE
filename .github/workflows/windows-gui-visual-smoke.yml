@@ -16,6 +16,7 @@ on:
       - 'tests/test_gui*.py'
       - 'tests/test_desktop_ui_interactions.py'
       - 'tests/test_update_manager.py'
+      - 'tests/test_kali_environment.py'
       - 'tests/test_tool_wiring_completeness.py'
       - 'tests/test_tool_runtime_lab.py'
   workflow_dispatch:
