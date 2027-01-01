@@ -71,10 +71,10 @@ PRESETS = {
 }
 
 # Temporary public-beta access: all released tools are free while users
-# test OPOSITE. Pro Max is intentionally not released and stays locked.
+# test OPOSITE. Standard, Pro and Pro Max are free during testing; Pro Ultra is not part of this release.
 # Set this to False only when a paid-access launch is explicitly approved.
 FREE_BETA_MODE = True
-_FREE_BETA_TIERS = ("standard", "pro")
+_FREE_BETA_TIERS = ("standard", "pro", "pro_max")
 
 _DEFAULTS = {
     "accent": PRESETS["Gold (default)"],
