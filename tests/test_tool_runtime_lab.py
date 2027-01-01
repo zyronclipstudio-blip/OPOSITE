@@ -930,8 +930,8 @@ _PAUSED_TOOLS = set()
         self.assertEqual(active["timeout_seconds"], 380)
         self.assertTrue({"zap_scan", "dom_webapp_scan"}.issubset(coverage["tested_tools"]))
         self.assertTrue({"zap_scan", "dom_webapp_scan"}.isdisjoint(coverage["pending_tools"]))
-        self.assertEqual(len(manifest["cases"]), 76)
-        self.assertEqual(len(coverage["tested_tools"]), 74)
+        self.assertEqual(len(manifest["cases"]), 77)
+        self.assertEqual(len(coverage["tested_tools"]), 75)
         self.assertEqual(len(manifest["unverified_tools"]), 81)
 
     def test_manifest_rejects_unknown_auxiliary_tool_image_reference(self):
@@ -1205,8 +1205,7 @@ _PAUSED_TOOLS = set()
             )
             mount = args[args.index("--mount") + 1]
             self.assertTrue(mount.endswith(",dst=/workspace,readonly"))
-            command = [value.replace("{workspace_path}", "/workspace") for value in case["command"]]
-            self.assertEqual(args[-len(command):], command)
+            self.assertEqual(args[-len(case["command"]):], case["command"])
             self.assertEqual(case["required_exit_code"], 1)
         finally:
             temporary.cleanup()
@@ -1237,9 +1236,9 @@ _PAUSED_TOOLS = set()
     def test_batch_three_expands_to_72_distinct_tools(self):
         manifest = load_manifest()
         coverage = validate_manifest(manifest)
-        self.assertEqual(len(manifest["cases"]), 76)
-        self.assertEqual(len(coverage["tested_tools"]), 74)
-        self.assertEqual(len(manifest["unverified_tools"]), 82)
+        self.assertEqual(len(manifest["cases"]), 77)
+        self.assertEqual(len(coverage["tested_tools"]), 75)
+        self.assertEqual(len(manifest["unverified_tools"]), 81)
         expected = {
             "ssti_scan", "graphql_scan", "xxe_scan", "joomla_scan", "api_scan",
             "ad_scan", "subdomain_permutation_scan", "iam_risk_scan", "git_scan",
@@ -1278,9 +1277,9 @@ _PAUSED_TOOLS = set()
     def test_batch_three_adds_seven_more_distinct_tools(self):
         manifest = load_manifest()
         coverage = validate_manifest(manifest)
-        self.assertEqual(len(manifest["cases"]), 76)
-        self.assertEqual(len(coverage["tested_tools"]), 74)
-        self.assertEqual(len(manifest["unverified_tools"]), 82)
+        self.assertEqual(len(manifest["cases"]), 77)
+        self.assertEqual(len(coverage["tested_tools"]), 75)
+        self.assertEqual(len(manifest["unverified_tools"]), 81)
         expected = {
             "bruteforce_scan", "hash_crack_scan", "ssh_audit_scan",
             "websocket_scan", "k8s_compliance_scan", "rdp_scan", "vpn_scan",
