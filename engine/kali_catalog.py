@@ -203,6 +203,28 @@ class KaliPackageCatalog:
             ))
         return tools
 
+    def installed_packages(self) -> set[str]:
+        result = _run_wsl(
+            ['dpkg-query', '-W', '-f=${binary:Package}\\t${db:Status-Status}\\n'],
+            distro=self.distro, run=self._run, timeout=90,
+        )
+        if result.returncode not in (0, 1):
+            raise KaliCatalogError((result.stderr or 'Could not read installed Kali packages').strip())
+        installed = set()
+        for line in (result.stdout or '').splitlines():
+            parts = line.split('\\t', 1)
+            if len(parts) == 2 and parts[1].strip() == 'installed':
+                installed.add(parts[0].strip().split(':', 1)[0])
+        return installed
+
+    def simulate_install(self, packages: Iterable[str]) -> subprocess.CompletedProcess:
+        unique = sorted(set(packages))
+        if not unique or any(not _valid_package(p) or not _is_tool_package(p) for p in unique):
+            raise ValueError('Select valid Kali tool packages before checking installation.')
+        return _run_wsl(
+            ['apt-get', '--simulate', '--no-install-recommends', 'install', *unique],
+            distro=self.distro, run=self._run, timeout=180,
+        )
     def refresh_args(self) -> list[str]:
         """Return the interactive command used to refresh APT indexes."""
         return [
