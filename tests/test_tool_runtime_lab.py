@@ -1205,7 +1205,9 @@ _PAUSED_TOOLS = set()
             )
             mount = args[args.index("--mount") + 1]
             self.assertTrue(mount.endswith(",dst=/workspace,readonly"))
-            self.assertEqual(args[-7], "osv-scanner" if False else args[-7])
+            command = [value.replace("{workspace_path}", "/workspace") for value in case["command"]]
+            self.assertEqual(args[-len(command):], command)
+            self.assertEqual(case["required_exit_code"], 1)
         finally:
             temporary.cleanup()
 
