@@ -70,7 +70,7 @@
 | `bloodyad` | Active Directory privilege-escalation assessment |
 | `beef-xss` | Browser-side application security testing framework |
 | `ghidra` | Advanced binary reverse engineering and decompilation |
-| `aflplusplus` | Instrumented coverage-guided binary fuzzing |
+| `afl++` | Instrumented coverage-guided binary fuzzing |
 | `penelope` | Reverse/bind shell session handler for controlled post-exploitation labs |
 
 ## Compatibility and resource holds
