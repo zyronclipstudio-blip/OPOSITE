@@ -242,7 +242,7 @@ KALI_SAFE_PROBES = {
     "dnsrecon": ((("dnsrecon", "--help"), (0, 1)),),
     "theharvester": ((("theHarvester", "-h"), (0, 1)),),
     "enum4linux-ng": ((("enum4linux-ng", "--help"), (0, 1)),),
-    "gobuster": ((("gobuster", "version"), (0,)),),
+    "gobuster": ((("gobuster", "--version"), (0,)),),
     "ffuf": ((("ffuf", "-V"), (0,)),),
     "sqlmap": ((("sqlmap", "--version"), (0,)),),
     "nikto": ((("nikto", "-Version"), (0, 1)),),
@@ -250,32 +250,42 @@ KALI_SAFE_PROBES = {
     "whatweb": ((("whatweb", "--version"), (0,)),),
     "aircrack-ng": ((("aircrack-ng", "--help"), (0, 1)),),
     "subfinder": ((("subfinder", "-version"), (0,)),),
-    "hydra": ((("hydra", "-h"), (0, 1)),),
+    "hydra": ((("hydra", "-h"), (0, 255)),),
     "john": ((("john", "--list=build-info"), (0,)),),
     "hashcat": ((("hashcat", "--version"), (0,)),),
-    "masscan": ((("masscan", "--version"), (0,)),),
+    "masscan": ((("masscan", "--version"), (0, 1)),),
     "mitmproxy": ((("mitmproxy", "--version"), (0,)),),
     "bettercap": ((("bettercap", "-version"), (0,)),),
     "radare2": ((("r2", "-v"), (0,)),),
     "jadx": ((("jadx", "--version"), (0,)),),
     "apktool": ((("apktool", "--version"), (0,)),),
-    "amass": ((("amass", "version"), (0,)),),
+    "amass": ((("amass", "-version"), (0,)),),
     "reaver": ((("reaver", "-h"), (0, 1)),),
     "nuclei": ((("nuclei", "-version"), (0,)),),
     "katana": ((("katana", "-version"), (0,)),),
     "arjun": ((("arjun", "-h"), (0, 1)),),
-    "dalfox": ((("dalfox", "version"), (0,)),),
-    "netexec": ((("nxc", "--version"), (0,)),),
-    "certipy-ad": ((("certipy", "-h"), (0, 1)),),
+    "dalfox": ((("dalfox", "--version"), (0,)),),
+    "netexec": ((("nxc", "-h"), (0, 1)),),
+    "certipy-ad": ((("certipy-ad", "-h"), (0, 1)),),
     "impacket-scripts": (
         (("impacket-GetUserSPNs", "-h"), (0, 1)),
         (("impacket-secretsdump", "-h"), (0, 1)),
     ),
     "evil-winrm": ((("evil-winrm", "--help"), (0, 1)),),
-    "coercer": ((("coercer", "--help"), (0, 1)),),
-    "responder": ((("responder", "--help"), (0, 1)),),
-    "bloodyad": ((("bloodyAD", "--help"), (0, 1)),),
+    "coercer": ((("coercer", "-h"), (0, 1)),),
+    "responder": ((("responder", "-h"), (0, 1)),),
+    "bloodyad": ((("bloodyad", "-h"), (0, 1)),),
     "afl++": ((("afl-showmap", "-h"), (0, 1)),),
+}
+
+
+# Nonzero informational exit codes must include the expected tool signature.
+KALI_PROBE_SUCCESS_MARKERS = {
+    "afl++": ("afl-fuzz", "Required parameters:"),
+    "hydra": ("Hydra v", "Syntax:"),
+    "masscan": ("Masscan version",),
+    "reaver": ("Reaver v", "Required Arguments:"),
+    "netexec": ("usage: nxc", "Version :"),
 }
 
 def _has_offensive_purpose(package: str, description: str) -> bool:
@@ -545,9 +555,15 @@ class KaliPackageCatalog:
                             run=self._run, timeout=30,
                         )
                         output = ((probe.stdout or "") + "\n" + (probe.stderr or "")).strip()
+                        markers = KALI_PROBE_SUCCESS_MARKERS.get(package, ())
+                        passed = (
+                            probe.returncode in accepted_codes
+                            and bool(output)
+                            and (not markers or all(marker in output for marker in markers))
+                        )
                         result["probes"].append({
                             "command": list(command),
-                            "status": "passed" if probe.returncode in accepted_codes else "failed",
+                            "status": "passed" if passed else "failed",
                             "returncode": probe.returncode,
                             "output": output[-1500:],
                         })

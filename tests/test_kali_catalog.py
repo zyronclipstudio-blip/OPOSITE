@@ -7,6 +7,7 @@ from engine.kali_catalog import (
     KALI_GROUPS, KaliCatalogError, KaliPackageCatalog, _direct_dependencies,
     classify_tier, _has_offensive_purpose, _is_tool_package, _package_metadata_from_apt,
     _OFFENSIVE_PACKAGE_ALLOWLIST, KALI_PACKAGE_TIERS, KALI_SAFE_PROBES,
+    KALI_PROBE_SUCCESS_MARKERS,
 )
 
 
@@ -306,6 +307,26 @@ class KaliCatalogTests(unittest.TestCase):
     def test_verification_requires_latest_catalogue_discovery(self):
         with self.assertRaises(ValueError):
             KaliPackageCatalog().verify_package("nmap")
+
+    def test_desktop_probe_commands_do_not_use_plain_version_subcommand(self):
+        for package, probes in KALI_SAFE_PROBES.items():
+            for command, _codes in probes:
+                with self.subTest(package=package):
+                    self.assertNotEqual(command[-1], "version")
+        self.assertEqual(KALI_SAFE_PROBES["dalfox"][0][0], ("dalfox", "--version"))
+        self.assertEqual(KALI_SAFE_PROBES["amass"][0][0], ("amass", "-version"))
+
+    def test_nonzero_desktop_probe_results_require_package_specific_markers(self):
+        samples = {
+            "afl++": "afl-fuzz Required parameters:",
+            "hydra": "Hydra v9.9 Syntax:",
+            "masscan": "Masscan version 1.3.2",
+            "reaver": "Reaver v1.6.6 Required Arguments:",
+            "netexec": "usage: nxc Version : 1.5.1",
+        }
+        for package, output in samples.items():
+            with self.subTest(package=package):
+                self.assertTrue(all(marker in output for marker in KALI_PROBE_SUCCESS_MARKERS[package]))
 
     def test_reviewed_package_tiers_and_verification_probes_are_consistent(self):
         self.assertEqual(set(KALI_PACKAGE_TIERS), _OFFENSIVE_PACKAGE_ALLOWLIST)

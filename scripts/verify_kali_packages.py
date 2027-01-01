@@ -80,7 +80,7 @@ SAFE_PROBES = {
     "dnsrecon": ("dnsrecon", "-h"),
     "theharvester": ("theHarvester", "-h"),
     "enum4linux-ng": ("enum4linux-ng", "-h"),
-    "gobuster": ("gobuster", "version"),
+    "gobuster": ("gobuster", "--version"),
     "ffuf": ("ffuf", "-V"),
     "sqlmap": ("sqlmap", "--version"),
     "nikto": ("nikto", "-Version"),
@@ -97,22 +97,21 @@ SAFE_PROBES = {
     "radare2": ("r2", "-v"),
     "jadx": ("jadx", "--version"),
     "apktool": ("apktool", "--version"),
-    "amass": ("amass", "version"),
+    "amass": ("amass", "-version"),
     "reaver": ("reaver", "-h"),
     "nuclei": ("nuclei", "-version"),
     "katana": ("katana", "-version"),
     "arjun": ("arjun", "-h"),
-    "dalfox": ("dalfox", "version"),
+    "dalfox": ("dalfox", "--version"),
     "metasploit-framework": ("msfconsole", "--version"),
-    "netexec": ("nxc", "--version"),
-    "certipy-ad": ("certipy", "-h"),
+    "netexec": ("nxc", "-h"),
+    "certipy-ad": ("certipy-ad", "-h"),
     "impacket-scripts": ("impacket-GetNPUsers", "-h"),
     "evil-winrm": ("evil-winrm", "--help"),
-    "coercer": ("Coercer", "--help"),
-    "responder": ("Responder.py", "--help"),
-    "bloodyad": ("bloodyAD", "--help"),
+    "coercer": ("coercer", "-h"),
+    "responder": ("responder", "-h"),
+    "bloodyad": ("bloodyad", "-h"),
     "afl++": ("afl-fuzz", "-h"),
-    "penelope": ("penelope", "--help"),
 }
 
 # GUI applications and service/client suites are installed and verified in
@@ -123,6 +122,17 @@ NO_HEADLESS_PROBE = {
     "adaptixc2": "C2 client/server suite; do not launch services in package CI",
     "beef-xss": "Service application; service startup requires an isolated lab",
     "ghidra": "GUI and headless-analysis suite; validate with a controlled sample project",
+    "penelope": "Interactive shell manager requires a real TTY; headless package CI cannot safely probe it",
+}
+
+# Reviewed nonzero informational exit codes. Each one additionally requires
+# recognisable output, so an arbitrary error cannot pass a probe.
+PROBE_NONZERO_POLICIES = {
+    "afl++": {"returncodes": (1,), "required_text": ("afl-fuzz", "Required parameters:")},
+    "hydra": {"returncodes": (255,), "required_text": ("Hydra v", "Syntax:")},
+    "masscan": {"returncodes": (1,), "required_text": ("Masscan version",)},
+    "reaver": {"returncodes": (1,), "required_text": ("Reaver v", "Required Arguments:")},
+    "netexec": {"returncodes": (1,), "required_text": ("usage: nxc", "Version :")},
 }
 
 _PACKAGE_RE = re.compile(r"^[a-z0-9][a-z0-9+.-]*$")
@@ -142,10 +152,14 @@ def validate_catalogue() -> None:
     for package in package_names:
         if not _PACKAGE_RE.fullmatch(package):
             raise RuntimeError(f"Unsafe package identifier in allowlist: {package}")
-    allowed_flags = {"--version", "-version", "-Version", "--help", "-h", "-V", "-v", "version", "--list=build-info"}
+    allowed_flags = {"--version", "-version", "-Version", "--help", "-h", "-V", "-v", "--list=build-info"}
     for package, command in SAFE_PROBES.items():
         if not command or command[1] not in allowed_flags:
             raise RuntimeError(f"Probe for {package} is not a recognized help/version-only command: {command}")
+        if command[1] == "version":
+            raise RuntimeError(f"Probe for {package} uses an ambiguous subcommand instead of a help/version flag")
+    if not set(PROBE_NONZERO_POLICIES).issubset(SAFE_PROBES):
+        raise RuntimeError("A nonzero exit policy references a package without a CLI probe")
 
 
 def partition_packages(batch_index: int, batch_count: int) -> list[str]:
@@ -168,6 +182,18 @@ def candidate_version(output: str) -> str:
     if not match or match.group(1) == "(none)":
         return ""
     return match.group(1)
+
+
+def probe_succeeded(package: str, returncode: int, output: str) -> bool:
+    """Accept normal success or an explicitly reviewed nonzero info result."""
+    if not (output or "").strip():
+        return False
+    if returncode == 0:
+        return True
+    policy = PROBE_NONZERO_POLICIES.get(package)
+    if not policy or returncode not in policy["returncodes"]:
+        return False
+    return all(marker in output for marker in policy["required_text"])
 
 
 def _new_result(package: str) -> dict[str, Any]:
@@ -264,7 +290,8 @@ def verify_one_package(
         )
         if install.returncode:
             result["installed"] = "Failed"
-            result["error"] = "APT install failed: " + tail(install.stderr or install.stdout)
+            install_output = (install.stdout or "") + "\n" + (install.stderr or "")
+            result["error"] = "APT install failed: " + tail(install_output)
             result["help_version_probe"] = "Not run"
             return result
 
@@ -293,7 +320,7 @@ def verify_one_package(
 
         probe_result = _docker_exec(container_name, "timeout", "30s", *probe, timeout=PROBE_TIMEOUT_SECONDS)
         result["probe_output"] = tail((probe_result.stdout or "") + (probe_result.stderr or ""))
-        if probe_result.returncode == 0 and result["probe_output"].strip():
+        if probe_succeeded(package, probe_result.returncode, result["probe_output"]):
             result["help_version_probe"] = "Passed"
         else:
             result["help_version_probe"] = "Failed"

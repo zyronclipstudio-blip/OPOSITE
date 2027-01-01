@@ -5,9 +5,12 @@ from engine.kali_catalog import _OFFENSIVE_PACKAGE_ALLOWLIST
 from scripts.verify_kali_packages import (
     NO_HEADLESS_PROBE,
     SAFE_PROBES,
+    NO_HEADLESS_PROBE,
+    PROBE_NONZERO_POLICIES,
     TOOL_TIERS,
     candidate_version,
     partition_packages,
+    probe_succeeded,
     validate_catalogue,
 )
 
@@ -24,7 +27,7 @@ class KaliPackageVerificationTests(unittest.TestCase):
         self.assertTrue(all(reason for reason in NO_HEADLESS_PROBE.values()))
 
     def test_all_cli_probes_are_help_or_version_only(self):
-        allowed = {"--version", "-version", "-Version", "--help", "-h", "-V", "-v", "version", "--list=build-info"}
+        allowed = {"--version", "-version", "-Version", "--help", "-h", "-V", "-v", "--list=build-info"}
         for package, command in SAFE_PROBES.items():
             with self.subTest(package=package):
                 self.assertEqual(len(command), 2)
@@ -37,6 +40,34 @@ class KaliPackageVerificationTests(unittest.TestCase):
         self.assertEqual(set(flattened), set(TOOL_TIERS))
         self.assertEqual(len(flattened), len(set(flattened)))
         self.assertTrue(all(len(batch) == 7 for batch in batches))
+
+    def test_probes_do_not_use_ambiguous_plain_version_subcommand(self):
+        self.assertNotIn("version", [command[1] for command in SAFE_PROBES.values()])
+        self.assertEqual(SAFE_PROBES["dalfox"], ("dalfox", "--version"))
+        self.assertEqual(SAFE_PROBES["amass"], ("amass", "-version"))
+        self.assertEqual(SAFE_PROBES["gobuster"], ("gobuster", "--version"))
+
+    def test_commands_match_kali_documentation_and_tty_restrictions(self):
+        self.assertEqual(SAFE_PROBES["certipy-ad"], ("certipy-ad", "-h"))
+        self.assertEqual(SAFE_PROBES["coercer"], ("coercer", "-h"))
+        self.assertEqual(SAFE_PROBES["responder"], ("responder", "-h"))
+        self.assertEqual(SAFE_PROBES["bloodyad"], ("bloodyad", "-h"))
+        self.assertIn("penelope", NO_HEADLESS_PROBE)
+
+    def test_nonzero_exit_codes_need_matching_help_or_version_text(self):
+        samples = {
+            "afl++": (1, "afl-fuzz Required parameters:"),
+            "hydra": (255, "Hydra v9.9 Syntax:"),
+            "masscan": (1, "Masscan version 1.3.2"),
+            "reaver": (1, "Reaver v1.6.6 Required Arguments:"),
+            "netexec": (1, "usage: nxc Version : 1.5.1"),
+        }
+        for package, (code, output) in samples.items():
+            with self.subTest(package=package):
+                self.assertTrue(probe_succeeded(package, code, output))
+                self.assertFalse(probe_succeeded(package, code, "unrelated error"))
+                self.assertFalse(probe_succeeded(package, 97, output))
+        self.assertFalse(probe_succeeded("dalfox", 2, "Dalfox v3.4.0"))
 
     def test_candidate_version_parser(self):
         self.assertEqual(candidate_version("foo\n  Candidate: 1.2.3\n"), "1.2.3")
