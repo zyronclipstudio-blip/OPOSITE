@@ -871,6 +871,85 @@ class OpositeApp:
         )
         back_btn.place(x=6, y=6)
 
+    def _open_kali_setup(self):
+        """Show and manage the local Kali Linux environment used for installs."""
+        from engine.kali_environment import inspect_environment, install_kali
+
+        page = self.workspace.show_section(
+            "Kali Linux setup",
+            "OPOSITE prepares the local Linux environment used to install your tools.",
+        )
+        card = tk.Frame(
+            page, bg=_CARD, highlightbackground=_CARD_BORDER,
+            highlightthickness=1, padx=18, pady=16,
+        )
+        card.pack(fill=tk.X, anchor="n")
+        tk.Label(
+            card, text="LOCAL ENVIRONMENT", bg=_CARD, fg=_GOLD,
+            font=("Segoe UI", 9, "bold"),
+        ).pack(anchor="w")
+        status_var = tk.StringVar(value="Checking Windows and WSL…")
+        tk.Label(
+            card, textvariable=status_var, bg=_CARD, fg=_FG,
+            font=("Segoe UI", 14, "bold"), anchor="w",
+        ).pack(fill=tk.X, pady=(10, 4))
+        detail_var = tk.StringVar(value="")
+        tk.Label(
+            card, textvariable=detail_var, bg=_CARD, fg=_MUTED,
+            font=_FONT, justify=tk.LEFT, anchor="w", wraplength=650,
+        ).pack(fill=tk.X, pady=(0, 14))
+
+        actions = tk.Frame(card, bg=_CARD)
+        actions.pack(fill=tk.X)
+        install_button = tk.Button(
+            actions, text="Set up Kali Linux", font=_FONT_BOLD,
+            bg=_GOLD, fg="#171308", activebackground="#ecd18a",
+            relief=tk.FLAT, bd=0, padx=16, pady=9, cursor="hand2",
+        )
+        install_button.pack(side=tk.LEFT)
+
+        def refresh():
+            state = inspect_environment()
+            status_var.set(state.summary)
+            detail_var.set(state.detail)
+            if not state.supported:
+                install_button.configure(state=tk.DISABLED, text="Windows required")
+            elif state.kali_installed and state.kali_wsl_version == 2:
+                install_button.configure(state=tk.DISABLED, text="Kali is ready")
+            else:
+                install_button.configure(state=tk.NORMAL, text="Set up Kali Linux")
+
+        def setup():
+            if not messagebox.askyesno(
+                "Set up Kali Linux",
+                "OPOSITE will ask Windows to install or configure WSL and the Kali Linux distribution. "
+                "This downloads Linux components, uses disk space, and may require administrator approval "
+                "or a Windows restart. Existing Linux distributions will not be removed. Continue?",
+                parent=self.root,
+            ):
+                return
+            install_button.configure(state=tk.DISABLED, text="Setting up…")
+            status_var.set("Preparing Kali Linux…")
+            detail_var.set("Windows is handling the installation. This can take several minutes.")
+            def worker():
+                try:
+                    result = install_kali(confirmed=True)
+                    output = (result.stdout or "") + "\n" + (result.stderr or "")
+                    if result.returncode != 0:
+                        raise RuntimeError(output.strip() or f"WSL installer exited with code {result.returncode}.")
+                    message = "Windows finished the Kali installation request. A restart may be required."
+                    self.root.after(0, lambda: detail_var.set(message))
+                    self.root.after(0, refresh)
+                except Exception as exc:
+                    message = str(exc)
+                    self.root.after(0, lambda msg=message: status_var.set("Setup needs attention"))
+                    self.root.after(0, lambda msg=message: detail_var.set(msg))
+                    self.root.after(0, lambda: install_button.configure(state=tk.NORMAL, text="Try setup again"))
+            threading.Thread(target=worker, daemon=True).start()
+
+        install_button.configure(command=setup)
+        refresh()
+
     def _open_tools_panel(self):
         # Tools now lives in the same editor workspace as Scope, History,
         # Dashboard, and Settings. Execution still routes through the
