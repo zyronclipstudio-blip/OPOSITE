@@ -428,7 +428,7 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
         panel = self.app._tools_panel
         from engine import registry
 
-        expected = set(registry._REGISTRY)
+        expected = set(registry.list_registered())
         self.assertTrue(
             self._pump_until(lambda: set(panel._rows) == expected, timeout=10),
             "Tool rows did not finish rendering.",
@@ -525,10 +525,10 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
 
         self.app._open_tools_panel()
         panel = self.app._tools_panel
-        expected_tools = set(registry._REGISTRY)
+        expected_tools = set(registry.list_registered())
         self.assertTrue(
             self._pump_until(lambda: set(panel._rows) == expected_tools, timeout=10),
-            "The full registered catalogue did not finish rendering.",
+            "The active catalogue did not finish rendering.",
         )
         unlocked = set(theme.get_unlocked_tiers())
 
