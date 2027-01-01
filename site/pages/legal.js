@@ -35,7 +35,7 @@ export default function Legal() {
         <section>
           <h2>Why this matters</h2>
           <p>
-            Scanning or attacking a system without authorization is illegal in most countries,
+            Scanning or attacking a system without authorization may violate criminal or civil laws in your jurisdiction,
             even when no damage is done and even when you&apos;re &ldquo;just testing.&rdquo;
             This applies whether you meant harm or not — intent doesn&apos;t change the law,
             and it won&apos;t change what happens to your account on the platform you used to
