@@ -16,6 +16,7 @@ import tempfile
 import sys
 import time
 import uuid
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import Semaphore
@@ -224,6 +225,12 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
                 or not writable_workspace
             ):
                 raise ValueError(f"Case {cid} has an unsafe or unsupported expected_output_file")
+        synthetic_osv_database = case.get("synthetic_osv_database", False)
+        if not isinstance(synthetic_osv_database, bool) or (
+            synthetic_osv_database
+            and (tool != "dependency_scan" or not isinstance(workspace_fixture, str) or not uses_workspace_path or writable_workspace)
+        ):
+            raise ValueError(f"Case {cid} may use a synthetic offline OSV database only for a read-only dependency-scan workspace fixture")
         generated_aws_credentials = case.get("generate_aws_dummy_credentials", False)
         if not isinstance(generated_aws_credentials, bool):
             raise ValueError(f"Case {cid} generate_aws_dummy_credentials must be true or false")
@@ -346,7 +353,7 @@ def materialize_workspace_fixture(
     """Stage disposable fixture copies for generated secrets and tools needing writable input."""
     needs_copy = bool(
         case.get("generate_aws_dummy_credentials") or case.get("writable_workspace")
-        or case.get("writable_log_file")
+        or case.get("writable_log_file") or case.get("synthetic_osv_database")
     )
     if not needs_copy:
         return None, workspace_path
@@ -374,6 +381,25 @@ def materialize_workspace_fixture(
             log_file.parent.mkdir(parents=True, exist_ok=True)
             log_file.touch(exist_ok=True)
             log_file.chmod(0o666)
+        if case.get("synthetic_osv_database"):
+            database_dir = staged_workspace / "osv-cache" / "osv-scalibr" / "npm"
+            database_dir.mkdir(parents=True, exist_ok=True)
+            advisory = {
+                "id": "OPOSITE-LAB-OSV-0001",
+                "published": "2027-01-01T00:00:00Z",
+                "modified": "2027-01-01T00:00:00Z",
+                "summary": "Synthetic dependency vulnerability used only by the isolated OPOSITE runtime lab.",
+                "affected": [{
+                    "package": {"ecosystem": "npm", "name": "oposite-lab-vulnerable"},
+                    "ranges": [{
+                        "type": "ECOSYSTEM",
+                        "events": [{"introduced": "0"}, {"fixed": "2.0.0"}],
+                    }],
+                }],
+            }
+            database_zip = database_dir / "all.zip"
+            with zipfile.ZipFile(database_zip, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                archive.writestr("OPOSITE-LAB-OSV-0001.json", json.dumps(advisory))
         if case.get("generate_aws_dummy_credentials"):
             credentials_file = staged_workspace / "secrets" / "dummy-credentials.env"
             content = credentials_file.read_text(encoding="utf-8")
@@ -446,6 +472,8 @@ def docker_case_args(
         "--env", f"HOME={home}", "--env", "XDG_CONFIG_HOME=/tmp/.config",
         "--cap-drop", "ALL",
     ])
+    if case.get("synthetic_osv_database"):
+        args.extend(["--env", "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=/workspace/osv-cache"])
     if case.get("tool") == "wordpress_scan":
         # Preserve the image-baked WPScan database while allowing its runtime cache to be written.
         args.extend(["--tmpfs", "/home/oposite/.cache/wpscan/cache:rw,noexec,nosuid,size=32m"])
