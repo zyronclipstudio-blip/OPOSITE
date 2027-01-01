@@ -8,11 +8,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3-venv \
     && python3 -m venv /opt/oposite-venv \
     && /opt/oposite-venv/bin/pip install --no-cache-dir fastapi "uvicorn[standard]" \
     && test -f /zap/plugin/spider-release-0.21.0.zap \
-    && if ! find /zap/plugin -maxdepth 1 -type f -name 'api-*.zap' -print -quit | grep -q .; then \
-        zap.sh -cmd -silent -addoninstall api \
-        && cp /root/.ZAP/plugin/api-*.zap /zap/plugin/; \
+    && if ! find /zap/plugin -maxdepth 1 -type f -name 'network-*.zap' -print -quit | grep -q .; then \
+        zap.sh -cmd -silent -addoninstall network \
+        && cp /root/.ZAP/plugin/network-*.zap /zap/plugin/; \
     fi \
-    && test -n "$(find /zap/plugin -maxdepth 1 -type f -name 'api-*.zap' -print -quit)"
+    && test -n "$(find /zap/plugin -maxdepth 1 -type f -name 'network-*.zap' -print -quit)"
 
 WORKDIR /app
 COPY --chown=zap:zap guardian/ /app/guardian/
