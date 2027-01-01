@@ -41,6 +41,20 @@ class KaliEnvironmentTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             install_kali(confirmed=False, system="Windows", which=lambda _: "wsl.exe", run=Mock())
 
+    def test_existing_wsl1_kali_is_converted_to_wsl2(self):
+        run = Mock(side_effect=[
+            subprocess.CompletedProcess(["wsl"], 0, "NAME STATE VERSION\\nkali-linux Stopped 1\\n", ""),
+            subprocess.CompletedProcess(["wsl"], 0, "Conversion complete", ""),
+        ])
+        result = install_kali(confirmed=True, system="Windows", which=lambda _: "wsl.exe", run=run)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(run.call_args[0][0], ["wsl.exe", "--set-version", "kali-linux", "2"])
+
+    def test_existing_wsl2_kali_is_not_reinstalled(self):
+        run = Mock(return_value=subprocess.CompletedProcess(["wsl"], 0, "NAME STATE VERSION\\nkali-linux Stopped 2\\n", ""))
+        result = install_kali(confirmed=True, system="Windows", which=lambda _: "wsl.exe", run=run)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(run.call_count, 1)
     def test_setup_uses_fixed_kali_command_without_shell(self):
         run = Mock(return_value=subprocess.CompletedProcess(["wsl"], 0, "", ""))
         result = install_kali(confirmed=True, system="Windows", which=lambda _: "wsl.exe", run=run)
