@@ -64,7 +64,11 @@ class SiteApiDeploymentConfigTests(unittest.TestCase):
         self.assertIn(f'_DOWNLOAD_PAGE = "{expected_origin}/download/"', desktop)
         self.assertIn(f"{expected_origin}/download/", readme)
 
-    def test_backend_requirements_match_the_root_runtime_lock_list(self):
-        root_requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8").strip()
-        backend_requirements = (ROOT / "backend" / "requirements.txt").read_text(encoding="utf-8").strip()
-        self.assertEqual(backend_requirements, root_requirements)
+    def test_backend_requirements_exclude_local_mcp_runtime(self):
+        root_requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+        backend_requirements = (ROOT / "backend" / "requirements.txt").read_text(encoding="utf-8")
+        self.assertIn("mcp==", root_requirements)
+        self.assertNotIn("mcp==", backend_requirements)
+        self.assertNotIn("PyJWT", backend_requirements)
+        for package in ("fastapi==", "pydantic==", "httpx==", "uvicorn"):
+            self.assertIn(package, backend_requirements)

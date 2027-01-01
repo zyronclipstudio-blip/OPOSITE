@@ -1,3 +1,0 @@
-example.test
-api.example.test
-app.example.test

@@ -9,38 +9,13 @@ concurrency:
 
 on:
   push:
-    branches:
-      - '**'
-    paths:
-      - 'backend/**'
-      - 'gui/**'
-      - 'engine/**'
-      - 'parser/**'
-      - 'reporting/**'
-      - 'guardian/**'
-      - 'security_redaction.py'
-      - 'scripts/*.py'
-      - 'tools_service/*.py'
-      - 'tests/**'
-      - 'requirements.txt'
-      - 'pyproject.toml'
+    branches: ['**']
+    paths: ['backend/**','gui/**','engine/**','oposite_mcp/**','reporting/**','guardian/**','security_redaction.py','tests/**','requirements.txt','pyproject.toml']
   pull_request:
-    branches:
-      - main
-    paths:
-      - 'backend/**'
-      - 'gui/**'
-      - 'engine/**'
-      - 'parser/**'
-      - 'reporting/**'
-      - 'guardian/**'
-      - 'security_redaction.py'
-      - 'scripts/*.py'
-      - 'tools_service/*.py'
-      - 'tests/**'
-      - 'requirements.txt'
-      - 'pyproject.toml'
+    branches: [main]
+    paths: ['backend/**','gui/**','engine/**','oposite_mcp/**','reporting/**','guardian/**','security_redaction.py','tests/**','requirements.txt','pyproject.toml']
   workflow_dispatch: {}
+
 jobs:
   python-checks:
     runs-on: ubuntu-latest
@@ -56,9 +31,9 @@ jobs:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: requirements.txt
-      - name: Install backend dependencies
+      - name: Install desktop and backend dependencies
         run: python -m pip install -r requirements.txt
-      - name: Compile Python modules
-        run: python -m compileall -q backend engine parser tools_service reporting guardian
-      - name: Run backend safety regression tests
+      - name: Compile maintained Python modules
+        run: python -m compileall -q backend engine gui oposite_mcp reporting guardian security_redaction.py
+      - name: Run maintained regression tests
         run: python -m unittest discover -s tests -v

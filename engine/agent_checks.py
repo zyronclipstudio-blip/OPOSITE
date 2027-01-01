@@ -59,10 +59,10 @@ def _build_check(_payload: Mapping[str, Any]) -> dict[str, Any]:
 def _mcp_check(_payload: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "mcp_package_available": _module_available("mcp"),
-        "local_mcp_server_present": (_REPO_ROOT / "backend" / "mcp_server.py").is_file(),
-        "issuer_configured": bool(os.environ.get("OPOSITE_MCP_ISSUER_URL", "").strip()),
-        "resource_configured": bool(os.environ.get("OPOSITE_MCP_RESOURCE_URL", "").strip()),
-        "note": "Configuration inspection only; no network connection was attempted.",
+        "local_mcp_server_present": (_REPO_ROOT / "oposite_mcp" / "server.py").is_file(),
+        "remote_mcp_enabled": False,
+        "local_pairing_available": (_REPO_ROOT / "oposite_mcp" / "pairing.py").is_file(),
+        "note": "Local MCP prerequisite inspection only; no network connection was attempted.",
     }
 
 
