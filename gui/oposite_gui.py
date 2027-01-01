@@ -987,6 +987,96 @@ class OpositeApp:
             highlightthickness=1, padx=18, pady=16,
         )
         card.pack(fill=tk.X, anchor="n")
+
+        guide_card = tk.Frame(
+            page, bg=_CARD, highlightbackground=_CARD_BORDER,
+            highlightthickness=1, padx=16, pady=12,
+        )
+        guide_card.pack(fill=tk.X, pady=(10, 0))
+        tk.Label(
+            guide_card, text="FIND A TOOL GUIDE", bg=_CARD,
+            fg=_GOLD_SOFT, font=_FONT_BOLD,
+        ).pack(anchor="w")
+        tk.Label(
+            guide_card,
+            text="Search the synced Kali catalogue by tool name or package. Select a result to open its individual guide.",
+            bg=_CARD, fg=_MUTED, font=_FONT, justify=tk.LEFT,
+            wraplength=700,
+        ).pack(anchor="w", pady=(3, 8))
+        guide_search = tk.StringVar()
+        guide_entry = tk.Entry(
+            guide_card, textvariable=guide_search, bg=_CARD_ALT,
+            fg=_FG, insertbackground=_FG, relief=tk.FLAT,
+            highlightthickness=1, highlightbackground=_CARD_BORDER,
+            font=("Segoe UI", 9),
+        )
+        guide_entry.pack(fill=tk.X, ipady=6)
+        guide_results = tk.Listbox(
+            guide_card, height=5, bg=_CARD_ALT, fg=_FG,
+            selectbackground=_CARD_HIGHLIGHT, selectforeground=_GOLD_SOFT,
+            relief=tk.FLAT, highlightthickness=0,
+            font=("Segoe UI", 9), activestyle="none",
+        )
+        guide_results.pack(fill=tk.X, pady=(7, 0))
+        guide_status = tk.Label(
+            guide_card, text="", bg=_CARD, fg=_MUTED,
+            font=("Segoe UI", 8), anchor="w",
+        )
+        guide_status.pack(fill=tk.X, pady=(5, 0))
+
+        def available_guides():
+            panel = getattr(self, "_tools_panel", None)
+            catalogue = getattr(panel, "catalogue", None)
+            return getattr(catalogue, "tools", {}) if catalogue else {}
+
+        def refresh_guides(*_args):
+            guide_results.delete(0, tk.END)
+            tools = available_guides()
+            query = guide_search.get().strip().lower()
+            matches = [
+                package for package, tool in tools.items()
+                if not query or query in package.lower()
+                or query in tool.name.lower()
+                or query in tool.description.lower()
+            ]
+            for package in matches[:100]:
+                tool = tools[package]
+                guide_results.insert(tk.END, f"{tool.name}  ·  {package}")
+            guide_status.configure(
+                text=(f"{len(matches)} matching guides" if tools else
+                      "Open Tools, sync the Kali catalogue, then return here.")
+            )
+
+        def open_selected_guide(_event=None):
+            selection = guide_results.curselection()
+            if not selection:
+                return
+            tools = available_guides()
+            visible = [
+                package for package, tool in tools.items()
+                if not guide_search.get().strip().lower()
+                or guide_search.get().strip().lower() in package.lower()
+                or guide_search.get().strip().lower() in tool.name.lower()
+                or guide_search.get().strip().lower() in tool.description.lower()
+            ][:100]
+            if selection[0] >= len(visible):
+                return
+            panel = getattr(self, "_tools_panel", None)
+            catalogue = getattr(panel, "catalogue", None)
+            if catalogue is not None:
+                package = visible[selection[0]]
+                catalogue._show_guide(tools[package], page)
+
+        guide_search.trace_add("write", refresh_guides)
+        guide_results.bind("<Double-1>", open_selected_guide)
+        tk.Button(
+            guide_card, text="Open selected guide", command=open_selected_guide,
+            bg=_CARD_ALT, fg=_GOLD_SOFT, activebackground=_CARD_HIGHLIGHT,
+            activeforeground=_GOLD, relief=tk.FLAT, bd=0, padx=12, pady=6,
+            font=_FONT_BOLD, cursor="hand2",
+        ).pack(anchor="e", pady=(6, 0))
+        refresh_guides()
+
         tk.Label(
             card, text="HOW TO USE OPOSITE", bg=_CARD, fg=_GOLD,
             font=_FONT_BOLD,
