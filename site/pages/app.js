@@ -10,20 +10,20 @@ export default function BrowserWorkspaceUnavailable() {
       padding: "32px 20px",
       background: "#090c10",
       color: "#edf1f6",
-      fontFamily: "Arial, sans-serif",
+      fontFamily: "'Segoe UI', Arial, sans-serif",
       textAlign: "center"
     }}>
       <Head>
         <title>OPOSITE — Windows desktop app</title>
-        <meta name="description" content="OPOSITE runs as a local Windows desktop terminal. Download it for offline local use." />
+        <meta name="description" content="OPOSITE is a Windows desktop app for discovering and managing security tools through Kali Linux." />
         <meta name="theme-color" content="#090c10" />
       </Head>
       <section style={{maxWidth: 620}}>
         <img src="/favicon.png" alt="OPOSITE" width="76" height="76" style={{borderRadius: 16, marginBottom: 20}} />
         <p style={{color: "#d4af37", letterSpacing: "0.16em", fontSize: 12, fontWeight: 700}}>WINDOWS DESKTOP</p>
-        <h1 style={{fontSize: "clamp(30px, 6vw, 48px)", margin: "12px 0"}}>The terminal runs on your PC.</h1>
+        <h1 style={{fontSize: "clamp(30px, 6vw, 48px)", margin: "12px 0"}}>Manage your security tools on Windows.</h1>
         <p style={{color: "#a3a3a3", lineHeight: 1.7}}>
-          The browser terminal has been retired. Download OPOSITE for Windows, extract the app, and open OPOSITE.exe. The desktop terminal runs locally; internet is only needed for tools and updates that depend on online services.
+          The browser workspace has been retired. Download OPOSITE for Windows, install it, and use the desktop app to discover and manage tools through Kali Linux. Tool downloads and updates require an internet connection.
         </p>
         <p style={{color: "#a3a3a3", lineHeight: 1.7}}>
           OPOSITE is not an Android or mobile app. Open this download page on a Windows 10 or Windows 11 PC.
