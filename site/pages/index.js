@@ -142,7 +142,7 @@ export default function Home() {
         <title>OPOSITE — plain-English security testing</title>
         <meta name="description" content="Download OPOSITE for Windows. Run the desktop terminal locally, including offline for local features." />
         <link rel="icon" type="image/png" href="/favicon.png" />
-        <meta name="theme-color" content="#090b0f" />
+        <meta name="theme-color" content="#090c10" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
         <link
@@ -320,15 +320,15 @@ export default function Home() {
       <style jsx global>{`
         :root {
           color-scheme: dark;
-          --bg: #090b0f;
-          --surface: #11151b;
-          --surface-raised: #151b23;
-          --line: #29323e;
-          --text: #f4f6f8;
-          --muted: #a1aab6;
-          --muted-soft: #74808d;
-          --gold: #d4b15d;
-          --gold-light: #f0d98e;
+          --bg: #090c10;
+          --surface: #10151c;
+          --surface-raised: #151c25;
+          --line: #293340;
+          --text: #edf1f6;
+          --muted: #a3a3a3;
+          --muted-soft: #858d97;
+          --gold: #d4af37;
+          --gold-light: #ead18c;
         }
         * { box-sizing: border-box; }
         html { scroll-behavior: smooth; background: var(--bg); }
@@ -345,7 +345,7 @@ export default function Home() {
         .page-glow {
           position: absolute; z-index: -2; pointer-events: none;
           width: 1100px; height: 850px; top: -510px; left: 50%; transform: translateX(-50%);
-          background: radial-gradient(ellipse, rgba(212,177,93,.15), transparent 68%);
+          background: radial-gradient(ellipse, rgba(212,175,55,.15), transparent 68%);
         }
         .page-grid {
           position: absolute; z-index: -1; inset: 0; pointer-events: none; opacity: .17;
@@ -369,7 +369,7 @@ export default function Home() {
           font-size: .8rem; font-weight: 650; transition: border-color .18s ease, background .18s ease;
           flex-shrink: 0;
         }
-        .header-download:hover { border-color: var(--gold); background: rgba(212,177,93,.07); }
+        .header-download:hover { border-color: var(--gold); background: rgba(212,175,55,.07); }
         .header-download span { color: var(--gold-light); }
         .site-main { width: min(1240px, calc(100% - 64px)); margin: 0 auto; padding: 0 0 36px; }
         .hero {
@@ -379,11 +379,11 @@ export default function Home() {
         .hero-copy { min-width: 0; }
         .eyebrow {
           display: inline-flex; align-items: center; gap: 9px; padding: 8px 11px;
-          border: 1px solid rgba(212,177,93,.27); border-radius: 999px;
-          color: var(--gold-light); background: rgba(212,177,93,.055);
+          border: 1px solid rgba(212,175,55,.27); border-radius: 999px;
+          color: var(--gold-light); background: rgba(212,175,55,.055);
           font-size: .66rem; font-weight: 750; letter-spacing: .16em;
         }
-        .eyebrow-dot, .beta-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 13px rgba(212,177,93,.65); }
+        .eyebrow-dot, .beta-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 13px rgba(212,175,55,.65); }
         h1 { margin: 28px 0 17px; font-size: clamp(4.1rem, 8vw, 7rem); line-height: .94; letter-spacing: -.09em; font-weight: 850; }
         .hero-period { color: var(--gold); }
         .tagline { max-width: 34ch; color: var(--text); margin: 0; font-size: clamp(1.2rem, 2.2vw, 1.55rem); line-height: 1.5; letter-spacing: -.04em; font-weight: 550; }
@@ -392,10 +392,10 @@ export default function Home() {
         .btn {
           display: inline-flex; align-items: center; gap: 19px; min-height: 49px; padding: 0 18px;
           border-radius: 8px; background: var(--gold); color: #17130a; text-decoration: none;
-          font-size: .84rem; font-weight: 750; box-shadow: 0 10px 28px rgba(212,177,93,.14);
+          font-size: .84rem; font-weight: 750; box-shadow: 0 10px 28px rgba(212,175,55,.14);
           transition: background .18s ease, transform .18s ease, box-shadow .18s ease;
         }
-        .btn:hover { background: var(--gold-light); transform: translateY(-2px); box-shadow: 0 13px 30px rgba(212,177,93,.2); }
+        .btn:hover { background: var(--gold-light); transform: translateY(-2px); box-shadow: 0 13px 30px rgba(212,175,55,.2); }
         .btn span { font-size: 1rem; }
         .btn-quiet { display: inline-flex; align-items: center; gap: 8px; }
         .permission-note { margin: 25px 0 0; color: var(--muted-soft); font-size: .76rem; line-height: 1.7; }
@@ -421,15 +421,15 @@ export default function Home() {
         .preview-sidebar { display: flex; flex-direction: column; gap: 7px; padding: 20px 12px 13px; border-right: 1px solid #252d37; background: #0c1016; }
         .preview-side-label { margin: 1px 7px 12px; color: #77818e; font-size: .53rem; font-weight: 750; letter-spacing: .13em; }
         .preview-nav-item { padding: 10px 8px; border-radius: 6px; color: #8c97a3; font-size: .62rem; white-space: nowrap; }
-        .preview-nav-item.selected { background: rgba(212,177,93,.11); color: #f0d98e; }
-        .preview-nav-icon { display: inline-block; width: 19px; color: #d4b15d; font-size: .78rem; }
+        .preview-nav-item.selected { background: rgba(212,175,55,.11); color: #ead18c; }
+        .preview-nav-icon { display: inline-block; width: 19px; color: #d4af37; font-size: .78rem; }
         .preview-sidebar-bottom { display: flex; align-items: center; gap: 7px; margin: auto 4px 0; padding-top: 14px; border-top: 1px solid #242c36; color: #7e8995; font-size: .49rem; letter-spacing: .06em; }
         .local-indicator { width: 5px; height: 5px; border-radius: 50%; background: #8caf8e; }
         .preview-content { min-width: 0; padding: clamp(19px, 3vw, 29px); }
         .preview-overline { color: var(--gold-light); font-size: .55rem; font-weight: 750; letter-spacing: .14em; }
         .preview-content h2 { max-width: 380px; margin: 13px 0 7px; color: #f1f3f6; font-size: clamp(1.05rem, 2vw, 1.4rem); line-height: 1.25; letter-spacing: -.045em; }
         .preview-description { max-width: 370px; margin: 0; color: #8c97a3; font-size: .68rem; line-height: 1.65; }
-        .request-card { margin-top: 23px; padding: 14px; border: 1px solid #3a414a; border-radius: 9px; background: linear-gradient(145deg, #151b23, #11161d); }
+        .request-card { margin-top: 23px; padding: 14px; border: 1px solid #3a414a; border-radius: 9px; background: linear-gradient(145deg, #151c25, #11161d); }
         .request-label { color: #d8bd76; font-size: .51rem; font-weight: 750; letter-spacing: .12em; }
         .request-card p { margin: 12px 0 19px; color: #dce2e8; font-size: .76rem; line-height: 1.5; }
         .request-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid #2b333d; color: #788491; font-size: .53rem; }
@@ -450,7 +450,7 @@ export default function Home() {
         .step-number { color: var(--gold-light); font-size: .67rem; font-weight: 800; letter-spacing: .13em; }
         .workflow-card h3 { margin: 19px 0 8px; font-size: 1.03rem; letter-spacing: -.035em; }
         .workflow-card p { max-width: 42ch; margin: 0; color: var(--muted); font-size: .79rem; line-height: 1.75; }
-        .principles-card { display: grid; grid-template-columns: .72fr 1.28fr; gap: 40px; align-items: center; margin-top: 22px; padding: 31px 34px; border: 1px solid #35404b; border-radius: 13px; background: linear-gradient(120deg, rgba(212,177,93,.09), rgba(18,23,30,.96) 42%); }
+        .principles-card { display: grid; grid-template-columns: .72fr 1.28fr; gap: 40px; align-items: center; margin-top: 22px; padding: 31px 34px; border: 1px solid #35404b; border-radius: 13px; background: linear-gradient(120deg, rgba(212,175,55,.09), rgba(18,23,30,.96) 42%); }
         .principles-intro h2 { font-size: clamp(1.55rem, 3vw, 2rem); }
         .principles-intro h2 span { color: var(--gold-light); }
         .feature-list { display: flex; flex-direction: column; gap: 13px; margin: 0; padding: 0; list-style: none; }
@@ -459,7 +459,7 @@ export default function Home() {
         .catalogue-section { padding-top: 76px; }
         .catalogue-heading { align-items: center; margin-bottom: 22px; }
         .catalogue-description { margin: 11px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.65; }
-        .beta-note { display: flex; gap: 11px; align-items: flex-start; max-width: 360px; padding: 13px 15px; border: 1px solid rgba(212,177,93,.2); border-radius: 9px; background: rgba(212,177,93,.045); }
+        .beta-note { display: flex; gap: 11px; align-items: flex-start; max-width: 360px; padding: 13px 15px; border: 1px solid rgba(212,175,55,.2); border-radius: 9px; background: rgba(212,175,55,.045); }
         .beta-dot { flex: 0 0 auto; margin-top: 5px; width: 6px; height: 6px; }
         .beta-note strong, .beta-note small { display: block; }
         .beta-note strong { margin-bottom: 4px; color: #e7d7ae; font-size: .72rem; }
@@ -470,8 +470,8 @@ export default function Home() {
         .tool-tab { display: inline-flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; font-size: .72rem; font-weight: 650; transition: color .18s ease, background .18s ease, border-color .18s ease; }
         .tool-tab span { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 5px; background: rgba(255,255,255,.06); color: #aab4bf; font-size: .62rem; }
         .tool-tab:hover:not(:disabled) { color: var(--text); background: rgba(255,255,255,.035); }
-        .tool-tab.active { border-color: rgba(212,177,93,.28); background: rgba(212,177,93,.1); color: var(--gold-light); }
-        .tool-tab.active span { background: rgba(212,177,93,.15); color: var(--gold-light); }
+        .tool-tab.active { border-color: rgba(212,175,55,.28); background: rgba(212,175,55,.1); color: var(--gold-light); }
+        .tool-tab.active span { background: rgba(212,175,55,.15); color: var(--gold-light); }
         .tool-tab:disabled { opacity: .45; cursor: not-allowed; }
         .catalogue-count { color: var(--muted-soft); font-size: .66rem; }
         .catalogue-content { min-height: 150px; padding: 21px; }
