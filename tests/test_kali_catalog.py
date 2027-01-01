@@ -54,6 +54,10 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertFalse(_is_tool_package("johnny"))
         self.assertFalse(_is_tool_package("mimikatz"))
         self.assertFalse(_is_tool_package("shellter"))
+        self.assertFalse(_is_tool_package("armitage"))
+        self.assertFalse(_is_tool_package("bloodhound"))
+        self.assertFalse(_is_tool_package("bloodhound.py"))
+        self.assertFalse(_is_tool_package("bloodhound-ce-python"))
     def test_offensive_purpose_requires_a_clear_description_or_reviewed_exception(self):
         self.assertTrue(_has_offensive_purpose("sqlmap", "A general utility"))
         self.assertTrue(_has_offensive_purpose("mystery-sql-tool", "Automatic SQL injection testing tool"))
@@ -126,7 +130,8 @@ class KaliCatalogTests(unittest.TestCase):
             "enum4linux-ng", "gobuster", "ffuf", "certipy-ad",
             "coercer", "impacket-scripts", "evil-winrm", "adaptixc2",
             "bloodyad", "subfinder", "amass", "nuclei", "katana",
-            "arjun", "dalfox",
+            "arjun", "dalfox", "zaproxy", "reaver", "ghidra",
+            "aflplusplus", "penelope",
         ]
 
         def run(args, **kwargs):
@@ -171,6 +176,11 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertEqual(by_package["katana"].tier, "pro")
         self.assertEqual(by_package["arjun"].tier, "pro")
         self.assertEqual(by_package["dalfox"].tier, "pro")
+        self.assertEqual(by_package["zaproxy"].tier, "pro")
+        self.assertEqual(by_package["reaver"].tier, "pro")
+        self.assertEqual(by_package["ghidra"].tier, "pro_max")
+        self.assertEqual(by_package["aflplusplus"].tier, "pro_max")
+        self.assertEqual(by_package["penelope"].tier, "pro_max")
 
     def test_discovery_fails_if_no_kali_groups_resolve(self):
         runner = Mock(return_value=subprocess.CompletedProcess([], 100, "", "missing"))
