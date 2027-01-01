@@ -15,6 +15,8 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertEqual(classify_tier("hashcat", ["pro"]), "pro")
         self.assertEqual(classify_tier("metasploit-framework", ["standard"]), "pro_max")
         self.assertEqual(classify_tier("shared-tool", ["standard", "pro"]), "pro")
+        with self.assertRaises(ValueError):
+            classify_tier("unclassified-tool", [])
 
     def test_dependency_parser_ignores_non_dependency_lines_and_deduplicates(self):
         output = (
@@ -37,6 +39,11 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertFalse(_is_tool_package("gitleaks"))
         self.assertFalse(_is_tool_package("libpcap0.8"))
         self.assertFalse(_is_tool_package("nmap-common"))
+        self.assertFalse(_is_tool_package("apache2"))
+        self.assertFalse(_is_tool_package("sqlitebrowser"))
+        self.assertFalse(_is_tool_package("wireshark"))
+        self.assertFalse(_is_tool_package("gvm"))
+        self.assertFalse(_is_tool_package("python3-impacket"))
     def test_all_imported_groups_are_offensive_testing_groups(self):
         self.assertIn("kali-tools-exploitation", KALI_GROUPS)
         self.assertNotIn("kali-tools-forensics", KALI_GROUPS)
@@ -81,6 +88,7 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertEqual({tool.tier for tool in tools}, {"standard", "pro_max"})
         self.assertTrue(all(tool.version == "1.2.3" for tool in tools))
         self.assertTrue(all(tool.homepage.startswith("https://example.org/") for tool in tools))
+        self.assertEqual(catalog._approved_packages, {"nmap", "metasploit-framework"})
 
     def test_discovery_fails_if_no_kali_groups_resolve(self):
         runner = Mock(return_value=subprocess.CompletedProcess([], 100, "", "missing"))
@@ -93,35 +101,51 @@ class KaliCatalogTests(unittest.TestCase):
             catalog.install_args("nmap", confirmed=False)
         with self.assertRaises(ValueError):
             catalog.install_args("libc6", confirmed=True)
+        with self.assertRaises(ValueError):
+            catalog.install_args("nmap", confirmed=True)
+        catalog._approved_packages = {"nmap"}
         self.assertEqual(catalog.install_args("nmap", confirmed=True)[-1], "nmap")
+        with self.assertRaises(ValueError):
+            catalog.install_args("apache2", confirmed=True)
 
     def test_bulk_install_deduplicates_and_validates_selection(self):
         catalog = KaliPackageCatalog()
+        catalog._approved_packages = {"nmap", "sqlmap"}
         args = catalog.install_many_args(["nmap", "sqlmap", "nmap"], confirmed=True)
         self.assertEqual(args[-2:], ["nmap", "sqlmap"])
         with self.assertRaises(ValueError):
             catalog.install_many_args([], confirmed=True)
         with self.assertRaises(ValueError):
             catalog.install_many_args(["nmap", "libc6"], confirmed=True)
+        with self.assertRaises(ValueError):
+            catalog.install_many_args(["nmap", "apache2"], confirmed=True)
 
 
     def test_single_download_requires_confirmation(self):
         catalog = KaliPackageCatalog()
         with self.assertRaises(PermissionError):
             catalog.download_args('nmap', confirmed=False)
+        with self.assertRaises(ValueError):
+            catalog.download_args('nmap', confirmed=True)
+        catalog._approved_packages = {"nmap"}
         args = catalog.download_args('nmap', confirmed=True)
         self.assertIn('--download-only', args)
+        with self.assertRaises(ValueError):
+            catalog.download_args('apache2', confirmed=True)
         self.assertEqual(args[-1], 'nmap')
 
     def test_bulk_download_uses_discovered_package_selection(self):
         catalog = KaliPackageCatalog()
         with self.assertRaises(PermissionError):
             catalog.download_all_args(["nmap"], confirmed=False)
+        catalog._approved_packages = {"nmap", "sqlmap"}
         args = catalog.download_all_args(["sqlmap", "nmap", "nmap"], confirmed=True)
         self.assertIn("--download-only", args)
         self.assertEqual(args[-2:], ["nmap", "sqlmap"])
         with self.assertRaises(ValueError):
             catalog.download_all_args([], confirmed=True)
+        with self.assertRaises(ValueError):
+            catalog.download_all_args(["nmap", "apache2"], confirmed=True)
     def test_installed_package_inventory_parses_dpkg_status(self):
         runner = Mock(return_value=subprocess.CompletedProcess([], 0, "nmap\tinstalled\nsqlmap\tinstalled\n", ""))
         installed = KaliPackageCatalog(run=runner).installed_packages()
@@ -130,7 +154,9 @@ class KaliCatalogTests(unittest.TestCase):
 
     def test_install_simulation_checks_dependencies_without_root_or_shell(self):
         runner = Mock(return_value=subprocess.CompletedProcess([], 0, "Inst nmap", ""))
-        result = KaliPackageCatalog(run=runner).simulate_install(["nmap"])
+        catalog = KaliPackageCatalog(run=runner)
+        catalog._approved_packages = {"nmap"}
+        result = catalog.simulate_install(["nmap"])
         self.assertEqual(result.returncode, 0)
         args, kwargs = runner.call_args
         self.assertIn("--simulate", args[0])
