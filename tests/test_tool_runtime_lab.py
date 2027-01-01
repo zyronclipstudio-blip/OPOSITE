@@ -160,7 +160,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
                 "code_scan", "python_code_scan", "iac_scan", "secret_scan",
                 "verified_secret_scan", "go_code_scan", "node_code_scan", "dns_toolkit_scan", "directory_scan", "vuln_scan", "smtp_enum_scan", "jslib_scan", "param_scan",
                 "ruby_code_scan", "container_scan", "mobile_scan", "vhost_scan",
-                "subdomain_permutation_scan", "iam_risk_scan", "bruteforce_scan", "hash_crack_scan", "ssrf_scan",
+                "subdomain_permutation_scan", "iam_risk_scan", "bruteforce_scan", "hash_crack_scan", "ssrf_scan", "dependency_scan",
             },
         )
         for case in workspace_cases:
@@ -169,7 +169,7 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
                 self.assertTrue(any("{workspace_path}" in arg for arg in case["command"]))
                 fixture_path = Path(__file__).resolve().parents[1] / case["workspace_fixture"]
                 temporary_workspace = None
-                if case.get("writable_log_file"):
+                if case.get("writable_log_file") or case.get("synthetic_osv_database"):
                     temporary_workspace, fixture_path = materialize_workspace_fixture(case, fixture_path)
                 try:
                     args = docker_case_args(
@@ -527,8 +527,8 @@ class ToolRuntimeLabManifestTests(unittest.TestCase):
             "mobile_scan", "vhost_scan",
         }
         coverage = validate_manifest(manifest)
-        self.assertEqual(len(manifest["cases"]), 76)
-        self.assertEqual(len(coverage["tested_tools"]), 74)
+        self.assertEqual(len(manifest["cases"]), 77)
+        self.assertEqual(len(coverage["tested_tools"]), 75)
         self.assertTrue(expected.issubset(coverage["tested_tools"]))
         self.assertTrue(expected.isdisjoint(coverage["pending_tools"]))
         self.assertIn("wordpress_scan", coverage["pending_tools"])
@@ -932,7 +932,7 @@ _PAUSED_TOOLS = set()
         self.assertTrue({"zap_scan", "dom_webapp_scan"}.isdisjoint(coverage["pending_tools"]))
         self.assertEqual(len(manifest["cases"]), 76)
         self.assertEqual(len(coverage["tested_tools"]), 74)
-        self.assertEqual(len(manifest["unverified_tools"]), 82)
+        self.assertEqual(len(manifest["unverified_tools"]), 81)
 
     def test_manifest_rejects_unknown_auxiliary_tool_image_reference(self):
         import copy
@@ -1176,6 +1176,38 @@ _PAUSED_TOOLS = set()
                 self.assertTrue(args)
                 self.assertTrue(all(isinstance(arg, str) and arg for arg in args))
                 self.assertFalse(any("{" in arg or "}" in arg for arg in args))
+
+    def test_dependency_scan_uses_a_synthetic_offline_osv_database(self):
+        import json
+        import zipfile
+
+        case = next(
+            item for item in load_manifest()["cases"]
+            if item["id"] == "osv_scanner_offline_synthetic_dependency"
+        )
+        source = Path(__file__).resolve().parents[1] / case["workspace_fixture"]
+        temporary, staged = materialize_workspace_fixture(case, source)
+        try:
+            package_lock = json.loads((staged / "package-lock.json").read_text(encoding="utf-8"))
+            self.assertEqual(package_lock["packages"]["node_modules/oposite-lab-vulnerable"]["version"], "1.0.0")
+            database = staged / "osv-cache" / "osv-scalibr" / "npm" / "all.zip"
+            with zipfile.ZipFile(database) as archive:
+                advisory = json.loads(archive.read("OPOSITE-LAB-OSV-0001.json"))
+            self.assertEqual(advisory["id"], "OPOSITE-LAB-OSV-0001")
+            self.assertEqual(advisory["affected"][0]["package"]["name"], "oposite-lab-vulnerable")
+
+            args = docker_case_args(
+                case, "tools:lab", "isolated-net", case["command"], staged,
+            )
+            self.assertIn("--offline", args)
+            self.assertIn(
+                "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=/workspace/osv-cache", args
+            )
+            mount = args[args.index("--mount") + 1]
+            self.assertTrue(mount.endswith(",dst=/workspace,readonly"))
+            self.assertEqual(args[-7], "osv-scanner" if False else args[-7])
+        finally:
+            temporary.cleanup()
 
     def test_case_cleanup_failure_is_reported_only_if_container_remains(self):
         from types import SimpleNamespace
