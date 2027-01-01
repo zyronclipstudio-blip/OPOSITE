@@ -7,7 +7,6 @@ invoke the retired scanner runner.
 """
 from __future__ import annotations
 
-from contextlib import asynccontextmanager
 import hashlib
 import os
 
@@ -97,20 +96,7 @@ def _rate_limit_response(request: Request, action: str, limit: int, window_secon
     return None
 
 
-from backend.mcp_server import mcp_server, mcp_http_app
-from backend.mcp_oauth_server import router as mcp_oauth_router
-
-
-@asynccontextmanager
-async def _app_lifespan(app):
-    if mcp_http_app is not None:
-        async with mcp_server.session_manager.run():
-            yield
-    else:
-        yield
-
-
-app = FastAPI(title="OPOSITE website service", lifespan=_app_lifespan)
+app = FastAPI(title="OPOSITE website service")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
@@ -118,8 +104,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-if mcp_http_app is not None:
-    app.include_router(mcp_oauth_router)
 
 
 class LicenseVerifyIn(BaseModel):
@@ -176,11 +160,6 @@ def api_license_verify(body: LicenseVerifyIn, request: Request):
     return {"valid": True, "tier": tier}
 
 
-@app.get("/api/mcp/status")
-def api_mcp_status():
-    """Report whether the optional, read-only remote MCP connection is enabled."""
-    return {"enabled": mcp_http_app is not None, "capability": "connection_status_only"}
-
 
 def _retired_scanner_endpoint():
     return JSONResponse(
@@ -226,11 +205,6 @@ def api_authorize():
 def api_verify():
     return _retired_scanner_endpoint()
 
-
-# The remote MCP server is mounted only when explicitly enabled and exposes
-# connection status only. It has no scanner, approval, or execution tools.
-if mcp_http_app is not None:
-    app.mount("/mcp", mcp_http_app, name="mcp")
 
 _SITE_EXPORT_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "site-out")
 if os.path.isdir(_SITE_EXPORT_DIR):
