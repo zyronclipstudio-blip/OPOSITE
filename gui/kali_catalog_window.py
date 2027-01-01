@@ -364,7 +364,8 @@ class KaliCatalogWindow:
         dialog.configure(bg=theme.BG)
         dialog.geometry("700x600")
         dialog.minsize(560, 440)
-        dialog.transient(parent or self.win)
+        owner = parent.winfo_toplevel() if parent is not None else self.win
+        dialog.transient(owner)
 
         shell = tk.Frame(dialog, bg=theme.BG, padx=14, pady=12)
         shell.pack(fill=tk.BOTH, expand=True)
