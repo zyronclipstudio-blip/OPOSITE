@@ -85,5 +85,26 @@ class KaliCatalogTests(unittest.TestCase):
             catalog.install_many_args(["nmap", "libc6"], confirmed=True)
 
 
+    def test_single_download_requires_confirmation(self):
+        catalog = KaliPackageCatalog()
+        with self.assertRaises(PermissionError):
+            catalog.download_args('nmap', confirmed=False)
+        args = catalog.download_args('nmap', confirmed=True)
+        self.assertIn('--download-only', args)
+        self.assertEqual(args[-1], 'nmap')
+
+    def test_bulk_download_uses_kali_groups_not_a_handwritten_package_list(self):
+        catalog = KaliPackageCatalog()
+        with self.assertRaises(PermissionError):
+            catalog.download_all_args(confirmed=False)
+        args = catalog.download_all_args(confirmed=True)
+        self.assertIn('--download-only', args)
+        self.assertEqual(set(args[-len(KALI_GROUPS):]), set(KALI_GROUPS))
+
+    def test_refresh_command_is_interactive(self):
+        args = KaliPackageCatalog().refresh_args()
+        self.assertEqual(args[-3:], ['sudo', 'apt-get', 'update'])
+
+
 if __name__ == "__main__":
     unittest.main()
