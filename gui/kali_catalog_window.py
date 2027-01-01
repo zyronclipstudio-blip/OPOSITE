@@ -5,9 +5,12 @@ user's Linux password. OPOSITE never hides or supplies that credential.
 """
 from __future__ import annotations
 
+import json
 import subprocess
 import threading
 import tkinter as tk
+from datetime import datetime, timezone
+from pathlib import Path
 from tkinter import messagebox, ttk
 
 from engine.kali_catalog import KaliCatalogError, KaliPackageCatalog, KaliTool
@@ -27,6 +30,7 @@ class KaliCatalogWindow:
         self.catalog = KaliPackageCatalog()
         self.tools: dict[str, KaliTool] = {}
         self.installed: set[str] = set()
+        self.verification_results: dict[str, dict] = {}
         self._busy = False
         self._build()
         self._set_status("Connect to Kali and sync its official package groups.")
@@ -104,6 +108,7 @@ class KaliCatalogWindow:
         self._button(actions, "Select visible", self._select_visible).pack(side=tk.LEFT)
         self._button(actions, "Download selected", self._download_selected).pack(side=tk.LEFT, padx=(6, 0))
         self._button(actions, "Install / update selected", self._install_selected, primary=True).pack(side=tk.LEFT, padx=(6, 0))
+        self._button(actions, "Verify selected", self._verify_selected).pack(side=tk.LEFT, padx=(6, 0))
         self._button(actions, "Download all catalogue tools", self._download_all).pack(side=tk.RIGHT)
 
         table_card = tk.Frame(
@@ -277,6 +282,24 @@ class KaliCatalogWindow:
             ("standard", "pro", "pro_max").index(item.tier), item.name.lower()
         ))
 
+    def _package_status(self, tool):
+        if tool.tier not in theme.get_unlocked_tiers():
+            return "Locked"
+        result = self.verification_results.get(tool.package)
+        if result:
+            if result.get("metadata_status") == "failed" or result.get("simulation_status") == "failed":
+                return "Check failed"
+            if result.get("installed_status") == "not_installed":
+                return "Install needed"
+            if result.get("installed_status") == "passed":
+                if result.get("probe_status") == "passed":
+                    return "Verified"
+                if result.get("probe_status") == "manual_review_required":
+                    return "Manual check"
+                if result.get("probe_status") == "failed":
+                    return "Probe failed"
+        return "Installed" if tool.package in self.installed else "Available"
+
     def _render(self):
         if not self.win.winfo_exists():
             return
@@ -288,7 +311,12 @@ class KaliCatalogWindow:
             self.table.insert(
                 "", "end", iid=tool.package,
                 text=tool.package,
-                values=(tool.tier.replace("_", " ").title(), tool.category, "Locked" if tool.tier not in theme.get_unlocked_tiers() else ("Installed" if tool.package in self.installed else "Available"), tool.description),
+                values=(
+                    tool.tier.replace("_", " ").title(),
+                    tool.category,
+                    self._package_status(tool),
+                    tool.description,
+                ),
             )
         self.count_var.set(f"{len(visible)} shown · {len(self.tools)} discovered")
 
@@ -342,6 +370,111 @@ class KaliCatalogWindow:
             return []
         return packages
 
+    def _verify_selected(self):
+        """Verify selected Kali packages one by one without installing or scanning."""
+        if self._busy:
+            return
+        packages = self._selected_packages()
+        if not packages:
+            messagebox.showinfo("Select packages", "Select one or more tools first.", parent=self.win)
+            return
+        if not messagebox.askyesno(
+            "Verify selected Kali packages",
+            f"Check {len(packages)} selected package(s) individually? This reads local APT metadata, simulates installation, checks installed versions and runs fixed help/version probes only.\n\n"
+            "Nothing will be installed, no package lists will be updated, and no scans or attacks will run.",
+            parent=self.win,
+        ):
+            return
+        self._set_busy(True, f"Verifying package 1 of {len(packages)}…")
+
+        def worker():
+            results = []
+            for index, package in enumerate(packages, 1):
+                try:
+                    result = self.catalog.verify_package(package)
+                except Exception as exc:
+                    result = {
+                        "package": package,
+                        "tier": self.tools[package].tier,
+                        "metadata_status": "error",
+                        "candidate_version": "",
+                        "simulation_status": "not_run",
+                        "simulation_output": "",
+                        "installed_status": "unknown",
+                        "installed_version": "",
+                        "probe_status": "not_run",
+                        "probes": [],
+                        "functional_test_status": "not_run",
+                        "error": str(exc)[:1000],
+                    }
+                results.append(result)
+                try:
+                    self.win.after(
+                        0,
+                        lambda current=index, name=package: self._set_status(
+                            f"Verifying {name} ({current}/{len(packages)})…"
+                        ),
+                    )
+                except (tk.TclError, RuntimeError):
+                    break
+
+            report_path = Path.home() / ".oposite" / "kali-tool-verification.json"
+            save_error = None
+            try:
+                report_path.parent.mkdir(parents=True, exist_ok=True)
+                existing = {}
+                if report_path.is_file():
+                    try:
+                        previous = json.loads(report_path.read_text(encoding="utf-8"))
+                        if isinstance(previous, dict) and isinstance(previous.get("results"), dict):
+                            existing = previous["results"]
+                    except (OSError, ValueError):
+                        existing = {}
+                for result in results:
+                    existing[result["package"]] = result
+                report = {
+                    "schema_version": 1,
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                    "results": existing,
+                }
+                temporary = report_path.with_name(report_path.name + ".tmp")
+                temporary.write_text(json.dumps(report, indent=2, sort_keys=True), encoding="utf-8")
+                temporary.replace(report_path)
+            except OSError as exc:
+                save_error = str(exc)
+
+            def finish():
+                self.verification_results.update({item["package"]: item for item in results})
+                passed = sum(
+                    item["metadata_status"] == "passed"
+                    and item["simulation_status"] == "passed"
+                    for item in results
+                )
+                installed = sum(item["installed_status"] == "passed" for item in results)
+                probed = sum(item["probe_status"] == "passed" for item in results)
+                manual = sum(item["probe_status"] == "manual_review_required" for item in results)
+                self._set_busy(False, f"Checked {len(results)} package(s). See the verification report.")
+                self._render()
+                detail = (
+                    f"APT metadata and install simulation passed: {passed}/{len(results)}\\n"
+                    f"Already installed: {installed}/{len(results)}\\n"
+                    f"Help/version probes passed: {probed}\\n"
+                    f"Manual GUI/service review required: {manual}\\n"
+                    "Functional tests: not run."
+                )
+                if save_error:
+                    detail += f"\\n\\nCould not save report: {save_error}"
+                else:
+                    detail += f"\\n\\nReport saved to:\\n{report_path}"
+                messagebox.showinfo("Kali verification complete", detail, parent=self.win)
+
+            try:
+                self.win.after(0, finish)
+            except (tk.TclError, RuntimeError):
+                pass
+
+        threading.Thread(target=worker, daemon=True).start()
+
     def _launch_command(self, args, title):
         if self._busy:
             return
@@ -369,6 +502,8 @@ class KaliCatalogWindow:
         threading.Thread(target=worker, daemon=True).start()
 
     def _download_selected(self):
+        if self._busy:
+            return
         packages = self._selected_packages()
         if not packages:
             messagebox.showinfo("Select packages", "Select one or more tools first.", parent=self.win)
@@ -386,9 +521,18 @@ class KaliCatalogWindow:
         self._launch_command(args, "Package download")
 
     def _install_selected(self):
+        if self._busy:
+            return
         packages = self._selected_packages()
         if not packages:
             messagebox.showinfo("Select packages", "Select one or more tools first.", parent=self.win)
+            return
+        if len(packages) != 1:
+            messagebox.showinfo(
+                "Install one package at a time",
+                "Select one Kali package at a time so OPOSITE can verify each installation separately.",
+                parent=self.win,
+            )
             return
         if not messagebox.askyesno(
             "Install selected tools",
@@ -424,6 +568,8 @@ class KaliCatalogWindow:
         threading.Thread(target=worker, daemon=True).start()
 
     def _download_all(self):
+        if self._busy:
+            return
         packages = sorted(
             package for package, tool in self.tools.items()
             if tool.tier in theme.get_unlocked_tiers()
