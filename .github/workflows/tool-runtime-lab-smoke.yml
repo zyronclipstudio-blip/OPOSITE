@@ -43,7 +43,6 @@ jobs:
         run: python scripts/run_tool_runtime_lab.py --validate-only
 
   isolated-tool-runtime:
-    if: github.event_name == 'workflow_dispatch'
     name: Build OPOSITE tools and verify real lab cases
     runs-on: ubuntu-latest
     timeout-minutes: 90
