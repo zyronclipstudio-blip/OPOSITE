@@ -1,0 +1,92 @@
+"""Windows WSL2/Kali environment detection and setup helpers.
+
+Setup is explicit: callers must obtain user consent before invoking install_kali().
+No shell is used and no existing Linux distribution is removed or modified.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import os
+import platform
+import shutil
+import subprocess
+from typing import Callable
+
+
+@dataclass(frozen=True)
+class KaliEnvironment:
+    supported: bool
+    wsl_available: bool
+    kali_installed: bool
+    kali_wsl_version: int | None
+    summary: str
+    detail: str
+
+
+def _clean_output(value: str) -> str:
+    return value.replace("\x00", "").replace("\r", "").strip()
+
+
+def inspect_environment(
+    *,
+    system: str | None = None,
+    which: Callable[[str], str | None] = shutil.which,
+    run: Callable = subprocess.run,
+) -> KaliEnvironment:
+    """Inspect Windows/WSL/Kali without changing machine state."""
+    system = system or platform.system()
+    if system != "Windows":
+        return KaliEnvironment(False, False, False, None, "Windows required",
+                               "The Kali environment manager is available in the OPOSITE Windows app.")
+
+    wsl = which("wsl.exe") or which("wsl")
+    if not wsl:
+        return KaliEnvironment(True, False, False, None, "WSL is not installed",
+                               "Windows Subsystem for Linux is not available on this PC.")
+
+    try:
+        result = run([wsl, "--list", "--verbose"], capture_output=True, text=True,
+                     timeout=15, check=False)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return KaliEnvironment(True, True, False, None, "Could not inspect WSL", str(exc))
+
+    output = _clean_output((result.stdout or "") + "\n" + (result.stderr or ""))
+    if result.returncode != 0:
+        return KaliEnvironment(True, True, False, None, "WSL needs attention",
+                               output or "WSL returned an error while listing distributions.")
+
+    for line in output.splitlines():
+        stripped = line.strip().lstrip("*").strip()
+        if stripped.lower().startswith("kali-linux"):
+            columns = stripped.split()
+            version = None
+            for column in reversed(columns):
+                if column in {"1", "2"}:
+                    version = int(column)
+                    break
+            installed = True
+            summary = "Kali Linux ready" if version == 2 else "Kali Linux needs WSL2"
+            detail = ("Kali Linux is installed under WSL2."
+                      if version == 2 else
+                      "Kali Linux is installed, but it must use WSL2 before OPOSITE can manage tools.")
+            return KaliEnvironment(True, True, installed, version, summary, detail)
+
+    return KaliEnvironment(True, True, False, None, "Kali Linux is not installed",
+                           "WSL is available, but the Kali Linux distribution is missing.")
+
+
+def install_kali(*, confirmed: bool, run: Callable = subprocess.run,
+                 which: Callable[[str], str | None] = shutil.which) -> subprocess.CompletedProcess:
+    """Install Kali through Microsoft's WSL installer after explicit user consent."""
+    if not confirmed:
+        raise PermissionError("Kali setup requires explicit user confirmation.")
+    if platform.system() != "Windows":
+        raise OSError("Kali setup through WSL is supported only on Windows.")
+    wsl = which("wsl.exe") or which("wsl")
+    if not wsl:
+        raise FileNotFoundError(
+            "WSL is not installed. Enable Windows Subsystem for Linux and Virtual Machine Platform, "
+            "restart Windows if requested, then run Kali setup again."
+        )
+    return run([wsl, "--install", "--distribution", "kali-linux", "--no-launch"],
+               capture_output=True, text=True, timeout=1800, check=False)
