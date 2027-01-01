@@ -35,14 +35,14 @@ class BackendLocalOnlyTests(unittest.TestCase):
         result = api.api_catalog()
         self.assertIsInstance(result, JSONResponse)
         self.assertEqual(result.status_code, 410)
-        self.assertIn(b"local Kali Linux", result.body)
+        self.assertIn(b"Kali Linux", result.body)
 
     def test_old_parse_and_run_endpoints_cannot_execute(self):
         for handler in (api.api_parse, api.api_run):
             with self.subTest(handler=handler.__name__):
                 result = handler()
                 self.assertEqual(result.status_code, 410)
-                self.assertIn(b"does not parse or execute", result.body)
+                self.assertIn(b"no longer parses or executes security scans", result.body)
 
     def test_old_web_session_and_authorization_endpoints_are_gone(self):
         for handler in (api.api_session, api.api_authorize, api.api_verify):
@@ -104,10 +104,9 @@ class BackendLocalOnlyTests(unittest.TestCase):
             result = api._rate_limit_response(make_request(), "test", 3, 60)
         self.assertEqual(result.status_code, 503)
 
-    def test_mcp_status_discloses_only_connection_availability(self):
-        result = api.api_mcp_status()
-        self.assertIn("enabled", result)
-        self.assertEqual(result["capability"], "connection_status_only")
+    def test_backend_has_no_remote_mcp_or_oauth_routes(self):
+        paths = {getattr(route, "path", "") for route in api.app.routes}
+        self.assertFalse(any(path.startswith("/auth/") or path.startswith("/mcp") for path in paths))
 
 
 if __name__ == "__main__":

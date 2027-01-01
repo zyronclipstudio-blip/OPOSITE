@@ -41,13 +41,14 @@ class SiteApiDeploymentConfigTests(unittest.TestCase):
         self.assertNotIn("/api/catalog", homepage)
         self.assertIn("The catalogue lives on your PC", homepage)
         self.assertNotIn("process.env.NEXT_PUBLIC_API_URL", homepage + integrations)
-        self.assertIn('new URL("/mcp/", window.location.origin).toString()', integrations)
+        self.assertIn("local MCP server", integrations)
+        self.assertNotIn("/api/mcp/status", integrations)
 
     def test_homepage_marks_malformed_catalogue_payloads_as_errors(self):
         homepage = (ROOT / "site" / "pages" / "index.js").read_text(encoding="utf-8")
         self.assertNotIn("/api/catalog", homepage)
         self.assertIn("The catalogue lives on your PC", homepage)
-        self.assertIn("does not publish guessed package counts", homepage)
+        self.assertIn("never publishes guessed package counts", homepage)
 
     def test_desktop_unlock_does_not_use_the_retired_vercel_route(self):
         tools_panel = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
@@ -59,10 +60,8 @@ class SiteApiDeploymentConfigTests(unittest.TestCase):
     def test_published_railway_origin_matches_the_desktop_download_link(self):
         expected_origin = "https://oposite-production-390b0051.up.railway.app"
         desktop = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
-        oauth = (ROOT / "backend" / "mcp_oauth_server.py").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn(f'_DOWNLOAD_PAGE = "{expected_origin}/download/"', desktop)
-        self.assertIn(f'os.environ.get("OPOSITE_PUBLIC_ORIGIN", "{expected_origin}")', oauth)
         self.assertIn(f"{expected_origin}/download/", readme)
 
     def test_backend_requirements_match_the_root_runtime_lock_list(self):
