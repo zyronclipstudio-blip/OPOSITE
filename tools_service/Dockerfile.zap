@@ -8,9 +8,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3-venv \
     && python3 -m venv /opt/oposite-venv \
     && /opt/oposite-venv/bin/pip install --no-cache-dir fastapi "uvicorn[standard]" \
     && test -f /zap/plugin/spider-release-0.21.0.zap \
-    && zap.sh -cmd -silent -addoninstall network \
-    && test -n "$(find /root/.ZAP/plugin -maxdepth 1 -type f -name 'network-*.zap' -print -quit)" \
-    && cp /root/.ZAP/plugin/network-*.zap /zap/plugin/ \
     && test -n "$(find /zap/plugin -maxdepth 1 -type f -name 'network-*.zap' -print -quit)"
 
 WORKDIR /app
