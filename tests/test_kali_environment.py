@@ -1,4 +1,5 @@
 """Tests for safe Windows Kali/WSL environment management."""
+import platform
 import subprocess
 import unittest
 from unittest.mock import Mock
@@ -7,6 +8,17 @@ from engine.kali_environment import inspect_environment, install_kali
 
 
 class KaliEnvironmentTests(unittest.TestCase):
+    @unittest.skipUnless(platform.system() == "Windows", "Windows runner integration probe")
+    def test_windows_runner_can_probe_real_wsl_state_without_changing_it(self):
+        state = inspect_environment()
+        self.assertTrue(state.supported)
+        self.assertTrue(state.summary)
+        self.assertTrue(state.detail)
+        if not state.wsl_available:
+            self.assertEqual(state.summary, "WSL is not installed")
+        elif state.kali_installed:
+            self.assertIn(state.kali_wsl_version, (1, 2))
+
     def test_non_windows_is_not_supported(self):
         state = inspect_environment(system="Linux")
         self.assertFalse(state.supported)
