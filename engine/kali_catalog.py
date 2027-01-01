@@ -505,8 +505,8 @@ class KaliPackageCatalog:
             ["apt-cache", "policy", package],
             distro=self.distro, run=self._run, timeout=45,
         )
-        policy_output = (policy.stdout or "") + "\\n" + (policy.stderr or "")
-        candidate = re.search(r"^\\s*Candidate:\\s*(\\S+)", policy_output, re.M)
+        policy_output = (policy.stdout or "") + "\n" + (policy.stderr or "")
+        candidate = re.search(r"^\s*Candidate:\s*(\S+)", policy_output, re.M)
         result["candidate_version"] = candidate.group(1) if candidate else ""
         result["metadata_status"] = (
             "passed" if policy.returncode == 0 and result["candidate_version"]
@@ -519,14 +519,14 @@ class KaliPackageCatalog:
         )
         result["simulation_status"] = "passed" if simulation.returncode == 0 else "failed"
         result["simulation_output"] = (
-            (simulation.stdout or "") + "\\n" + (simulation.stderr or "")
+            (simulation.stdout or "") + "\n" + (simulation.stderr or "")
         ).strip()[-4000:]
 
         installed = _run_wsl(
-            ["dpkg-query", "-W", "-f=${db:Status-Status}\\t${Version}", package],
+            ["dpkg-query", "-W", "-f=${db:Status-Status}\t${Version}", package],
             distro=self.distro, run=self._run, timeout=45,
         )
-        installed_fields = (installed.stdout or "").strip().split("\\t", 1)
+        installed_fields = (installed.stdout or "").strip().split("\t", 1)
         if installed.returncode == 0 and len(installed_fields) == 2 and installed_fields[0] == "installed":
             result["installed_status"] = "passed"
             result["installed_version"] = installed_fields[1].strip()
@@ -544,7 +544,7 @@ class KaliPackageCatalog:
                             list(command), distro=self.distro,
                             run=self._run, timeout=30,
                         )
-                        output = ((probe.stdout or "") + "\\n" + (probe.stderr or "")).strip()
+                        output = ((probe.stdout or "") + "\n" + (probe.stderr or "")).strip()
                         result["probes"].append({
                             "command": list(command),
                             "status": "passed" if probe.returncode in accepted_codes else "failed",
