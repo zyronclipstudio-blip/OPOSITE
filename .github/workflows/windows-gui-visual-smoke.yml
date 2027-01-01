@@ -8,7 +8,6 @@ on:
       - '.github/workflows/windows-gui-visual-smoke.yml'
       - 'gui/**'
       - 'engine/**'
-      - 'parser/**'
       - 'assets/**'
       - 'build_exe.ps1'
       - 'requirements.txt'
@@ -18,7 +17,6 @@ on:
       - 'tests/test_update_manager.py'
       - 'tests/test_kali_environment.py'
       - 'tests/test_tool_wiring_completeness.py'
-      - 'tests/test_tool_runtime_lab.py'
   pull_request:
     branches:
       - main
@@ -69,8 +67,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Desktop dependencies could not be installed." }
           choco install ffmpeg --no-progress -y
           if ($LASTEXITCODE -ne 0) { throw "FFmpeg could not be installed for the product demo." }
-          python -m unittest tests.test_kali_environment tests.test_desktop_ui_interactions tests.test_gui_workspace tests.test_update_manager tests.test_tool_wiring_completeness tests.test_gui_tool_operations tests.test_tool_availability tests.test_tool_runtime_lab -v
-          if ($LASTEXITCODE -ne 0) { throw "One or more catalogue-wide tool checks failed." }
+          python -m unittest tests.test_kali_catalog tests.test_kali_environment tests.test_desktop_ui_interactions tests.test_gui_workspace tests.test_update_manager tests.test_tool_wiring_completeness tests.test_local_mcp_server tests.test_mcp_pairing tests.test_agent_checks tests.test_backend_safety -v
+          if ($LASTEXITCODE -ne 0) { throw "Kali catalogue, WSL2 setup, desktop UI or local MCP regression checks failed." }
           python -m PyInstaller --clean --noconfirm --name OPOSITE --onedir --windowed --icon assets\icon.ico --version-file assets\version_info.txt --add-data "assets;assets" --paths . gui\oposite_gui.py
           if ($LASTEXITCODE -ne 0) { throw "PyInstaller could not build OPOSITE." }
           if (-not (Test-Path "dist\OPOSITE\OPOSITE.exe")) { throw "OPOSITE.exe was not produced." }
