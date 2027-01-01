@@ -50,6 +50,20 @@ class KaliEnvironmentTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertEqual(run.call_args[0][0], ["wsl.exe", "--set-version", "kali-linux", "2"])
 
+    def test_existing_wsl1_kali_uses_injected_visible_elevation_flow(self):
+        run = Mock(return_value=subprocess.CompletedProcess(
+            ["wsl"], 0, "NAME STATE VERSION\\nkali-linux Stopped 1\\n", ""
+        ))
+        elevate = Mock(return_value=subprocess.CompletedProcess(
+            ["wsl"], 0, "Conversion complete", ""
+        ))
+        result = install_kali(
+            confirmed=True, system="Windows", which=lambda _: "wsl.exe",
+            run=run, elevate=elevate,
+        )
+        self.assertEqual(result.returncode, 0)
+        elevate.assert_called_once_with("wsl.exe", ["--set-version", "kali-linux", "2"])
+
     def test_existing_wsl2_kali_is_not_reinstalled(self):
         run = Mock(return_value=subprocess.CompletedProcess(["wsl"], 0, "NAME STATE VERSION\nkali-linux Stopped 2\n", ""))
         result = install_kali(confirmed=True, system="Windows", which=lambda _: "wsl.exe", run=run)
