@@ -129,7 +129,7 @@ class DesktopWorkspace:
         ).pack(anchor="w", pady=(0, 7))
         tk.Frame(top, bg=_CARD_BORDER, width=1).pack(side=tk.LEFT, fill=tk.Y, pady=12)
         tk.Label(
-            top, text="LOCAL WORKSPACE", bg=_CARD, fg=_MUTED,
+            top, text="WINDOWS TOOL MANAGER", bg=_CARD, fg=_MUTED,
             font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.LEFT, padx=14)
 
@@ -177,7 +177,7 @@ class DesktopWorkspace:
             command=self._open_folder,
         ).pack(side=tk.RIGHT)
         tk.Button(
-            self.sidebar, text="＋  Open Project Folder", bg=_CARD_ALT, fg=_GOLD,
+            self.sidebar, text="＋  Browse Tools", bg=_CARD_ALT, fg=_GOLD,
             activebackground=_CARD, activeforeground=_GOLD, relief=tk.FLAT,
             anchor="w", font=_UI_BOLD, command=self.app._open_tools_panel,
         ).pack(fill=tk.X, padx=10, pady=(0, 8))
@@ -323,7 +323,7 @@ class DesktopWorkspace:
             font=("Segoe UI", 8, "bold"), padx=9,
         ).pack(side=tk.LEFT)
         self.path_status = tk.Label(
-            status, text="No folder open", bg=_CARD, fg=_MUTED,
+            status, text="Tool manager", bg=_CARD, fg=_MUTED,
             font=("Segoe UI", 8), anchor="w",
         )
         self.path_status.pack(side=tk.LEFT, padx=(6, 16))
