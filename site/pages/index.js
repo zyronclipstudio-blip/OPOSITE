@@ -131,9 +131,9 @@ export default function Home() {
   }, []);
 
   const features = [
-    "Say what you want to check, in your own words — no commands to memorise",
-    "Active and intrusive checks require confirmation; every target must be in your authorized scope",
-    "Results come back explained in plain language, never raw tool output",
+    "Browse a curated catalogue of offensive security tools",
+    "Install tools through your local Kali Linux environment",
+    "Manage installed tools and updates from your Windows desktop",
   ];
 
   return (
@@ -259,8 +259,8 @@ export default function Home() {
 
         <section className="principles-card" aria-label="OPOSITE features">
           <div className="principles-intro">
-            <p className="section-kicker">BUILT AROUND CLARITY</p>
-            <h2>Powerful tools.<br /><span>Clear decisions.</span></h2>
+            <p className="section-kicker">BUILT FOR WINDOWS</p>
+            <h2>Powerful tools.<br /><span>Simple management.</span></h2>
           </div>
           <ul className="feature-list">
             {features.map((feature) => (
@@ -274,7 +274,7 @@ export default function Home() {
             <div>
               <p className="section-kicker">INTEGRATED TOOLING</p>
               <h2 id="catalogue-title">Integrated tool catalogue</h2>
-              <p className="catalogue-description">Type what you want checked in the terminal — OPOSITE picks the right one from this list.</p>
+              <p className="catalogue-description">Browse available tools, check their requirements, and install them into Kali Linux.</p>
             </div>
             <div className="beta-note">
               <span className="beta-dot" />
