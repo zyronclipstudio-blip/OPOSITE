@@ -41,7 +41,13 @@ Actual package discovery and installation use local Kali APT metadata.
   It selects only tier and active and returns no user or payment fields.
 - Licence verification is rate-limited through an atomic Supabase RPC. The
   endpoint fails closed with HTTP 503 if the service-role secret or limiter is
-  unavailable. The RPC and its private table are defined in the versioned
+  unavailable. On Railway, the client IP is taken from the platform-written
+  X-Real-IP header only when the request Host matches RAILWAY_PUBLIC_DOMAIN;
+  invalid or mismatched values fall back to the socket peer. Railway documents
+  that public ingress overwrites X-Real-IP, but private-network callers bypass
+  that edge and can spoof it. Keep this service isolated from untrusted
+  services in the same Railway environment and do not add a TCP proxy.
+  The RPC and its private table are defined in the versioned
   migration 20270102000100_oposite_api_rate_limits.sql.
 - Supabase service-role credentials are read only by the backend process.
   Browser roles have had direct grants revoked in the tracked hardening

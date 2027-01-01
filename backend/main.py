@@ -8,6 +8,7 @@ invoke the retired scanner runner.
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import os
 import re
 
@@ -73,6 +74,19 @@ def _rate_limit_hit(key: str, limit: int, window_seconds: int) -> bool:
     return allowed
 
 
+def _client_ip(request: Request) -> str:
+    """Resolve the visitor IP on Railway public ingress without trusting arbitrary hosts."""
+    public_domain = os.environ.get("RAILWAY_PUBLIC_DOMAIN", "").strip().lower()
+    request_host = (request.url.hostname or "").strip().lower()
+    if public_domain and request_host == public_domain:
+        candidate = request.headers.get("x-real-ip", "").strip()
+        try:
+            return str(ipaddress.ip_address(candidate))
+        except ValueError:
+            pass
+    return request.client.host if request.client else "unknown"
+
+
 def _rate_limit_response(request: Request, action: str, limit: int, window_seconds: int):
     """Fail closed when shared rate-limit storage is unavailable."""
     if not _supabase_configured:
@@ -80,7 +94,7 @@ def _rate_limit_response(request: Request, action: str, limit: int, window_secon
             status_code=503,
             content={"ok": False, "message": "Rate-limit storage is unavailable. Try again later."},
         )
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = _client_ip(request)
     digest = hashlib.sha256(f"{action}:{client_ip}".encode("utf-8")).hexdigest()
     key = f"oposite:{action}:{digest}"
     try:

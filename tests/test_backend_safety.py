@@ -129,6 +129,40 @@ class BackendLocalOnlyTests(unittest.TestCase):
             result = api.api_license_verify(body, make_request())
         self.assertEqual(result.status_code, 503)
 
+    def test_railway_public_edge_ip_is_used_only_for_the_configured_public_host(self):
+        request = Request({
+            "type": "http", "http_version": "1.1", "method": "POST",
+            "scheme": "https", "path": "/api/license/verify",
+            "raw_path": b"/api/license/verify", "query_string": b"",
+            "headers": [(b"host", b"oposite-production-390b0051.up.railway.app"),
+                        (b"x-real-ip", b"198.51.100.44")],
+            "client": ("100.64.0.10", 12345), "server": ("oposite.test", 443),
+        })
+        with patch.dict("os.environ", {"RAILWAY_PUBLIC_DOMAIN": "oposite-production-390b0051.up.railway.app"}):
+            self.assertEqual(api._client_ip(request), "198.51.100.44")
+
+    def test_railway_real_ip_header_is_ignored_for_other_hosts_or_invalid_values(self):
+        request = Request({
+            "type": "http", "http_version": "1.1", "method": "POST",
+            "scheme": "https", "path": "/api/license/verify",
+            "raw_path": b"/api/license/verify", "query_string": b"",
+            "headers": [(b"host", b"localhost:8080"), (b"x-real-ip", b"198.51.100.44")],
+            "client": ("127.0.0.1", 12345), "server": ("localhost", 8080),
+        })
+        with patch.dict("os.environ", {"RAILWAY_PUBLIC_DOMAIN": "oposite-production-390b0051.up.railway.app"}):
+            self.assertEqual(api._client_ip(request), "127.0.0.1")
+
+        invalid = Request({
+            "type": "http", "http_version": "1.1", "method": "POST",
+            "scheme": "https", "path": "/api/license/verify",
+            "raw_path": b"/api/license/verify", "query_string": b"",
+            "headers": [(b"host", b"oposite-production-390b0051.up.railway.app"),
+                        (b"x-real-ip", b"198.51.100.44, 203.0.113.9")],
+            "client": ("100.64.0.10", 12345), "server": ("oposite.test", 443),
+        })
+        with patch.dict("os.environ", {"RAILWAY_PUBLIC_DOMAIN": "oposite-production-390b0051.up.railway.app"}):
+            self.assertEqual(api._client_ip(invalid), "100.64.0.10")
+
     def test_rate_limiter_fails_closed_when_storage_is_not_configured(self):
         with patch.object(api, "_supabase_configured", False):
             result = api._rate_limit_response(make_request(), "test", 3, 60)
