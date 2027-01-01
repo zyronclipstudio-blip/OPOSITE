@@ -164,8 +164,6 @@ class KaliPackageCatalog:
                 distro=self.distro, run=self._run, timeout=60,
             )
             if result.returncode:
-                # Missing group on an older Kali snapshot should not invalidate
-                # every other group, but surface a clear error if none resolve.
                 continue
             for package in _direct_dependencies(result.stdout or ""):
                 if _is_tool_package(package):
@@ -176,13 +174,22 @@ class KaliPackageCatalog:
                 "No Kali tool groups were found. Check that Kali is installed and run APT update."
             )
 
+        # Query descriptions in batches rather than starting one WSL process
+        # per package. A full Kali catalogue can contain hundreds of entries.
+        descriptions: dict[str, str] = {}
+        packages = sorted(membership)
+        for offset in range(0, len(packages), 80):
+            batch = packages[offset:offset + 80]
+            show = _run_wsl(
+                ["apt-cache", "show", *batch], distro=self.distro,
+                run=self._run, timeout=90,
+            )
+            if show.returncode == 0:
+                descriptions.update(_descriptions_from_apt(show.stdout or ""))
+
         tools = []
         for package, memberships in sorted(membership.items()):
-            show = _run_wsl(
-                ["apt-cache", "show", package], distro=self.distro,
-                run=self._run, timeout=30,
-            )
-            description = _description_from_apt(show.stdout or "")
+            description = descriptions.get(package, "")
             if not description:
                 continue
             category = memberships[0][0]
@@ -195,6 +202,33 @@ class KaliPackageCatalog:
                 tier=tier,
             ))
         return tools
+
+    def refresh_args(self) -> list[str]:
+        """Return the interactive command used to refresh APT indexes."""
+        return [
+            "wsl.exe", "--distribution", self.distro, "--",
+            "sudo", "apt-get", "update",
+        ]
+
+    def download_args(self, package: str, *, confirmed: bool) -> list[str]:
+        if not confirmed:
+            raise PermissionError("Downloading a Kali package requires confirmation.")
+        if not _valid_package(package) or not _is_tool_package(package):
+            raise ValueError("That is not an approved Kali tool package.")
+        return [
+            "wsl.exe", "--distribution", self.distro, "--",
+            "sudo", "apt-get", "install", "--download-only", "--yes",
+            "--no-install-recommends", package,
+        ]
+
+    def download_all_args(self, *, confirmed: bool) -> list[str]:
+        if not confirmed:
+            raise PermissionError("Downloading the Kali tool collection requires confirmation.")
+        return [
+            "wsl.exe", "--distribution", self.distro, "--",
+            "sudo", "apt-get", "install", "--download-only", "--yes",
+            "--no-install-recommends", *sorted(KALI_GROUPS),
+        ]
 
     def install_args(self, package: str, *, confirmed: bool) -> list[str]:
         if not confirmed:
@@ -220,10 +254,22 @@ class KaliPackageCatalog:
         ]
 
 
+def _descriptions_from_apt(output: str) -> dict[str, str]:
+    """Extract package short descriptions from apt-cache's paragraph output."""
+    descriptions = {}
+    for stanza in re.split(r"\n\s*\n", output or ""):
+        package = ""
+        description = ""
+        for line in stanza.splitlines():
+            if line.startswith("Package:"):
+                package = line.partition(":")[2].strip().lower()
+            elif line.startswith("Description:"):
+                description = line.partition(":")[2].strip()
+        if package and description:
+            descriptions[package] = description
+    return descriptions
+
+
 def _description_from_apt(output: str) -> str:
-    """Extract the short Description field, ignoring wrapped long description."""
-    for line in (output or "").splitlines():
-        if line.startswith("Description:"):
-            value = line.partition(":")[2].strip()
-            return value.split("  ", 1)[0].strip()
-    return ""
+    """Backward-compatible single-package description parser."""
+    return next(iter(_descriptions_from_apt(output).values()), "")
