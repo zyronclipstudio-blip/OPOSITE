@@ -153,7 +153,7 @@ export default function DownloadPage() {
         </aside>
 
         <footer className="download-footer">
-          <span>OPOSITE <span className="footer-divider">/</span> Built by Zyron</span>
+          <span>OPOSITE <span className="footer-divider">/</span> Built for responsible security work</span>
           <div>
             <Link href="/legal">Authorized use policy</Link>
             <a href="https://github.com/zyronclipstudio-blip/OPOSITE" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
