@@ -43,6 +43,7 @@ class ToolWiringCompletenessTests(unittest.TestCase):
             "Install command",
             "sudo apt-get install --no-install-recommends",
             "man {tool.package}",
+            "Open tool guide",
             "Download selected",
             "Install / update selected",
             "Verify selected",

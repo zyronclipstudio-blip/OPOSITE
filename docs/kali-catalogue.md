@@ -26,3 +26,17 @@ OPOSITE discovers eligible packages from the local Kali APT metadata inside the 
 Download selected packages into Kali's APT cache when you want to stage files without installing. Install selected packages only after reviewing the APT simulation. Kali may request the user's Linux password in a visible console.
 
 OPOSITE does not invoke installed security tools. Run them directly in the Kali terminal.
+
+## Per-tool help guides
+
+Every explicitly approved package in the current 42-tool catalogue has a guide
+available from its package details. Guides show the package identity, category,
+tier, APT-provided upstream homepage, a read-only package-file listing command,
+and only the fixed help/version probes already reviewed by the package
+verification suite. Packages without a safe non-interactive probe explain why
+they require manual verification.
+
+OPOSITE does not guess executable names from package names or invent CLI
+options. Use the package-file listing to identify installed executables and
+manual pages, then consult the tool's own help output and upstream documentation.
+The guide does not launch a security tool or authorize a target.
