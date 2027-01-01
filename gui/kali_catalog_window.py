@@ -16,11 +16,13 @@ from gui import theme
 
 
 class KaliCatalogWindow:
-    def __init__(self, master):
-        self.win = tk.Toplevel(master)
-        self.win.title("OPOSITE — Kali tool catalogue")
-        self.win.geometry("1040x680")
-        self.win.minsize(780, 500)
+    def __init__(self, master, *, embedded: bool = False):
+        self.embedded = embedded
+        self.win = master if embedded else tk.Toplevel(master)
+        if not embedded:
+            self.win.title("OPOSITE — Kali tool catalogue")
+            self.win.geometry("1040x680")
+            self.win.minsize(780, 500)
         self.win.configure(bg=theme.BG)
         self.catalog = KaliPackageCatalog()
         self.tools: dict[str, KaliTool] = {}

@@ -12,6 +12,8 @@ HOME_SOURCE = (ROOT / "site" / "pages" / "index.js").read_text(encoding="utf-8")
 APP_SOURCE = (ROOT / "site" / "pages" / "app.js").read_text(encoding="utf-8")
 DOWNLOAD_SOURCE = (ROOT / "site" / "pages" / "download.js").read_text(encoding="utf-8")
 DESKTOP_SOURCE = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
+TOOLS_PANEL_SOURCE = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
+KALI_CATALOG_SOURCE = (ROOT / "gui" / "kali_catalog_window.py").read_text(encoding="utf-8")
 
 
 def _catalog(source: str) -> dict[str, set[str]]:
@@ -67,6 +69,12 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
         self.assertIn("Download installer", DOWNLOAD_SOURCE)
         self.assertIn("Download portable ZIP", DOWNLOAD_SOURCE)
         self.assertIn("Extract the folder, then run OPOSITE.exe", DOWNLOAD_SOURCE)
+
+    def test_tools_page_uses_embedded_kali_catalogue_not_legacy_registry(self):
+        self.assertIn("KaliCatalogWindow(self, embedded=True)", TOOLS_PANEL_SOURCE)
+        self.assertNotIn("from engine import registry", TOOLS_PANEL_SOURCE)
+        self.assertIn("embedded: bool = False", KALI_CATALOG_SOURCE)
+        self.assertIn("self.win = master if embedded else tk.Toplevel(master)", KALI_CATALOG_SOURCE)
 
     def test_desktop_gui_uses_the_local_cli_engine(self):
         self.assertIn("from cli import handle_input", DESKTOP_SOURCE)
