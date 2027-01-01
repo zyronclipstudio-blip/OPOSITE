@@ -53,6 +53,12 @@ KALI_EXTRA_PACKAGES = {
     "evil-winrm": ("Windows remote management", "pro_max"),
     "adaptixc2": ("Post-exploitation", "pro_max"),
     "bloodyad": ("Active Directory testing", "pro_max"),
+    "subfinder": ("Passive reconnaissance", "standard"),
+    "amass": ("Attack-surface mapping", "pro"),
+    "nuclei": ("Vulnerability testing", "pro"),
+    "katana": ("Web application testing", "pro"),
+    "arjun": ("Web application testing", "pro"),
+    "dalfox": ("Web application testing", "pro"),
 }
 _TIER_RANK = {"standard": 0, "pro": 1, "pro_max": 2}
 # These are package-level exceptions where the Kali category alone is too broad.
@@ -68,10 +74,14 @@ _TIER_OVERRIDES = {
     "evil-winrm-py": "pro_max",
     "certipy-ad": "pro_max",
     "coercer": "pro_max",
-    "impacket-scripts": "pro_max",
-    "evil-winrm": "pro_max",
     "bloodyad": "pro_max",
     "responder": "pro_max",
+    "nuclei": "pro",
+    "amass": "pro",
+    "katana": "pro",
+    "arjun": "pro",
+    "dalfox": "pro",
+    "subfinder": "standard",
     "burpsuite": "pro",
     "caido": "pro",
     "caido-cli": "pro",
@@ -137,6 +147,7 @@ _OFFENSIVE_PACKAGE_ALLOWLIST = {
     "t50", "thc-ssl-dos", "slowhttptest", "spike", "sfuzz", "afl++", "bed",
     "cisco-global-exploiter", "cisco-torch", "msfpc", "donut", "shellter",
     "ettercap", "dsniff", "mitmproxy", "sslsplit", "sslsniff", "fragrouter",
+    "subfinder", "amass", "nuclei", "katana", "arjun", "dalfox",
 }
 
 _OFFENSIVE_PURPOSE_PATTERNS = tuple(re.compile(pattern, re.I) for pattern in (
