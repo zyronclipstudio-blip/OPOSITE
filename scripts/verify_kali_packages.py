@@ -140,6 +140,7 @@ def build_package_script(package: str, probe: HelpProbe | None) -> str:
             "printf 'OPOSITE_PROBE_EXIT=%s\\n' \"$PROBE_RC\"",
             f"printf '%s\\n' {shlex.quote('OPOSITE_PROBE_ACCEPTED=' + accepted)}",
             f"printf '%s\\n' {shlex.quote('OPOSITE_PROBE_EXPECT=' + probe.expected_text)}",
+            "printf '%s\\n' 'OPOSITE_PROBE_OUTPUT_BEGIN'",
             "tail -n 30 /tmp/oposite-probe.log",
         ])
     lines.append("exit 0")
@@ -152,12 +153,12 @@ def parse_package_output(package: str, tier: str, output: str, returncode: int) 
         return match.group(1).strip() if match else None
 
     candidate = value(r"^OPOSITE_CANDIDATE=(.*)$")
-    sim_exit = value(r"^OPOSITE_SIM_EXIT=(\\d+)$")
-    install_exit = value(r"^OPOSITE_INSTALL_EXIT=(\\d+|SKIPPED)$")
-    dpkg_exit = value(r"^OPOSITE_DPKG_EXIT=(\\d+)$")
-    dpkg_line = value(r"^((?:install ok installed|[^|]+)\\|[^\\n]+)$")
+    sim_exit = value(r"^OPOSITE_SIM_EXIT=(\d+)$")
+    install_exit = value(r"^OPOSITE_INSTALL_EXIT=(\d+|SKIPPED)$")
+    dpkg_exit = value(r"^OPOSITE_DPKG_EXIT=(\d+)$")
+    dpkg_line = value(r"^((?:install ok installed|[^|]+)\|[^\n]+)$")
     probe_skip = "OPOSITE_PROBE=SKIPPED" in output
-    probe_exit = value(r"^OPOSITE_PROBE_EXIT=(-?\\d+)$")
+    probe_exit = value(r"^OPOSITE_PROBE_EXIT=(-?\d+)$")
     accepted_line = value(r"^OPOSITE_PROBE_ACCEPTED=([0-9,]+)$")
     expected = value(r"^OPOSITE_PROBE_EXPECT=(.*)$") or ""
     accepted = tuple(int(part) for part in accepted_line.split(",")) if accepted_line else (0,)
@@ -166,9 +167,8 @@ def parse_package_output(package: str, tier: str, output: str, returncode: int) 
     elif probe_exit is None:
         probe_status = "failed"
     else:
-        probe_output_start = output.find("OPOSITE_PROBE_EXPECT=")
-        probe_output = output[probe_output_start:] if probe_output_start >= 0 else output
-        probe_output = probe_output.lower()
+        probe_marker = "OPOSITE_PROBE_OUTPUT_BEGIN\\n"
+        probe_output = output.split(probe_marker, 1)[1].lower() if probe_marker in output else ""
         has_expected = not expected or expected.lower() in probe_output
         probe_status = "passed" if int(probe_exit) in accepted and has_expected else "failed"
 
@@ -332,7 +332,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                     runner=runner, timeout=args.package_timeout,
                 )
                 report["packages"].append(item)
-                if item["apt_metadata"] != "passed" or item["installation"] != "passed":
+                if (
+                    item["apt_metadata"] != "passed"
+                    or item["install_simulation"] != "passed"
+                    or item["installation"] != "passed"
+                    or item["help_version_probe"] == "failed"
+                ):
                     failures += 1
                 print(
                     f"  APT={item['apt_metadata']} simulation={item['install_simulation']} "
@@ -346,7 +351,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         report["error"] = str(exc)
         report["failed_packages"] = len([
             item for item in report["packages"]
-            if item["apt_metadata"] != "passed" or item["installation"] != "passed"
+            if item["apt_metadata"] != "passed"
+            or item["install_simulation"] != "passed"
+            or item["installation"] != "passed"
+            or item["help_version_probe"] == "failed"
         ])
         _write_report(report, args.output)
         print(f"ERROR: {exc}")
