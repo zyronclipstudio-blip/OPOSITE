@@ -9,6 +9,7 @@ load remote code, or call an AI provider.
 from __future__ import annotations
 
 from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
@@ -86,11 +87,25 @@ class AgentCommandCenter:
         self._closed = False
         self._initialize_database()
 
-    def _connect(self) -> sqlite3.Connection:
+    @contextmanager
+    def _connect(self):
+        """Open one SQLite connection and always close it after the transaction.
+
+        sqlite3.Connection.__exit__ commits or rolls back, but does not close
+        the handle. Explicit closure is required on Windows before temporary
+        database directories can be removed or the database can be replaced.
+        """
         connection = sqlite3.connect(self.database_path, timeout=15)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA busy_timeout = 15000")
-        return connection
+        try:
+            yield connection
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
 
     def _initialize_database(self) -> None:
         with self._connect() as db:
