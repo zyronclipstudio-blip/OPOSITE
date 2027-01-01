@@ -75,12 +75,13 @@ def inspect_environment(
                            "WSL is available, but the Kali Linux distribution is missing.")
 
 
-def install_kali(*, confirmed: bool, run: Callable = subprocess.run,
+def install_kali(*, confirmed: bool, system: str | None = None,
+                 run: Callable = subprocess.run,
                  which: Callable[[str], str | None] = shutil.which) -> subprocess.CompletedProcess:
     """Install Kali through Microsoft's WSL installer after explicit user consent."""
     if not confirmed:
         raise PermissionError("Kali setup requires explicit user confirmation.")
-    if platform.system() != "Windows":
+    if (system or platform.system()) != "Windows":
         raise OSError("Kali setup through WSL is supported only on Windows.")
     wsl = which("wsl.exe") or which("wsl")
     if not wsl:
