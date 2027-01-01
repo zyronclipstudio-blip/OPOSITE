@@ -51,6 +51,18 @@
 | `afl++` | Pro Max | Not run | Not run | Not run | Not run | Not run |
 | `penelope` | Pro Max | Not run | Not run | Not run | Not run | Not run |
 
+## Running checks inside OPOSITE
+
+1. Start Kali Linux Setup and wait for OPOSITE to report Kali WSL2 is ready.
+2. In Tools catalogue, update package lists and sync the catalogue.
+3. Select one or more packages and choose **Verify selected**.
+4. OPOSITE checks each selected package separately: local APT candidate metadata, an APT install simulation, installed package/version state, and a fixed help/version probe where one is known to be safe.
+5. The report is saved on Windows at `%USERPROFILE%\\.oposite\\kali-tool-verification.json`. Selecting and verifying a package again updates that package's latest result.
+
+**Verification does not install anything.** It does not update APT indexes, run scanners, contact targets or start services. Install each package separately using **Install / update selected**, then run verification again. The install button accepts one package at a time.
+
+GUI/service-only packages such as Burp Suite, ZAP, AdaptixC2, BeEF and Ghidra are marked for manual review where no safe CLI help/version probe is defined. Hardware and GPU capability checks also require manual testing on the actual PC.
+
 ## Test sequence
 
 1. Refresh APT metadata in the target Kali environment and confirm the exact package name, candidate version, architecture and repository.
