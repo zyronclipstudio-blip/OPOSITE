@@ -1,34 +1,6 @@
 import Head from "next/head";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-
-const API_BASE = ""; // Same-origin API: this site is served by the Railway FastAPI app.
-
-const CATEGORY_RULES = [
-  { name: "Discovery & recon", keywords: ["Discovery", "Recon", "Enumeration", "Crawl", "OSINT", "Harvesting", "Probing", "Lookup", "Mapping", "Dump", "Gathering", "Search", "Leak"] },
-  { name: "Scanning & testing", keywords: ["Scan", "Testing", "Test", "Fuzz", "Brute-Forcing"] },
-  { name: "Checks & audits", keywords: ["Check", "Audit", "Analysis", "Grade", "Compliance"] },
-  { name: "Detection & fingerprinting", keywords: ["Detection", "Fingerprinting", "Screenshotting"] },
-];
-const CATEGORY_ORDER = ["Discovery & recon", "Scanning & testing", "Checks & audits", "Detection & fingerprinting", "Other"];
-
-function categorize(name) {
-  for (const rule of CATEGORY_RULES) {
-    if (rule.keywords.some((keyword) => name.includes(keyword))) return rule.name;
-  }
-  return "Other";
-}
-
-function groupByCategory(list) {
-  const groups = {};
-  for (const tool of list) {
-    const category = categorize(tool.name);
-    (groups[category] = groups[category] || []).push(tool);
-  }
-  return CATEGORY_ORDER
-    .filter((category) => groups[category])
-    .map((category) => [category, groups[category].slice().sort((a, b) => a.name.localeCompare(b.name))]);
-}
+import { useEffect } from "react";
 
 function RingMark({ size = 18 }) {
   return (
@@ -39,56 +11,7 @@ function RingMark({ size = 18 }) {
   );
 }
 
-function ToolGroups({ items }) {
-  return groupByCategory(items).map(([category, tools]) => (
-    <section className="tool-category" key={category}>
-      <h3>{category}</h3>
-      <div className="tool-grid">
-        {tools.map((tool) => (
-          <article className="tool-item" key={tool.id}>
-            <div className="tool-name">
-              <strong>{tool.name}</strong>
-              {tool.paused ? <small className="tool-status">Temporarily paused</small> : null}
-            </div>
-            {tool.summary ? <p>{tool.summary}</p> : null}
-          </article>
-        ))}
-      </div>
-    </section>
-  ));
-}
-
 export default function Home() {
-  const [tab, setTab] = useState("standard");
-  const [catalog, setCatalog] = useState({ standard: [], pro: [], pro_max: [] });
-  const [catalogState, setCatalogState] = useState("loading");
-
-  useEffect(() => {
-    let active = true;
-    fetch(`${API_BASE}/api/catalog`, { cache: "no-store" })
-      .then((response) => {
-        if (!response.ok) throw new Error("Catalogue request failed");
-        return response.json();
-      })
-      .then((data) => {
-        if (!active) return;
-        const tiers = data?.tiers;
-        const validTiers = ["standard", "pro", "pro_max"].every(
-          (tier) => Array.isArray(tiers?.[tier])
-        );
-        if (data?.ok !== true || !validTiers) {
-          setCatalogState("error");
-          return;
-        }
-        setCatalog(tiers);
-        setCatalogState("ready");
-      })
-      .catch(() => {
-        if (active) setCatalogState("error");
-      });
-    return () => { active = false; };
-  }, []);
-
   useEffect(() => {
     const retireLegacyPwa = () => {
       if ("serviceWorker" in navigator) {
@@ -266,39 +189,31 @@ export default function Home() {
         <section className="catalogue-section" id="tool-catalogue" aria-labelledby="catalogue-title">
           <div className="section-heading catalogue-heading">
             <div>
-              <p className="section-kicker">INTEGRATED TOOLING</p>
-              <h2 id="catalogue-title">Curated tool catalogue</h2>
-              <p className="catalogue-description">Browse available tools, check their requirements, and install them into Kali Linux.</p>
+              <p className="section-kicker">LOCAL KALI TOOLING</p>
+              <h2 id="catalogue-title">The catalogue lives on your PC</h2>
+              <p className="catalogue-description">
+                OPOSITE reads official Kali Linux package metadata inside your local WSL2 environment.
+                This website cannot access your Kali installation, so it never publishes guessed package counts or install states.
+              </p>
             </div>
             <div className="beta-note">
               <span className="beta-dot" />
-              <div><strong>Public beta</strong><small>All released Standard and Pro tools are free. Pro Max has not been released, and checkout is disabled.</small></div>
+              <div>
+                <strong>Public beta</strong>
+                <small>Open the desktop app, set up Kali Linux, then sync the Standard, Pro and Pro Max package tiers locally.</small>
+              </div>
             </div>
           </div>
-
           <div className="catalogue-card">
-            <div className="catalogue-toolbar">
-              <div className="catalogue-tabs" role="tablist" aria-label="Tool tiers">
-                <button type="button" role="tab" aria-selected={tab === "standard"} className={"tool-tab" + (tab === "standard" ? " active" : "")} onClick={() => setTab("standard")}>
-                  Standard <span>{catalog.standard.length}</span>
-                </button>
-                <button type="button" role="tab" aria-selected={tab === "pro"} className={"tool-tab" + (tab === "pro" ? " active" : "")} onClick={() => setTab("pro")}>
-                  Pro <span>{catalog.pro.length}</span>
-                </button>
-                <button type="button" role="tab" aria-selected={tab === "pro_max"} className={"tool-tab" + (tab === "pro_max" ? " active" : "")} onClick={() => setTab("pro_max")} disabled={catalog.pro_max.length === 0}>
-                  Pro Max <span>{catalog.pro_max.length}</span>
-                </button>
-              </div>
-              <span className="catalogue-count">
-                {catalogState === "ready" ? `${catalog[tab].length} tools in this tier` : "Catalogue status"}
-              </span>
-            </div>
-
             <div className="catalogue-content">
-              {catalogState === "loading" ? <p className="catalogue-message">Loading the current tool catalogue…</p> : null}
-              {catalogState === "error" ? <p className="catalogue-message">The tool catalogue could not be loaded. Refresh the page to try again.</p> : null}
-              {catalogState === "ready" && tab === "pro_max" && catalog.pro_max.length === 0 ? <p className="catalogue-message">Pro Max tools have not been released yet.</p> : null}
-              {catalogState === "ready" ? <ToolGroups items={catalog[tab]} /> : null}
+              <p className="catalogue-message">
+                To browse, filter, download or install packages, open <strong>Tools catalogue</strong> in the OPOSITE Windows app.
+                Kali APT handles package management. OPOSITE does not execute scanners.
+              </p>
+              <p className="catalogue-message">
+                Packages are filtered for offensive-security purpose before display. Catalogue counts reflect current Kali package metadata and are not forced to a target number.
+              </p>
+              <p><Link href="/download/">Download OPOSITE for Windows</Link></p>
             </div>
           </div>
         </section>

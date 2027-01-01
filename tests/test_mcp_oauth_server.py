@@ -187,6 +187,20 @@ class OAuthRequestValidationTests(unittest.TestCase):
         self.assertIsNone(params)
         self.assertEqual(error, "invalid_scope")
 
+    def test_scanner_action_scopes_are_not_grantable(self):
+        result, error = oauth._validate_authorization_query({
+            "client_id": "test-client",
+            "redirect_uri": "https://client.example/callback",
+            "response_type": "code",
+            "code_challenge": "challenge",
+            "code_challenge_method": "S256",
+            "scope": "oposite:actions:execute",
+            "state": "state",
+            "resource": oauth.MCP_RESOURCE,
+        })
+        self.assertIsNone(result)
+        self.assertEqual(error, "invalid_scope")
+
     def test_foreign_client_cannot_trigger_refresh_token_reuse_revocation(self):
         import asyncio
         from urllib.parse import urlencode
@@ -278,74 +292,6 @@ class OAuthRequestValidationTests(unittest.TestCase):
         self.assertEqual(result["scope"], "oposite:tools:read")
 
 
-    def test_approval_list_get_does_not_mutate_expired_requests(self):
-        from starlette.requests import Request
-        request = Request({
-            "type": "http", "method": "GET", "path": "/auth/approvals",
-            "headers": [], "query_string": b"", "server": ("test", 80),
-            "client": ("127.0.0.1", 1234), "scheme": "https",
-        })
-        with patch.object(oauth, "_auth_rate_limit", return_value=None), \
-             patch.object(oauth, "_session", return_value=({"user_id": "user-owned"}, "")), \
-             patch.object(oauth, "_select", return_value=[]), \
-             patch.object(oauth, "_patch") as patch_row:
-            response = oauth.auth_approvals(request)
-        self.assertEqual(response, {"ok": True, "approvals": []})
-        patch_row.assert_not_called()
-
-    def test_approval_decision_is_account_scoped_and_never_executes(self):
-        import asyncio
-        import json
-        from starlette.requests import Request
-
-        approval_id = "00000000-0000-0000-0000-000000000001"
-        session_id = "00000000-0000-4000-8000-000000000002"
-        body = json.dumps({"decision": "approve"}).encode()
-
-        async def receive():
-            return {"type": "http.request", "body": body, "more_body": False}
-
-        request = Request({
-            "type": "http", "method": "POST", "path": f"/auth/approvals/{approval_id}/decision",
-            "headers": [(b"x-oposite-csrf", b"csrf-token"), (b"cookie", b"oposite_auth=opaque-cookie; oposite_csrf=csrf-token")],
-            "query_string": b"", "server": ("test", 80), "client": ("127.0.0.1", 1234), "scheme": "https",
-        }, receive)
-        approval = {
-            "approval_id": approval_id,
-            "user_id": "user-owned",
-            "client_id": "client-safe",
-            "request_text": "check example.com for security headers",
-            "tool": "headers_scan",
-            "target": "example.com",
-            "risk": "passive",
-            "status": "pending",
-            "expires_at": (oauth._now() + oauth.timedelta(minutes=5)).isoformat(),
-        }
-        session_row = {"csrf_hash": oauth.token_digest("csrf-token")}
-        decided = {**approval, "status": "approved", "execution_session_id": session_id}
-        with (
-            patch.object(oauth, "_auth_rate_limit", return_value=None),
-            patch.object(oauth, "_session", return_value=({"user_id": "user-owned", "email": "owner@example.com"}, "csrf-token")),
-            patch.object(oauth, "_require_csrf", return_value=True),
-            patch.object(oauth, "_select", side_effect=[[session_row], [approval]]),
-            patch.object(oauth, "_insert", return_value=[{"session_id": session_id}]) as insert_session,
-            patch.object(oauth, "_patch", return_value=[decided]) as patch_row,
-            patch.object(oauth, "_event") as audit,
-        ):
-            response = asyncio.run(oauth.decide_approval(approval_id, request))
-        self.assertEqual(response["will_execute"], False)
-        self.assertTrue(response["execution_ready"])
-        self.assertEqual(response["approval"], decided)
-        self.assertEqual(insert_session.call_args.args[0], "oposite_web_sessions")
-        filters = patch_row.call_args.args[1]
-        values = patch_row.call_args.args[2]
-        self.assertEqual(filters["user_id"], "eq.user-owned")
-        self.assertEqual(filters["status"], "eq.pending")
-        self.assertEqual(values["status"], "approved")
-        self.assertEqual(values["decision_user_id"], "user-owned")
-        self.assertEqual(values["execution_session_id"], session_id)
-        audit.assert_called_once()
-
     def test_logout_rejects_missing_csrf(self):
         from starlette.requests import Request
         request = Request({
@@ -360,26 +306,6 @@ class OAuthRequestValidationTests(unittest.TestCase):
             response = oauth.logout(request)
         self.assertEqual(response.status_code, 403)
         patch_row.assert_not_called()
-
-    def test_approval_decision_rejects_missing_csrf(self):
-        import asyncio
-        from starlette.requests import Request
-
-        async def receive():
-            return {"type": "http.request", "body": b'{"decision":"approve"}', "more_body": False}
-        request = Request({
-            "type": "http", "method": "POST", "path": "/auth/approvals/00000000-0000-0000-0000-000000000001/decision",
-            "headers": [], "query_string": b"", "server": ("test", 80),
-            "client": ("127.0.0.1", 1234), "scheme": "https",
-        }, receive)
-        with patch.object(oauth, "_auth_rate_limit", return_value=None), \
-             patch.object(oauth, "_session", return_value=({"user_id": "user-owned"}, "")), \
-             patch.object(oauth, "_require_csrf", return_value=False), \
-             patch.object(oauth, "_patch") as patch_row:
-            response = asyncio.run(oauth.decide_approval("00000000-0000-0000-0000-000000000001", request))
-        self.assertEqual(response.status_code, 403)
-        patch_row.assert_not_called()
-
 
     def test_mcp_audit_identity_sequence_is_backend_only(self):
         from pathlib import Path

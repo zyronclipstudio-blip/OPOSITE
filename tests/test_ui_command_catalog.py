@@ -35,14 +35,11 @@ def _catalog(source: str) -> dict[str, set[str]]:
 
 
 class WindowsDesktopExperienceTests(unittest.TestCase):
-    def test_homepage_uses_the_live_registry_catalogue(self):
-        self.assertNotIn("const CATALOG =", HOME_SOURCE)
-        self.assertIn('const API_BASE = ""', HOME_SOURCE)
-        self.assertIn('fetch(`${API_BASE}/api/catalog`', HOME_SOURCE)
-        self.assertIn("catalog.standard.length", HOME_SOURCE)
-        self.assertIn("catalog.pro.length", HOME_SOURCE)
-        self.assertIn("catalog.pro_max.length", HOME_SOURCE)
-        self.assertIn("Temporarily paused", HOME_SOURCE)
+    def test_homepage_uses_local_kali_catalogue_not_server_registry(self):
+        self.assertNotIn("/api/catalog", HOME_SOURCE)
+        self.assertIn("The catalogue lives on your PC", HOME_SOURCE)
+        self.assertIn("official Kali Linux package metadata", HOME_SOURCE)
+        self.assertIn("OPOSITE does not execute scanners", HOME_SOURCE)
 
     def test_homepage_primary_action_downloads_desktop_app(self):
         self.assertIn('<Link href="/download" className="btn">', HOME_SOURCE)

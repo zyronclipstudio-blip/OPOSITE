@@ -38,16 +38,16 @@ class SiteApiDeploymentConfigTests(unittest.TestCase):
     def test_frontend_uses_same_origin_api_paths(self):
         homepage = (ROOT / "site" / "pages" / "index.js").read_text(encoding="utf-8")
         integrations = (ROOT / "site" / "pages" / "integrations.js").read_text(encoding="utf-8")
-        self.assertIn('const API_BASE = "";', homepage)
-        self.assertIn('const API_BASE = "";', integrations)
+        self.assertNotIn("/api/catalog", homepage)
+        self.assertIn("The catalogue lives on your PC", homepage)
         self.assertNotIn("process.env.NEXT_PUBLIC_API_URL", homepage + integrations)
         self.assertIn('new URL("/mcp/", window.location.origin).toString()', integrations)
 
     def test_homepage_marks_malformed_catalogue_payloads_as_errors(self):
         homepage = (ROOT / "site" / "pages" / "index.js").read_text(encoding="utf-8")
-        self.assertIn('const validTiers = ["standard", "pro", "pro_max"].every(', homepage)
-        self.assertIn("if (data?.ok !== true || !validTiers)", homepage)
-        self.assertIn('setCatalogState("error")', homepage)
+        self.assertNotIn("/api/catalog", homepage)
+        self.assertIn("The catalogue lives on your PC", homepage)
+        self.assertIn("does not publish guessed package counts", homepage)
 
     def test_desktop_unlock_does_not_use_the_retired_vercel_route(self):
         tools_panel = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
