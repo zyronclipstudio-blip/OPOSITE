@@ -105,6 +105,30 @@ class RegistryCatalogTests(unittest.TestCase):
                 self.assertIn("paused", result.error.lower())
                 handler.assert_not_called()
 
+    def test_active_catalogue_excludes_defensive_and_unverified_tools(self):
+        visible = set(registry.list_registered())
+        self.assertEqual(len(visible), 60)
+        self.assertTrue(visible)
+        self.assertTrue(visible.isdisjoint(registry._PAUSED_TOOLS))
+        self.assertTrue(visible.issubset(registry._REGISTRY))
+        self.assertTrue({
+            "secret_scan", "tls_scan", "quick_tls_scan", "cert_scan",
+            "ssl_grade_scan", "dnssec_scan", "security_grade_scan",
+            "headers_scan", "dependency_scan", "python_code_scan",
+            "go_code_scan", "node_code_scan", "ruby_code_scan", "code_scan",
+            "container_scan", "docker_host_scan", "k8s_compliance_scan",
+            "cloud_config_scan", "iam_risk_scan", "iac_scan",
+        }.issubset(registry._PAUSED_TOOLS))
+
+    def test_hidden_tools_are_blocked_even_when_called_directly(self):
+        for tool in registry._PAUSED_TOOLS:
+            handler = Mock()
+            with self.subTest(tool=tool), patch.dict(registry._REGISTRY, {tool: handler}):
+                result = registry.run(tool, "owned.example")
+                self.assertFalse(result.ok)
+                self.assertIn("paused", result.error.lower())
+                handler.assert_not_called()
+
     def test_all_explicit_tiers_are_supported(self):
         for name, tier in registry._TIERS.items():
             with self.subTest(tool=name):
