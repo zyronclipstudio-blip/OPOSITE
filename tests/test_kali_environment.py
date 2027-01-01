@@ -159,14 +159,14 @@ class KaliEnvironmentTests(unittest.TestCase):
         import os
 
         elevate = Mock(return_value=subprocess.CompletedProcess([], 0, "", ""))
-        with patch.dict(os.environ, {"SystemRoot": r"C:\\Windows"}), \
+        with patch.dict(os.environ, {"SystemRoot": r"C:\Windows"}), \
              patch("engine.kali_environment.os.path.isfile", return_value=True):
             result = install_kali(
                 confirmed=True, system="Windows", which=lambda _: None,
                 run=Mock(), elevate=elevate,
             )
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(elevate.call_args_list[0].args[0], r"C:\\Windows\\System32\\dism.exe")
+        self.assertEqual(elevate.call_args_list[0].args[0], os.path.join(r"C:\Windows", "System32", "dism.exe"))
 
     def test_wsl_runtime_preparation_accepts_restart_exit_code(self):
         run = Mock(return_value=subprocess.CompletedProcess(
