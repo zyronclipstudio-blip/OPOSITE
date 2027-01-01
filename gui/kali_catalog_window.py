@@ -101,7 +101,7 @@ class KaliCatalogWindow:
         self._button(actions, "Select visible", self._select_visible).pack(side=tk.LEFT)
         self._button(actions, "Download selected", self._download_selected).pack(side=tk.LEFT, padx=(6, 0))
         self._button(actions, "Install / update selected", self._install_selected, primary=True).pack(side=tk.LEFT, padx=(6, 0))
-        self._button(actions, "Download all Kali groups", self._download_all).pack(side=tk.RIGHT)
+        self._button(actions, "Download all catalogue tools", self._download_all).pack(side=tk.RIGHT)
 
         table_card = tk.Frame(
             shell, bg=theme.CARD, padx=5, pady=5,
