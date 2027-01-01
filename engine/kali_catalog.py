@@ -205,7 +205,7 @@ class KaliPackageCatalog:
 
     def installed_packages(self) -> set[str]:
         result = _run_wsl(
-            ['dpkg-query', '-W', '-f=${binary:Package}\\t${db:Status-Status}\\n'],
+            ['dpkg-query', '-W', r'-f=${binary:Package}\\t${db:Status-Status}\\n'],
             distro=self.distro, run=self._run, timeout=90,
         )
         if result.returncode not in (0, 1):
