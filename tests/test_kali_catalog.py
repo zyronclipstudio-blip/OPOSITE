@@ -133,13 +133,13 @@ class KaliCatalogTests(unittest.TestCase):
                     ["mitmproxy", "bettercap"] if group == "kali-tools-sniffing-spoofing" else []
                 )
                 if packages:
-                    output = "\\n".join(f"  Depends: {package}" for package in packages)
-                    return subprocess.CompletedProcess(args, 0, f"{group}\\n{output}\\n", "")
+                    output = "\n".join(f"  Depends: {package}" for package in packages)
+                    return subprocess.CompletedProcess(args, 0, f"{group}\n{output}\n", "")
                 return subprocess.CompletedProcess(args, 1, "", "not present")
             if "apt-cache" in args and "show" in args:
                 packages = args[args.index("show") + 1:]
-                output = "\\n\\n".join(
-                    f"Package: {package}\\nVersion: 1.0\\nDescription: reviewed package\\nHomepage: https://example.org/{package}"
+                output = "\n\n".join(
+                    f"Package: {package}\nVersion: 1.0\nDescription: reviewed package\nHomepage: https://example.org/{package}"
                     for package in packages
                 )
                 return subprocess.CompletedProcess(args, 0, output, "")
