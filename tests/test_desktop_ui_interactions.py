@@ -132,16 +132,15 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
         self.assertEqual(workspace.active_section, "Security dashboard")
 
     def test_welcome_quick_actions_are_connected(self):
-        with (
-            tempfile.TemporaryDirectory() as directory,
-            mock.patch("gui.workspace.filedialog.askdirectory", return_value=directory),
-            mock.patch("gui.oposite_gui.guardian.load_scope", return_value=[]),
-        ):
-            buttons = {
-                widget.cget("text").replace("  ›", ""): widget
-                for widget in self._walk(self.app.workspace.editor)
-                if isinstance(widget, tk.Button)
-            }
+        with mock.patch("gui.oposite_gui.guardian.load_scope", return_value=[]):
+            def buttons_by_label():
+                return {
+                    widget.cget("text").replace("  ›", ""): widget
+                    for widget in self._walk(self.app.workspace.editor)
+                    if isinstance(widget, tk.Button)
+                }
+
+            buttons = buttons_by_label()
             for label in ("Discover Tools", "Kali Linux Setup", "Authorized Scope", "Recent Activity"):
                 self.assertIn(label, buttons)
                 self.assertTrue(buttons[label].cget("command"))
@@ -151,28 +150,25 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             self.assertEqual(self.app.workspace.active_section, "Tools catalogue")
             self.app.workspace._show_welcome()
             self.root.update()
-            buttons = {
-                widget.cget("text").replace("  ›", ""): widget
-                for widget in self._walk(self.app.workspace.editor)
-                if isinstance(widget, tk.Button)
-            }
 
+            buttons = buttons_by_label()
+            buttons["Kali Linux Setup"].invoke()
+            self.root.update()
+            self.assertEqual(self.app.workspace.active_section, "Settings")
+            self.app.workspace._show_welcome()
+            self.root.update()
+
+            buttons = buttons_by_label()
             buttons["Authorized Scope"].invoke()
             self.root.update()
             self.assertEqual(self.app.workspace.active_section, "Authorized scope")
             self.app.workspace._show_welcome()
             self.root.update()
-            guided_button = next(
-                widget for widget in self._walk(self.app.workspace.editor)
-                if isinstance(widget, tk.Button)
-                and widget.cget("text") == "Guided Audit  ›"
-            )
-            guided_button.invoke()
+
+            buttons = buttons_by_label()
+            buttons["Recent Activity"].invoke()
             self.root.update()
-            wizard = self.app._wizard_win
-            self.assertTrue(wizard.winfo_exists())
-            wizard.destroy()
-            self.root.update()
+            self.assertEqual(self.app.workspace.active_section, "Run history")
 
             self.assertTrue(self.app.entry.bind("<Return>"))
             self.assertTrue(self.app.entry.bind("<Control-l>"))
