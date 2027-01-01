@@ -46,6 +46,14 @@ Actual package discovery and installation use local Kali APT metadata.
   migrations. Never place the service-role key in the desktop app or website.
 - The backend container runs as a non-root user, excludes scanner packages,
   and has a CI image build, non-root smoke check, and Trivy vulnerability scan.
+- The website and desktop consent dialog render the same versioned JSON terms.
+  Desktop acceptance records include the terms version, canonical SHA-256,
+  UTC timestamp and accepted status, written through an atomic file replacement.
+  A changed terms version or content hash requires a new acceptance. This is
+  local evidence, not a tamper-proof or remotely witnessed signature.
+- The saved Authorized Scope list is a personal reference and audit aid. It
+  does not intercept or technically restrict commands launched directly in
+  Kali, and it does not independently verify permission or bug-bounty scope.
 
 ## Local integration security
 
@@ -66,6 +74,9 @@ launch scanners.
   does not require a licence or payment for released Standard and Pro tools.
 - A repository migration adds the rate-limit RPC, but it has not been applied
   to the live Supabase project by this change.
+- The shared authorized-use terms are a product-policy draft; qualified legal
+  review is still needed before treating them as final legal advice or
+  publication-ready contractual terms.
 - The repository does not include the original create migrations for every
   pre-existing Supabase table referenced by the backend and hardening
   migrations. A clean new database therefore cannot yet be provisioned from
