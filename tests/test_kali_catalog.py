@@ -125,14 +125,15 @@ class KaliCatalogTests(unittest.TestCase):
         extra = [
             "enum4linux-ng", "gobuster", "ffuf", "certipy-ad",
             "coercer", "impacket-scripts", "evil-winrm", "adaptixc2",
-            "bloodyad",
+            "bloodyad", "subfinder", "amass", "nuclei", "katana",
+            "arjun", "dalfox",
         ]
 
         def run(args, **kwargs):
             if "apt-cache" in args and "depends" in args:
                 group = args[-1]
                 packages = top10 if group == "kali-tools-top10" else (
-                    ["masscan"] if group == "kali-tools-information-gathering" else
+                    ["masscan", "nuclei"] if group == "kali-tools-information-gathering" else
                     ["mitmproxy", "bettercap"] if group == "kali-tools-sniffing-spoofing" else []
                 )
                 if packages:
@@ -164,6 +165,12 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertEqual(by_package["nmap"].tier, "standard")
         self.assertEqual(by_package["gobuster"].tier, "standard")
         self.assertEqual(by_package["ffuf"].tier, "standard")
+        self.assertEqual(by_package["subfinder"].tier, "standard")
+        self.assertEqual(by_package["amass"].tier, "pro")
+        self.assertEqual(by_package["nuclei"].tier, "pro")
+        self.assertEqual(by_package["katana"].tier, "pro")
+        self.assertEqual(by_package["arjun"].tier, "pro")
+        self.assertEqual(by_package["dalfox"].tier, "pro")
 
     def test_discovery_fails_if_no_kali_groups_resolve(self):
         runner = Mock(return_value=subprocess.CompletedProcess([], 100, "", "missing"))
