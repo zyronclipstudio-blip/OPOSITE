@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 _SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 _SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
 _supabase_configured = bool(_SUPABASE_URL and _SUPABASE_KEY)
-_LICENSE_KEY_RE = re.compile(r"[A-Za-z0-9_-]{1,256}\\Z")
+_LICENSE_KEY_RE = re.compile(r"[A-Za-z0-9_-]{1,256}")
 
 
 class _SupabaseTable:
@@ -51,7 +51,7 @@ def _table(name: str) -> _SupabaseTable:
 
 
 def _rate_limit_hit(key: str, limit: int, window_seconds: int) -> bool:
-    """Atomically consume a rate-limit slot using the database advisory lock."""
+    """Atomically consume a rate-limit slot using a database upsert."""
     response = httpx.post(
         f"{_SUPABASE_URL}/rest/v1/rpc/oposite_rate_limit_hit",
         headers={
