@@ -92,7 +92,10 @@ class KaliCatalogTests(unittest.TestCase):
                 extras = "\n  Depends: mystery-net-tool" if group == "kali-tools-information-gathering" else ""
                 return subprocess.CompletedProcess(args, 0, f"{group}\n  Depends: {package}{extras}\n", "")
             if "apt-cache" in args and "show" in args:
-                packages = args[args.index("show") + 1:]
+                packages = [
+                    package for package in args[args.index("show") + 1:]
+                    if package in {"nmap", "metasploit-framework", "mystery-net-tool"}
+                ]
                 output = "\n\n".join(
                     (
                         f"Package: {package}\nVersion: 1.2.3\n"
