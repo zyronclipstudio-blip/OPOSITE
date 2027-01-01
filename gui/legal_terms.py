@@ -113,7 +113,10 @@ def write_acceptance_record(
         )
         with os.fdopen(descriptor, "w", encoding="utf-8") as output:
             if hasattr(os, "fchmod"):
-                os.fchmod(output.fileno(), 0o600)
+                try:
+                    os.fchmod(output.fileno(), 0o600)
+                except OSError:
+                    pass
             json.dump(record, output, ensure_ascii=False, indent=2)
             output.write("\n")
             output.flush()

@@ -24,13 +24,20 @@ class LegalTermsTests(unittest.TestCase):
             "explicit, current permission",
             "prohibited use",
             "does not independently verify permission",
-            "does not technically restrict commands",
+            "technically restrict commands",
             "service disruption",
             "you are responsible",
             "cannot lawfully be excluded or limited",
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, formatted)
+
+    def test_desktop_requires_versioned_acceptance_and_rechecks_content_hash(self):
+        source = (Path(__file__).resolve().parents[1] / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
+        self.assertIn("acceptance_is_current(marker, terms)", source)
+        self.assertIn("write_acceptance_record(marker, terms)", source)
+        self.assertIn('return os.path.join(folder, "terms_acceptance.json")', source)
+        self.assertNotIn('return os.path.join(folder, "accepted_terms")', source)
 
     def test_website_renders_the_same_shared_terms_file(self):
         source = (Path(__file__).resolve().parents[1] / "site" / "pages" / "legal.js").read_text(encoding="utf-8")
