@@ -119,7 +119,7 @@ Do not merge or deploy from this branch. Do not delete existing catalogue entrie
 
 ## Active catalogue cleanup (2027-01-01)
 
-- Removed family-style presentation: the desktop catalogue has no tool-family data model; it is presented by the existing Standard/Pro access tiers only. No family metadata or family selector was found in the current GUI or registry.
+- Family review: no tool-family data model, metadata, or family selector exists in the current GUI or registry. The desktop catalogue is grouped only by existing Standard/Pro access tiers; those are access tiers, not tool families.
 - The registry still retains all 156 adapter definitions for audit and recovery, but the active catalogue now exposes only tools with a runtime-lab case and no defensive classification.
 - 96 entries are hidden from the active catalogue and blocked at registry execution. This includes all 80 entries without a runtime-lab case, plus defensive entries identified above (overlap counted once).
 - The visible catalogue is currently 60 tools: 59 Standard and 1 Pro. This is a temporary verified subset, not a target count. Do not re-enable hidden tools until the upstream project, Windows/runtime path, adapter behavior, and authorized-use controls have been verified.
