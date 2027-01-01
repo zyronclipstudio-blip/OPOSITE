@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 from engine.kali_catalog import (
     KALI_GROUPS, KaliCatalogError, KaliPackageCatalog, _direct_dependencies,
-    classify_tier,
+    classify_tier, _is_tool_package,
 )
 
 
@@ -23,6 +23,13 @@ class KaliCatalogTests(unittest.TestCase):
         )
         self.assertEqual(_direct_dependencies(output), ["libpcap0.8", "nmap-common"])
 
+    def test_excludes_defensive_products_and_support_packages(self):
+        self.assertTrue(_is_tool_package("nmap"))
+        self.assertTrue(_is_tool_package("metasploit-framework"))
+        self.assertFalse(_is_tool_package("trivy"))
+        self.assertFalse(_is_tool_package("gitleaks"))
+        self.assertFalse(_is_tool_package("libpcap0.8"))
+        self.assertFalse(_is_tool_package("nmap-common"))
     def test_all_imported_groups_are_offensive_testing_groups(self):
         self.assertIn("kali-tools-exploitation", KALI_GROUPS)
         self.assertNotIn("kali-tools-forensics", KALI_GROUPS)
