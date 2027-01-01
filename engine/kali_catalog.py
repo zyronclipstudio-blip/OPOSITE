@@ -83,6 +83,9 @@ class KaliTool:
     tier: str
     source: str = "Kali APT"
     install_supported: bool = True
+    version: str = ""
+    homepage: str = ""
+    maintainer: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -183,7 +186,7 @@ class KaliPackageCatalog:
 
         # Query descriptions in batches rather than starting one WSL process
         # per package. A full Kali catalogue can contain hundreds of entries.
-        descriptions: dict[str, str] = {}
+        metadata: dict[str, dict[str, str]] = {}
         packages = sorted(membership)
         for offset in range(0, len(packages), 80):
             batch = packages[offset:offset + 80]
@@ -192,11 +195,12 @@ class KaliPackageCatalog:
                 run=self._run, timeout=90,
             )
             if show.returncode == 0:
-                descriptions.update(_descriptions_from_apt(show.stdout or ""))
+                metadata.update(_package_metadata_from_apt(show.stdout or ""))
 
         tools = []
         for package, memberships in sorted(membership.items()):
-            description = descriptions.get(package, "")
+            details = metadata.get(package, {})
+            description = details.get("description", "")
             if not description:
                 continue
             category = memberships[0][0]
@@ -207,6 +211,9 @@ class KaliPackageCatalog:
                 description=description,
                 category=category,
                 tier=tier,
+                version=details.get("version", ""),
+                homepage=details.get("homepage", ""),
+                maintainer=details.get("maintainer", ""),
             ))
         return tools
 
@@ -291,21 +298,30 @@ class KaliPackageCatalog:
         ]
 
 
-def _descriptions_from_apt(output: str) -> dict[str, str]:
-    """Extract package short descriptions from apt-cache's paragraph output."""
-    descriptions = {}
+def _package_metadata_from_apt(output: str) -> dict[str, dict[str, str]]:
+    """Extract descriptions and upstream metadata from apt-cache paragraphs."""
+    metadata = {}
     for stanza in re.split(r"\n\s*\n", output or ""):
-        package = ""
-        description = ""
+        fields = {}
         for line in stanza.splitlines():
-            if line.startswith("Package:"):
-                package = line.partition(":")[2].strip().lower()
-            elif line.startswith("Description:"):
-                description = line.partition(":")[2].strip()
-        if package and description:
-            descriptions[package] = description
-    return descriptions
+            if ": " in line and not line.startswith(" "):
+                key, value = line.split(": ", 1)
+                if key in {"Package", "Version", "Description", "Homepage", "Maintainer"}:
+                    fields[key.lower()] = value.strip()
+        package = fields.get("package", "").lower()
+        if package:
+            metadata[package] = {
+                "description": fields.get("description", ""),
+                "version": fields.get("version", ""),
+                "homepage": fields.get("homepage", ""),
+                "maintainer": fields.get("maintainer", ""),
+            }
+    return metadata
 
+
+def _descriptions_from_apt(output: str) -> dict[str, str]:
+    """Backward-compatible short-description view of APT metadata."""
+    return {name: item["description"] for name, item in _package_metadata_from_apt(output).items() if item["description"]}
 
 def _description_from_apt(output: str) -> str:
     """Backward-compatible single-package description parser."""
