@@ -93,6 +93,59 @@ class KaliEnvironmentTests(unittest.TestCase):
         self.assertFalse(kwargs.get("shell", False))
         self.assertEqual(kwargs["timeout"], 1800)
 
+    def test_missing_wsl_enables_both_windows_features_and_requests_restart(self):
+        run = Mock()
+        elevate = Mock(return_value=subprocess.CompletedProcess([], 0, "", ""))
+        result = install_kali(
+            confirmed=True, system="Windows",
+            which=lambda name: "dism.exe" if name == "dism.exe" else None,
+            run=run, elevate=elevate,
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertTrue(result.stdout.startswith("RESTART_REQUIRED:"))
+        self.assertEqual(elevate.call_count, 2)
+        self.assertEqual(elevate.call_args_list[0].args, (
+            "dism.exe",
+            ["/online", "/enable-feature", "/featurename:Microsoft-Windows-Subsystem-Linux", "/all", "/norestart"],
+        ))
+        self.assertEqual(elevate.call_args_list[1].args, (
+            "dism.exe",
+            ["/online", "/enable-feature", "/featurename:VirtualMachinePlatform", "/all", "/norestart"],
+        ))
+        run.assert_not_called()
+
+    def test_missing_wsl_feature_reports_failure_without_installing_kali(self):
+        elevate = Mock(side_effect=[
+            subprocess.CompletedProcess([], 0, "", ""),
+            subprocess.CompletedProcess([], 5, "", "Access denied"),
+        ])
+        with self.assertRaisesRegex(RuntimeError, "Access denied"):
+            install_kali(
+                confirmed=True, system="Windows",
+                which=lambda name: "dism.exe" if name == "dism.exe" else None,
+                run=Mock(), elevate=elevate,
+            )
+        self.assertEqual(elevate.call_count, 2)
+
+    def test_wsl_present_but_platform_unavailable_prepares_wsl_runtime(self):
+        run = Mock(return_value=subprocess.CompletedProcess(
+            ["wsl"], 1, "", "The Windows Subsystem for Linux optional component is not enabled."
+        ))
+        elevate = Mock(return_value=subprocess.CompletedProcess([], 0, "", ""))
+        result = install_kali(
+            confirmed=True, system="Windows", which=lambda _: "wsl.exe",
+            run=run, elevate=elevate,
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertTrue(result.stdout.startswith("RESTART_REQUIRED:"))
+        elevate.assert_called_once_with("wsl.exe", ["--install", "--no-distribution"])
+
+    def test_missing_dism_is_reported_without_running_commands(self):
+        run = Mock()
+        with self.assertRaisesRegex(FileNotFoundError, "DISM"):
+            install_kali(confirmed=True, system="Windows", which=lambda _: None, run=run)
+        run.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
