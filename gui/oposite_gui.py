@@ -950,6 +950,12 @@ class OpositeApp:
                     output = (result.stdout or "") + "\n" + (result.stderr or "")
                     if result.returncode != 0:
                         raise RuntimeError(output.strip() or f"WSL installer exited with code {result.returncode}.")
+                    if output.startswith("RESTART_REQUIRED:"):
+                        message = output.split(":", 1)[1].strip()
+                        self.root.after(0, lambda: status_var.set("Restart Windows to continue"))
+                        self.root.after(0, lambda msg=message: detail_var.set(msg))
+                        self.root.after(0, lambda: install_button.configure(state=tk.NORMAL, text="Continue setup"))
+                        return
                     message = "Windows finished the Kali installation request. A restart may be required."
                     self.root.after(0, lambda: detail_var.set(message))
                     self.root.after(0, refresh)
