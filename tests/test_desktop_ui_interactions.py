@@ -185,48 +185,17 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             self.root.update()
             self.assertEqual(self.app.workspace.active_section, "Authorized scope")
 
-    def test_project_folder_action_loads_a_real_local_fixture(self):
-        with tempfile.TemporaryDirectory() as directory:
-            Path(directory, "README.txt").write_text("local fixture", encoding="utf-8")
-            button = next(
-                widget for widget in self._walk(self.app.workspace.sidebar)
-                if isinstance(widget, tk.Button)
-                and "Open Project Folder" in widget.cget("text")
-            )
-            with mock.patch("gui.workspace.filedialog.askdirectory", return_value=directory):
-                button.invoke()
-                self.root.update()
-                more_button = next(
-                    widget for widget in self._walk(self.app.workspace.sidebar)
-                    if isinstance(widget, tk.Button) and widget.cget("text") == "…"
-                )
-                more_button.invoke()
-                self.root.update()
-            self.assertEqual(self.app.workspace.current_path, Path(directory).resolve())
-            self.assertTrue(self.app.workspace.tree.get_children())
-            self.assertFalse(
-                self.app.workspace.explorer_empty.winfo_ismapped(),
-                "The empty explorer card should disappear after opening a folder.",
-            )
-            root_item = str(Path(directory).resolve())
-            readme_item = next(
-                item for item in self.app.workspace.tree.get_children(root_item)
-                if self.app.workspace.tree.item(item, "text") == "README.txt"
-            )
-            self.app.workspace.tree.selection_set(readme_item)
-            self.app.workspace.tree.event_generate("<<TreeviewSelect>>")
-            self.root.update()
-            self.assertEqual(
-                self.app.workspace._active_file,
-                str(Path(directory, "README.txt").resolve()),
-            )
-            close_tab = next(
-                widget for widget in self._walk(self.app.workspace.tab_strip)
-                if isinstance(widget, tk.Button) and widget.cget("text") == "×"
-            )
-            close_tab.invoke()
-            self.root.update()
-            self.assertIsNone(self.app.workspace._active_file)
+    def test_project_folder_explorer_is_not_part_of_tool_manager_surface(self):
+        workspace = self.app.workspace
+        self.root.update()
+        sidebar_buttons = [
+            widget.cget("text")
+            for widget in self._walk(workspace.sidebar)
+            if isinstance(widget, tk.Button)
+        ]
+        self.assertFalse(any("Open Project Folder" in label for label in sidebar_buttons))
+        self.assertFalse(workspace.tree_host.winfo_ismapped())
+        self.assertTrue(workspace.welcome_actions.winfo_ismapped())
 
     def test_scope_add_remove_and_schedule_controls_are_wired(self):
         state = ["owned.example"]
