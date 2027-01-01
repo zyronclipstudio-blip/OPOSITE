@@ -382,67 +382,48 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
         statuses = self.app.agent_center.agent_status()
         self.assertTrue(any(item["succeeded"] for item in statuses))
 
-    def test_tool_catalogue_rows_fit_viewport_without_clipping_actions(self):
+    def test_tool_catalogue_embeds_the_kali_table_inside_the_workspace(self):
         self.app._open_tools_panel()
         panel = self.app._tools_panel
-        from engine import registry
-
-        expected = set(registry.list_registered())
-        self.assertTrue(
-            self._pump_until(lambda: set(panel._rows) == expected, timeout=10),
-            "Tool rows did not finish rendering.",
-        )
+        catalogue = panel.catalogue
         self.root.update()
-        viewport_width = panel._catalogue_canvas.winfo_width()
-        self.assertGreater(viewport_width, 0)
+        self.assertTrue(catalogue.embedded)
+        self.assertIs(catalogue.win, panel)
+        self.assertTrue(catalogue.table.winfo_exists())
+        self.assertGreater(catalogue.table.winfo_width(), 0)
         self.assertEqual(
-            panel.list_frame.winfo_width(),
-            viewport_width,
-            "The embedded catalogue must resize with the viewport.",
+            catalogue.table.cget("columns"),
+            ("tier", "category", "status", "description"),
         )
-        for tool_key, row in panel._rows.items():
-            with self.subTest(tool=tool_key):
-                right_edge = row["frame"].winfo_rootx() + row["frame"].winfo_width()
-                self.assertGreater(
-                    int(row["name_label"].cget("wraplength")),
-                    0,
-                    "Tool names must wrap instead of being cut off.",
-                )
-                for button in row["actions"].winfo_children():
-                    if isinstance(button, tk.Button) and button.winfo_ismapped():
-                        button_right = button.winfo_rootx() + button.winfo_width()
-                        self.assertLessEqual(button_right, right_edge + 1)
 
-    def test_tool_catalogue_header_buttons_are_wired(self):
+    def test_tool_catalogue_header_and_package_actions_are_wired(self):
         self.app._open_tools_panel()
         panel = self.app._tools_panel
-        glossary = next(
-            widget for widget in self._walk(panel)
-            if isinstance(widget, tk.Button) and widget.cget("text") == "Glossary"
-        )
-        explain = next(
-            widget for widget in self._walk(panel)
-            if isinstance(widget, tk.Checkbutton) and widget.cget("text") == "Explain more"
-        )
-        self.assertTrue(glossary.cget("command"))
-        with mock.patch("gui.tools_panel.theme.set_beginner_mode") as set_mode:
-            initial = panel._beginner_var.get()
-            explain.invoke()
-            self.assertEqual(panel._beginner_var.get(), not initial)
-            set_mode.assert_called_once_with(not initial)
-        glossary.invoke()
-        self.root.update()
-        glossary_window = next(
-            window for window in self._top_levels()
-            if "glossary" in window.title().casefold()
-        )
-        back = next(
-            widget for widget in self._walk(glossary_window)
-            if isinstance(widget, tk.Button) and widget.cget("text") == "←"
-        )
-        back.invoke()
-        self.root.update()
-        self.assertFalse(glossary_window.winfo_exists())
+        catalogue = panel.catalogue
+        buttons = {
+            widget.cget("text"): widget
+            for widget in self._walk(panel)
+            if isinstance(widget, tk.Button)
+        }
+        for label in (
+            "Sync catalogue",
+            "Update package lists",
+            "Select visible",
+            "Download selected",
+            "Install / update selected",
+            "Download all catalogue tools",
+        ):
+            with self.subTest(label=label):
+                self.assertIn(label, buttons)
+                self.assertTrue(buttons[label].cget("command"))
+        with (
+            mock.patch.object(catalogue, "_sync") as sync,
+            mock.patch.object(catalogue, "_refresh_indexes") as refresh,
+        ):
+            buttons["Sync catalogue"].invoke()
+            buttons["Update package lists"].invoke()
+            sync.assert_called_once()
+            refresh.assert_called_once()
 
     def test_status_footer_reflects_active_target_and_guardian_state(self):
         workspace = self.app.workspace
@@ -479,114 +460,24 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             "Welcome actions must remain visible in the manager workspace.",
         )
 
-    def test_every_tool_row_opens_help_and_run_review_dialogs(self):
-        from engine import registry
-        from gui import theme
-
+    def test_kali_catalogue_package_action_controls_are_available_without_execution(self):
         self.app._open_tools_panel()
         panel = self.app._tools_panel
-        expected_tools = set(registry.list_registered())
-        self.assertTrue(
-            self._pump_until(lambda: set(panel._rows) == expected_tools, timeout=10),
-            "The active catalogue did not finish rendering.",
-        )
-        unlocked = set(theme.get_unlocked_tiers())
-
-        # Exercise every Download control without installing a package.
-        # The callback is mocked so this verifies wiring, not the installer.
-        with mock.patch.object(panel, "_install") as install_callback:
-            for row in panel._rows.values():
-                row["install_btn"].invoke()
-        self.assertEqual(
-            install_callback.call_count, len(expected_tools),
-            "Every tool Download button should route through the install handler.",
-        )
-
-        for tool_key, row in panel._rows.items():
-            with self.subTest(tool=tool_key):
-                self.assertTrue(row["run_btn"].cget("command"), "Run button has no action.")
-                self.assertTrue(row["install_btn"].cget("command"), "Download button has no action.")
-                help_button = next(
-                    widget for widget in row["actions"].winfo_children()
-                    if isinstance(widget, tk.Button) and widget.cget("text") == "Help"
-                )
-                self.assertTrue(help_button.cget("command"), "Help button has no action.")
-
-                if (
-                    registry.tier_for(tool_key) in unlocked
-                    and str(row["run_btn"].cget("state")) != "disabled"
-                ):
-                    row["run_btn"].invoke()
-                    self.root.update()
-                    run_dialog = next(
-                        (
-                            window for window in self._top_levels()
-                            if window.title().startswith(f"Run - ")
-                        ),
-                        None,
-                    )
-                    self.assertIsNotNone(run_dialog, "Run did not open its review dialog.")
-                    if tool_key == "nmap":
-                        target_entry = next(
-                            widget for widget in self._walk(run_dialog)
-                            if isinstance(widget, tk.Entry)
-                        )
-                        target_entry.delete(0, tk.END)
-                        status_label = next(
-                            widget for widget in self._walk(run_dialog)
-                            if isinstance(widget, tk.Label) and widget.cget("textvariable")
-                        )
-                        status_variable = status_label.cget("textvariable")
-                        run_button = next(
-                            widget for widget in self._walk(run_dialog)
-                            if isinstance(widget, tk.Button) and widget.cget("text") == "Run"
-                        )
-                        run_button.invoke()
-                        self.root.update()
-                        self.assertEqual(
-                            self.root.getvar(status_variable),
-                            "Enter a target first.",
-                            "An empty target must stop before a scan can start.",
-                        )
-                    back_button = next(
-                        widget for widget in self._walk(run_dialog)
-                        if isinstance(widget, tk.Button) and widget.cget("text") == "←"
-                    )
-                    back_button.invoke()
-                    self.root.update()
-                    self.assertFalse(run_dialog.winfo_exists())
-
-                help_button.invoke()
-                self.root.update()
-                help_dialog = next(
-                    (
-                        window for window in self._top_levels()
-                        if window.title().startswith("How it works - ")
-                    ),
-                    None,
-                )
-                self.assertIsNotNone(help_dialog, "Help did not open its explanation dialog.")
-                copy_buttons = [
-                    widget for widget in self._walk(help_dialog)
-                    if isinstance(widget, tk.Button)
-                    and widget.cget("text") in {"Copy", "Copy example"}
-                ]
-                self.assertTrue(copy_buttons, "Every tool help page needs a copyable example.")
-                with (
-                    mock.patch.object(help_dialog, "clipboard_clear") as clipboard_clear,
-                    mock.patch.object(help_dialog, "clipboard_append") as clipboard_append,
-                ):
-                    for copy_button in copy_buttons:
-                        copy_button.invoke()
-                    self.assertEqual(clipboard_clear.call_count, len(copy_buttons))
-                    self.assertEqual(clipboard_append.call_count, len(copy_buttons))
-                got_it = next(
-                    widget for widget in self._walk(help_dialog)
-                    if isinstance(widget, tk.Button) and widget.cget("text") == "Got it"
-                )
-                got_it.invoke()
-                self.root.update()
-                self.assertFalse(help_dialog.winfo_exists())
+        buttons = {
+            widget.cget("text"): widget
+            for widget in self._walk(panel)
+            if isinstance(widget, tk.Button)
+        }
+        for label in (
+            "Select visible",
+            "Download selected",
+            "Install / update selected",
+            "Download all catalogue tools",
+        ):
+            with self.subTest(label=label):
+                self.assertIn(label, buttons)
+                self.assertTrue(buttons[label].cget("command"))
+        self.assertEqual(panel.catalogue.table.get_children(), ())
 
     def test_manual_update_fallback_opens_official_download_page(self):
         from gui import oposite_gui

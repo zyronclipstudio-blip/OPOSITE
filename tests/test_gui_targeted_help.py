@@ -12,14 +12,13 @@ from gui.tool_operations import (
 
 
 class TargetAwareHelpTests(unittest.TestCase):
-    def test_tools_panel_uses_the_app_active_target_and_reports_successful_runs(self):
+    def test_main_tools_page_embeds_kali_catalogue_without_legacy_scanner_runner(self):
         root = Path(__file__).resolve().parents[1]
         panel_source = (root / "gui" / "tools_panel.py").read_text(encoding="utf-8")
-        app_source = (root / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
-        self.assertIn("self._active_target_fn()", panel_source)
-        self.assertIn("self._on_target_activated(target)", panel_source)
-        self.assertIn('active_target_fn=lambda: getattr(self, "active_target", None)', app_source)
-        self.assertIn("on_target_activated=self._set_active_target", app_source)
+        self.assertIn("KaliCatalogWindow(self, embedded=True)", panel_source)
+        self.assertNotIn("from engine import registry", panel_source)
+        self.assertNotIn("def _run_tool(", panel_source)
+        self.assertNotIn("registry.run(", panel_source)
 
     def test_website_operation_examples_use_selected_authorized_target(self):
         examples = operation_copy_commands("port_scan", "owned.example")

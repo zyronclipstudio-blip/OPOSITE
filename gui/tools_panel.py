@@ -18,3 +18,18 @@ class ToolsPanel(tk.Frame):
     def __init__(self, master, *_legacy_callbacks, **_legacy_options):
         super().__init__(master, bg=theme.BG)
         self.catalogue = KaliCatalogWindow(self, embedded=True)
+
+
+def _add_paste_menu(entry: tk.Entry):
+    """Add the standard Windows Cut/Copy/Paste/Select All context menu."""
+    menu = tk.Menu(entry, tearoff=0)
+    menu.add_command(label="Cut", command=lambda: entry.event_generate("<<Cut>>"))
+    menu.add_command(label="Copy", command=lambda: entry.event_generate("<<Copy>>"))
+    menu.add_command(label="Paste", command=lambda: entry.event_generate("<<Paste>>"))
+    menu.add_separator()
+    menu.add_command(label="Select All", command=lambda: entry.select_range(0, tk.END))
+
+    def show(event):
+        menu.tk_popup(event.x_root, event.y_root)
+
+    entry.bind("<Button-3>", show)

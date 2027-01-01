@@ -51,8 +51,10 @@ class SiteApiDeploymentConfigTests(unittest.TestCase):
 
     def test_desktop_unlock_does_not_use_the_retired_vercel_route(self):
         tools_panel = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
+        kali_catalog = (ROOT / "gui" / "kali_catalog_window.py").read_text(encoding="utf-8")
         self.assertNotIn("oposite-site.vercel.app/upgrade", tools_panel)
-        self.assertIn("Upgrade page unavailable", tools_panel)
+        self.assertIn('"Tier access required"', kali_catalog)
+        self.assertIn("theme.get_unlocked_tiers()", kali_catalog)
 
     def test_published_railway_origin_matches_the_desktop_download_link(self):
         expected_origin = "https://oposite-production-390b0051.up.railway.app"
