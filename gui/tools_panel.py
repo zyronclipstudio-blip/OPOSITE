@@ -274,9 +274,9 @@ class ToolsPanel(tk.Frame):
     }
 
     def _populate(self):
-        # Build the catalogue in small UI-thread batches. Checking 159
-        # local executables and creating all their widgets in one callback
-        # made Windows mark the whole app "Not Responding" on first open.
+        # Build the active catalogue in small UI-thread batches. Creating
+        # every row in one callback can make Windows mark the app
+        # "Not Responding" while the first catalogue view opens.
         self._tools_to_populate = sorted(
             registry.list_registered(),
             key=lambda t: (
