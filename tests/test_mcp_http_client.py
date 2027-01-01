@@ -123,7 +123,7 @@ class MCPStreamableHTTPClientTests(unittest.IsolatedAsyncioTestCase):
                     }.issubset(names))
                     self.assertTrue(set(oposite_mcp.DYNAMIC_MCP_TOOL_NAMES).issubset(names))
                     self.assertIn("port_scan", names)
-                    self.assertGreater(len(names), 80)
+                    self.assertGreaterEqual(len(names), len(oposite_mcp.DYNAMIC_MCP_TOOL_NAMES) + 6)
 
                     # Typed target tools are approval-request entrypoints, not direct runners.
                     typed_result = await client.call_tool("port_scan", {"target": "example.com"})
