@@ -6,6 +6,11 @@ on:
       - '**'
     paths:
       - 'site/**'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'site/**'
   workflow_dispatch: {}
 
 permissions:
