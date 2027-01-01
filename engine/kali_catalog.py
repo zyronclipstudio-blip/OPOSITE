@@ -256,14 +256,9 @@ class KaliPackageCatalog:
             'sudo', 'apt-get', 'install', '--download-only', '--yes',
             '--no-install-recommends', *unique,
         ]
-    def download_all_args(self, *, confirmed: bool) -> list[str]:
-        if not confirmed:
-            raise PermissionError("Downloading the Kali tool collection requires confirmation.")
-        return [
-            "wsl.exe", "--distribution", self.distro, "--",
-            "sudo", "apt-get", "install", "--download-only", "--yes",
-            "--no-install-recommends", *sorted(KALI_GROUPS),
-        ]
+    def download_all_args(self, packages: Iterable[str], *, confirmed: bool) -> list[str]:
+        """Download every currently available catalogue package, plus dependencies."""
+        return self.download_many_args(packages, confirmed=confirmed)
 
     def install_args(self, package: str, *, confirmed: bool) -> list[str]:
         if not confirmed:
