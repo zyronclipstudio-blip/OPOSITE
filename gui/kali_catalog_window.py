@@ -75,6 +75,7 @@ class KaliCatalogWindow:
         self.sync_button = self._button(header, "Sync catalogue", self._sync)
         self.sync_button.pack(side=tk.RIGHT)
         self._button(header, "Update package lists", self._refresh_indexes).pack(side=tk.RIGHT, padx=(0, 6))
+        self._button(header, "Open Kali terminal", self._open_kali_terminal).pack(side=tk.RIGHT, padx=(0, 6))
 
         search_row = tk.Frame(shell, bg=theme.BG)
         search_row.pack(fill=tk.X, pady=(9, 7))
@@ -167,6 +168,26 @@ class KaliCatalogWindow:
         self.sync_button.configure(state=tk.DISABLED if busy else tk.NORMAL)
         self._set_status(message)
 
+    def _open_kali_terminal(self):
+        """Open Kali so the user can run installed tools directly in Linux."""
+        environment = inspect_environment()
+        if not environment.kali_installed or environment.kali_wsl_version != 2:
+            messagebox.showwarning(
+                "Kali Linux is not ready",
+                "Complete Kali Linux setup before opening its terminal.",
+                parent=self.win,
+            )
+            return
+        try:
+            subprocess.Popen(
+                ["wsl.exe", "--distribution", "kali-linux"],
+                creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
+            )
+        except OSError as exc:
+            messagebox.showerror("Could not open Kali Linux", str(exc), parent=self.win)
+            return
+        self._set_status("Kali terminal opened. Run installed tools directly in Kali.")
+
     def _refresh_indexes(self):
         if self._busy:
             return
@@ -198,7 +219,10 @@ class KaliCatalogWindow:
                         "Check the separate Kali console for the APT or sudo error, then retry.",
                         parent=self.win,
                     )
-            self.win.after(0, finish)
+            try:
+                self.win.after(0, finish)
+            except (tk.TclError, RuntimeError):
+                pass
 
         threading.Thread(target=worker, daemon=True).start()
     def _sync(self):
@@ -229,7 +253,10 @@ class KaliCatalogWindow:
                 self.tools = {tool.package: tool for tool in tools}
                 self.installed = installed
                 self._render()
-            self.win.after(0, finish)
+            try:
+                self.win.after(0, finish)
+            except (tk.TclError, RuntimeError):
+                pass
 
         threading.Thread(target=worker, daemon=True).start()
 

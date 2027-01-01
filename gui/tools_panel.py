@@ -15,7 +15,7 @@ from gui.kali_catalog_window import KaliCatalogWindow
 class ToolsPanel(tk.Frame):
     """Embed the Kali catalogue directly in the main workspace Tools page."""
 
-    def __init__(self, master, *_legacy_callbacks, **_legacy_options):
+    def __init__(self, master):
         super().__init__(master, bg=theme.BG)
         self.catalogue = KaliCatalogWindow(self, embedded=True)
 

@@ -36,7 +36,6 @@ if sys.stderr is None:
     sys.stderr = open(os.devnull, "w")
 
 import json
-import queue
 import difflib
 import shutil
 import zipfile
@@ -50,11 +49,8 @@ from tkinter import colorchooser, filedialog, messagebox, scrolledtext, ttk
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from cli import handle_input  # noqa: E402
-from engine.workflows import recommend_next_steps  # noqa: E402
 from gui.tools_panel import ToolsPanel, _add_paste_menu  # noqa: E402
 from gui import theme  # noqa: E402
-from reporting.audit import run_audit  # noqa: E402
 from reporting import history as history_mod  # noqa: E402
 from reporting.health_score import compute_for_target  # noqa: E402
 from guardian import guardian  # noqa: E402
@@ -115,13 +111,6 @@ class OpositeApp:
         self.root.after(250, self._enable_dark_titlebar)
 
         self._build_layout()
-
-        # Work queue so running a real tool (which can take real seconds)
-        # never freezes the window - handle_input runs on a worker
-        # thread, and its print() output is captured and pushed back
-        # onto the Tk main thread through this queue.
-        self._work_queue: "queue.Queue[tuple[str, object]]" = queue.Queue()
-        self.root.after(80, self._drain_queue)
 
         # Show the authorized-use notice once, after the window has had a
         # moment to actually appear on screen - never before anything has
@@ -738,120 +727,19 @@ class OpositeApp:
             pass  # cosmetic only - never block the app over a missing icon
 
     def _build_layout(self):
-        # Keep execution and Guardian as the authority. Local agents only run
-        # registered diagnostics and report their results in the workspace.
+        # OPOSITE manages local Kali packages. Users launch tools themselves
+        # from the Kali terminal; this desktop does not execute scanner commands.
         from gui.workspace import DesktopWorkspace
         from engine.agent_checks import create_local_agent_center
 
         self.agent_center = create_local_agent_center()
         self._workspace = DesktopWorkspace(self)
         self.root.protocol("WM_DELETE_WINDOW", self._close_application)
-        _add_paste_menu(self.entry)
 
     def _close_application(self):
         self.agent_center.shutdown(wait=False)
         self.root.destroy()
 
-
-    def _write(self, text: str, tag: str = None):
-        self.output.configure(state=tk.NORMAL)
-        if tag:
-            self.output.insert(tk.END, text + "\n", tag)
-        else:
-            self.output.insert(tk.END, text + "\n")
-        self.output.see(tk.END)
-        self.output.configure(state=tk.DISABLED)
-
-    def _show_recommendations(self, recommendations):
-        """Render result-aware next steps as one-click desktop actions."""
-        frame = getattr(self, "_recommendation_frame", None)
-        if frame is None:
-            return
-        for child in frame.winfo_children():
-            child.destroy()
-        frame.pack_forget()
-        if not recommendations:
-            return
-
-        tk.Label(
-            frame, text="SUGGESTED NEXT STEPS", bg=_PANEL, fg=_GOLD,
-            font=("Segoe UI", 9, "bold"), anchor="w",
-        ).pack(fill=tk.X, padx=12, pady=(9, 3))
-
-        for action in recommendations[:3]:
-            card = tk.Frame(frame, bg=_CARD_ALT, padx=10, pady=7)
-            card.pack(fill=tk.X, padx=8, pady=3)
-            tk.Label(
-                card, text=action.title, bg=_CARD_ALT, fg=_FG,
-                font=("Segoe UI", 10, "bold"), anchor="w",
-            ).pack(fill=tk.X)
-            row = tk.Frame(card, bg=_CARD_ALT)
-            row.pack(fill=tk.X, pady=(2, 0))
-            tk.Label(
-                row, text=action.reason, bg=_CARD_ALT, fg=_MUTED,
-                font=("Segoe UI", 9), justify=tk.LEFT, anchor="w",
-                wraplength=650,
-            ).pack(side=tk.LEFT, fill=tk.X, expand=True)
-            tk.Button(
-                row, text="Run next step  ›", font=("Segoe UI", 9, "bold"),
-                bg=_GOLD, fg="#171308", activebackground="#ecd18a",
-                relief=tk.FLAT, cursor="hand2", padx=10,
-                command=lambda command=action.command: self._run_suggested_command(command),
-            ).pack(side=tk.RIGHT, padx=(10, 0))
-        frame.pack(side=tk.BOTTOM, fill=tk.X, padx=10, pady=(0, 10))
-
-    def _run_suggested_command(self, command: str):
-        """Launch a recommendation through the normal parser and Guardian gates."""
-        if getattr(self, "_busy", False):
-            return
-        self.entry.delete(0, tk.END)
-        self.entry.insert(0, command)
-        self._on_submit()
-
-    # --- confirm callbacks, run on the worker thread, answered via a
-    # real dialog box on the Tk main thread, blocking the worker until
-    # the person actually answers ---
-    def _confirm_dialog(self, message: str) -> bool:
-        result_box = {}
-        done = threading.Event()
-
-        def ask():
-            result_box["answer"] = messagebox.askyesno("OPOSITE - confirm", message)
-            done.set()
-
-        self.root.after(0, ask)
-        done.wait()
-        return result_box.get("answer", False)
-
-    # --- "something is actually happening" indicator, since some scans
-    # (amass, nikto, a full audit bundle) can genuinely take minutes and
-    # a frozen-looking window makes people think it crashed ---
-    def _set_busy(self, running: bool, label: str = "Running"):
-        self._busy = running
-        if running:
-            self._busy_label = label
-            self._busy_dots = 0
-            # The command entry now lives in its own bottom bar, outside
-            # the terminal pane. Keep the busy indicator in the terminal's
-            # grid instead of trying to pack it beside that external frame.
-            self.status_label.grid()
-            self._animate_busy()
-        else:
-            self.status_label.grid_remove()
-
-    def _animate_busy(self):
-        if not getattr(self, "_busy", False):
-            return
-        self._busy_dots = (self._busy_dots + 1) % 4
-        self.status_var.set(f"● {self._busy_label}" + "." * self._busy_dots)
-        self.root.after(450, self._animate_busy)
-
-    def _confirm_callback(self, intent) -> bool:
-        from guardian.guardian import confirm_message
-        return self._confirm_dialog(confirm_message(intent))
-
-    def _confirm_install_callback(self, prompt_text: str) -> bool:
-        return self._confirm_dialog(prompt_text.strip())
 
     def _add_exit_controls(self, win: tk.Toplevel):
         """
@@ -1000,20 +888,12 @@ class OpositeApp:
         refresh()
 
     def _open_tools_panel(self):
-        # Tools now lives in the same editor workspace as Scope, History,
-        # Dashboard, and Settings. Execution still routes through the
-        # existing Guardian-aware callbacks below.
+        """Show the Kali-backed package catalogue in the main workspace."""
         host = self.workspace.show_section(
             "Tools catalogue",
-            "Browse, install, and run tools through OPOSITE's existing safety gates.",
+            "Discover, download and install offensive-security packages into your local Kali Linux environment.",
         )
-        self._tools_panel = ToolsPanel(
-            host, self._confirm_install_callback, self._confirm_callback,
-            log_fn=self._log_from_tools_panel,
-            run_command_fn=self._run_suggested_command,
-            active_target_fn=lambda: getattr(self, "active_target", None),
-            on_target_activated=self._set_active_target,
-        )
+        self._tools_panel = ToolsPanel(host)
         self._tools_panel.pack(fill=tk.BOTH, expand=True)
 
     def _set_active_target(self, target: str):
@@ -1031,154 +911,39 @@ class OpositeApp:
         if status_var is not None:
             status_var.set(f"ACTIVE TARGET: {target or 'none'}")
 
-    def _log_from_tools_panel(self, text: str):
-        # Tools panel runs its scans on its own worker thread, so this
-        # can be called from off the main thread - hop onto the main
-        # thread the same way the terminal's own output already does,
-        # instead of touching the Text widget directly from elsewhere.
-        self.root.after(0, lambda: self._write(text))
-
-    def _open_audit_wizard(self):
-        # Like a mechanic reaching for the right tool for the job instead
-        # of guessing - this asks two quick questions, then runs a
-        # sensible, pre-ordered bundle of tools for the target, instead
-        # of making someone pick blind from the full tools list.
-        # Reuse the existing window instead of stacking a new modal one
-        # on top - a second grab_set() window on top of the first made
-        # BOTH unresponsive, which is what looked like "dead buttons".
-        existing = getattr(self, "_wizard_win", None)
-        if existing is not None and existing.winfo_exists():
-            existing.deiconify()
-            existing.lift()
-            existing.focus_force()
-            return
-        win = tk.Toplevel(self.root)
-        self._wizard_win = win
-        win.title("OPOSITE - not sure where to start?")
-        win.configure(bg=_PANEL)
-        win.geometry("520x380")
-        win.transient(self.root)
-        self._add_exit_controls(win)
-        win.grab_set()
-
-        tk.Label(
-            win, text="What are you checking?", bg=_PANEL, fg=_FG,
-            font=_FONT_BOLD, anchor="w",
-        ).pack(fill=tk.X, padx=16, pady=(16, 4))
-        tk.Label(
-            win, text="A domain or URL you own or have permission to test.",
-            bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9), anchor="w",
-        ).pack(fill=tk.X, padx=16)
-
-        recents = theme.get_recent_targets()
-        target_entry = tk.Entry(
-            win, bg="#0a0a08", fg=_FG, insertbackground=_FG,
-            font=_FONT, borderwidth=0, highlightthickness=1,
-            highlightbackground=_CARD_HIGHLIGHT, highlightcolor=_GOLD,
+    def _open_help_center(self):
+        """Explain the local Kali package workflow without starting tools."""
+        page = self.workspace.show_section(
+            "Help center",
+            "OPOSITE manages the local Kali catalogue. You run the installed tools in Kali yourself.",
         )
-        if recents:
-            target_entry.insert(0, recents[0])
-        target_entry.pack(fill=tk.X, padx=16, pady=(8, 16), ipady=6)
-        target_entry.focus_set()
-        target_entry.select_range(0, tk.END)
-        _add_paste_menu(target_entry)
-
-        tk.Label(
-            win, text="What kind of site is this? (optional - just a hint, "
-                 "doesn't change what runs)",
-            bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9), anchor="w",
-        ).pack(fill=tk.X, padx=16, pady=(4, 2))
-        kind_var = tk.StringVar(value="Not sure")
-        kind_menu = tk.OptionMenu(win, kind_var, "Not sure", "WordPress", "An API", "Plain website")
-        kind_menu.configure(bg=_PANEL, fg=_FG, highlightthickness=0, font=("Segoe UI", 9))
-        kind_menu.pack(fill=tk.X, padx=16, pady=(0, 10))
-        kind_hint_label = tk.Label(
-            win, text="", bg=_PANEL, fg=_MUTED,
-            font=("Segoe UI", 9), wraplength=480, justify=tk.LEFT, anchor="w",
+        card = tk.Frame(
+            page, bg=_CARD, highlightbackground=_CARD_BORDER,
+            highlightthickness=1, padx=18, pady=16,
         )
-        kind_hint_label.pack(fill=tk.X, padx=16)
-
-        _KIND_HINTS = {
-            "WordPress": "Worth also running the WordPress-specific scan "
-                         "first - it checks plugin/theme issues a general "
-                         "scan can miss.",
-            "An API": "Consider the API scan tool too - a general web scan "
-                      "doesn't exercise API endpoints the same way.",
-            "Plain website": "The standard bundle below already covers this well.",
-        }
-
-        def update_kind_hint(*_args):
-            kind_hint_label.configure(text=_KIND_HINTS.get(kind_var.get(), ""))
-
-        kind_var.trace_add("write", update_kind_hint)
-
+        card.pack(fill=tk.X, anchor="n")
         tk.Label(
-            win, text="How deep?", bg=_PANEL, fg=_FG,
-            font=_FONT_BOLD, anchor="w",
-        ).pack(fill=tk.X, padx=16, pady=(0, 4))
-
-        depth_var = tk.StringVar(value="quick")
-        depth_choices = [
-            ("quick", "Quick look - a handful of safe, fast checks (good first pass)"),
-            ("standard", "Standard - the usual well-rounded set most people want"),
-            ("deep", "Deep - everything, including slower and more intrusive tests"),
-        ]
-        for value, label in depth_choices:
-            tk.Radiobutton(
-                win, text=label, value=value, variable=depth_var,
-                bg=_PANEL, fg=_FG, selectcolor="#0a0a08",
-                activebackground=_PANEL, activeforeground=_GOLD,
-                font=("Segoe UI", 9), anchor="w", justify=tk.LEFT,
-                wraplength=480,
-            ).pack(fill=tk.X, padx=16, pady=2)
-
-        status_label = tk.Label(
-            win, text="", bg=_PANEL, fg=theme.WARNING, font=("Segoe UI", 9),
-            anchor="w", justify=tk.LEFT, wraplength=480,
+            card, text="HOW TO USE OPOSITE", bg=_CARD, fg=_GOLD,
+            font=_FONT_BOLD,
+        ).pack(anchor="w", pady=(0, 10))
+        steps = (
+            ("1. Set up Kali Linux", "Open Kali Linux setup and complete the WSL2 installation."),
+            ("2. Sync the catalogue", "Open Tools and sync the official Kali package metadata."),
+            ("3. Install tools", "Select the packages you need. OPOSITE checks the APT plan before installing."),
+            ("4. Run tools in Kali", "Open the Kali terminal and run the installed tools yourself. OPOSITE does not execute scans."),
+            ("5. Stay authorized", "Only test systems you own or have explicit permission to assess."),
         )
-        status_label.pack(fill=tk.X, padx=16, pady=(10, 0))
-
-        def start():
-            target = target_entry.get().strip()
-            if not target:
-                status_label.configure(text="Enter a domain or URL first.")
-                return
-            depth = depth_var.get()
-            win.destroy()
-            theme.add_recent_target(target)
-            self._write(
-                f"\noposite> audit {target} ({depth})", tag="prompt_echo",
-            )
-            self._set_busy(True, f"Running the {depth} audit")
-            thread = threading.Thread(
-                target=self._run_audit_wizard, args=(target, depth), daemon=True,
-            )
-            thread.start()
-
-        tk.Button(
-            win, text=f"Show me the plan",
-            font=_FONT_BOLD, bg=_GOLD, fg="#161200", activebackground=theme.GOLD_SOFT,
-            relief=tk.FLAT, padx=14, pady=6, command=start,
-        ).pack(pady=16)
-
-    def _run_audit_wizard(self, target: str, depth: str):
-        import io
-        buf = io.StringIO()
-        old_stdout = sys.stdout
-        sys.stdout = buf
-        try:
-            run_audit(
-                target, depth,
-                confirm_callback=self._confirm_callback_plain,
-                confirm_install_callback=self._confirm_install_callback,
-                print_fn=lambda s: buf.write(s + "\n"),
-            )
-        except Exception as e:
-            buf.write(f"\nSomething went wrong running that: {e}\n")
-        finally:
-            sys.stdout = old_stdout
-
-        self._work_queue.put(("output", buf.getvalue()))
+        for title, detail in steps:
+            row = tk.Frame(card, bg=_CARD_ALT, padx=12, pady=10)
+            row.pack(fill=tk.X, pady=4)
+            tk.Label(
+                row, text=title, bg=_CARD_ALT, fg=_GOLD_SOFT,
+                font=_FONT_BOLD, anchor="w",
+            ).pack(fill=tk.X)
+            tk.Label(
+                row, text=detail, bg=_CARD_ALT, fg=_MUTED,
+                font=_FONT, anchor="w", justify=tk.LEFT, wraplength=700,
+            ).pack(fill=tk.X, pady=(3, 0))
 
     def _open_scope_manager(self):
         # A real list view for authorized targets, instead of typing
@@ -1186,7 +951,7 @@ class OpositeApp:
         # already there.
         win = self.workspace.show_section(
             "Authorized scope",
-            "Guardian's hard gate. Only targets listed here may be scanned.",
+            "Keep a record of systems you own or have permission to assess. Adding a target here does not launch or authorize a scan.",
         )
         content = tk.Frame(
             win, bg=_CARD, highlightbackground=_CARD_BORDER,
@@ -1336,48 +1101,6 @@ class OpositeApp:
             activebackground=theme.CARD_HIGHLIGHT, relief=tk.FLAT,
             padx=10, pady=7, command=remove_selected,
         ).pack(side=tk.LEFT, padx=(0, 8))
-
-        def schedule_selected():
-            sel = listbox.curselection()
-            if not sel:
-                return
-            target = listbox.get(sel[0])
-            if platform.system() != "Windows":
-                messagebox.showinfo(
-                    "Scheduled rechecks",
-                    "Scheduling uses Windows' own Task Scheduler, so this only "
-                    "works from the built .exe on Windows, not from source here.",
-                )
-                return
-            exe = sys.executable if getattr(sys, "frozen", False) else None
-            if not exe:
-                messagebox.showinfo(
-                    "Scheduled rechecks",
-                    "This only works from the built OPOSITE.exe, not when running from source.",
-                )
-                return
-            task_name = f"OPOSITE-recheck-{abs(hash(target))}"
-            try:
-                subprocess.run(
-                    [
-                        "schtasks", "/create", "/f", "/sc", "weekly",
-                        "/tn", task_name, "/tr", f'"{exe}" --recheck "{target}"',
-                    ],
-                    check=True, capture_output=True,
-                )
-                messagebox.showinfo(
-                    "Scheduled",
-                    f"OPOSITE will quietly re-check {target} once a week and log "
-                    f"the results to History - open the app any time to see what changed.",
-                )
-            except Exception as e:
-                messagebox.showerror("Couldn't schedule", str(e))
-
-        tk.Button(
-            btn_row, text="Schedule weekly recheck", font=_FONT, bg=_PANEL, fg=_GOLD,
-            activebackground=theme.CARD_HIGHLIGHT, relief=tk.GROOVE, padx=10, pady=6,
-            command=schedule_selected,
-        ).pack(side=tk.LEFT)
 
     def _open_history_search(self):
         # "Show me everything I ran against this domain" without
@@ -1950,108 +1673,8 @@ class OpositeApp:
         except Exception as e:
             messagebox.showerror("Couldn't save report", str(e))
 
-    def _confirm_callback_plain(self, message: str) -> bool:
-        # run_audit's confirm_callback is called with a plain yes/no
-        # question (not an Intent object, unlike the normal per-tool
-        # confirm path) - route it straight to the same dialog box.
-        return self._confirm_dialog(message)
-
-    def _on_submit(self, _event=None):
-        text = self.entry.get().strip()
-        if not text:
-            return
-        self.entry.delete(0, tk.END)
-        self._write(f"oposite> {text}", tag="prompt_echo")
-
-        if text.lower() in ("exit", "quit"):
-            self.root.quit()
-            return
-
-        # Remove stale next steps before starting a different operation.
-        self._show_recommendations(())
-        # Run the real engine on a worker thread so a slow tool (nmap,
-        # amass, anything hitting the network) never freezes the window.
-        self._set_busy(True, "Running")
-        thread = threading.Thread(target=self._run_command, args=(text,), daemon=True)
-        thread.start()
-
-    def _run_command(self, text: str):
-        # Capture everything cli.handle_input() prints, since it's
-        # written for a terminal and calls print() directly - redirect
-        # stdout for the duration of this one call, then hand the
-        # captured text back to the main thread through the queue.
-        import io
-        buf = io.StringIO()
-        old_stdout = sys.stdout
-        sys.stdout = buf
-        recommendations = []
-
-        def collect_recommendations(intent, result):
-            if intent.target:
-                try:
-                    if intent.target in guardian.load_scope():
-                        self.active_target = intent.target
-                        self.root.after(
-                            0, lambda target=intent.target: self._refresh_active_target_status(target)
-                        )
-                except Exception:
-                    # Target display state must never affect Guardian or execution.
-                    pass
-            recommendations.extend(
-                recommend_next_steps(intent.tool, intent.target, result)
-            )
-
-        try:
-            handle_input(
-                text,
-                confirm_callback=self._confirm_callback,
-                confirm_install_callback=self._confirm_install_callback,
-                result_callback=collect_recommendations,
-            )
-        except Exception as e:
-            buf.write(f"\nSomething went wrong running that: {e}\n")
-        finally:
-            sys.stdout = old_stdout
-
-        self._work_queue.put(("output", (buf.getvalue(), tuple(recommendations))))
-
-    def _drain_queue(self):
-        try:
-            while True:
-                kind, payload = self._work_queue.get_nowait()
-                if kind == "output":
-                    output_text, recommendations = payload
-                    self._write(output_text)
-                    self._show_recommendations(recommendations)
-                    self._set_busy(False)
-        except queue.Empty:
-            pass
-        self.root.after(80, self._drain_queue)
-
-
-def _run_recheck_headless(target: str):
-    # Launched by a scheduled Windows task (see the Scope Manager's
-    # "Schedule weekly recheck") - no window, just runs a standard-depth
-    # audit and logs it to history like any other run, so the next time
-    # someone opens the app, History/Dashboard just show it.
-    def always_yes(_msg: str) -> bool:
-        return True  # a scheduled, unattended run can't wait on a click
-
-    try:
-        run_audit(
-            target, "standard",
-            confirm_callback=always_yes,
-            confirm_install_callback=always_yes,
-            print_fn=print,
-        )
-    except Exception as e:
-        print(f"Scheduled recheck of {target} failed: {e}")
-
 
 def main():
-    if len(sys.argv) >= 3 and sys.argv[1] == "--recheck":
-        _run_recheck_headless(sys.argv[2])
-        return
     root = tk.Tk()
     OpositeApp(root)
     root.mainloop()

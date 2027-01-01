@@ -23,7 +23,7 @@ class LocalAgentDiagnosticTests(unittest.TestCase):
                 records = [center.wait(task_id, timeout=10) for task_id in ids]
                 self.assertTrue(all(record.status == "succeeded" for record in records))
                 self.assertTrue(all(isinstance(record.result, dict) for record in records))
-                self.assertIn("registered_tools", records[0].result)
+                self.assertIn("kali_installed", records[0].result)
                 self.assertIn("docker_available", records[1].result)
                 self.assertIn("mcp_package_available", records[2].result)
                 self.assertIn("tkinter_available", records[3].result)

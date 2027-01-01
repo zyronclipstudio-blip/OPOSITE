@@ -137,55 +137,20 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
         self.assertIn('"Tools catalogue"', demo)
         self.assertIn("OPOSITE_GUI_SMOKE_STATE_FILE", demo)
 
-    def test_native_workbench_contains_editor_shell_and_terminal(self):
+    def test_workspace_is_a_tool_manager_without_an_oposite_command_terminal(self):
         source = (ROOT / "gui" / "workspace.py").read_text(encoding="utf-8")
-        self.assertIn("tk.PanedWindow", source)
-        self.assertIn("ttk.Treeview", source)
-        self.assertIn("READ-ONLY PREVIEW", source)
-        self.assertIn("LOCAL EXECUTION", source)
-        self.assertIn("GUARDIAN GATE ON", source)
-        self.assertIn("ACTIVE TARGET:", source)
-        self.assertIn("self.app._header = top", source)
-        self.assertIn('self._action(top_actions, "Dashboard", self.app._open_dashboard)', source)
-        self.assertNotIn('self._action(top_actions, "Tools"', source)
-        self.assertNotIn('self._action(top_actions, "Scope"', source)
-        self.assertNotIn('self._action(top_actions, "History"', source)
-        self.assertNotIn('self._action(top_actions, "Settings"', source)
-        self.assertIn("_CARD_BORDER = theme.CARD_BORDER", source)
-        self.assertIn('CARD_BORDER = "#6b5528"', (ROOT / "gui" / "theme.py").read_text(encoding="utf-8"))
+        self.assertIn("self.editor = tk.Frame(editor_area, bg=_BG)", source)
         self.assertIn("def show_section(self, title: str, subtitle: str):", source)
-        section_source = source[source.index("    def show_section("):source.index("    def _show_welcome(")]
-        self.assertIn("return page", section_source)
-        self.assertNotIn("card = tk.Frame(", section_source)
+        self.assertNotIn("self.app.entry =", source)
+        self.assertNotIn("ScrolledText(", source)
+        self.assertNotIn("LOCAL EXECUTION", source)
+        self.assertIn("AUTHORIZED USE ONLY", source)
+        self.assertIn("ACTIVE TARGET:", source)
+        self.assertIn("def _record_smoke_section", source)
         app_source = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
-        tools_start = app_source.index("    def _open_tools_panel(")
-        tools_end = app_source.find("\n    def ", tools_start + 5)
-        tools_body = app_source[tools_start:tools_end if tools_end >= 0 else len(app_source)]
-        self.assertIn("self.workspace.show_section(", tools_body)
-        app_source = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
-        for section in ("_open_scope_manager", "_open_history_search", "_open_dashboard", "_open_settings"):
-            with self.subTest(section=section):
-                start = app_source.index(f"    def {section}(")
-                next_method = app_source.find("\n    def ", start + 5)
-                body = app_source[start:next_method if next_method >= 0 else len(app_source)]
-                self.assertIn("self.workspace.show_section(", body)
-                if section == "_open_history_search":
-                    self.assertIn("win2 = tk.Toplevel(win)", body)
-                else:
-                    self.assertNotIn("tk.Toplevel(", body)
-                self.assertIn("bg=_CARD", body)
-                self.assertIn("highlightbackground=_CARD_BORDER", body)
-                if section == "_open_settings":
-                    self.assertIn("grid.pack(fill=tk.BOTH, expand=True)", body)
-                    self.assertIn("def make_card(", body)
-                    self.assertIn("card.grid(", body)
-                else:
-                    self.assertIn("content.pack(fill=tk.BOTH, expand=True", body)
-        self.assertIn("height=94", source)
-        tools_source = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
-        self.assertIn("class ToolsPanel(tk.Frame):", tools_source)
-        self.assertIn("self._tools_panel.pack(fill=tk.BOTH, expand=True)", app_source)
-        self.assertIn("self._loaded_dirs.add(item_id)", source)
+        self.assertNotIn("from cli import handle_input", app_source)
+        self.assertNotIn("def _run_command(", app_source)
+        self.assertNotIn("def _run_recheck_headless(", app_source)
 
 
 if __name__ == "__main__":

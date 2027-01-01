@@ -76,10 +76,11 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
         self.assertIn("embedded: bool = False", KALI_CATALOG_SOURCE)
         self.assertIn("self.win = master if embedded else tk.Toplevel(master)", KALI_CATALOG_SOURCE)
 
-    def test_desktop_gui_uses_the_local_cli_engine(self):
-        self.assertIn("from cli import handle_input", DESKTOP_SOURCE)
-        self.assertIn("self._work_queue", DESKTOP_SOURCE)
-        self.assertIn("threading.Thread", DESKTOP_SOURCE)
+    def test_desktop_gui_manages_kali_but_does_not_execute_scanners(self):
+        self.assertNotIn("from cli import handle_input", DESKTOP_SOURCE)
+        self.assertNotIn("registry.run(", DESKTOP_SOURCE)
+        self.assertIn("ToolsPanel(host)", DESKTOP_SOURCE)
+        self.assertIn("Open Kali terminal", KALI_CATALOG_SOURCE)
 
     def test_optional_connectivity_checks_are_scheduled_after_window_creation(self):
         self.assertIn("self.root.after(400, self._check_for_update)", DESKTOP_SOURCE)

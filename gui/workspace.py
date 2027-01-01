@@ -11,7 +11,7 @@ import math
 import os
 from pathlib import Path
 import tkinter as tk
-from tkinter import filedialog, messagebox, scrolledtext, ttk
+from tkinter import filedialog, messagebox, ttk
 
 from gui import theme
 
@@ -155,7 +155,7 @@ class DesktopWorkspace:
         self._activity_button("⌕", "History", self.app._open_history_search)
         self._activity_button("◎", "Scope", self.app._open_scope_manager)
         tk.Frame(self.activity, bg=_BORDER, height=1).pack(fill=tk.X, padx=8, pady=8)
-        self._activity_button("?", "Help", self.app._open_audit_wizard)
+        self._activity_button("?", "Help", self.app._open_help_center)
         tk.Frame(self.activity, bg=_CARD).pack(fill=tk.BOTH, expand=True)
         self._activity_button("⚙", "Settings", self.app._open_settings)
 
@@ -226,83 +226,8 @@ class DesktopWorkspace:
         self._welcome_tab.pack(side=tk.LEFT)
         tk.Frame(self.tab_strip, bg=_BORDER, width=1).pack(side=tk.LEFT, fill=tk.Y, pady=5)
 
-        self.editor_and_terminal = tk.PanedWindow(
-            editor_area, orient=tk.VERTICAL, bg=_CARD_BORDER, sashwidth=5,
-            sashrelief=tk.FLAT, bd=0, opaqueresize=True,
-        )
-        self.editor = tk.Frame(self.editor_and_terminal, bg=_BG)
-        self.editor_and_terminal.add(self.editor, minsize=210, stretch="always")
-
-        terminal = tk.Frame(
-            self.editor_and_terminal, bg=_CARD, height=94,
-            highlightthickness=1, highlightbackground=_CARD_BORDER,
-        )
-        self.editor_and_terminal.add(terminal, minsize=72, height=94, stretch="never")
-        terminal.grid_columnconfigure(0, weight=1)
-        terminal.grid_rowconfigure(1, weight=1)
-
-        terminal_head = tk.Frame(terminal, bg=_CARD, height=30)
-        terminal_head.grid(row=0, column=0, sticky="ew")
-        terminal_head.grid_propagate(False)
-        tk.Label(
-            terminal_head, text="PROBLEMS     OUTPUT     TERMINAL",
-            bg=_CARD, fg=_FG, font=("Segoe UI", 8, "bold"),
-        ).pack(side=tk.LEFT, padx=14)
-        tk.Label(
-            terminal_head, text="LOCAL EXECUTION",
-            bg=_CARD, fg=_GREEN, font=("Segoe UI", 8, "bold"),
-        ).pack(side=tk.RIGHT, padx=12)
-
-        self.app.output = scrolledtext.ScrolledText(
-            terminal, bg=_BG, fg=_FG, insertbackground=_FG, font=_MONO,
-            wrap=tk.WORD, state=tk.DISABLED, borderwidth=0, relief=tk.FLAT,
-            height=5, padx=12, pady=8,
-        )
-        self.app.output.grid(row=1, column=0, sticky="nsew", padx=(1, 1), pady=(0, 1))
-        self.app.output.vbar.configure(
-            bg=_CARD, troughcolor=_BG, activebackground=_CARD_ALT,
-            relief=tk.FLAT, bd=0, highlightthickness=0, width=10,
-        )
-        self.app.output.tag_config("banner", foreground=_GOLD, font=("Consolas", 10, "bold"))
-        self.app.output.tag_config("error", foreground=theme.DANGER)
-        self.app.output.tag_config("warn", foreground=theme.WARNING)
-        self.app.output.tag_config("prompt_echo", foreground=_MUTED)
-
-        # Keep command entry outside the resizable PanedWindow. On compact
-        # Windows desktops its old third grid row was clipped beneath output,
-        # leaving users with no visible place to type a command.
-        command_bar = tk.Frame(
-            editor_area, bg=_CARD_ALT, height=40,
-            highlightthickness=1, highlightbackground=_CARD_BORDER,
-        )
-        command_bar.pack(side=tk.BOTTOM, fill=tk.X)
-        command_bar.pack_propagate(False)
-        tk.Label(
-            command_bar, text="oposite >", bg=_CARD_ALT, fg=_GOLD,
-            font=("Consolas", 10, "bold"), padx=10,
-        ).pack(side=tk.LEFT)
-        self.app.entry = tk.Entry(
-            command_bar, bg=_CARD_ALT, fg=_FG, insertbackground=_FG,
-            font=_MONO, borderwidth=0, highlightthickness=0,
-        )
-        self.app.entry.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 10))
-        self.app.entry.bind("<Return>", self.app._on_submit)
-        self.app.entry.bind("<Control-l>", self._clear_terminal)
-        self.app.entry.bind("<Control-L>", self._clear_terminal)
-        self.app.entry.focus_set()
-
-        # Pack the resizable work area only after reserving the command bar.
-        # Tk packs children in order; putting the expanding pane first let it
-        # consume the space needed by this fixed-height input on Windows.
-        self.editor_and_terminal.pack(fill=tk.BOTH, expand=True)
-
-        self.app.status_var = tk.StringVar(value="")
-        self.app.status_label = tk.Label(
-            terminal, textvariable=self.app.status_var, bg=_CARD,
-            fg=_GOLD, font=theme.UI_FONT_SMALL, anchor="w", padx=10,
-        )
-        self.app.status_label.grid(row=2, column=0, sticky="ew")
-        self.app.status_label.grid_remove()
+        self.editor = tk.Frame(editor_area, bg=_BG)
+        self.editor.pack(fill=tk.BOTH, expand=True)
 
         status = tk.Frame(self.root, bg=_CARD, height=25, highlightthickness=1, highlightbackground=_CARD_BORDER)
         # Reserve the footer before the expanding workspace is laid out. If
@@ -328,7 +253,7 @@ class DesktopWorkspace:
             anchor="w", width=34,
         ).pack(side=tk.LEFT, padx=(0, 8))
         tk.Label(
-            status, text="GUARDIAN GATE ON", bg=_CARD, fg=_GREEN,
+            status, text="AUTHORIZED USE ONLY", bg=_CARD, fg=_GREEN,
             font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.RIGHT, padx=10)
         tk.Label(
@@ -336,17 +261,6 @@ class DesktopWorkspace:
             font=("Segoe UI", 8), padx=8,
         ).pack(side=tk.RIGHT)
 
-        self.app._recommendation_frame = tk.Frame(
-            self.root, bg=_CARD, highlightthickness=1,
-            highlightbackground=_CARD_BORDER,
-        )
-
-        self.app._workspace_terminal = terminal
-
-        # OPOSITE is a tool manager, not an IDE or command terminal. Keep legacy
-        # widgets alive for compatibility, but remove them from the primary UI.
-        self.editor_and_terminal.forget(terminal)
-        command_bar.pack_forget()
         self.tree_host.pack_forget()
         library_panel = tk.Frame(self.sidebar, bg=_CARD)
         library_panel.pack(fill=tk.BOTH, expand=True, padx=10, pady=(8, 12))
@@ -371,12 +285,6 @@ class DesktopWorkspace:
                       cursor="hand2", command=command).pack(fill=tk.X)
             tk.Label(item, text=detail, bg=_CARD_ALT, fg=_MUTED,
                      font=("Segoe UI", 8), anchor="w").pack(fill=tk.X, pady=(3, 0))
-
-        # The legacy output panel remains available to internal callbacks only.
-
-        self.app._write(
-            "OPOSITE local workspace ready. Type 'help' for commands or open Tools to browse the catalogue."
-        )
 
     def _configure_ttk(self):
         style = ttk.Style(self.root)
@@ -492,12 +400,6 @@ class DesktopWorkspace:
     def _focus_explorer(self):
         self.sidebar.focus_set()
         self._show_welcome()
-
-    def _clear_terminal(self, _event=None):
-        self.app.output.configure(state=tk.NORMAL)
-        self.app.output.delete("1.0", tk.END)
-        self.app.output.configure(state=tk.DISABLED)
-        return "break"
 
     def _record_smoke_section(self, title: str) -> None:
         """Expose the active section only to an explicitly enabled GUI smoke run."""

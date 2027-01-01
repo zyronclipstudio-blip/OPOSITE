@@ -14,7 +14,7 @@ import shutil
 import sys
 from typing import Any, Mapping
 
-from engine import registry
+from engine.kali_environment import inspect_environment
 from engine.agent_command import AgentCommandCenter
 
 
@@ -29,27 +29,18 @@ def _module_available(name: str) -> bool:
 
 
 def _runtime_audit(_payload: Mapping[str, Any]) -> dict[str, Any]:
-    tools = registry.list_registered()
-    binary_rows = []
-    for tool in tools:
-        binary = registry.binary_for(tool)
-        if binary:
-            binary_rows.append({
-                "tool": tool,
-                "binary": binary,
-                "available": shutil.which(binary) is not None,
-            })
-    available = sum(1 for row in binary_rows if row["available"])
+    """Inspect local WSL2/Kali readiness without running scanners or shells."""
+    environment = inspect_environment()
     return {
-        "registered_tools": len(tools),
-        "paused_tools": sum(1 for tool in tools if registry.is_paused(tool)),
-        "tools_with_external_binaries": len(binary_rows),
-        "binaries_available": available,
-        "binaries_missing": len(binary_rows) - available,
-        "availability_note": "Binary presence is not proof of functional runtime testing.",
-        "binary_samples": binary_rows[:12],
+        "supported": environment.supported,
+        "wsl_available": environment.wsl_available,
+        "kali_installed": environment.kali_installed,
+        "kali_wsl_version": environment.kali_wsl_version,
+        "ready": environment.kali_installed and environment.kali_wsl_version == 2,
+        "summary": environment.summary,
+        "detail": environment.detail,
+        "note": "Environment inspection only. OPOSITE does not execute security tools.",
     }
-
 
 def _build_check(_payload: Mapping[str, Any]) -> dict[str, Any]:
     return {
@@ -95,7 +86,7 @@ def _security_audit(_payload: Mapping[str, Any]) -> dict[str, Any]:
         "guardian_scope_gate_callable": callable(guardian.check_scope),
         "protected_target_gate_callable": callable(protected_assets.is_protected_target),
         "blocked_attempt_recorder_callable": callable(protected_assets.record_blocked_attempt),
-        "tool_registry_nonempty": bool(registry.list_registered()),
+        "kali_catalog_importer_present": (_REPO_ROOT / "engine" / "kali_catalog.py").is_file(),
     }
     return {
         "checks": checks,

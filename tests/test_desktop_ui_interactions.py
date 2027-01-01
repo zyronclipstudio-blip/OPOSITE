@@ -104,21 +104,14 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             "Tools catalogue",
             "Run history",
             "Authorized scope",
-            "wizard",
+            "Help center",
             "Settings",
         )
         for canvas, destination in zip(canvases, expected):
             with self.subTest(destination=destination):
                 canvas.event_generate("<Button-1>", x=22, y=22)
                 self.root.update()
-                if destination == "wizard":
-                    wizard = self.app._wizard_win
-                    self.assertTrue(wizard.winfo_exists())
-                    self.assertEqual(wizard.title(), "OPOSITE - not sure where to start?")
-                    wizard.destroy()
-                    self.root.update()
-                else:
-                    self.assertEqual(workspace.active_section, destination)
+                self.assertEqual(workspace.active_section, destination)
 
         dashboard = next(
             widget for widget in self._walk(self.app._header_actions)
@@ -168,8 +161,7 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             self.root.update()
             self.assertEqual(self.app.workspace.active_section, "Run history")
 
-            self.assertTrue(self.app.entry.bind("<Return>"))
-            self.assertTrue(self.app.entry.bind("<Control-l>"))
+            self.assertFalse(hasattr(self.app, "entry"), "The OPOSITE command runner must remain retired.")
 
     def test_dashboard_empty_state_action_opens_scope_manager(self):
         with mock.patch("gui.oposite_gui.guardian.load_scope", return_value=[]):
@@ -197,14 +189,13 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
         self.assertFalse(workspace.tree_host.winfo_ismapped())
         self.assertTrue(workspace.welcome_actions.winfo_ismapped())
 
-    def test_scope_add_remove_and_schedule_controls_are_wired(self):
+    def test_scope_add_active_and_remove_controls_are_wired(self):
         state = ["owned.example"]
         with (
             mock.patch("gui.oposite_gui.guardian.load_scope", side_effect=lambda: list(state)),
             mock.patch("gui.oposite_gui.guardian.add_to_scope", side_effect=lambda value: state.append(value)),
             mock.patch("gui.oposite_gui.guardian.remove_from_scope", side_effect=lambda value: state.remove(value)),
             mock.patch("gui.oposite_gui.messagebox.askyesno", return_value=True) as confirm,
-            mock.patch("gui.oposite_gui.messagebox.showinfo") as show_info,
         ):
             self.app._open_scope_manager()
             self.root.update()
@@ -228,38 +219,6 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             self.assertNotIn("owned.example", state)
             self.assertIsNone(self.app.active_target)
 
-            listbox.selection_set(0)
-            self.assertTrue(buttons["Schedule weekly recheck"].cget("command"))
-            buttons["Schedule weekly recheck"].invoke()
-            show_info.assert_called()
-
-        from gui import oposite_gui
-        with (
-            mock.patch("gui.oposite_gui.guardian.load_scope", return_value=["owned.example"]),
-            mock.patch("gui.oposite_gui.platform.system", return_value="Windows"),
-            mock.patch.object(oposite_gui.sys, "frozen", True, create=True),
-            mock.patch.object(oposite_gui.sys, "executable", r"C:\OPOSITE\OPOSITE.exe"),
-            mock.patch("gui.oposite_gui.subprocess.run") as create_task,
-            mock.patch("gui.oposite_gui.messagebox.showinfo"),
-        ):
-            self.app._open_scope_manager()
-            self.root.update()
-            page = self.app.workspace.editor
-            listbox = next(widget for widget in self._walk(page) if isinstance(widget, tk.Listbox))
-            schedule = next(
-                widget for widget in self._walk(page)
-                if isinstance(widget, tk.Button)
-                and widget.cget("text") == "Schedule weekly recheck"
-            )
-            listbox.selection_set(0)
-            schedule.invoke()
-            create_task.assert_called_once()
-            command = create_task.call_args.args[0]
-            self.assertEqual(command[:4], ["schtasks", "/create", "/f", "/sc"])
-            self.assertIn("weekly", command)
-            self.assertIn(r"C:\OPOSITE\OPOSITE.exe", command[-1])
-            self.assertTrue(create_task.call_args.kwargs["check"])
-            self.assertTrue(create_task.call_args.kwargs["capture_output"])
 
     def test_history_search_and_compare_controls_render_records(self):
         entries = [
@@ -352,22 +311,16 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
                 list(theme.PRESETS.values()),
             )
 
-    def test_guided_audit_validates_empty_target_without_running_any_scan(self):
-        self.app._open_audit_wizard()
+    def test_help_center_explains_kali_terminal_execution(self):
+        self.app._open_help_center()
         self.root.update()
-        wizard = self.app._wizard_win
-        plan = next(
-            widget for widget in self._walk(wizard)
-            if isinstance(widget, tk.Button) and widget.cget("text") == "Show me the plan"
-        )
-        plan.invoke()
-        self.root.update()
-        self.assertTrue(any(
-            isinstance(widget, tk.Label)
-            and "Enter a domain or URL first" in widget.cget("text")
-            for widget in self._walk(wizard)
-        ))
-        wizard.destroy()
+        labels = [
+            widget.cget("text")
+            for widget in self._walk(self.app.workspace.editor)
+            if isinstance(widget, tk.Label)
+        ]
+        self.assertTrue(any("run the installed tools yourself in Kali" in str(value) for value in labels))
+        self.assertTrue(any("OPOSITE does not execute scans" in str(value) for value in labels))
 
     def test_agent_run_all_button_completes_local_diagnostics(self):
         self.app._open_agent_center()
@@ -396,10 +349,9 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             ("tier", "category", "status", "description"),
         )
 
-    def test_tool_catalogue_header_and_package_actions_are_wired(self):
+    def test_tool_catalogue_header_and_package_actions_are_wired_without_running_them(self):
         self.app._open_tools_panel()
         panel = self.app._tools_panel
-        catalogue = panel.catalogue
         buttons = {
             widget.cget("text"): widget
             for widget in self._walk(panel)
@@ -408,6 +360,7 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
         for label in (
             "Sync catalogue",
             "Update package lists",
+            "Open Kali terminal",
             "Select visible",
             "Download selected",
             "Install / update selected",
@@ -416,14 +369,6 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertIn(label, buttons)
                 self.assertTrue(buttons[label].cget("command"))
-        with (
-            mock.patch.object(catalogue, "_sync") as sync,
-            mock.patch.object(catalogue, "_refresh_indexes") as refresh,
-        ):
-            buttons["Sync catalogue"].invoke()
-            buttons["Update package lists"].invoke()
-            sync.assert_called_once()
-            refresh.assert_called_once()
 
     def test_status_footer_reflects_active_target_and_guardian_state(self):
         workspace = self.app.workspace
@@ -440,7 +385,7 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             for widget in self._walk(workspace.status_bar)
             if isinstance(widget, tk.Label) and widget.cget("text")
         ]
-        self.assertIn("GUARDIAN GATE ON", footer_text)
+        self.assertIn("AUTHORIZED USE ONLY", footer_text)
         self.assertIn("LOCAL  •  WINDOWS", footer_text)
 
     def test_tool_manager_cards_and_footer_fit_without_ide_panels(self):
@@ -450,15 +395,14 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
         self.assertGreater(workspace.status_bar.winfo_height(), 0)
         self.assertFalse(workspace.explorer_empty.winfo_ismapped())
         actions = workspace.welcome_actions
-        terminal = self.app._workspace_terminal
         self.root.update()
         action_bottom = actions.winfo_rooty() + actions.winfo_height()
-        self.assertFalse(terminal.winfo_ismapped())
-        terminal_top = self.root.winfo_rooty() + self.root.winfo_height()
+        workspace_bottom = self.root.winfo_rooty() + self.root.winfo_height()
         self.assertLessEqual(
-            action_bottom, terminal_top,
+            action_bottom, workspace_bottom,
             "Welcome actions must remain visible in the manager workspace.",
         )
+        self.assertFalse(hasattr(self.app, "entry"))
 
     def test_kali_catalogue_package_action_controls_are_available_without_execution(self):
         self.app._open_tools_panel()
