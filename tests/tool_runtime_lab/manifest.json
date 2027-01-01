@@ -1461,6 +1461,31 @@
         1,
         2
       ]
+    },
+    {
+      "id": "osv_scanner_offline_synthetic_dependency",
+      "tool": "dependency_scan",
+      "binary": "osv-scanner",
+      "profile": "web_fixture",
+      "workspace_fixture": "tests/tool_runtime_lab/fixtures/source-audit/osv",
+      "synthetic_osv_database": true,
+      "command": [
+        "osv-scanner",
+        "--offline",
+        "scan",
+        "source",
+        "--format",
+        "json",
+        "-r",
+        "{workspace_path}"
+      ],
+      "expected_output_regex": "OPOSITE-LAB-OSV-0001",
+      "timeout_seconds": 90,
+      "accepted_exit_codes": [
+        0,
+        1
+      ],
+      "required_exit_code": 1
     }
   ],
   "unverified_tools": [
@@ -1510,7 +1535,6 @@
     "crassus_local_privesc_scan",
     "deep_subdomain_scan",
     "default_creds_scan",
-    "dependency_scan",
     "docker_host_scan",
     "email_scan",
     "exposure_scan",
