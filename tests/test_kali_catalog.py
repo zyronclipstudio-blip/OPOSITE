@@ -105,7 +105,7 @@ class KaliCatalogTests(unittest.TestCase):
         self.assertIn('--download-only', args)
         self.assertEqual(set(args[-len(KALI_GROUPS):]), set(KALI_GROUPS))
 
-    def test_refresh_command_is_interactive(self):
+    def test_installed_package_inventory_parses_dpkg_status(self):\n        runner = Mock(return_value=subprocess.CompletedProcess([], 0, "nmap\\tinstalled\\nsqlmap\\tinstalled\\n", ""))\n        installed = KaliPackageCatalog(run=runner).installed_packages()\n        self.assertEqual(installed, {"nmap", "sqlmap"})\n        self.assertIn("dpkg-query", runner.call_args[0][0])\n\n    def test_install_simulation_checks_dependencies_without_root_or_shell(self):\n        runner = Mock(return_value=subprocess.CompletedProcess([], 0, "Inst nmap", ""))\n        result = KaliPackageCatalog(run=runner).simulate_install(["nmap"])\n        self.assertEqual(result.returncode, 0)\n        args, kwargs = runner.call_args\n        self.assertIn("--simulate", args[0])\n        self.assertFalse(kwargs.get("shell", False))\n    def test_refresh_command_is_interactive(self):
         args = KaliPackageCatalog().refresh_args()
         self.assertEqual(args[-3:], ['sudo', 'apt-get', 'update'])
 
