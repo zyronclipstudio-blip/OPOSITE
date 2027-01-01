@@ -320,6 +320,7 @@ def validate_manifest(data: dict[str, Any], registry_path: Path = REGISTRY) -> d
         "registered_tools": binaries,
         "paused_tools": paused,
         "tested_tools": covered,
+        "catalogue_verified_tools": covered - paused,
         "partial_tools": partial_tools,
         "pending_tools": pending,
     }
@@ -1385,10 +1386,10 @@ def run_lab(
         "summary": {
             "cases_total": len(data["cases"]), "cases_passed": passed, "cases_failed": failed,
             "catalogue_tools_total": len(coverage["registered_tools"]),
-            "catalogue_tools_with_real_lab_case": len(coverage["tested_tools"]),
+            "catalogue_tools_with_real_lab_case": len(coverage["catalogue_verified_tools"]),
             "catalogue_tools_with_partial_lab_case": len(coverage["partial_tools"]),
             "partial_tools": sorted(coverage["partial_tools"]),
-            "catalogue_tools_not_yet_lab_tested": len(coverage["pending_tools"]),
+            "catalogue_tools_not_yet_lab_tested": len(coverage["registered_tools"] - coverage["catalogue_verified_tools"] - set(coverage["partial_tools"])),
             "pending_tools": sorted(coverage["pending_tools"]),
             "paused_tools": sorted(coverage["paused_tools"]),
         },
@@ -1415,7 +1416,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"TOOL LAB CONFIGURATION ERROR: {exc}", file=sys.stderr)
         return 2
     print(
-        f"CATALOGUE COVERAGE: {len(coverage['tested_tools'])}/{len(coverage['registered_tools'])} tools have real lab cases; "
+        f"CATALOGUE COVERAGE: {len(coverage['catalogue_verified_tools'])}/{len(coverage['registered_tools'])} active tools have real lab cases; "
         f"{len(coverage['partial_tools'])} have partial-only checks; "
         f"{len(coverage['pending_tools'])} remain explicitly unverified.",
         flush=True,
