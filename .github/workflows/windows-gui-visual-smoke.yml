@@ -3,7 +3,7 @@ name: OPOSITE Windows GUI visual smoke test
 on:
   push:
     branches:
-      - '**'
+      - main
     paths:
       - '.github/workflows/windows-gui-visual-smoke.yml'
       - 'gui/**'
