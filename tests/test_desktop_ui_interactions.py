@@ -112,6 +112,7 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
                 canvas.event_generate("<Button-1>", x=22, y=22)
                 self.root.update()
                 self.assertEqual(workspace.active_section, destination)
+                self.assertIn(destination, workspace._welcome_tab.cget("text"))
 
         dashboard = next(
             widget for widget in self._walk(self.app._header_actions)
@@ -197,9 +198,27 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             mock.patch("gui.oposite_gui.guardian.remove_from_scope", side_effect=lambda value: state.remove(value)),
             mock.patch("gui.oposite_gui.messagebox.askyesno", return_value=True) as confirm,
         ):
+            self.root.geometry("820x520+30+30")
             self.app._open_scope_manager()
             self.root.update()
             page = self.app.workspace.editor
+            subtitle = next(
+                widget for widget in self._walk(page)
+                if isinstance(widget, tk.Label)
+                and str(widget.cget("text")).startswith("Keep a record of systems")
+            )
+            note = next(
+                widget for widget in self._walk(page)
+                if isinstance(widget, tk.Label)
+                and str(widget.cget("text")).startswith("Saved targets help organize")
+            )
+            for label in (subtitle, note):
+                self.assertGreater(label.winfo_width(), 0)
+                self.assertLessEqual(
+                    int(label.cget("wraplength")),
+                    label.winfo_width() + 2,
+                    "Authorized-scope text must wrap within its actual width.",
+                )
             entry = next(widget for widget in self._walk(page) if isinstance(widget, tk.Entry))
             listbox = next(widget for widget in self._walk(page) if isinstance(widget, tk.Listbox))
             buttons = {
