@@ -358,7 +358,7 @@ class KaliCatalogWindow:
                 if not self.win.winfo_exists() or self.tools:
                     return
                 if environment and environment.kali_installed and environment.kali_wsl_version == 2:
-                    self._sync()
+                    self._sync(show_errors=False)
                     return
                 detail = (
                     f"{environment.summary}: {environment.detail}"
@@ -377,11 +377,6 @@ class KaliCatalogWindow:
                 pass
 
         threading.Thread(target=worker, daemon=True).start()
-
-    def _auto_sync(self):
-        """Load live Kali metadata on entry; never invent an offline catalogue."""
-        if not self._busy and not self.tools:
-            self._sync(show_errors=False)
 
     def _sync(self, *, show_errors=True):
         if self._busy:
