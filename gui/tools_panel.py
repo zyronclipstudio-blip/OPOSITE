@@ -14,9 +14,11 @@ from gui.kali_catalog_window import KaliCatalogWindow
 class ToolsPanel(tk.Frame):
     """Embed the Kali catalogue directly in the main workspace Tools page."""
 
-    def __init__(self, master):
+    def __init__(self, master, *, on_setup=None):
         super().__init__(master, bg=theme.BG)
-        self.catalogue = KaliCatalogWindow(self, embedded=True)
+        self.catalogue = KaliCatalogWindow(
+            self, embedded=True, on_setup=on_setup,
+        )
 
 
 def _add_paste_menu(entry: tk.Entry):
