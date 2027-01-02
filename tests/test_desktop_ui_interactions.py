@@ -397,8 +397,9 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
     def test_catalogue_auto_syncs_and_reports_setup_blockers_without_fake_tools(self):
         from gui.kali_catalog_window import KaliCatalogWindow
 
-        with mock.patch.object(KaliCatalogWindow, "_sync") as sync:
+        with mock.patch.object(KaliCatalogWindow, "_auto_sync", lambda _self: None):
             catalogue = KaliCatalogWindow(self.root, embedded=True)
+        with mock.patch.object(catalogue, "_sync") as sync:
             catalogue._auto_sync()
             sync.assert_called_once_with(show_errors=False)
 
