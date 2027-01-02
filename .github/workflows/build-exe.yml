@@ -152,6 +152,58 @@ jobs:
             if (-not (Test-Path -LiteralPath (Join-Path "dist\OPOSITE" $required) -PathType Leaf)) { throw "Missing packaged file: $required" }
           }
           Compress-Archive -Path "dist\OPOSITE" -DestinationPath "dist\OPOSITE-Portable.zip" -CompressionLevel Optimal -Force
+      - name: Install, launch and uninstall the built Windows installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $installer = (Resolve-Path "dist\\OPOSITE-Setup.exe").Path
+          $installDir = Join-Path $env:TEMP "OPOSITE-installer-smoke"
+          if (Test-Path $installDir) {
+            Remove-Item -LiteralPath $installDir -Recurse -Force
+          }
+
+          $install = Start-Process -FilePath $installer -ArgumentList @(
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-",
+            "/NOICONS", "/DIR=$installDir"
+          ) -PassThru -Wait
+          if ($install.ExitCode -ne 0) {
+            throw "OPOSITE installer exited with code $($install.ExitCode)."
+          }
+
+          foreach ($required in @("OPOSITE.exe", "OPOSITE-MCP.exe", "OPOSITE-MCP-Pair.exe")) {
+            $installedFile = Join-Path $installDir $required
+            if (-not (Test-Path -LiteralPath $installedFile -PathType Leaf)) {
+              throw "Installer did not install required file: $required"
+            }
+          }
+
+          $installedApp = Join-Path $installDir "OPOSITE.exe"
+          $app = Start-Process -FilePath $installedApp -PassThru
+          Start-Sleep -Seconds 10
+          $app.Refresh()
+          if ($app.HasExited -or $app.MainWindowTitle -ne "OPOSITE" -or $app.MainWindowHandle -eq 0) {
+            if (-not $app.HasExited) {
+              Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+            }
+            throw "The installed OPOSITE app did not open its main window."
+          }
+          Stop-Process -Id $app.Id -Force
+
+          $uninstaller = Join-Path $installDir "unins000.exe"
+          if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) {
+            throw "The installer did not create its uninstaller."
+          }
+          $uninstall = Start-Process -FilePath $uninstaller -ArgumentList @(
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"
+          ) -PassThru -Wait
+          if ($uninstall.ExitCode -ne 0) {
+            throw "OPOSITE uninstaller exited with code $($uninstall.ExitCode)."
+          }
+          if (Test-Path -LiteralPath $installDir) {
+            throw "OPOSITE installation directory remains after uninstall."
+          }
+          Write-Host "Installer install, installed-app launch, and uninstall all passed."
+
       - name: Save installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
