@@ -397,11 +397,9 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
     def test_catalogue_auto_syncs_and_reports_setup_blockers_without_fake_tools(self):
         from gui.kali_catalog_window import KaliCatalogWindow
 
-        with mock.patch.object(KaliCatalogWindow, "_auto_sync", lambda _self: None):
-            catalogue = KaliCatalogWindow(self.root, embedded=True)
-        with mock.patch.object(catalogue, "_sync") as sync:
-            catalogue._auto_sync()
-            sync.assert_called_once_with(show_errors=False)
+        setup = mock.Mock()
+        with mock.patch.object(KaliCatalogWindow, "_auto_sync_if_ready", lambda _self: None):
+            catalogue = KaliCatalogWindow(self.root, embedded=True, on_setup=setup)
 
         catalogue._sync_error = "Kali Linux is not installed: WSL is available, but Kali is missing."
         catalogue._render()
@@ -409,6 +407,8 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
         self.assertEqual(catalogue.empty_title.cget("text"), "KALI SETUP REQUIRED")
         self.assertIn("Kali Linux is not installed", catalogue.empty_message.cget("text"))
         self.assertEqual(catalogue.count_var.get(), "0 shown · 0 discovered")
+        catalogue.setup_button.invoke()
+        setup.assert_called_once_with()
 
     def test_workspace_section_subtitle_wraps_to_available_width(self):
         workspace = self.app.workspace
@@ -432,9 +432,13 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
         catalogue = self.app._tools_panel.catalogue
         self.root.update()
 
-        self.assertEqual(catalogue.empty_title.cget("text"), "CATALOGUE NOT SYNCED")
+        self.assertTrue(self._pump_until(
+            lambda: catalogue.empty_title.cget("text") == "KALI SETUP REQUIRED",
+            timeout=8,
+        ))
         self.assertTrue(catalogue.empty_state.winfo_ismapped())
-        self.assertIn("Sync catalogue", catalogue.empty_message.cget("text"))
+        self.assertIn("Open Kali Linux Setup", catalogue.empty_message.cget("text"))
+        self.assertTrue(catalogue.setup_button.cget("command"))
 
         for geometry in ("820x520+30+30", "1100x760+30+30"):
             with self.subTest(geometry=geometry):
