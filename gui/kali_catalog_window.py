@@ -20,8 +20,10 @@ from gui import theme
 
 
 class KaliCatalogWindow:
-    def __init__(self, master, *, embedded: bool = False):
+    def __init__(self, master, *, embedded: bool = False, on_setup=None):
         self.embedded = embedded
+        self.on_setup = on_setup
+        self._sync_error = None
         self.win = master if embedded else tk.Toplevel(master)
         if not embedded:
             self.win.title("OPOSITE — Kali tool catalogue")
@@ -175,6 +177,12 @@ class KaliCatalogWindow:
             wraplength=330,
         )
         self.empty_message.pack(anchor="center", pady=(5, 0))
+        if self.on_setup is not None:
+            self.setup_button = self._button(
+                self.empty_state, "Open Kali Linux Setup", self.on_setup,
+                primary=True,
+            )
+            self.setup_button.pack(anchor="center", pady=(10, 0))
 
         footer = theme.RoundedFrame(
             shell, bg=theme.BG, fill=theme.CARD,
@@ -370,9 +378,15 @@ class KaliCatalogWindow:
 
         threading.Thread(target=worker, daemon=True).start()
 
-    def _sync(self):
+    def _auto_sync(self):
+        """Load live Kali metadata on entry; never invent an offline catalogue."""
+        if not self._busy and not self.tools:
+            self._sync(show_errors=False)
+
+    def _sync(self, *, show_errors=True):
         if self._busy:
             return
+        self._sync_error = None
         self._set_busy(True, "Reading Kali's official package groups…")
 
         def worker():
@@ -389,12 +403,18 @@ class KaliCatalogWindow:
             def finish():
                 self._set_busy(False, "Catalogue sync failed." if error else "Kali catalogue synced from local APT metadata.")
                 if error:
-                    messagebox.showerror(
-                        "Kali catalogue unavailable",
-                        f"{error}\n\nCheck Kali Linux Setup first. If Kali is ready, use Update package lists and then sync again.",
-                        parent=self.win,
-                    )
+                    self._sync_error = error
+                    self.tools = {}
+                    self.installed = set()
+                    self._render()
+                    if show_errors:
+                        messagebox.showerror(
+                            "Kali catalogue unavailable",
+                            f"{error}\n\nOpen Kali Linux Setup first. If Kali is ready, update package lists and sync again.",
+                            parent=self.win,
+                        )
                     return
+                self._sync_error = None
                 self.tools = {tool.package: tool for tool in tools}
                 self.installed = installed
                 self._render()
@@ -467,10 +487,28 @@ class KaliCatalogWindow:
                 self.empty_message.configure(
                     text="Try another search or change the tier filter to All tiers."
                 )
+            elif self._sync_error:
+                environment_issue = any(
+                    marker in self._sync_error.lower()
+                    for marker in ("kali linux is not installed", "wsl is not installed",
+                                   "windows required", "wsl needs attention",
+                                   "kali linux needs wsl2")
+                )
+                self.empty_title.configure(
+                    text="KALI SETUP REQUIRED" if environment_issue else "CATALOGUE SYNC FAILED"
+                )
+                self.empty_message.configure(
+                    text=(
+                        f"{self._sync_error}\n\nOpen Kali Linux Setup, finish setup, then sync again."
+                        if environment_issue else
+                        f"{self._sync_error}\n\nUpdate Kali package lists and retry the sync."
+                    ),
+                    wraplength=max(240, self.table.winfo_width() - 60),
+                )
             else:
                 self.empty_title.configure(text="CATALOGUE NOT SYNCED")
                 self.empty_message.configure(
-                    text="Connect Kali Linux, then choose Sync catalogue to load the official package list."
+                    text="OPOSITE checks Kali automatically when this page opens. Use Sync catalogue to retry."
                 )
             self.empty_state.place(relx=0.5, rely=0.5, anchor="center")
 
