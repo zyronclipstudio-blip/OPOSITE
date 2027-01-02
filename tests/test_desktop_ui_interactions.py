@@ -428,7 +428,9 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
     def test_tool_catalogue_empty_state_and_columns_fit_minimum_window(self):
         self.root.geometry("820x520+30+30")
         self.root.update()
-        self.app._open_tools_panel()
+        from gui.kali_catalog_window import KaliCatalogWindow
+        with mock.patch.object(KaliCatalogWindow, "_auto_sync_if_ready", lambda _self: None):
+            self.app._open_tools_panel()
         catalogue = self.app._tools_panel.catalogue
         self.root.update()
 
