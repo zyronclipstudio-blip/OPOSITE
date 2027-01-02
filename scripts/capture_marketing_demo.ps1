@@ -129,7 +129,7 @@ function Show-Section([string]$expected, [int]$x, [int]$y, [int]$holdSeconds) {
   Start-Sleep -Seconds $holdSeconds
 }
 
-# Opening dashboard / welcome.
+# Opening scope overview / welcome.
 Start-Sleep -Seconds 3
 [DemoInput]::Raise($main)
 Start-Sleep -Seconds 6
@@ -137,8 +137,8 @@ Start-Sleep -Seconds 6
 # Main tools catalogue.
 Show-Section "Tools catalogue" 23 90 9
 
-# Run history.
-Show-Section "Run history" 23 160 8
+# Archived run history.
+Show-Section "Archived run history" 23 160 8
 
 # Authorized scope and Guardian boundary.
 Show-Section "Authorized scope" 23 245 8
@@ -153,7 +153,7 @@ Start-Sleep -Milliseconds 500
 # Settings.
 Show-Section "Settings" 23 570 8
 
-# Return to the dashboard for the closing shot.
+# Return to the scope overview for the closing shot.
 Remove-Item $stateFile -Force -ErrorAction SilentlyContinue
 [DemoInput]::Raise($main)
 [DemoInput]::ClickClient($main, 950, 27)
@@ -161,11 +161,11 @@ $actualSection = "<missing>"
 for ($attempt = 0; $attempt -lt 30; $attempt++) {
   if (Test-Path $stateFile) {
     $actualSection = (Get-Content $stateFile -Raw).Trim()
-    if ($actualSection -eq "Security dashboard") { break }
+    if ($actualSection -eq "Scope overview") { break }
   }
   Start-Sleep -Milliseconds 200
 }
-if ($actualSection -ne "Security dashboard") {
+if ($actualSection -ne "Scope overview") {
   throw "Expected the Security dashboard for the closing shot; found '$actualSection'."
 }
 Start-Sleep -Seconds 8
