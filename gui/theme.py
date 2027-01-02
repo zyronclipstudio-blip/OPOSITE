@@ -8,6 +8,7 @@ tools_panel.py read the same values without importing each other.
 import json
 import os
 import tkinter as tk
+from tkinter import ttk
 import tkinter.font as tkfont
 
 _CONFIG_DIR = os.path.join(os.path.expanduser("~"), ".oposite")
