@@ -448,6 +448,7 @@ class DesktopWorkspace:
         return page
 
     def _show_welcome(self):
+        self._welcome_tab.configure(text="⌂  Welcome", state=tk.NORMAL)
         self._active_file = None
         for child in self.editor.winfo_children():
             child.destroy()
