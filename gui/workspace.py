@@ -140,7 +140,7 @@ class DesktopWorkspace:
         top_actions.pack(side=tk.RIGHT, padx=8)
         self.header_actions = top_actions
         self.app._header_actions = top_actions
-        self._action(top_actions, "Dashboard", self.app._open_dashboard)
+        self._action(top_actions, "Scope", self.app._open_dashboard)
 
         workbench = tk.Frame(self.root, bg=_BG)
         workbench.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
@@ -274,7 +274,7 @@ class DesktopWorkspace:
             ("Browse catalogue", "Explore available tools", self.app._open_tools_panel),
             ("Kali Linux setup", "Configure your local environment", self.app._open_kali_setup),
             ("Authorized scope", "Manage approved targets", self.app._open_scope_manager),
-            ("Recent activity", "Review recent activity", self.app._open_history_search),
+            ("Archived history", "Review legacy run records", self.app._open_history_search),
         ):
             item = theme.RoundedFrame(
                 library_panel, bg=_CARD, fill=_CARD_ALT,
@@ -520,7 +520,7 @@ class DesktopWorkspace:
             ("Discover Tools", "Browse the curated catalogue and review each tool.", self.app._open_tools_panel),
             ("Kali Linux Setup", "Configure the local environment used for installations.", self.app._open_kali_setup),
             ("Authorized Scope", "Manage systems you own or have permission to test.", self.app._open_scope_manager),
-            ("Recent Activity", "Review recent activity and history.", self.app._open_history_search),
+            ("Archived History", "Review legacy run records.", self.app._open_history_search),
         )
         for index, (title, detail, command) in enumerate(action_items):
             row = theme.RoundedFrame(
