@@ -1329,8 +1329,8 @@ class OpositeApp:
         # "Show me everything I ran against this domain" without
         # scrolling the whole log by hand.
         win = self.workspace.show_section(
-            "Run history",
-            "Search previous tool runs by tool, target, status, or summary.",
+            "Archived run history",
+            "Legacy records from earlier scanner workflows. The current OPOSITE app manages Kali packages and does not create new scanner-run records.",
         )
         content = theme.RoundedFrame(
             win, fill=_CARD,
@@ -1646,128 +1646,77 @@ class OpositeApp:
         refresh()
 
     def _open_dashboard(self):
-        """Show a calm overview of authorized targets and recorded security health."""
+        """Show the locally saved authorized-scope list without implying scan enforcement."""
         page = self.workspace.show_section(
-            "Security dashboard",
-            "A clear view of the targets in Guardian and the results recorded for each one.",
+            "Scope overview",
+            "Review target records saved locally. These records do not control commands run directly in Kali.",
         )
         targets = guardian.load_scope()
-        scored = [(target, compute_for_target(target)) for target in targets]
-        scored.sort(key=lambda pair: pair[1].score)
-
-        total_runs = sum(max(0, int(getattr(item, "scans_run", 0) or 0)) for _, item in scored)
-        total_findings = sum(max(0, int(getattr(item, "total_findings", 0) or 0)) for _, item in scored)
-        metrics = (
-            ("AUTHORIZED TARGETS", len(scored), "Protected by Guardian scope"),
-            ("RECORDED SCANS", total_runs, "Across saved targets"),
-            ("RECORDED FINDINGS", total_findings, "From available scan history"),
+        summary = theme.RoundedFrame(
+            page, fill=_CARD, outline=_CARD_BORDER,
+            radius=theme.RADIUS_CARD, padx=14, pady=12,
         )
-        summary = tk.Frame(page, bg=_BG)
-        summary.pack(fill=tk.X, pady=(0, 14))
-        for column in range(3):
-            summary.grid_columnconfigure(column, weight=1, uniform="dashboard-metrics")
-        for column, (label, value, detail) in enumerate(metrics):
-            card = theme.RoundedFrame(
-                summary, fill=_CARD,
-                outline=_CARD_BORDER, radius=theme.RADIUS_CARD, padx=14, pady=10,
-
-            )
-            card.grid(row=0, column=column, sticky="nsew", padx=(0 if column == 0 else 5, 5 if column < 2 else 0))
-            tk.Label(
-                card, text=label, bg=_CARD, fg=_MUTED,
-                font=("Segoe UI", 8, "bold"), anchor="w",
-            ).pack(fill=tk.X)
-            tk.Label(
-                card, text=f"{value:,}", bg=_CARD, fg=_GOLD,
-                font=("Segoe UI", 23, "bold"), anchor="w",
-            ).pack(fill=tk.X, pady=(3, 1))
-            tk.Label(
-                card, text=detail, bg=_CARD, fg=_MUTED,
-                font=("Segoe UI", 8), anchor="w",
-            ).pack(fill=tk.X)
+        summary.pack(fill=tk.X, pady=(0, 12))
+        tk.Label(
+            summary, text="SAVED TARGET RECORDS", bg=_CARD, fg=_MUTED,
+            font=("Segoe UI", 8, "bold"), anchor="w",
+        ).pack(fill=tk.X)
+        tk.Label(
+            summary, text=f"{len(targets):,}", bg=_CARD, fg=_GOLD,
+            font=("Segoe UI", 23, "bold"), anchor="w",
+        ).pack(fill=tk.X, pady=(3, 1))
+        tk.Label(
+            summary,
+            text="A saved record is not proof of permission and does not technically block out-of-scope commands in Kali.",
+            bg=_CARD, fg=_MUTED, font=("Segoe UI", 8), anchor="w",
+            wraplength=760, justify=tk.LEFT,
+        ).pack(fill=tk.X)
 
         content = theme.RoundedFrame(
-            page, fill=_CARD,
-            outline=_CARD_BORDER, radius=theme.RADIUS_CARD, padx=14, pady=11,
-
-
+            page, fill=_CARD, outline=_CARD_BORDER,
+            radius=theme.RADIUS_CARD, padx=14, pady=11,
         )
         content.pack(fill=tk.BOTH, expand=True)
         heading = tk.Frame(content, bg=_CARD)
         heading.pack(fill=tk.X, pady=(0, 10))
         tk.Label(
-            heading, text="TARGET OVERVIEW", bg=_CARD, fg=_FG,
+            heading, text="SAVED TARGETS", bg=_CARD, fg=_FG,
             font=_FONT_BOLD, anchor="w",
         ).pack(side=tk.LEFT)
-        tk.Label(
-            heading, text=f"{len(scored)} IN SCOPE", bg=_CARD_ALT, fg=_GOLD_SOFT,
-            font=("Segoe UI", 8, "bold"), padx=9, pady=4,
-        ).pack(side=tk.RIGHT)
-
-        if not scored:
+        if not targets:
             empty = theme.RoundedFrame(
-                content, fill=_CARD_ALT,
-                outline=_CARD_BORDER, radius=theme.RADIUS_CONTROL, padx=16, pady=16,
-
+                content, fill=_CARD_ALT, outline=_CARD_BORDER,
+                radius=theme.RADIUS_CONTROL, padx=16, pady=16,
             )
             empty.pack(fill=tk.BOTH, expand=True, pady=(2, 0))
             tk.Label(
-                empty, text="No authorized targets yet", bg=_CARD_ALT, fg=_FG,
+                empty, text="No target records saved", bg=_CARD_ALT, fg=_FG,
                 font=("Segoe UI", 15, "bold"),
             ).pack(anchor="center", pady=(0, 5))
             tk.Label(
-                empty, text="Add a website you own or have permission to test. Guardian will enforce that scope.",
+                empty,
+                text="Only add systems you own or have explicit permission to assess.",
                 bg=_CARD_ALT, fg=_MUTED, font=_FONT, wraplength=620,
                 justify=tk.CENTER,
             ).pack(anchor="center", pady=(0, 12))
-            tk.Button(
-                empty, text="Manage authorized scope", bg=_GOLD, fg="#17140b",
-                activebackground=_GOLD_SOFT, relief=tk.FLAT, bd=0,
-                padx=14, pady=8, font=_FONT_BOLD, cursor="hand2",
-                command=self._open_scope_manager,
-            ).pack(anchor="center")
-            return
+        else:
+            for target in targets:
+                row = theme.RoundedFrame(
+                    content, fill=_CARD_ALT, outline=_CARD_BORDER,
+                    radius=theme.RADIUS_CONTROL, padx=12, pady=8,
+                )
+                row.pack(fill=tk.X, pady=4)
+                tk.Label(
+                    row, text=target, bg=_CARD_ALT, fg=_FG,
+                    font=_FONT_BOLD, anchor="w",
+                ).pack(fill=tk.X)
+        tk.Button(
+            content, text="Manage saved scope", bg=_GOLD, fg="#17140b",
+            activebackground=_GOLD_SOFT, relief=tk.FLAT, bd=0,
+            padx=14, pady=8, font=_FONT_BOLD, cursor="hand2",
+            command=self._open_scope_manager,
+        ).pack(anchor="e", pady=(10, 0))
 
-        for target, health in scored:
-            row = theme.RoundedFrame(
-                content, fill=_CARD_ALT,
-                outline=_CARD_BORDER, radius=theme.RADIUS_CONTROL, padx=12, pady=8,
-
-            )
-            row.pack(fill=tk.X, pady=4)
-            top_line = tk.Frame(row, bg=_CARD_ALT)
-            top_line.pack(fill=tk.X)
-            tk.Label(
-                top_line, text=target, bg=_CARD_ALT, fg=_FG,
-                font=_FONT_BOLD, anchor="w",
-            ).pack(side=tk.LEFT, fill=tk.X, expand=True)
-            score = max(0, min(100, int(getattr(health, "score", 0) or 0)))
-            tk.Label(
-                top_line, text=f"{getattr(health, 'grade', '—')}   {score}/100",
-                bg=_CARD, fg=_GOLD_SOFT, font=("Segoe UI", 9, "bold"),
-                padx=10, pady=4,
-            ).pack(side=tk.RIGHT)
-            scans = max(0, int(getattr(health, "scans_run", 0) or 0))
-            findings = max(0, int(getattr(health, "total_findings", 0) or 0))
-            detail = (
-                f"{scans} recorded scan(s)   ·   {findings} finding(s)"
-                if scans else f"Not scanned yet   ·   {getattr(health, 'note', 'No scan history available')}"
-            )
-            tk.Label(
-                row, text=detail, bg=_CARD_ALT, fg=_MUTED,
-                font=("Segoe UI", 9), anchor="w",
-            ).pack(fill=tk.X, pady=(6, 7))
-            bar = tk.Canvas(
-                row, height=5, bg=_BORDER, highlightthickness=0, bd=0,
-            )
-            bar.pack(fill=tk.X)
-            def draw_score(event, canvas=bar, amount=score):
-                canvas.delete("all")
-                width = max(0, int(event.width * amount / 100))
-                if width:
-                    canvas.create_rectangle(0, 0, width, 5, fill=_GOLD, outline="")
-            bar.bind("<Configure>", draw_score)
-        
     def _open_settings(self):
         """Present settings as focused cards instead of one long settings form."""
         page = self.workspace.show_section(
@@ -1858,7 +1807,7 @@ class OpositeApp:
 
         reports = make_card(
             grid, "Reports and records",
-            "Export a readable Markdown report with saved target health and previous tool runs.",
+            "Export a Markdown copy of legacy run-history records. Current Kali package operations are not included in this legacy log.",
             1, 0, columnspan=2,
         )
         tk.Button(
@@ -1894,21 +1843,14 @@ class OpositeApp:
         if not path:
             return
         entries = history_mod.general_history(limit=1000)
-        lines = ["# OPOSITE report", ""]
-        targets = guardian.load_scope()
-        if targets:
-            lines.append("## Health by target")
-            for target in targets:
-                hs = compute_for_target(target)
-                if hs.scans_run == 0:
-                    lines.append(f"- **{target}** - not scanned yet")
-                else:
-                    lines.append(
-                        f"- **{target}** - grade {hs.grade} ({hs.score}/100), "
-                        f"{hs.total_findings} finding(s) across {hs.scans_run} scan(s)"
-                    )
-            lines.append("")
-        lines.append("## Everything run")
+        lines = [
+            "# OPOSITE legacy history export",
+            "",
+            "This file contains historical records from an earlier scanner workflow.",
+            "It is not a current security assessment. The current OPOSITE app manages Kali packages and does not execute scanners.",
+            "",
+            "## Archived run records",
+        ]
         for e in entries:
             ts = e["timestamp"].split("T")[0]
             lines.append(f"- [{ts}] **{e['tool']}** on `{e['target']}` - {e['outcome']}")
