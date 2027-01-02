@@ -232,7 +232,7 @@ class KaliCatalogTests(unittest.TestCase):
         # The install handoff must invoke APT's install operation directly.
         # This test only constructs arguments; it never starts WSL or APT.
         self.assertEqual(install_args[0:4], ["wsl.exe", "--distribution", "kali-linux", "--"])
-        self.assertEqual(install_args[4:8], ["sudo", "apt-get", "install"])
+        self.assertEqual(install_args[4:7], ["sudo", "apt-get", "install"])
         self.assertIn("--yes", install_args)
         self.assertIn("--no-install-recommends", install_args)
         self.assertNotIn("--download-only", install_args)
