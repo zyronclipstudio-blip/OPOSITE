@@ -207,9 +207,36 @@ class KaliCatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             catalog.install_args("nmap", confirmed=True)
         catalog._approved_packages = {"nmap"}
-        self.assertEqual(catalog.install_args("nmap", confirmed=True)[-1], "nmap")
+        install_args = catalog.install_args("nmap", confirmed=True)
+        self.assertEqual(
+            install_args,
+            [
+                "wsl.exe", "--distribution", "kali-linux", "--",
+                "sudo", "apt-get", "install", "--yes",
+                "--no-install-recommends", "nmap",
+            ],
+        )
+        self.assertNotIn("--download-only", install_args)
+        download_args = catalog.download_args("nmap", confirmed=True)
+        self.assertIn("--download-only", download_args)
+        self.assertNotEqual(install_args, download_args)
         with self.assertRaises(ValueError):
             catalog.install_args("apache2", confirmed=True)
+
+    def test_install_command_handoff_is_separate_from_package_download(self):
+        catalog = KaliPackageCatalog()
+        catalog._approved_packages = {"nmap"}
+        install_args = catalog.install_args("nmap", confirmed=True)
+        download_args = catalog.download_args("nmap", confirmed=True)
+
+        # The install handoff must invoke APT's install operation directly.
+        # This test only constructs arguments; it never starts WSL or APT.
+        self.assertEqual(install_args[0:4], ["wsl.exe", "--distribution", "kali-linux", "--"])
+        self.assertEqual(install_args[4:8], ["sudo", "apt-get", "install"])
+        self.assertIn("--yes", install_args)
+        self.assertIn("--no-install-recommends", install_args)
+        self.assertNotIn("--download-only", install_args)
+        self.assertIn("--download-only", download_args)
 
     def test_adaptixc2_install_and_download_include_openssl(self):
         catalog = KaliPackageCatalog()
