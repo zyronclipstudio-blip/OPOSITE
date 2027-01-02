@@ -262,9 +262,11 @@ class OpositeApp:
         page = tk.Frame(win, bg=_BG, padx=24, pady=20)
         page.pack(fill=tk.BOTH, expand=True)
 
-        hero = tk.Frame(
-            page, bg=_CARD, highlightbackground=_CARD_BORDER,
-            highlightthickness=1, padx=22, pady=18,
+        hero = theme.RoundedFrame(
+            page, fill=_CARD,
+            outline=_CARD_BORDER, radius=theme.RADIUS_HERO, padx=18, pady=13,
+
+
         )
         hero.pack(fill=tk.X, pady=(0, 14))
         tk.Label(
@@ -286,9 +288,10 @@ class OpositeApp:
             stages.grid_columnconfigure(column, weight=1, uniform="update-stages")
         stage_labels = []
         for column, label in enumerate(("DOWNLOAD", "VERIFY", "INSTALL", "RESTART")):
-            stage = tk.Frame(
-                stages, bg=_CARD, highlightbackground=_CARD_BORDER,
-                highlightthickness=1, padx=8, pady=10,
+            stage = theme.RoundedFrame(
+                stages, fill=_CARD,
+                outline=_CARD_BORDER, radius=theme.RADIUS_CARD, padx=8, pady=10,
+
             )
             stage.grid(
                 row=0, column=column, sticky="nsew",
@@ -302,9 +305,11 @@ class OpositeApp:
             label_widget.pack(fill=tk.X)
             stage_labels.append(label_widget)
 
-        progress_card = tk.Frame(
-            page, bg=_CARD, highlightbackground=_CARD_BORDER,
-            highlightthickness=1, padx=18, pady=15,
+        progress_card = theme.RoundedFrame(
+            page, fill=_CARD,
+            outline=_CARD_BORDER, radius=theme.RADIUS_CARD, padx=16, pady=12,
+
+
         )
         progress_card.pack(fill=tk.BOTH, expand=True)
         status_title = tk.Label(
@@ -810,9 +815,10 @@ class OpositeApp:
             "Kali Linux setup",
             "One switch prepares the local environment for your selected tools.",
         )
-        card = tk.Frame(
-            page, bg=_CARD, highlightbackground=_CARD_BORDER,
-            highlightthickness=1, padx=18, pady=16,
+        card = theme.RoundedFrame(
+            page, fill=_CARD,
+            outline=_CARD_BORDER, radius=theme.RADIUS_CARD, padx=16, pady=12,
+
         )
         card.pack(fill=tk.X, anchor="n")
         tk.Label(
@@ -1035,15 +1041,18 @@ class OpositeApp:
             "Help center",
             "OPOSITE manages the local Kali catalogue. You run the installed tools in Kali yourself.",
         )
-        card = tk.Frame(
-            page, bg=_CARD, highlightbackground=_CARD_BORDER,
-            highlightthickness=1, padx=18, pady=16,
+        card = theme.RoundedFrame(
+            page, fill=_CARD,
+            outline=_CARD_BORDER, radius=theme.RADIUS_CARD, padx=16, pady=12,
+
         )
         card.pack(fill=tk.X, anchor="n")
 
-        guide_card = tk.Frame(
-            page, bg=_CARD, highlightbackground=_CARD_BORDER,
-            highlightthickness=1, padx=16, pady=12,
+        guide_card = theme.RoundedFrame(
+            page, fill=_CARD,
+            outline=_CARD_BORDER, radius=theme.RADIUS_CARD, padx=16, pady=12,
+
+
         )
         guide_card.pack(fill=tk.X, pady=(10, 0))
         tk.Label(
@@ -1161,9 +1170,10 @@ class OpositeApp:
             "Authorized scope",
             "Keep a record of systems you own or have permission to assess. Adding a target here does not launch or authorize a scan.",
         )
-        content = tk.Frame(
-            win, bg=_CARD, highlightbackground=_CARD_BORDER,
-            highlightthickness=1, padx=14, pady=12,
+        content = theme.RoundedFrame(
+            win, fill=_CARD,
+            outline=_CARD_BORDER, radius=theme.RADIUS_CARD, padx=12, pady=8,
+
         )
         content.pack(fill=tk.BOTH, expand=True, padx=14, pady=14)
 
@@ -1187,9 +1197,11 @@ class OpositeApp:
             wraplength=390,
         ).pack(fill=tk.X, padx=14, pady=(0, 10))
 
-        list_frame = tk.Frame(
-            content, bg=_CARD_ALT, highlightbackground=_CARD_BORDER,
-            highlightthickness=1, padx=8, pady=8,
+        list_frame = theme.RoundedFrame(
+            content, fill=_CARD_ALT,
+            outline=_CARD_BORDER, radius=theme.RADIUS_CONTROL, padx=8, pady=8,
+
+
         )
         list_frame.pack(fill=tk.BOTH, expand=True, padx=14)
         list_frame.grid_rowconfigure(0, weight=1)
@@ -1320,9 +1332,10 @@ class OpositeApp:
             "Run history",
             "Search previous tool runs by tool, target, status, or summary.",
         )
-        content = tk.Frame(
-            win, bg=_CARD, highlightbackground=_CARD_BORDER,
-            highlightthickness=1, padx=14, pady=12,
+        content = theme.RoundedFrame(
+            win, fill=_CARD,
+            outline=_CARD_BORDER, radius=theme.RADIUS_CARD, padx=12, pady=8,
+
         )
         content.pack(fill=tk.BOTH, expand=True, padx=14, pady=14)
 
@@ -1462,9 +1475,10 @@ class OpositeApp:
             "Agent command center",
             "Six local specialists report build, runtime, MCP, desktop, security, and evidence status. No external AI API is used.",
         )
-        content = tk.Frame(
-            win, bg=_CARD, highlightbackground=_CARD_BORDER,
-            highlightthickness=1, padx=14, pady=12,
+        content = theme.RoundedFrame(
+            win, fill=_CARD,
+            outline=_CARD_BORDER, radius=theme.RADIUS_CARD, padx=12, pady=8,
+
         )
         content.pack(fill=tk.BOTH, expand=True, padx=14, pady=14)
 
@@ -1495,9 +1509,10 @@ class OpositeApp:
             ("verification", "Verification agent", "Checks the evidence returned by other workers"),
         )
         for index, (agent_id, title, detail) in enumerate(definitions):
-            card = tk.Frame(
-                cards_frame, bg=_CARD_ALT, highlightbackground=_CARD_BORDER,
-                highlightthickness=1, padx=11, pady=9,
+            card = theme.RoundedFrame(
+                cards_frame, fill=_CARD_ALT,
+                outline=_CARD_BORDER, radius=theme.RADIUS_CONTROL, padx=11, pady=9,
+
             )
             card.grid(
                 row=index // 2, column=index % 2, sticky="nsew",
@@ -1652,9 +1667,10 @@ class OpositeApp:
         for column in range(3):
             summary.grid_columnconfigure(column, weight=1, uniform="dashboard-metrics")
         for column, (label, value, detail) in enumerate(metrics):
-            card = tk.Frame(
-                summary, bg=_CARD, highlightbackground=_CARD_BORDER,
-                highlightthickness=1, padx=15, pady=12,
+            card = theme.RoundedFrame(
+                summary, fill=_CARD,
+                outline=_CARD_BORDER, radius=theme.RADIUS_CARD, padx=14, pady=10,
+
             )
             card.grid(row=0, column=column, sticky="nsew", padx=(0 if column == 0 else 5, 5 if column < 2 else 0))
             tk.Label(
@@ -1670,9 +1686,11 @@ class OpositeApp:
                 font=("Segoe UI", 8), anchor="w",
             ).pack(fill=tk.X)
 
-        content = tk.Frame(
-            page, bg=_CARD, highlightbackground=_CARD_BORDER,
-            highlightthickness=1, padx=16, pady=14,
+        content = theme.RoundedFrame(
+            page, fill=_CARD,
+            outline=_CARD_BORDER, radius=theme.RADIUS_CARD, padx=14, pady=11,
+
+
         )
         content.pack(fill=tk.BOTH, expand=True)
         heading = tk.Frame(content, bg=_CARD)
@@ -1687,9 +1705,10 @@ class OpositeApp:
         ).pack(side=tk.RIGHT)
 
         if not scored:
-            empty = tk.Frame(
-                content, bg=_CARD_ALT, highlightbackground=_CARD_BORDER,
-                highlightthickness=1, padx=20, pady=24,
+            empty = theme.RoundedFrame(
+                content, fill=_CARD_ALT,
+                outline=_CARD_BORDER, radius=theme.RADIUS_CONTROL, padx=16, pady=16,
+
             )
             empty.pack(fill=tk.BOTH, expand=True, pady=(2, 0))
             tk.Label(
@@ -1710,9 +1729,10 @@ class OpositeApp:
             return
 
         for target, health in scored:
-            row = tk.Frame(
-                content, bg=_CARD_ALT, highlightbackground=_CARD_BORDER,
-                highlightthickness=1, padx=13, pady=10,
+            row = theme.RoundedFrame(
+                content, fill=_CARD_ALT,
+                outline=_CARD_BORDER, radius=theme.RADIUS_CONTROL, padx=12, pady=8,
+
             )
             row.pack(fill=tk.X, pady=4)
             top_line = tk.Frame(row, bg=_CARD_ALT)
@@ -1760,9 +1780,10 @@ class OpositeApp:
         grid.grid_columnconfigure(1, weight=1, uniform="settings-cards")
 
         def make_card(parent, title, description, row, column, columnspan=1):
-            card = tk.Frame(
-                parent, bg=_CARD, highlightbackground=_CARD_BORDER,
-                highlightthickness=1, padx=17, pady=15,
+            card = theme.RoundedFrame(
+                parent, fill=_CARD,
+                outline=_CARD_BORDER, radius=theme.RADIUS_CARD, padx=14, pady=11,
+
             )
             card.grid(
                 row=row, column=column, columnspan=columnspan,
