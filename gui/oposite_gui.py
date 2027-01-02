@@ -1325,8 +1325,7 @@ class OpositeApp:
         ).pack(side=tk.LEFT, padx=(0, 8))
 
     def _open_history_search(self):
-        # "Show me everything I ran against this domain" without
-        # scrolling the whole log by hand.
+        # Read historical records created by the retired scanner workflow.
         win = self.workspace.show_section(
             "Archived run history",
             "Legacy records from earlier scanner workflows. The current OPOSITE app manages Kali packages and does not create new scanner-run records.",
