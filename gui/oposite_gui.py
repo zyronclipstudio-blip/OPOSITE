@@ -1016,7 +1016,7 @@ class OpositeApp:
             "Tools catalogue",
             "Discover, download and install offensive-security packages into your local Kali Linux environment.",
         )
-        self._tools_panel = ToolsPanel(host)
+        self._tools_panel = ToolsPanel(host, on_setup=self._open_kali_setup)
         self._tools_panel.pack(fill=tk.BOTH, expand=True)
 
     def _set_active_target(self, target: str):
