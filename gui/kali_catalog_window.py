@@ -38,15 +38,12 @@ class KaliCatalogWindow:
         self._render()
 
     def _build(self):
+        theme.configure_widget_styles(self.win)
         style = ttk.Style(self.win)
-        try:
-            style.theme_use("clam")
-        except tk.TclError:
-            pass
         style.configure(
             "Kali.Treeview", background=theme.CARD, fieldbackground=theme.CARD,
-            foreground=theme.FG, borderwidth=0, rowheight=27,
-            font=("Segoe UI", 9),
+            foreground=theme.FG, borderwidth=0, rowheight=28,
+            font=theme.UI_FONT_SMALL,
         )
         style.configure(
             "Kali.Treeview.Heading", background=theme.CARD_ALT,
@@ -65,9 +62,10 @@ class KaliCatalogWindow:
         )
         shell.pack(fill=tk.BOTH, expand=True)
 
-        header = tk.Frame(
-            shell, bg=theme.CARD, padx=12, pady=9,
-            highlightthickness=1, highlightbackground=theme.CARD_BORDER,
+        header = theme.RoundedFrame(
+            shell, bg=theme.BG, fill=theme.CARD,
+            outline=theme.CARD_BORDER, radius=theme.RADIUS_CARD,
+            padx=12, pady=9,
         )
         header.pack(fill=tk.X)
         self.header = header
@@ -126,9 +124,10 @@ class KaliCatalogWindow:
         self._button(actions, "Install / update selected", self._install_selected, primary=True).pack(side=tk.LEFT, padx=(6, 0))
         self._button(actions, "Verify selected", self._verify_selected).pack(side=tk.LEFT, padx=(6, 0))
 
-        table_card = tk.Frame(
-            shell, bg=theme.CARD, padx=5, pady=5,
-            highlightthickness=1, highlightbackground=theme.CARD_BORDER,
+        table_card = theme.RoundedFrame(
+            shell, bg=theme.BG, fill=theme.CARD,
+            outline=theme.CARD_BORDER, radius=theme.RADIUS_CARD,
+            padx=5, pady=5,
         )
         table_card.pack(fill=tk.BOTH, expand=True)
         columns = ("tier", "category", "status", "description")
@@ -153,9 +152,10 @@ class KaliCatalogWindow:
         self.table.bind("<Double-1>", self._show_details)
         self.table.bind("<Configure>", self._fit_columns, add="+")
 
-        self.empty_state = tk.Frame(
-            table_card, bg=theme.CARD_ALT, padx=16, pady=12,
-            highlightthickness=1, highlightbackground=theme.CARD_BORDER,
+        self.empty_state = theme.RoundedFrame(
+            table_card, bg=theme.CARD, fill=theme.CARD_ALT,
+            outline=theme.CARD_BORDER, radius=theme.RADIUS_CONTROL,
+            padx=16, pady=12,
         )
         self.empty_title = tk.Label(
             self.empty_state, text="CATALOGUE NOT SYNCED",
@@ -172,9 +172,10 @@ class KaliCatalogWindow:
         )
         self.empty_message.pack(anchor="center", pady=(5, 0))
 
-        footer = tk.Frame(
-            shell, bg=theme.CARD, padx=10, pady=7,
-            highlightthickness=1, highlightbackground=theme.CARD_BORDER,
+        footer = theme.RoundedFrame(
+            shell, bg=theme.BG, fill=theme.CARD,
+            outline=theme.CARD_BORDER, radius=theme.RADIUS_CARD,
+            padx=10, pady=7,
         )
         footer.pack(fill=tk.X, pady=(8, 0))
         self.status_var = tk.StringVar()
@@ -257,7 +258,7 @@ class KaliCatalogWindow:
             fg="#17140b" if primary else theme.FG,
             activebackground=theme.GOLD_SOFT if primary else theme.CARD_HIGHLIGHT,
             activeforeground="#17140b" if primary else theme.FG,
-            relief=tk.FLAT, bd=0, padx=10, pady=5,
+            relief=tk.FLAT, bd=0, padx=9, pady=4,
             font=("Segoe UI", 8, "bold"), cursor="hand2",
         )
 
