@@ -42,7 +42,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from gui.tools_panel import ToolsPanel, _add_paste_menu  # noqa: E402
 from gui import theme  # noqa: E402
 from reporting import history as history_mod  # noqa: E402
-from reporting.health_score import compute_for_target  # noqa: E402
 from guardian import guardian  # noqa: E402
 from gui.legal_terms import TermsError, acceptance_is_current, format_terms, load_terms, write_acceptance_record  # noqa: E402
 
