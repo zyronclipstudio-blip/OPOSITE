@@ -47,6 +47,152 @@ SUCCESS = "#62c99b"
 WARNING = "#e3b45e"
 DANGER = "#e47770"
 
+# Shared spacing and shape tokens. Keep curves shallow and controls compact:
+# this is a precision desktop workspace, not a stack of oversized pills.
+SPACE_2XS = 2
+SPACE_XS = 4
+SPACE_SM = 6
+SPACE_MD = 10
+SPACE_LG = 14
+SPACE_XL = 18
+RADIUS_CONTROL = 6
+RADIUS_CARD = 9
+RADIUS_HERO = 11
+
+
+class RoundedFrame(tk.Frame):
+    """Frame with a small, smoothly rounded card surface behind its children.
+
+    Child widgets should use the frame's normal padx/pady so they stay clear
+    of the curved corners. The Canvas is lowered behind those widgets.
+    """
+
+    def __init__(
+        self, master, *, fill, outline=None, radius=RADIUS_CARD,
+        border_width=1, **kwargs,
+    ):
+        background = kwargs.pop("bg", kwargs.pop("background", None))
+        if background is None:
+            try:
+                background = master.cget("bg")
+            except (tk.TclError, AttributeError):
+                background = BG
+        super().__init__(
+            master, bg=background, bd=0, highlightthickness=0, **kwargs,
+        )
+        self._surface_fill = fill
+        self._surface_outline = outline or CARD_BORDER
+        self._surface_radius = max(3, int(radius))
+        self._surface_border_width = max(0, int(border_width))
+        self._surface_canvas = tk.Canvas(
+            self, bg=background, bd=0, highlightthickness=0,
+            takefocus=0, relief=tk.FLAT,
+        )
+        self._surface_canvas.place(x=0, y=0, relwidth=1, relheight=1)
+        self._surface_canvas.lower()
+        self.bind("<Configure>", self._draw_surface, add="+")
+
+    def _draw_surface(self, event=None):
+        width = max(0, int(event.width if event else self.winfo_width()))
+        height = max(0, int(event.height if event else self.winfo_height()))
+        canvas = self._surface_canvas
+        canvas.delete("surface")
+        if width < 4 or height < 4:
+            return
+        inset = self._surface_border_width / 2
+        left = inset
+        top = inset
+        right = max(left + 1, width - inset)
+        bottom = max(top + 1, height - inset)
+        radius = min(
+            self._surface_radius,
+            max(2, (right - left) / 2),
+            max(2, (bottom - top) / 2),
+        )
+        points = (
+            left + radius, top,
+            right - radius, top,
+            right - radius / 2, top,
+            right, top + radius / 2,
+            right, top + radius,
+            right, bottom - radius,
+            right, bottom - radius / 2,
+            right - radius / 2, bottom,
+            right - radius, bottom,
+            left + radius, bottom,
+            left + radius / 2, bottom,
+            left, bottom - radius / 2,
+            left, bottom - radius,
+            left, top + radius,
+            left, top + radius / 2,
+            left + radius / 2, top,
+        )
+        canvas.create_polygon(
+            points, smooth=True, splinesteps=16,
+            fill=self._surface_fill,
+            outline=self._surface_outline if self._surface_border_width else "",
+            width=self._surface_border_width,
+            tags="surface",
+        )
+
+
+def configure_widget_styles(root):
+    """Apply one compact graphite/gold style to shared ttk controls."""
+    style = ttk.Style(root)
+    try:
+        style.theme_use("clam")
+    except tk.TclError:
+        pass
+    style.configure(
+        "TButton", background=CARD_ALT, foreground=FG,
+        borderwidth=0, relief=tk.FLAT, padding=(10, 5),
+        font=UI_FONT_BOLD,
+    )
+    style.map(
+        "TButton",
+        background=[("disabled", PANEL), ("pressed", CARD_HIGHLIGHT), ("active", CARD_HIGHLIGHT)],
+        foreground=[("disabled", MUTED), ("active", FG)],
+    )
+    style.configure(
+        "TEntry", fieldbackground=CARD_ALT, foreground=FG,
+        bordercolor=BORDER, lightcolor=GOLD_SOFT, darkcolor=BORDER,
+        padding=(8, 4), relief=tk.FLAT,
+    )
+    style.map(
+        "TEntry",
+        bordercolor=[("focus", GOLD_SOFT)],
+        lightcolor=[("focus", GOLD_SOFT)],
+    )
+    style.configure(
+        "TCombobox", fieldbackground=CARD_ALT, background=CARD_ALT,
+        foreground=FG, arrowcolor=GOLD_SOFT, bordercolor=BORDER,
+        padding=(7, 4), relief=tk.FLAT,
+    )
+    style.map(
+        "TCombobox",
+        fieldbackground=[("readonly", CARD_ALT), ("focus", CARD_ALT)],
+        foreground=[("readonly", FG)],
+        bordercolor=[("focus", GOLD_SOFT)],
+    )
+    style.configure(
+        "Treeview", background=CARD_ALT, fieldbackground=CARD_ALT,
+        foreground=FG, borderwidth=0, rowheight=28, font=UI_FONT_SMALL,
+    )
+    style.map(
+        "Treeview",
+        background=[("selected", CARD_HIGHLIGHT)],
+        foreground=[("selected", GOLD_SOFT)],
+    )
+    style.configure(
+        "Treeview.Heading", background=CARD, foreground=MUTED,
+        relief=tk.FLAT, borderwidth=0, padding=(8, 5),
+        font=UI_FONT_BOLD,
+    )
+    style.configure(
+        "Vertical.TScrollbar", background=PANEL_ALT,
+        troughcolor=BG, arrowcolor=MUTED, borderwidth=0,
+    )
+
 
 def configure_fonts(root):
     """Set consistent defaults before any desktop widgets are created."""
