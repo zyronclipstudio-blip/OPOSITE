@@ -34,8 +34,12 @@ class KaliCatalogWindow:
         self.verification_results: dict[str, dict] = {}
         self._busy = False
         self._build()
-        self._set_status("Connect to Kali and sync its official package groups.")
+        self._set_status("Checking whether local Kali is ready…")
         self._render()
+        self.empty_message.configure(
+            text="Checking for your local Kali Linux environment. If it is ready, OPOSITE will sync the catalogue automatically."
+        )
+        self.win.after(120, self._auto_sync_if_ready)
 
     def _build(self):
         theme.configure_widget_styles(self.win)
@@ -328,6 +332,44 @@ class KaliCatalogWindow:
                 pass
 
         threading.Thread(target=worker, daemon=True).start()
+    def _auto_sync_if_ready(self):
+        """Load the catalogue automatically when a usable Kali WSL2 exists."""
+        if self._busy or self.tools:
+            return
+
+        def worker():
+            try:
+                environment = inspect_environment()
+            except Exception as exc:
+                environment = None
+                error = str(exc)
+            else:
+                error = None
+
+            def finish():
+                if not self.win.winfo_exists() or self.tools:
+                    return
+                if environment and environment.kali_installed and environment.kali_wsl_version == 2:
+                    self._sync()
+                    return
+                detail = (
+                    f"{environment.summary}: {environment.detail}"
+                    if environment else f"Kali detection failed: {error}"
+                )
+                self._set_status(detail)
+                self.empty_title.configure(text="KALI SETUP REQUIRED")
+                self.empty_message.configure(
+                    text=f"{detail} Open Kali Linux Setup, finish setup, then choose Sync catalogue."
+                )
+                self.empty_state.place(relx=0.5, rely=0.5, anchor="center")
+
+            try:
+                self.win.after(0, finish)
+            except (tk.TclError, RuntimeError):
+                pass
+
+        threading.Thread(target=worker, daemon=True).start()
+
     def _sync(self):
         if self._busy:
             return
