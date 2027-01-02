@@ -188,9 +188,9 @@ class DesktopWorkspace:
 
         # Give the empty explorer a clear, useful state instead of a large
         # blank panel. It disappears as soon as a real folder is opened.
-        self.explorer_empty = tk.Frame(
-            self.tree_host, bg=_CARD_ALT,
-            highlightthickness=1, highlightbackground=_CARD_BORDER,
+        self.explorer_empty = theme.RoundedFrame(
+            self.tree_host, bg=_CARD, fill=_CARD_ALT,
+            outline=_CARD_BORDER, radius=theme.RADIUS_CARD,
             padx=13, pady=14,
         )
         tk.Label(
@@ -276,8 +276,11 @@ class DesktopWorkspace:
             ("Authorized scope", "Manage approved targets", self.app._open_scope_manager),
             ("Recent activity", "Review recent activity", self.app._open_history_search),
         ):
-            item = tk.Frame(library_panel, bg=_CARD_ALT, highlightthickness=1,
-                            highlightbackground=_CARD_BORDER, padx=10, pady=9)
+            item = theme.RoundedFrame(
+                library_panel, bg=_CARD, fill=_CARD_ALT,
+                outline=_CARD_BORDER, radius=theme.RADIUS_CONTROL,
+                padx=10, pady=8,
+            )
             item.pack(fill=tk.X, pady=4)
             tk.Button(item, text=label, bg=_CARD_ALT, fg=_GOLD_SOFT,
                       activebackground=_CARD_ALT, activeforeground=_GOLD,
@@ -287,14 +290,12 @@ class DesktopWorkspace:
                      font=("Segoe UI", 8), anchor="w").pack(fill=tk.X, pady=(3, 0))
 
     def _configure_ttk(self):
+        theme.configure_widget_styles(self.root)
         style = ttk.Style(self.root)
-        try:
-            style.theme_use("clam")
-        except tk.TclError:
-            pass
         style.configure(
             "Treeview", background=_CARD_ALT, fieldbackground=_CARD_ALT,
-            foreground=_FG, borderwidth=0, relief=tk.FLAT, rowheight=25, font=_UI,
+            foreground=_FG, borderwidth=0, relief=tk.FLAT,
+            rowheight=28, font=theme.UI_FONT_SMALL,
         )
         # Remove the default bright Windows tree outline; the sidebar
         # already defines its boundary and should read as one surface.
@@ -312,7 +313,7 @@ class DesktopWorkspace:
         button = tk.Button(
             parent, text=label, bg=_PANEL, fg=_MUTED,
             activebackground=_CARD_ALT, activeforeground=_FG,
-            relief=tk.FLAT, bd=0, padx=12, pady=6,
+            relief=tk.FLAT, bd=0, padx=10, pady=5,
             font=_UI_BOLD, cursor="hand2", command=command,
         )
         button.pack(side=tk.LEFT, padx=2, pady=4)
@@ -414,10 +415,10 @@ class DesktopWorkspace:
         for child in self.editor.winfo_children():
             child.destroy()
         page = tk.Frame(self.editor, bg=_BG)
-        page.pack(fill=tk.BOTH, expand=True, padx=26, pady=22)
+        page.pack(fill=tk.BOTH, expand=True, padx=20, pady=16)
         self._record_smoke_section(title)
         heading = tk.Frame(page, bg=_BG)
-        heading.pack(fill=tk.X, pady=(0, 18))
+        heading.pack(fill=tk.X, pady=(0, 14))
         tk.Label(
             heading, text="OPOSITE  /  WORKSPACE", bg=_BG, fg=_GOLD_SOFT,
             font=("Segoe UI", 8, "bold"),
@@ -439,10 +440,10 @@ class DesktopWorkspace:
         for child in self.editor.winfo_children():
             child.destroy()
         welcome = tk.Frame(self.editor, bg=_BG)
-        welcome.pack(fill=tk.BOTH, expand=True, padx=24, pady=12)
-        hero = tk.Frame(
-            welcome, bg=_CARD, highlightbackground=_CARD_BORDER,
-            highlightthickness=1, padx=18, pady=11,
+        welcome.pack(fill=tk.BOTH, expand=True, padx=20, pady=12)
+        hero = theme.RoundedFrame(
+            welcome, bg=_BG, fill=_CARD, outline=_CARD_BORDER,
+            radius=theme.RADIUS_HERO, padx=16, pady=10,
         )
         hero.pack(fill=tk.X, pady=(0, 12))
         hero_copy = tk.Frame(hero, bg=_CARD)
@@ -507,9 +508,9 @@ class DesktopWorkspace:
 
         # Keep the quick actions compact enough to remain visible in the
         # workspace while retaining readable titles and descriptions.
-        actions = tk.Frame(
-            welcome, bg=_CARD, highlightbackground=_CARD_BORDER,
-            highlightthickness=1, padx=5, pady=4,
+        actions = theme.RoundedFrame(
+            welcome, bg=_BG, fill=_CARD, outline=_CARD_BORDER,
+            radius=theme.RADIUS_CARD, padx=5, pady=4,
         )
         actions.pack(anchor="w", fill=tk.X)
         self.welcome_actions = actions
@@ -522,9 +523,10 @@ class DesktopWorkspace:
             ("Recent Activity", "Review recent activity and history.", self.app._open_history_search),
         )
         for index, (title, detail, command) in enumerate(action_items):
-            row = tk.Frame(
-                actions, bg=_CARD_ALT, highlightbackground=_CARD_BORDER,
-                highlightthickness=1, cursor="hand2", padx=7, pady=5,
+            row = theme.RoundedFrame(
+                actions, bg=_CARD, fill=_CARD_ALT,
+                outline=_CARD_BORDER, radius=theme.RADIUS_CONTROL,
+                cursor="hand2", padx=8, pady=6,
             )
             row.grid(
                 row=index // 2, column=index % 2, sticky="nsew",
