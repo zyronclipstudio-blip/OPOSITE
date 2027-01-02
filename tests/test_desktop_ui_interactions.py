@@ -102,7 +102,7 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
 
         expected = (
             "Tools catalogue",
-            "Run history",
+            "Archived run history",
             "Authorized scope",
             "Help center",
             "Settings",
@@ -115,12 +115,12 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
 
         dashboard = next(
             widget for widget in self._walk(self.app._header_actions)
-            if isinstance(widget, tk.Button) and widget.cget("text") == "Dashboard"
+            if isinstance(widget, tk.Button) and widget.cget("text") == "Scope"
         )
         self.assertTrue(dashboard.cget("command"))
         dashboard.invoke()
         self.root.update()
-        self.assertEqual(workspace.active_section, "Security dashboard")
+        self.assertEqual(workspace.active_section, "Scope overview")
 
     def test_welcome_quick_actions_are_connected(self):
         with mock.patch("gui.oposite_gui.guardian.load_scope", return_value=[]):
@@ -132,7 +132,7 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
                 }
 
             buttons = buttons_by_label()
-            for label in ("Discover Tools", "Kali Linux Setup", "Authorized Scope", "Recent Activity"):
+            for label in ("Discover Tools", "Kali Linux Setup", "Authorized Scope", "Archived History"):
                 self.assertIn(label, buttons)
                 self.assertTrue(buttons[label].cget("command"))
 
@@ -157,20 +157,20 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             self.root.update()
 
             buttons = buttons_by_label()
-            buttons["Recent Activity"].invoke()
+            buttons["Archived History"].invoke()
             self.root.update()
-            self.assertEqual(self.app.workspace.active_section, "Run history")
+            self.assertEqual(self.app.workspace.active_section, "Archived run history")
 
             self.assertFalse(hasattr(self.app, "entry"), "The OPOSITE command runner must remain retired.")
 
-    def test_dashboard_empty_state_action_opens_scope_manager(self):
+    def test_scope_overview_manage_action_opens_scope_manager(self):
         with mock.patch("gui.oposite_gui.guardian.load_scope", return_value=[]):
             self.app._open_dashboard()
             self.root.update()
             button = next(
                 widget for widget in self._walk(self.app.workspace.editor)
                 if isinstance(widget, tk.Button)
-                and widget.cget("text") == "Manage authorized scope"
+                and widget.cget("text") == "Manage saved scope"
             )
             self.assertTrue(button.cget("command"))
             button.invoke()
@@ -262,24 +262,26 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
                 for window in self._top_levels()
             ))
 
-    def test_dashboard_shows_authorized_target_health_cards(self):
-        health = SimpleNamespace(
-            score=82, grade="A", scans_run=2, total_findings=1, note="Saved scan data",
-        )
-        with (
-            mock.patch("gui.oposite_gui.guardian.load_scope", return_value=["owned.example"]),
-            mock.patch("gui.oposite_gui.compute_for_target", return_value=health),
+    def test_scope_overview_shows_saved_records_without_claiming_health_status(self):
+        with mock.patch(
+            "gui.oposite_gui.guardian.load_scope",
+            return_value=["owned.example"],
         ):
             self.app._open_dashboard()
             self.root.update()
             labels = [
-                widget.cget("text")
+                str(widget.cget("text"))
                 for widget in self._walk(self.app.workspace.editor)
                 if isinstance(widget, tk.Label)
             ]
-            self.assertIn("AUTHORIZED TARGETS", labels)
-            self.assertTrue(any("82/100" in str(value) for value in labels))
-            self.assertTrue(any("owned.example" == str(value) for value in labels))
+            self.assertIn("SAVED TARGET RECORDS", labels)
+            self.assertIn("1", labels)
+            self.assertIn("owned.example", labels)
+            self.assertTrue(any(
+                "does not technically block out-of-scope commands in Kali" in value
+                for value in labels
+            ))
+            self.assertFalse(any("82/100" in value for value in labels))
 
     def test_settings_descriptions_wrap_to_each_card_at_minimum_window_width(self):
         self.root.geometry("820x520+30+30")
