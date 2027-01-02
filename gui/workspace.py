@@ -403,8 +403,12 @@ class DesktopWorkspace:
         self._show_welcome()
 
     def _record_smoke_section(self, title: str) -> None:
-        """Expose the active section only to an explicitly enabled GUI smoke run."""
+        """Keep the visible workspace tab in sync with the active section."""
         self.active_section = title
+        tab = getattr(self, "_welcome_tab", None)
+        if tab is not None and tab.winfo_exists():
+            label = "Welcome" if title == "Welcome" else title
+            tab.configure(text=f"⌂  {label}", command=self._show_welcome)
         state_file = os.environ.get("OPOSITE_GUI_SMOKE_STATE_FILE")
         if state_file:
             Path(state_file).write_text(title, encoding="utf-8")
@@ -427,10 +431,18 @@ class DesktopWorkspace:
             heading, text=title, bg=_BG, fg=_FG,
             font=("Segoe UI", 19, "bold"),
         ).pack(anchor="w", pady=(0, 4))
-        tk.Label(
+        subtitle_label = tk.Label(
             heading, text=subtitle, bg=_BG, fg=_MUTED,
-            font=theme.UI_FONT, wraplength=820, justify=tk.LEFT,
-        ).pack(anchor="w")
+            font=theme.UI_FONT, wraplength=640, justify=tk.LEFT,
+        )
+        subtitle_label.pack(anchor="w")
+        heading.bind(
+            "<Configure>",
+            lambda event: subtitle_label.configure(
+                wraplength=max(220, event.width - 8)
+            ),
+            add="+",
+        )
         # Section content supplies its own card so the shared shell does not
         # create nested panels or waste the limited vertical workspace.
         return page
