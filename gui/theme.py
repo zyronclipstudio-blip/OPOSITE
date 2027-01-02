@@ -90,7 +90,7 @@ class RoundedFrame(tk.Frame):
             takefocus=0, relief=tk.FLAT,
         )
         self._surface_canvas.place(x=0, y=0, relwidth=1, relheight=1)
-        self._surface_canvas.lower()
+        self._surface_canvas.tk.call("lower", self._surface_canvas._w)
         self.bind("<Configure>", self._draw_surface, add="+")
 
     def _draw_surface(self, event=None):
