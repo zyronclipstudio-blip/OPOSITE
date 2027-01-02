@@ -76,7 +76,8 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
     def test_desktop_gui_manages_kali_but_does_not_execute_scanners(self):
         self.assertNotIn("from cli import handle_input", DESKTOP_SOURCE)
         self.assertNotIn("registry.run(", DESKTOP_SOURCE)
-        self.assertIn("ToolsPanel(host)", DESKTOP_SOURCE)
+        self.assertIn("self._tools_panel = ToolsPanel(host)", DESKTOP_SOURCE)
+        self.assertIn("self._tools_panel.pack(fill=tk.BOTH, expand=True)", DESKTOP_SOURCE)
         self.assertIn("Open Kali terminal", KALI_CATALOG_SOURCE)
 
     def test_optional_connectivity_checks_are_scheduled_after_window_creation(self):
