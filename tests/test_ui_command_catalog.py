@@ -68,7 +68,9 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
         self.assertIn("Extract the folder, then run OPOSITE.exe", DOWNLOAD_SOURCE)
 
     def test_tools_page_uses_embedded_kali_catalogue_not_legacy_registry(self):
-        self.assertIn("KaliCatalogWindow(self, embedded=True)", TOOLS_PANEL_SOURCE)
+        self.assertIn("KaliCatalogWindow(", TOOLS_PANEL_SOURCE)
+        self.assertIn("embedded=True", TOOLS_PANEL_SOURCE)
+        self.assertIn("on_setup=on_setup", TOOLS_PANEL_SOURCE)
         self.assertNotIn("from engine import registry", TOOLS_PANEL_SOURCE)
         self.assertIn("embedded: bool = False", KALI_CATALOG_SOURCE)
         self.assertIn("self.win = master if embedded else tk.Toplevel(master)", KALI_CATALOG_SOURCE)
@@ -76,7 +78,7 @@ class WindowsDesktopExperienceTests(unittest.TestCase):
     def test_desktop_gui_manages_kali_but_does_not_execute_scanners(self):
         self.assertNotIn("from cli import handle_input", DESKTOP_SOURCE)
         self.assertNotIn("registry.run(", DESKTOP_SOURCE)
-        self.assertIn("self._tools_panel = ToolsPanel(host)", DESKTOP_SOURCE)
+        self.assertIn("self._tools_panel = ToolsPanel(host, on_setup=self._open_kali_setup)", DESKTOP_SOURCE)
         self.assertIn("self._tools_panel.pack(fill=tk.BOTH, expand=True)", DESKTOP_SOURCE)
         self.assertIn("Open Kali terminal", KALI_CATALOG_SOURCE)
 
