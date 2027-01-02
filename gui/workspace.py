@@ -435,7 +435,7 @@ class DesktopWorkspace:
             heading, text=subtitle, bg=_BG, fg=_MUTED,
             font=theme.UI_FONT, wraplength=640, justify=tk.LEFT,
         )
-        subtitle_label.pack(anchor="w")
+        subtitle_label.pack(anchor="w", fill=tk.X)
         heading.bind(
             "<Configure>",
             lambda event: subtitle_label.configure(
