@@ -94,47 +94,55 @@ class RoundedFrame(tk.Frame):
         self.bind("<Configure>", self._draw_surface, add="+")
 
     def _draw_surface(self, event=None):
-        width = max(0, int(event.width if event else self.winfo_width()))
-        height = max(0, int(event.height if event else self.winfo_height()))
         canvas = self._surface_canvas
-        canvas.delete("surface")
-        if width < 4 or height < 4:
+        try:
+            # Tk can deliver a queued Configure event while a parent is being
+            # destroyed. The child Canvas may already be gone at that point.
+            if not self.winfo_exists() or not canvas.winfo_exists():
+                return
+            width = max(0, int(event.width if event else self.winfo_width()))
+            height = max(0, int(event.height if event else self.winfo_height()))
+            canvas.delete("surface")
+            if width < 4 or height < 4:
+                return
+            inset = self._surface_border_width / 2
+            left = inset
+            top = inset
+            right = max(left + 1, width - inset)
+            bottom = max(top + 1, height - inset)
+            radius = min(
+                self._surface_radius,
+                max(2, (right - left) / 2),
+                max(2, (bottom - top) / 2),
+            )
+            points = (
+                left + radius, top,
+                right - radius, top,
+                right - radius / 2, top,
+                right, top + radius / 2,
+                right, top + radius,
+                right, bottom - radius,
+                right, bottom - radius / 2,
+                right - radius / 2, bottom,
+                right - radius, bottom,
+                left + radius, bottom,
+                left + radius / 2, bottom,
+                left, bottom - radius / 2,
+                left, bottom - radius,
+                left, top + radius,
+                left, top + radius / 2,
+                left + radius / 2, top,
+            )
+            canvas.create_polygon(
+                points, smooth=True, splinesteps=16,
+                fill=self._surface_fill,
+                outline=self._surface_outline if self._surface_border_width else "",
+                width=self._surface_border_width,
+                tags="surface",
+            )
+        except tk.TclError:
+            # Ignore only teardown races; the widget is already being removed.
             return
-        inset = self._surface_border_width / 2
-        left = inset
-        top = inset
-        right = max(left + 1, width - inset)
-        bottom = max(top + 1, height - inset)
-        radius = min(
-            self._surface_radius,
-            max(2, (right - left) / 2),
-            max(2, (bottom - top) / 2),
-        )
-        points = (
-            left + radius, top,
-            right - radius, top,
-            right - radius / 2, top,
-            right, top + radius / 2,
-            right, top + radius,
-            right, bottom - radius,
-            right, bottom - radius / 2,
-            right - radius / 2, bottom,
-            right - radius, bottom,
-            left + radius, bottom,
-            left + radius / 2, bottom,
-            left, bottom - radius / 2,
-            left, bottom - radius,
-            left, top + radius,
-            left, top + radius / 2,
-            left + radius / 2, top,
-        )
-        canvas.create_polygon(
-            points, smooth=True, splinesteps=16,
-            fill=self._surface_fill,
-            outline=self._surface_outline if self._surface_border_width else "",
-            width=self._surface_border_width,
-            tags="surface",
-        )
 
 
 def configure_widget_styles(root):
