@@ -1187,14 +1187,22 @@ class OpositeApp:
             anchor="w", padx=10, pady=7,
         )
         active_target_label.pack(fill=tk.X, padx=14, pady=(0, 8))
-        tk.Label(
+        scope_note = tk.Label(
             content, text=(
                 "Saved targets help organize authorized work. OPOSITE does not verify permission "
                 "or technically restrict commands you launch directly in Kali."
             ),
             bg=_PANEL, fg=_MUTED, font=("Segoe UI", 9), anchor="w", justify=tk.LEFT,
-            wraplength=390,
-        ).pack(fill=tk.X, padx=14, pady=(0, 10))
+            wraplength=340,
+        )
+        scope_note.pack(fill=tk.X, padx=14, pady=(0, 10))
+        scope_note.bind(
+            "<Configure>",
+            lambda event: scope_note.configure(
+                wraplength=max(220, event.width - 8)
+            ),
+            add="+",
+        )
 
         list_frame = theme.RoundedFrame(
             content, fill=_CARD_ALT,
