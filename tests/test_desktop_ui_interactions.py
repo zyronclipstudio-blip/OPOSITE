@@ -393,6 +393,37 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             ("tier", "category", "status", "description"),
         )
 
+
+    def test_catalogue_auto_syncs_and_reports_setup_blockers_without_fake_tools(self):
+        from gui.kali_catalog_window import KaliCatalogWindow
+
+        with mock.patch.object(KaliCatalogWindow, "_sync") as sync:
+            catalogue = KaliCatalogWindow(self.root, embedded=True)
+            catalogue._auto_sync()
+            sync.assert_called_once_with(show_errors=False)
+
+        catalogue._sync_error = "Kali Linux is not installed: WSL is available, but Kali is missing."
+        catalogue._render()
+        self.root.update()
+        self.assertEqual(catalogue.empty_title.cget("text"), "KALI SETUP REQUIRED")
+        self.assertIn("Kali Linux is not installed", catalogue.empty_message.cget("text"))
+        self.assertEqual(catalogue.count_var.get(), "0 shown · 0 discovered")
+
+    def test_workspace_section_subtitle_wraps_to_available_width(self):
+        workspace = self.app.workspace
+        workspace.show_section(
+            "Authorized scope",
+            "Keep a record of systems you own or have permission to assess. " * 5,
+        )
+        self.root.update()
+        heading = workspace.editor.winfo_children()[0].winfo_children()[0]
+        subtitle = heading.winfo_children()[-1]
+        self.assertGreater(subtitle.winfo_width(), 0)
+        self.assertLessEqual(
+            int(subtitle.cget("wraplength")),
+            heading.winfo_width() + 2,
+        )
+
     def test_tool_catalogue_empty_state_and_columns_fit_minimum_window(self):
         self.root.geometry("820x520+30+30")
         self.root.update()
