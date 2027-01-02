@@ -70,18 +70,32 @@ class KaliCatalogWindow:
             highlightthickness=1, highlightbackground=theme.CARD_BORDER,
         )
         header.pack(fill=tk.X)
+        self.header = header
+        self.header_copy = tk.Frame(header, bg=theme.CARD)
+        self.header_copy.pack(side=tk.LEFT, fill=tk.X, expand=True)
         tk.Label(
-            header, text="KALI TOOL CATALOGUE", bg=theme.CARD,
+            self.header_copy, text="KALI TOOL CATALOGUE", bg=theme.CARD,
             fg=theme.GOLD_SOFT, font=("Segoe UI", 9, "bold"),
         ).pack(side=tk.LEFT)
-        tk.Label(
-            header, text="Official Kali package groups · WSL2",
+        self.header_subtitle = tk.Label(
+            self.header_copy, text="Official Kali package groups · WSL2",
             bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 8),
-        ).pack(side=tk.LEFT, padx=(12, 0))
-        self.sync_button = self._button(header, "Sync catalogue", self._sync)
+        )
+        self.header_subtitle.pack(side=tk.LEFT, padx=(12, 0))
+        self.header_actions = tk.Frame(header, bg=theme.CARD)
+        self.header_actions.pack(side=tk.RIGHT)
+        self.sync_button = self._button(self.header_actions, "Sync catalogue", self._sync)
         self.sync_button.pack(side=tk.RIGHT)
-        self._button(header, "Update package lists", self._refresh_indexes).pack(side=tk.RIGHT, padx=(0, 6))
-        self._button(header, "Open Kali terminal", self._open_kali_terminal).pack(side=tk.RIGHT, padx=(0, 6))
+        self.update_lists_button = self._button(
+            self.header_actions, "Update package lists", self._refresh_indexes,
+        )
+        self.update_lists_button.pack(side=tk.RIGHT, padx=(0, 6))
+        self.open_terminal_button = self._button(
+            self.header_actions, "Open Kali terminal", self._open_kali_terminal,
+        )
+        self.open_terminal_button.pack(side=tk.RIGHT, padx=(0, 6))
+        self._header_stacked = None
+        header.bind("<Configure>", self._fit_header, add="+")
 
         search_row = tk.Frame(shell, bg=theme.BG)
         search_row.pack(fill=tk.X, pady=(9, 7))
@@ -129,7 +143,7 @@ class KaliCatalogWindow:
         self.table.heading("description", text="DESCRIPTION")
         self.table.column("#0", width=125, minwidth=115, stretch=False)
         self.table.column("tier", width=65, minwidth=60, stretch=False, anchor="center")
-        self.table.column("category", width=105, minwidth=90, stretch=False)
+        self.table.column("category", width=0, minwidth=0, stretch=False)
         self.table.column("status", width=75, minwidth=65, stretch=False, anchor="center")
         self.table.column("description", width=130, minwidth=120, stretch=False)
         scroll = ttk.Scrollbar(table_card, orient="vertical", command=self.table.yview)
@@ -174,20 +188,61 @@ class KaliCatalogWindow:
             fg=theme.GOLD_SOFT, font=("Segoe UI", 8, "bold"),
         ).pack(side=tk.RIGHT)
 
+    def _fit_header(self, _event=None):
+        """Stack catalogue actions when a narrow window cannot fit one row."""
+        available = self.header.winfo_width() - 24
+        if available <= 0:
+            return
+        required = (
+            self.header_copy.winfo_reqwidth()
+            + self.header_actions.winfo_reqwidth()
+            + 12
+        )
+        stacked = available < required
+        if stacked == self._header_stacked:
+            return
+
+        if stacked:
+            self.header_copy.pack_configure(
+                side=tk.TOP, anchor="w", fill=tk.X, expand=False,
+            )
+            self.header_actions.pack_configure(
+                side=tk.TOP, anchor="e", fill=tk.X, pady=(7, 0),
+            )
+        else:
+            self.header_copy.pack_configure(
+                side=tk.LEFT, anchor="w", fill=tk.X, expand=True,
+            )
+            self.header_actions.pack_configure(
+                side=tk.RIGHT, anchor="e", fill=tk.NONE, pady=0,
+            )
+        self._header_stacked = stacked
+
     def _fit_columns(self, _event=None):
-        """Keep every catalogue column visible at the minimum window size."""
+        """Keep useful catalogue columns visible at compact and wide sizes."""
         available = self.table.winfo_width() - 4
         if available <= 0:
             return
 
-        package_width = max(115, min(190, int(available * 0.25)))
-        tier_width = max(60, min(84, int(available * 0.13)))
-        category_width = max(90, min(160, int(available * 0.21)))
-        status_width = max(65, min(96, int(available * 0.15)))
-        description_width = max(
-            120,
-            available - package_width - tier_width - category_width - status_width,
-        )
+        if available < 500:
+            # Category is also shown in each tool's details panel. Hide it in
+            # compact mode so Description remains readable without scrolling.
+            package_width = max(112, min(170, int(available * 0.28)))
+            tier_width = max(58, min(78, int(available * 0.14)))
+            category_width = 0
+            status_width = max(66, min(84, int(available * 0.16)))
+            description_width = max(
+                140, available - package_width - tier_width - status_width,
+            )
+        else:
+            package_width = max(115, min(190, int(available * 0.25)))
+            tier_width = max(60, min(84, int(available * 0.13)))
+            category_width = max(90, min(160, int(available * 0.21)))
+            status_width = max(65, min(96, int(available * 0.15)))
+            description_width = max(
+                120,
+                available - package_width - tier_width - category_width - status_width,
+            )
 
         self.table.column("#0", width=package_width)
         self.table.column("tier", width=tier_width)

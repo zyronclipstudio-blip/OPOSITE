@@ -281,6 +281,29 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
             self.assertTrue(any("82/100" in str(value) for value in labels))
             self.assertTrue(any("owned.example" == str(value) for value in labels))
 
+    def test_settings_descriptions_wrap_to_each_card_at_minimum_window_width(self):
+        self.root.geometry("820x520+30+30")
+        self.root.update()
+        self.app._open_settings()
+        self.root.update()
+        descriptions = [
+            widget for widget in self._walk(self.app.workspace.editor)
+            if isinstance(widget, tk.Label)
+            and str(widget.cget("text")).startswith((
+                "Choose the accent used throughout OPOSITE.",
+                "All released Standard and Pro tools are available",
+            ))
+        ]
+        self.assertEqual(len(descriptions), 2)
+        for label in descriptions:
+            with self.subTest(text=label.cget("text")[:32]):
+                self.assertGreater(label.winfo_width(), 0)
+                self.assertLessEqual(
+                    int(label.cget("wraplength")),
+                    label.winfo_width() + 2,
+                    "Settings text must wrap to the available card width.",
+                )
+
     def test_settings_buttons_are_clickable_without_writing_user_settings(self):
         with (
             mock.patch("gui.oposite_gui.theme.set_accent") as set_accent,
@@ -373,6 +396,31 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
                     catalogue.table.winfo_width() + 2,
                     "Catalogue columns must fit without horizontal clipping.",
                 )
+                if geometry.startswith("820x"):
+                    self.assertEqual(
+                        int(catalogue.table.column("category", "width")), 0,
+                        "Category should collapse in compact mode so descriptions remain visible.",
+                    )
+                    self.assertGreaterEqual(
+                        int(catalogue.table.column("description", "width")), 140,
+                    )
+                else:
+                    self.assertGreater(int(catalogue.table.column("category", "width")), 0)
+
+                header_copy = catalogue.header_copy
+                header_actions = catalogue.header_actions
+                if catalogue._header_stacked:
+                    self.assertGreaterEqual(
+                        header_actions.winfo_rooty(),
+                        header_copy.winfo_rooty() + header_copy.winfo_height() - 1,
+                        "Header actions must move below the title instead of overlapping it.",
+                    )
+                else:
+                    self.assertGreaterEqual(
+                        header_actions.winfo_rootx(),
+                        header_copy.winfo_rootx() + header_copy.winfo_width() - 1,
+                        "Header actions must remain separate from the title and subtitle.",
+                    )
 
     def test_tool_catalogue_header_and_package_actions_are_wired_without_running_them(self):
         self.app._open_tools_panel()

@@ -1773,11 +1773,19 @@ class OpositeApp:
                 card, text=title.upper(), bg=_CARD, fg=_GOLD,
                 font=("Segoe UI", 9, "bold"), anchor="w",
             ).pack(fill=tk.X)
-            tk.Label(
+            description_label = tk.Label(
                 card, text=description, bg=_CARD, fg=_MUTED,
                 font=("Segoe UI", 9), anchor="w", justify=tk.LEFT,
                 wraplength=360,
-            ).pack(fill=tk.X, pady=(5, 12))
+            )
+            description_label.pack(fill=tk.X, pady=(5, 12))
+            card.bind(
+                "<Configure>",
+                lambda event, label=description_label: label.configure(
+                    wraplength=max(150, min(360, event.width - 38))
+                ),
+                add="+",
+            )
             return card
 
         appearance = make_card(
@@ -1812,12 +1820,20 @@ class OpositeApp:
             bg=_CARD_ALT, fg=theme.SUCCESS,
             font=("Segoe UI", 8, "bold"), padx=10, pady=6,
         ).pack(anchor="w", pady=(0, 9))
-        tk.Label(
+        beta_description = tk.Label(
             beta,
             text="All released Standard and Pro tools are available without a licence key or payment during beta. Pro Max is not part of this release.",
             bg=_CARD, fg=_FG, font=_FONT, wraplength=340,
             justify=tk.LEFT, anchor="w",
-        ).pack(fill=tk.X)
+        )
+        beta_description.pack(fill=tk.X)
+        beta.bind(
+            "<Configure>",
+            lambda event: beta_description.configure(
+                wraplength=max(150, min(340, event.width - 38))
+            ),
+            add="+",
+        )
 
         reports = make_card(
             grid, "Reports and records",
