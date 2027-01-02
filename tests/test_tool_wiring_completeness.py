@@ -28,7 +28,9 @@ class ToolWiringCompletenessTests(unittest.TestCase):
 
     def test_main_tools_page_is_the_embedded_kali_catalogue(self):
         panel = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
-        self.assertIn("KaliCatalogWindow(self, embedded=True)", panel)
+        self.assertIn("KaliCatalogWindow(", panel)
+        self.assertIn("embedded=True", panel)
+        self.assertIn("on_setup=on_setup", panel)
         self.assertNotIn("from engine import registry", panel)
         self.assertNotIn("registry.run(", panel)
 
