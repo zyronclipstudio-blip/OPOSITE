@@ -14,7 +14,7 @@ python -m pip install --quiet -r requirements.txt pyinstaller
 if ($LASTEXITCODE -ne 0) { throw "OPOSITE dependency installation failed." }
 
 Write-Host "Building OPOSITE..."
-python -m PyInstaller --clean --name OPOSITE --onedir --windowed --icon assets\icon.ico --version-file assets\version_info.txt --add-data "assets;assets" --paths . gui\oposite_gui.py
+python -m PyInstaller --clean --name OPOSITE --onedir --windowed --icon assets\icon.ico --version-file assets\version_info.txt --add-data "assets;assets" --add-data "site\data\authorized-use-terms.json;site\data" --paths . gui\oposite_gui.py
 if ($LASTEXITCODE -ne 0) { throw "OPOSITE build failed." }
 
 if (-not (Test-Path "dist\OPOSITE\OPOSITE.exe")) {

@@ -1,37 +1,25 @@
 """
-License unlocking for Pro / Pro Max tiers.
+Desktop licence verification.
 
-How it works, end to end:
-  1. Person clicks "Unlock Pro" / "Unlock Pro Max" in the app -> opens
-     https://oposite-site.vercel.app/upgrade in their browser.
-  2. They pay through Stripe Checkout on that page. Stripe's webhook
-     (handled server-side on the website, never in this app) generates
-     a license key and stores it in Supabase.
-  3. Person copies that key back into this app's Settings window and
-     taps Verify.
-  4. This module calls the website's /api/license/verify endpoint,
-     which checks the key against Supabase and returns which tier it
-     unlocks. Nothing about payment or card details ever touches this
-     app - it only ever sees "this key is valid for tier X" or not.
-
-The unlocked tier(s) are cached in ~/.oposite/settings.json (via
-gui/theme.py) so the app doesn't need to re-verify on every launch.
-A person can always re-verify if they switch machines.
+The public beta currently makes released Standard and Pro tools available
+without a licence key or payment. This small client remains for future paid-tier
+verification. It sends keys only in an HTTPS POST body to the Railway API.
+No payment or card details are handled by the desktop app.
 """
 
 import json
 import urllib.request
 import urllib.error
-import urllib.parse
 
 from gui import theme
 
-_VERIFY_URL = "https://oposite-site.vercel.app/api/license/verify"
+_SITE_ORIGIN = "https://oposite-production-390b0051.up.railway.app"
+_VERIFY_URL = f"{_SITE_ORIGIN}/api/license/verify"
 
 
 def verify_key(license_key: str) -> tuple[bool, str]:
     """
-    Calls the website to check a license key.
+    Calls the Railway API to check a licence key.
     Returns (ok, message). On success, also unlocks the matching
     tier(s) locally via theme.set_unlocked_tiers().
     """
@@ -75,4 +63,3 @@ def verify_key(license_key: str) -> tuple[bool, str]:
     theme.set_license_key(license_key)
 
     return True, "Unlocked! Pro tools are now available."
-

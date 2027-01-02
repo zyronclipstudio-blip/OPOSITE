@@ -38,32 +38,44 @@ class SiteApiDeploymentConfigTests(unittest.TestCase):
     def test_frontend_uses_same_origin_api_paths(self):
         homepage = (ROOT / "site" / "pages" / "index.js").read_text(encoding="utf-8")
         integrations = (ROOT / "site" / "pages" / "integrations.js").read_text(encoding="utf-8")
-        self.assertIn('const API_BASE = "";', homepage)
-        self.assertIn('const API_BASE = "";', integrations)
+        self.assertNotIn("/api/catalog", homepage)
+        self.assertIn("The catalogue lives on your PC", homepage)
         self.assertNotIn("process.env.NEXT_PUBLIC_API_URL", homepage + integrations)
-        self.assertIn('new URL("/mcp/", window.location.origin).toString()', integrations)
+        self.assertIn("local MCP server", integrations)
+        self.assertNotIn("/api/mcp/status", integrations)
 
     def test_homepage_marks_malformed_catalogue_payloads_as_errors(self):
         homepage = (ROOT / "site" / "pages" / "index.js").read_text(encoding="utf-8")
-        self.assertIn('const validTiers = ["standard", "pro", "pro_max"].every(', homepage)
-        self.assertIn("if (data?.ok !== true || !validTiers)", homepage)
-        self.assertIn('setCatalogState("error")', homepage)
+        self.assertNotIn("/api/catalog", homepage)
+        self.assertIn("The catalogue lives on your PC", homepage)
+        self.assertIn("never publishes guessed package counts", homepage)
 
     def test_desktop_unlock_does_not_use_the_retired_vercel_route(self):
         tools_panel = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
+        kali_catalog = (ROOT / "gui" / "kali_catalog_window.py").read_text(encoding="utf-8")
         self.assertNotIn("oposite-site.vercel.app/upgrade", tools_panel)
-        self.assertIn("Upgrade page unavailable", tools_panel)
+        self.assertIn('"Tier access required"', kali_catalog)
+        self.assertIn("theme.get_unlocked_tiers()", kali_catalog)
+
+    def test_desktop_licence_verification_uses_the_railway_api(self):
+        expected_origin = "https://oposite-production-390b0051.up.railway.app"
+        licensing = (ROOT / "gui" / "licensing.py").read_text(encoding="utf-8")
+        self.assertIn(f'_SITE_ORIGIN = "{expected_origin}"', licensing)
+        self.assertIn('/api/license/verify', licensing)
+        self.assertNotIn("vercel.app", licensing.lower())
 
     def test_published_railway_origin_matches_the_desktop_download_link(self):
         expected_origin = "https://oposite-production-390b0051.up.railway.app"
         desktop = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
-        oauth = (ROOT / "backend" / "mcp_oauth_server.py").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn(f'_DOWNLOAD_PAGE = "{expected_origin}/download/"', desktop)
-        self.assertIn(f'os.environ.get("OPOSITE_PUBLIC_ORIGIN", "{expected_origin}")', oauth)
         self.assertIn(f"{expected_origin}/download/", readme)
 
-    def test_backend_requirements_match_the_root_runtime_lock_list(self):
-        root_requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8").strip()
-        backend_requirements = (ROOT / "backend" / "requirements.txt").read_text(encoding="utf-8").strip()
-        self.assertEqual(backend_requirements, root_requirements)
+    def test_backend_requirements_exclude_local_mcp_runtime(self):
+        root_requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+        backend_requirements = (ROOT / "backend" / "requirements.txt").read_text(encoding="utf-8")
+        self.assertIn("mcp==", root_requirements)
+        self.assertNotIn("mcp==", backend_requirements)
+        self.assertNotIn("PyJWT", backend_requirements)
+        for package in ("fastapi==", "pydantic==", "httpx==", "uvicorn"):
+            self.assertIn(package, backend_requirements)

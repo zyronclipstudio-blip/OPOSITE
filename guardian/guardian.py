@@ -1,14 +1,12 @@
 """
 Guardian — OPOSITE's independent safety/control subsystem.
 
-Guardian is a fail-closed policy gate. It never runs tools itself.
-It validates local authorized scope, applies the permanent OPOSITE
-protected-asset deny rule, requires confirmation for active operations,
-and writes pseudonymous audit records.
-
-The web backend and remote worker also enforce protected-asset and
-authorization checks independently; this module is not a replacement
-for those server-side controls.
+Guardian is a local scope-record and safety helper. It does not run tools,
+sandbox Kali, or technically restrict commands that users launch directly
+inside Kali. The current desktop app manages packages but does not launch
+security scanners. Any future OPOSITE execution entry point must enforce
+authorization and protected-asset rules itself; this local record alone is
+not a server-side or operating-system security boundary.
 """
 
 import hashlib

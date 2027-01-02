@@ -1,34 +1,6 @@
 import Head from "next/head";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-
-const API_BASE = ""; // Same-origin API: this site is served by the Railway FastAPI app.
-
-const CATEGORY_RULES = [
-  { name: "Discovery & recon", keywords: ["Discovery", "Recon", "Enumeration", "Crawl", "OSINT", "Harvesting", "Probing", "Lookup", "Mapping", "Dump", "Gathering", "Search", "Leak"] },
-  { name: "Scanning & testing", keywords: ["Scan", "Testing", "Test", "Fuzz", "Brute-Forcing"] },
-  { name: "Checks & audits", keywords: ["Check", "Audit", "Analysis", "Grade", "Compliance"] },
-  { name: "Detection & fingerprinting", keywords: ["Detection", "Fingerprinting", "Screenshotting"] },
-];
-const CATEGORY_ORDER = ["Discovery & recon", "Scanning & testing", "Checks & audits", "Detection & fingerprinting", "Other"];
-
-function categorize(name) {
-  for (const rule of CATEGORY_RULES) {
-    if (rule.keywords.some((keyword) => name.includes(keyword))) return rule.name;
-  }
-  return "Other";
-}
-
-function groupByCategory(list) {
-  const groups = {};
-  for (const tool of list) {
-    const category = categorize(tool.name);
-    (groups[category] = groups[category] || []).push(tool);
-  }
-  return CATEGORY_ORDER
-    .filter((category) => groups[category])
-    .map((category) => [category, groups[category].slice().sort((a, b) => a.name.localeCompare(b.name))]);
-}
+import { useEffect } from "react";
 
 function RingMark({ size = 18 }) {
   return (
@@ -39,56 +11,7 @@ function RingMark({ size = 18 }) {
   );
 }
 
-function ToolGroups({ items }) {
-  return groupByCategory(items).map(([category, tools]) => (
-    <section className="tool-category" key={category}>
-      <h3>{category}</h3>
-      <div className="tool-grid">
-        {tools.map((tool) => (
-          <article className="tool-item" key={tool.id}>
-            <div className="tool-name">
-              <strong>{tool.name}</strong>
-              {tool.paused ? <small className="tool-status">Temporarily paused</small> : null}
-            </div>
-            {tool.summary ? <p>{tool.summary}</p> : null}
-          </article>
-        ))}
-      </div>
-    </section>
-  ));
-}
-
 export default function Home() {
-  const [tab, setTab] = useState("standard");
-  const [catalog, setCatalog] = useState({ standard: [], pro: [], pro_max: [] });
-  const [catalogState, setCatalogState] = useState("loading");
-
-  useEffect(() => {
-    let active = true;
-    fetch(`${API_BASE}/api/catalog`, { cache: "no-store" })
-      .then((response) => {
-        if (!response.ok) throw new Error("Catalogue request failed");
-        return response.json();
-      })
-      .then((data) => {
-        if (!active) return;
-        const tiers = data?.tiers;
-        const validTiers = ["standard", "pro", "pro_max"].every(
-          (tier) => Array.isArray(tiers?.[tier])
-        );
-        if (data?.ok !== true || !validTiers) {
-          setCatalogState("error");
-          return;
-        }
-        setCatalog(tiers);
-        setCatalogState("ready");
-      })
-      .catch(() => {
-        if (active) setCatalogState("error");
-      });
-    return () => { active = false; };
-  }, []);
-
   useEffect(() => {
     const retireLegacyPwa = () => {
       if ("serviceWorker" in navigator) {
@@ -131,24 +54,18 @@ export default function Home() {
   }, []);
 
   const features = [
-    "Say what you want to check, in your own words — no commands to memorise",
-    "Active and intrusive checks require confirmation; every target must be in your authorized scope",
-    "Results come back explained in plain language, never raw tool output",
+    "Browse a curated catalogue of offensive security tools",
+    "Install tools through your local Kali Linux environment",
+    "Manage installed tools and updates from your Windows desktop",
   ];
 
   return (
     <div className="site-shell">
       <Head>
-        <title>OPOSITE — plain-English security testing</title>
-        <meta name="description" content="Download OPOSITE for Windows. Run the desktop terminal locally, including offline for local features." />
+        <title>OPOSITE — Windows security tool manager</title>
+        <meta name="description" content="Download OPOSITE for Windows. Discover, install, update, and manage security tools from one local desktop app." />
         <link rel="icon" type="image/png" href="/favicon.png" />
-        <meta name="theme-color" content="#090b0f" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
-          rel="stylesheet"
-        />
+        <meta name="theme-color" content="#090c10" />
       </Head>
 
       <div className="page-glow" aria-hidden="true" />
@@ -172,16 +89,16 @@ export default function Home() {
           <div className="hero-copy">
             <div className="eyebrow"><span className="eyebrow-dot" /> WINDOWS DESKTOP APP</div>
             <h1>OPOSITE<span className="hero-period">.</span></h1>
-            <p className="tagline">A plain-English interface for security testing and bug bounty work.</p>
+            <p className="tagline">Your Windows home for offensive security tools.</p>
             <p className="subtagline">
-              Download the Windows desktop app. The terminal runs locally; tools that need the internet will tell you.
+              Discover, install, and manage your security toolkit from one clean Windows desktop app.
             </p>
             <div className="hero-actions">
               <Link href="/download" className="btn">Download OPOSITE for Windows <span aria-hidden="true">↗</span></Link>
               <a href="#how-it-works" className="btn-quiet">See how it works <span aria-hidden="true">↓</span></a>
             </div>
             <p className="permission-note">
-              Only point it at systems you own or have permission to test —{" "}
+              Only use tools on systems you own or have permission to test —{" "}
               <Link href="/legal" className="inline-link">read the full policy</Link>.
             </p>
             <div className="hero-facts" aria-label="Product details">
@@ -196,36 +113,37 @@ export default function Home() {
             <div className="app-preview">
               <div className="preview-titlebar">
                 <div className="window-dots" aria-hidden="true"><i /><i /><i /></div>
-                <div className="preview-wordmark"><img src="/favicon.png" alt="" /> OPOSITE <span>/ WORKSPACE</span></div>
+                <div className="preview-wordmark"><img src="/favicon.png" alt="" /> OPOSITE <span>/ TOOL MANAGER</span></div>
                 <span className="preview-window-mark">DESKTOP</span>
               </div>
               <div className="preview-layout">
                 <aside className="preview-sidebar" aria-hidden="true">
-                  <div className="preview-side-label">WORKSPACE</div>
-                  <div className="preview-nav-item selected"><span className="preview-nav-icon">⌂</span> Overview</div>
-                  <div className="preview-nav-item"><span className="preview-nav-icon">◎</span> Authorized scope</div>
-                  <div className="preview-nav-item"><span className="preview-nav-icon">▤</span> Results</div>
+                  <div className="preview-side-label">OPOSITE</div>
+                  <div className="preview-nav-item selected"><span className="preview-nav-icon">⌂</span> Dashboard</div>
+                  <div className="preview-nav-item"><span className="preview-nav-icon">▦</span> Discover tools</div>
+                  <div className="preview-nav-item"><span className="preview-nav-icon">✓</span> Installed tools</div>
+                  <div className="preview-nav-item"><span className="preview-nav-icon">↻</span> Updates</div>
                   <div className="preview-nav-item"><span className="preview-nav-icon">⚙</span> Settings</div>
-                  <div className="preview-sidebar-bottom"><span className="local-indicator" /> LOCAL WORKSPACE</div>
+                  <div className="preview-sidebar-bottom"><span className="local-indicator" /> WINDOWS DESKTOP</div>
                 </aside>
                 <div className="preview-content">
-                  <div className="preview-overline">YOUR SECURITY WORKSPACE</div>
-                  <h2>Start with what you need to check.</h2>
-                  <p className="preview-description">Describe the task in everyday language. Review the action before it runs.</p>
+                  <div className="preview-overline">YOUR SECURITY TOOLKIT</div>
+                  <h2>Everything you install, in one place.</h2>
+                  <p className="preview-description">Find a tool, install it into Kali Linux, and track its setup from the Windows app.</p>
                   <div className="request-card">
-                    <span className="request-label">PLAIN-ENGLISH REQUEST</span>
-                    <p>Check the security headers for my authorized domain.</p>
-                    <div className="request-bottom"><span>Describe a check in your own words</span><span className="request-arrow">↗</span></div>
+                    <span className="request-label">TOOL INSTALLATION</span>
+                    <p>Select a tool from the catalogue</p>
+                    <div className="request-bottom"><span>Kali Linux environment</span><span className="request-arrow">↗</span></div>
                   </div>
                   <div className="preview-process">
-                    <div><span>01</span><strong>Review scope</strong></div>
-                    <div><span>02</span><strong>Confirm action</strong></div>
-                    <div><span>03</span><strong>Understand results</strong></div>
+                    <div><span>01</span><strong>Discover</strong></div>
+                    <div><span>02</span><strong>Install</strong></div>
+                    <div><span>03</span><strong>Keep updated</strong></div>
                   </div>
                 </div>
               </div>
             </div>
-            <p className="preview-caption">A visual overview, not a live terminal. OPOSITE runs locally on your Windows PC.</p>
+            <p className="preview-caption">Illustrative preview of the Windows tool manager. Installation and management are handled from OPOSITE.</p>
           </div>
         </section>
 
@@ -233,33 +151,33 @@ export default function Home() {
           <div className="section-heading">
             <div>
               <p className="section-kicker">A CLEARER WORKFLOW</p>
-              <h2 id="workflow-title">From request to result.</h2>
+              <h2 id="workflow-title">From discovery to installation.</h2>
             </div>
-            <p className="section-summary">A focused workflow that keeps scope, actions, and results understandable.</p>
+            <p className="section-summary">A simple way to find the tools you need and keep their installation status organized.</p>
           </div>
           <div className="workflow-grid">
             <article className="workflow-card">
               <span className="step-number">01</span>
-              <h3>Say what you want, plainly</h3>
-              <p>&ldquo;Check example.com for open ports&rdquo; — no syntax, no flags to memorise.</p>
+              <h3>Find the right tool</h3>
+              <p>Browse a curated catalogue of offensive security tools with clear descriptions.</p>
             </article>
             <article className="workflow-card">
               <span className="step-number">02</span>
-              <h3>Review higher-risk actions</h3>
-              <p>Passive checks run after scope validation. Active and intrusive checks show the planned action and require your approval.</p>
+              <h3>Install through Kali</h3>
+              <p>OPOSITE uses Kali Linux on Windows as the installation environment instead of maintaining a separate tool runtime.</p>
             </article>
             <article className="workflow-card">
               <span className="step-number">03</span>
-              <h3>Get the answer, explained</h3>
-              <p>Results come back in plain language, with jargon defined inline, not a wall of raw output.</p>
+              <h3>Manage from Windows</h3>
+              <p>See what is installed, what needs attention, and which updates are available.</p>
             </article>
           </div>
         </section>
 
         <section className="principles-card" aria-label="OPOSITE features">
           <div className="principles-intro">
-            <p className="section-kicker">BUILT AROUND CLARITY</p>
-            <h2>Powerful tools.<br /><span>Clear decisions.</span></h2>
+            <p className="section-kicker">BUILT FOR WINDOWS</p>
+            <h2>Powerful tools.<br /><span>Simple management.</span></h2>
           </div>
           <ul className="feature-list">
             {features.map((feature) => (
@@ -271,45 +189,37 @@ export default function Home() {
         <section className="catalogue-section" id="tool-catalogue" aria-labelledby="catalogue-title">
           <div className="section-heading catalogue-heading">
             <div>
-              <p className="section-kicker">INTEGRATED TOOLING</p>
-              <h2 id="catalogue-title">Integrated tool catalogue</h2>
-              <p className="catalogue-description">Type what you want checked in the terminal — OPOSITE picks the right one from this list.</p>
+              <p className="section-kicker">LOCAL KALI TOOLING</p>
+              <h2 id="catalogue-title">The catalogue lives on your PC</h2>
+              <p className="catalogue-description">
+                OPOSITE reads official Kali Linux package metadata inside your local WSL2 environment.
+                This website cannot access your Kali installation, so it never publishes guessed package counts or install states.
+              </p>
             </div>
             <div className="beta-note">
               <span className="beta-dot" />
-              <div><strong>Public beta</strong><small>All released Standard and Pro tools are free. Pro Max has not been released, and checkout is disabled.</small></div>
+              <div>
+                <strong>Public beta</strong>
+                <small>Open the desktop app, set up Kali Linux, then sync the Standard, Pro and Pro Max package tiers locally.</small>
+              </div>
             </div>
           </div>
-
           <div className="catalogue-card">
-            <div className="catalogue-toolbar">
-              <div className="catalogue-tabs" role="tablist" aria-label="Tool tiers">
-                <button type="button" role="tab" aria-selected={tab === "standard"} className={"tool-tab" + (tab === "standard" ? " active" : "")} onClick={() => setTab("standard")}>
-                  Standard <span>{catalog.standard.length}</span>
-                </button>
-                <button type="button" role="tab" aria-selected={tab === "pro"} className={"tool-tab" + (tab === "pro" ? " active" : "")} onClick={() => setTab("pro")}>
-                  Pro <span>{catalog.pro.length}</span>
-                </button>
-                <button type="button" role="tab" aria-selected={tab === "pro_max"} className={"tool-tab" + (tab === "pro_max" ? " active" : "")} onClick={() => setTab("pro_max")} disabled={catalog.pro_max.length === 0}>
-                  Pro Max <span>{catalog.pro_max.length}</span>
-                </button>
-              </div>
-              <span className="catalogue-count">
-                {catalogState === "ready" ? `${catalog[tab].length} tools in this tier` : "Catalogue status"}
-              </span>
-            </div>
-
             <div className="catalogue-content">
-              {catalogState === "loading" ? <p className="catalogue-message">Loading the current tool catalogue…</p> : null}
-              {catalogState === "error" ? <p className="catalogue-message">The tool catalogue could not be loaded. Refresh the page to try again.</p> : null}
-              {catalogState === "ready" && tab === "pro_max" && catalog.pro_max.length === 0 ? <p className="catalogue-message">Pro Max tools have not been released yet.</p> : null}
-              {catalogState === "ready" ? <ToolGroups items={catalog[tab]} /> : null}
+              <p className="catalogue-message">
+                To browse, filter, download or install packages, open <strong>Tools catalogue</strong> in the OPOSITE Windows app.
+                Kali APT handles package management. OPOSITE does not execute scanners.
+              </p>
+              <p className="catalogue-message">
+                Packages are filtered for offensive-security purpose before display. Catalogue counts reflect current Kali package metadata and are not forced to a target number.
+              </p>
+              <p><Link href="/download/">Download OPOSITE for Windows</Link></p>
             </div>
           </div>
         </section>
 
         <footer className="site-footer">
-          <span>Proudly built by Zyron</span>
+          <span>Built for responsible security work</span>
           <div className="footer-links">
             <Link href="/legal">Authorized use policy</Link>
             <a href="https://github.com/zyronclipstudio-blip/OPOSITE" target="_blank" rel="noopener noreferrer">github.com/zyronclipstudio-blip/OPOSITE</a>
@@ -320,15 +230,15 @@ export default function Home() {
       <style jsx global>{`
         :root {
           color-scheme: dark;
-          --bg: #090b0f;
-          --surface: #11151b;
-          --surface-raised: #151b23;
-          --line: #29323e;
-          --text: #f4f6f8;
-          --muted: #a1aab6;
-          --muted-soft: #74808d;
-          --gold: #d4b15d;
-          --gold-light: #f0d98e;
+          --bg: #090c10;
+          --surface: #10151c;
+          --surface-raised: #151c25;
+          --line: #293340;
+          --text: #edf1f6;
+          --muted: #a3a3a3;
+          --muted-soft: #858d97;
+          --gold: #d4af37;
+          --gold-light: #ead18c;
         }
         * { box-sizing: border-box; }
         html { scroll-behavior: smooth; background: var(--bg); }
@@ -336,7 +246,7 @@ export default function Home() {
           margin: 0;
           background: var(--bg);
           color: var(--text);
-          font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+          font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
           -webkit-font-smoothing: antialiased;
         }
         a { color: inherit; }
@@ -345,7 +255,7 @@ export default function Home() {
         .page-glow {
           position: absolute; z-index: -2; pointer-events: none;
           width: 1100px; height: 850px; top: -510px; left: 50%; transform: translateX(-50%);
-          background: radial-gradient(ellipse, rgba(212,177,93,.15), transparent 68%);
+          background: radial-gradient(ellipse, rgba(212,175,55,.15), transparent 68%);
         }
         .page-grid {
           position: absolute; z-index: -1; inset: 0; pointer-events: none; opacity: .17;
@@ -369,7 +279,7 @@ export default function Home() {
           font-size: .8rem; font-weight: 650; transition: border-color .18s ease, background .18s ease;
           flex-shrink: 0;
         }
-        .header-download:hover { border-color: var(--gold); background: rgba(212,177,93,.07); }
+        .header-download:hover { border-color: var(--gold); background: rgba(212,175,55,.07); }
         .header-download span { color: var(--gold-light); }
         .site-main { width: min(1240px, calc(100% - 64px)); margin: 0 auto; padding: 0 0 36px; }
         .hero {
@@ -379,11 +289,11 @@ export default function Home() {
         .hero-copy { min-width: 0; }
         .eyebrow {
           display: inline-flex; align-items: center; gap: 9px; padding: 8px 11px;
-          border: 1px solid rgba(212,177,93,.27); border-radius: 999px;
-          color: var(--gold-light); background: rgba(212,177,93,.055);
+          border: 1px solid rgba(212,175,55,.27); border-radius: 999px;
+          color: var(--gold-light); background: rgba(212,175,55,.055);
           font-size: .66rem; font-weight: 750; letter-spacing: .16em;
         }
-        .eyebrow-dot, .beta-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 13px rgba(212,177,93,.65); }
+        .eyebrow-dot, .beta-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 13px rgba(212,175,55,.65); }
         h1 { margin: 28px 0 17px; font-size: clamp(4.1rem, 8vw, 7rem); line-height: .94; letter-spacing: -.09em; font-weight: 850; }
         .hero-period { color: var(--gold); }
         .tagline { max-width: 34ch; color: var(--text); margin: 0; font-size: clamp(1.2rem, 2.2vw, 1.55rem); line-height: 1.5; letter-spacing: -.04em; font-weight: 550; }
@@ -392,10 +302,10 @@ export default function Home() {
         .btn {
           display: inline-flex; align-items: center; gap: 19px; min-height: 49px; padding: 0 18px;
           border-radius: 8px; background: var(--gold); color: #17130a; text-decoration: none;
-          font-size: .84rem; font-weight: 750; box-shadow: 0 10px 28px rgba(212,177,93,.14);
+          font-size: .84rem; font-weight: 750; box-shadow: 0 10px 28px rgba(212,175,55,.14);
           transition: background .18s ease, transform .18s ease, box-shadow .18s ease;
         }
-        .btn:hover { background: var(--gold-light); transform: translateY(-2px); box-shadow: 0 13px 30px rgba(212,177,93,.2); }
+        .btn:hover { background: var(--gold-light); transform: translateY(-2px); box-shadow: 0 13px 30px rgba(212,175,55,.2); }
         .btn span { font-size: 1rem; }
         .btn-quiet { display: inline-flex; align-items: center; gap: 8px; }
         .permission-note { margin: 25px 0 0; color: var(--muted-soft); font-size: .76rem; line-height: 1.7; }
@@ -421,15 +331,15 @@ export default function Home() {
         .preview-sidebar { display: flex; flex-direction: column; gap: 7px; padding: 20px 12px 13px; border-right: 1px solid #252d37; background: #0c1016; }
         .preview-side-label { margin: 1px 7px 12px; color: #77818e; font-size: .53rem; font-weight: 750; letter-spacing: .13em; }
         .preview-nav-item { padding: 10px 8px; border-radius: 6px; color: #8c97a3; font-size: .62rem; white-space: nowrap; }
-        .preview-nav-item.selected { background: rgba(212,177,93,.11); color: #f0d98e; }
-        .preview-nav-icon { display: inline-block; width: 19px; color: #d4b15d; font-size: .78rem; }
+        .preview-nav-item.selected { background: rgba(212,175,55,.11); color: #ead18c; }
+        .preview-nav-icon { display: inline-block; width: 19px; color: #d4af37; font-size: .78rem; }
         .preview-sidebar-bottom { display: flex; align-items: center; gap: 7px; margin: auto 4px 0; padding-top: 14px; border-top: 1px solid #242c36; color: #7e8995; font-size: .49rem; letter-spacing: .06em; }
         .local-indicator { width: 5px; height: 5px; border-radius: 50%; background: #8caf8e; }
         .preview-content { min-width: 0; padding: clamp(19px, 3vw, 29px); }
         .preview-overline { color: var(--gold-light); font-size: .55rem; font-weight: 750; letter-spacing: .14em; }
         .preview-content h2 { max-width: 380px; margin: 13px 0 7px; color: #f1f3f6; font-size: clamp(1.05rem, 2vw, 1.4rem); line-height: 1.25; letter-spacing: -.045em; }
         .preview-description { max-width: 370px; margin: 0; color: #8c97a3; font-size: .68rem; line-height: 1.65; }
-        .request-card { margin-top: 23px; padding: 14px; border: 1px solid #3a414a; border-radius: 9px; background: linear-gradient(145deg, #151b23, #11161d); }
+        .request-card { margin-top: 23px; padding: 14px; border: 1px solid #3a414a; border-radius: 9px; background: linear-gradient(145deg, #151c25, #11161d); }
         .request-label { color: #d8bd76; font-size: .51rem; font-weight: 750; letter-spacing: .12em; }
         .request-card p { margin: 12px 0 19px; color: #dce2e8; font-size: .76rem; line-height: 1.5; }
         .request-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid #2b333d; color: #788491; font-size: .53rem; }
@@ -450,7 +360,7 @@ export default function Home() {
         .step-number { color: var(--gold-light); font-size: .67rem; font-weight: 800; letter-spacing: .13em; }
         .workflow-card h3 { margin: 19px 0 8px; font-size: 1.03rem; letter-spacing: -.035em; }
         .workflow-card p { max-width: 42ch; margin: 0; color: var(--muted); font-size: .79rem; line-height: 1.75; }
-        .principles-card { display: grid; grid-template-columns: .72fr 1.28fr; gap: 40px; align-items: center; margin-top: 22px; padding: 31px 34px; border: 1px solid #35404b; border-radius: 13px; background: linear-gradient(120deg, rgba(212,177,93,.09), rgba(18,23,30,.96) 42%); }
+        .principles-card { display: grid; grid-template-columns: .72fr 1.28fr; gap: 40px; align-items: center; margin-top: 22px; padding: 31px 34px; border: 1px solid #35404b; border-radius: 13px; background: linear-gradient(120deg, rgba(212,175,55,.09), rgba(18,23,30,.96) 42%); }
         .principles-intro h2 { font-size: clamp(1.55rem, 3vw, 2rem); }
         .principles-intro h2 span { color: var(--gold-light); }
         .feature-list { display: flex; flex-direction: column; gap: 13px; margin: 0; padding: 0; list-style: none; }
@@ -459,7 +369,7 @@ export default function Home() {
         .catalogue-section { padding-top: 76px; }
         .catalogue-heading { align-items: center; margin-bottom: 22px; }
         .catalogue-description { margin: 11px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.65; }
-        .beta-note { display: flex; gap: 11px; align-items: flex-start; max-width: 360px; padding: 13px 15px; border: 1px solid rgba(212,177,93,.2); border-radius: 9px; background: rgba(212,177,93,.045); }
+        .beta-note { display: flex; gap: 11px; align-items: flex-start; max-width: 360px; padding: 13px 15px; border: 1px solid rgba(212,175,55,.2); border-radius: 9px; background: rgba(212,175,55,.045); }
         .beta-dot { flex: 0 0 auto; margin-top: 5px; width: 6px; height: 6px; }
         .beta-note strong, .beta-note small { display: block; }
         .beta-note strong { margin-bottom: 4px; color: #e7d7ae; font-size: .72rem; }
@@ -470,8 +380,8 @@ export default function Home() {
         .tool-tab { display: inline-flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; font-size: .72rem; font-weight: 650; transition: color .18s ease, background .18s ease, border-color .18s ease; }
         .tool-tab span { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 5px; background: rgba(255,255,255,.06); color: #aab4bf; font-size: .62rem; }
         .tool-tab:hover:not(:disabled) { color: var(--text); background: rgba(255,255,255,.035); }
-        .tool-tab.active { border-color: rgba(212,177,93,.28); background: rgba(212,177,93,.1); color: var(--gold-light); }
-        .tool-tab.active span { background: rgba(212,177,93,.15); color: var(--gold-light); }
+        .tool-tab.active { border-color: rgba(212,175,55,.28); background: rgba(212,175,55,.1); color: var(--gold-light); }
+        .tool-tab.active span { background: rgba(212,175,55,.15); color: var(--gold-light); }
         .tool-tab:disabled { opacity: .45; cursor: not-allowed; }
         .catalogue-count { color: var(--muted-soft); font-size: .66rem; }
         .catalogue-content { min-height: 150px; padding: 21px; }

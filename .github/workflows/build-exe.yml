@@ -2,329 +2,118 @@ name: Build OPOSITE Windows desktop app
 
 on:
   push:
-    branches: [main, product/windows-desktop-only-2026-12-23, feat/150-red-team-catalogue-2026-12-26]
-    paths-ignore:
-      - "site/**"
-      - "tools_service/build_go_tools.sh"
-      - ".github/workflows/build-exe.yml"
-    tags: ["v*"]
-  pull_request:
-    branches: [main]
+    branches: ['**']
+    paths: ['assets/**','build_exe.ps1','requirements.txt','installer/**','gui/**','engine/kali_*.py','oposite_mcp/**','guardian/**','tests/test_kali_*.py','tests/test_local_mcp_server.py','tests/test_mcp_pairing.py','tests/test_desktop_ui_interactions.py','tests/test_update_manager.py','tests/test_legal_terms.py','site/data/**']
+    tags: ['v*']
   workflow_dispatch: {}
 
 permissions:
   contents: write
 
+concurrency:
+  group: oposite-windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
-      - name: Get the code
+      - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
-
-      - name: Install desktop runtime dependencies and PyInstaller
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install desktop dependencies and PyInstaller
         run: python -m pip install --quiet -r requirements.txt pyinstaller
-
-      - name: Test Pro catalogue and worker security on Windows
-        shell: pwsh
+      - name: Run Kali, MCP, agent and updater tests
         run: |
-          foreach ($testFile in @("test_pro_tools.py", "test_registry_catalog.py", "test_tools_service_security.py")) {
-            python -m unittest discover -s tests -p $testFile -v
-            if ($LASTEXITCODE -ne 0) { throw "Windows verification failed: $testFile" }
-          }
-
-      - name: Smoke-test real Windows Pro command-line runtimes
-        shell: pwsh
+          python -m unittest -v tests.test_kali_catalog tests.test_kali_environment tests.test_local_mcp_server tests.test_mcp_pairing tests.test_agent_checks tests.test_update_manager tests.test_legal_terms
+          if ($LASTEXITCODE -ne 0) { throw "Windows package-manager or local MCP verification failed." }
+      - name: Run actual Windows desktop UI interactions
         run: |
-          $commands = @(
-            @{ Name = "Certipy"; Package = "certipy-ad"; Executable = "certipy.exe"; PythonScript = $false },
-            @{ Name = "BloodyAD"; Package = "bloodyAD"; Executable = "bloodyAD.exe"; PythonScript = $false },
-            @{ Name = "Objection"; Package = "objection"; Executable = "objection.exe"; PythonScript = $false },
-            @{ Name = "Impacket findDelegation"; Package = "impacket"; Executable = "findDelegation.py"; PythonScript = $true },
-            @{ Name = "WSHawk"; Package = "wshawk"; Executable = "wshawk.exe"; PythonScript = $false }
-          )
-          foreach ($entry in $commands) {
-            $venv = Join-Path $PWD ("build\pro-runtime-" + ($entry.Name -replace '[^A-Za-z0-9-]', '-'))
-            python -m venv $venv
-            if ($LASTEXITCODE -ne 0) { throw "Could not create the isolated runtime for $($entry.Name)." }
-            $python = Join-Path $venv "Scripts\python.exe"
-            & $python -m pip install --disable-pip-version-check $entry.Package
-            if ($LASTEXITCODE -ne 0) { throw "Could not install $($entry.Package) for $($entry.Name)." }
-            $executable = Join-Path (Join-Path $venv "Scripts") $entry.Executable
-            if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
-              throw "$($entry.Name) did not install its expected Windows script: $($entry.Executable)"
-            }
-            if ($entry.PythonScript) {
-              $output = & $python $executable --help 2>&1 | Out-String
-            } else {
-              $output = & $executable --help 2>&1 | Out-String
-            }
-            $exitCode = $LASTEXITCODE
-            if ($exitCode -ne 0) {
-              Write-Host "$($entry.Name) --help output:"
-              Write-Host $output
-              throw "$($entry.Name) failed its real --help startup smoke test (exit $exitCode)."
-            }
-            Write-Host "$($entry.Name): installed and --help passed."
-          }
-
-      - name: Verify official standalone Pro Windows binaries
-        shell: pwsh
-        run: |
-          $root = Join-Path $PWD "build\pro-upstream"
-          New-Item -ItemType Directory -Force -Path $root | Out-Null
-
-          $assets = @(
-            @{
-              Name = "WinPEAS"
-              FileName = "winPEASany_ofs.exe"
-              Url = "https://github.com/peass-ng/PEASS-ng/releases/download/20261226-18476f70/winPEASany_ofs.exe"
-              Sha256 = "6cf1e16627eace297ac077d40c97e702690fa2345a4807c9ffa85c5016836fc7"
-            },
-            @{
-              Name = "Snaffler"
-              FileName = "Snaffler.exe"
-              Url = "https://github.com/SnaffCon/Snaffler/releases/download/1.0.244/Snaffler.exe"
-              Sha256 = "397b22a956545ba9cd5f03f0f61cb16e4760db21be97f979a5cfc059c2f854ca"
-            },
-            @{
-              Name = "SQLRecon"
-              FileName = "SQLRecon.exe"
-              Url = "https://github.com/skahwah/SQLRecon/releases/download/v4.0/SQLRecon.exe"
-              Sha256 = "3afce83fab12cdb4fa8439d8f1dfe2146a6a8c0e4b9761c6ee266f601027916b"
-            }
-          )
-
-          foreach ($asset in $assets) {
-            $path = Join-Path $root $asset.FileName
-            Invoke-WebRequest -Uri $asset.Url -OutFile $path -ErrorAction Stop
-            $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLowerInvariant()
-            if ($actual -ne $asset.Sha256) {
-              throw "$($asset.Name) SHA-256 mismatch: expected $($asset.Sha256), received $actual."
-            }
-            Write-Host "$($asset.Name): official release binary SHA-256 verified."
-          }
-
-          foreach ($asset in @(
-            @{
-              Name = "CloudFox"
-              Archive = "cloudfox-windows-amd64.zip"
-              Url = "https://github.com/BishopFox/cloudfox/releases/download/v2.0.5/cloudfox-windows-amd64.zip"
-              Sha256 = "6c325e0697e5ba85b2cd321ca0fadf4fc926e31e0abab1d35771938ee88cf6e6"
-              Executable = "cloudfox.exe"
-            },
-            @{
-              Name = "SharpHound"
-              Archive = "SharpHound_v2.18.0_windows_x86.zip"
-              Url = "https://github.com/SpecterOps/SharpHound/releases/download/v2.18.0/SharpHound_v2.18.0_windows_x86.zip"
-              Sha256 = "e2338709ee9d4b11c17ae965dfec121a97927c4510b0a32f7a48e5b0a082c169"
-              Executable = "SharpHound.exe"
-            }
-          )) {
-            $archive = Join-Path $root $asset.Archive
-            Invoke-WebRequest -Uri $asset.Url -OutFile $archive -ErrorAction Stop
-            $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
-            if ($actual -ne $asset.Sha256) {
-              throw "$($asset.Name) archive SHA-256 mismatch: expected $($asset.Sha256), received $actual."
-            }
-            $destination = Join-Path $root $asset.Name
-            Expand-Archive -LiteralPath $archive -DestinationPath $destination -Force
-            $binary = Get-ChildItem -LiteralPath $destination -Filter $asset.Executable -File -Recurse | Select-Object -First 1
-            if (-not $binary) { throw "$($asset.Name) release archive does not contain $($asset.Executable)." }
-            if ($asset.Name -in @("CloudFox", "SharpHound")) {
-              $output = & $binary.FullName --help 2>&1 | Out-String
-              $exitCode = $LASTEXITCODE
-              if ($exitCode -ne 0) {
-                Write-Host $output
-                throw "$($asset.Name) --help startup failed with exit $exitCode."
-              }
-              Write-Host "$($asset.Name): official release verified and --help passed."
-            }
-          }
-
-          $snaffler = Join-Path $root "Snaffler.exe"
-          $output = & $snaffler --help 2>&1 | Out-String
-          $exitCode = $LASTEXITCODE
-          if ($exitCode -ne 0) {
-            Write-Host $output
-            throw "Snaffler --help startup failed with exit $exitCode."
-          }
-          Write-Host "Snaffler: official release verified and --help passed."
-
-          Write-Host "WinPEAS and SQLRecon: official release binaries hash-verified; not executed in CI."
-
-      - name: Test Windows tool installer paths and archive safety
-        run: |
-          python -m unittest discover -s tests -p "test_installer_archive_safety.py" -v
-          if ($LASTEXITCODE -ne 0) { throw "Windows installer coverage and archive-safety tests failed." }
-          python -m unittest discover -s tests -p "test_installer_windows_bootstrap.py" -v
-          if ($LASTEXITCODE -ne 0) { throw "Windows pip bootstrap and Docker installer tests failed." }
-
-      - name: Test local MCP pairing and approvals on Windows
-        shell: pwsh
-        run: |
-          python -m unittest discover -s tests -p "test_mcp_pairing.py" -v
-          if ($LASTEXITCODE -ne 0) { throw "Windows MCP pairing and approval tests failed." }
-          python -m unittest discover -s tests -p "test_local_mcp_server.py" -v
-          if ($LASTEXITCODE -ne 0) { throw "Windows local MCP server tests failed." }
-
-      - name: Validate generated updater script with Windows PowerShell 5.1
+          python -m unittest -v tests.test_desktop_ui_interactions
+          if ($LASTEXITCODE -ne 0) { throw "Windows desktop UI interaction tests failed." }
+      - name: Validate generated Windows update script
         shell: pwsh
         run: |
           @'
           from pathlib import Path
           from gui.update_manager import build_update_script
-
           output = Path("build/update-handoff-smoke.ps1")
           output.parent.mkdir(parents=True, exist_ok=True)
-          output.write_text(
-              build_update_script(
-                  r"C:\OPOSITE-old",
-                  r"C:\OPOSITE-Setup.exe",
-                  r"C:\OPOSITE-backup",
-                  1234,
-                  staging_parent=r"C:\OPOSITE-staging",
-              ),
-              encoding="utf-8-sig",
-          )
+          output.write_text(build_update_script(r"C:\OPOSITE-old", r"C:\OPOSITE-Setup.exe", r"C:\OPOSITE-backup", 1234, staging_parent=r"C:\OPOSITE-staging"), encoding="utf-8-sig")
           '@ | Set-Content -Encoding utf8 update_script_smoke.py
           python update_script_smoke.py
+          if ($LASTEXITCODE -ne 0) { throw "Could not generate the Windows installer update script." }
           $env:UPDATE_SCRIPT_PATH = (Resolve-Path "build\update-handoff-smoke.ps1").Path
           $parseCommand = @'
           $tokens = $null
           $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile(
-              $env:UPDATE_SCRIPT_PATH,
-              [ref]$tokens,
-              [ref]$errors
-          ) | Out-Null
-          if ($errors.Count -gt 0) {
-              $errors | ForEach-Object { Write-Error $_.Message }
-              exit 1
-          }
+          [System.Management.Automation.Language.Parser]::ParseFile($env:UPDATE_SCRIPT_PATH, [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_.Message }; exit 1 }
           '@
           & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command $parseCommand
-          if ($LASTEXITCODE -ne 0) { throw "Generated updater script is invalid in Windows PowerShell 5.1." }
-
-
-
-
-      - name: Work out this build's version
+          if ($LASTEXITCODE -ne 0) { throw "Generated update script is invalid in Windows PowerShell 5.1." }
+      - name: Choose app version
         id: version
         shell: bash
         env:
           BUILD_REF_VALUE: ${{ github.ref }}
           BUILD_REF_NAME: ${{ github.ref_name }}
-          HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           if [[ "$BUILD_REF_VALUE" == refs/tags/v* ]]; then
-            if [[ ! "$BUILD_REF_NAME" =~ ^v[0-9]+([.][0-9A-Za-z-]+)*$ ]]; then
-              echo "Release tag does not match the supported version format." >&2
-              exit 1
-            fi
+            if [[ ! "$BUILD_REF_NAME" =~ ^v[0-9]+([.][0-9A-Za-z-]+)*$ ]]; then exit 1; fi
             echo "tag=$BUILD_REF_NAME" >> "$GITHUB_OUTPUT"
-          elif [[ "$BUILD_REF_VALUE" == refs/heads/feat/150-red-team-catalogue-2026-12-26 && "$HEAD_COMMIT_MESSAGE" == "Release OPOSITE v1.385" ]]; then
-            echo "tag=v1.385" >> "$GITHUB_OUTPUT"
           else
             echo "tag=v1.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: Bake the version into the app
+      - name: Bake version into desktop app
         shell: bash
         env:
           APP_VERSION_TAG: ${{ steps.version.outputs.tag }}
         run: |
-          python -c 'import os; from pathlib import Path; Path("gui/_version.py").write_text("APP_VERSION = " + repr(os.environ["APP_VERSION_TAG"]) + "\n", encoding="utf-8")'
-
-      - name: Build the standalone desktop app
+          python -c 'import os; from pathlib import Path; Path("gui/_version.py").write_text("APP_VERSION = " + repr(os.environ["APP_VERSION_TAG"]) + "\\n", encoding="utf-8")'
+      - name: Build standalone Windows desktop app
         shell: pwsh
         run: |
-          python -m PyInstaller --clean --name OPOSITE --onedir --windowed --icon assets\icon.ico --version-file assets\version_info.txt --add-data "assets;assets" --paths . gui\oposite_gui.py
-          if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed." }
+          python -m PyInstaller --clean --name OPOSITE --onedir --windowed --icon assets\icon.ico --version-file assets\version_info.txt --add-data "assets;assets" --add-data "site\data\authorized-use-terms.json;site\data" --paths . gui\oposite_gui.py
+          if ($LASTEXITCODE -ne 0) { throw "PyInstaller desktop build failed." }
           if (-not (Test-Path "dist\OPOSITE\OPOSITE.exe")) { throw "OPOSITE.exe was not produced." }
-
-      - name: Build packaged local MCP utilities
+      - name: Build local MCP server and pairing utility
         shell: pwsh
         run: |
           python -m PyInstaller --clean --noconfirm --name OPOSITE-MCP --onefile --console --paths . --distpath dist\OPOSITE --workpath build\pyinstaller-mcp --specpath build\spec-mcp oposite_mcp\server.py
-          if ($LASTEXITCODE -ne 0) { throw "OPOSITE MCP server build failed." }
-          if (-not (Test-Path "dist\OPOSITE\OPOSITE-MCP.exe")) { throw "OPOSITE-MCP.exe was not produced." }
+          if ($LASTEXITCODE -ne 0) { throw "Local MCP server build failed." }
           python -m PyInstaller --clean --noconfirm --name OPOSITE-MCP-Pair --onefile --console --paths . --distpath dist\OPOSITE --workpath build\pyinstaller-mcp-pair --specpath build\spec-mcp-pair oposite_mcp\pairing.py
-          if ($LASTEXITCODE -ne 0) { throw "OPOSITE MCP pairing utility build failed." }
-          if (-not (Test-Path "dist\OPOSITE\OPOSITE-MCP-Pair.exe")) { throw "OPOSITE-MCP-Pair.exe was not produced." }
-
-      - name: Smoke-test packaged local MCP stdio server
+          if ($LASTEXITCODE -ne 0) { throw "Local MCP pairing utility build failed." }
+      - name: Smoke-test packaged local MCP tools
         shell: pwsh
         run: |
-          & "dist\OPOSITE\OPOSITE-MCP-Pair.exe" --help
-          if ($LASTEXITCODE -ne 0) { throw "Packaged MCP pairing utility did not start." }
           @'
           import asyncio
           from pathlib import Path
           from mcp import Client, StdioServerParameters
-
           async def main():
               server = StdioServerParameters(command=str(Path("dist/OPOSITE/OPOSITE-MCP.exe").resolve()))
               async with Client(server) as client:
                   result = await client.list_tools()
                   names = {tool.name for tool in result.tools}
-                  if "oposite_tool_health" not in names or "oposite_scope_list" not in names:
-                      raise SystemExit(f"Packaged local MCP tools missing: {sorted(names)}")
-                  print("Packaged local MCP stdio handshake passed:", sorted(names))
-
+                  expected = {"oposite_environment_status", "oposite_list_kali_packages", "oposite_authorized_scope"}
+                  if names != expected: raise SystemExit(f"Unexpected MCP tool set: {sorted(names)}")
+                  print("Local read-only MCP handshake passed.")
           asyncio.run(main())
           '@ | Set-Content -Encoding utf8 mcp_stdio_smoke.py
           python mcp_stdio_smoke.py
-          if ($LASTEXITCODE -ne 0) { throw "Packaged local MCP stdio smoke test failed." }
-
-      - name: Smoke-test packaged MCP client pairing configuration
-        shell: pwsh
-        run: |
-          $originalUserProfile = $env:USERPROFILE
-          $pairHome = Join-Path $env:RUNNER_TEMP "OPOSITE MCP Pair Smoke"
-          $pairExe = Join-Path (Join-Path "dist" "OPOSITE") "OPOSITE-MCP-Pair.exe"
-          $serverExePath = Join-Path (Join-Path "dist" "OPOSITE") "OPOSITE-MCP.exe"
-          New-Item -ItemType Directory -Force -Path $pairHome | Out-Null
-          try {
-            $env:USERPROFILE = $pairHome
-            $issueOutput = & $pairExe issue --client "Cursor smoke"
-            if ($LASTEXITCODE -ne 0 -or $issueOutput.Count -lt 1) {
-              throw "Packaged pairing utility could not issue a pairing code."
-            }
-            $pairingCode = [string]$issueOutput[0]
-            $configOutput = & $pairExe authorize $pairingCode --client-format cursor
-            if ($LASTEXITCODE -ne 0) {
-              throw "Packaged pairing utility could not authorize a Cursor client."
-            }
-            $configText = $configOutput -join "`n"
-            $jsonStart = $configText.IndexOf("{")
-            $jsonEnd = $configText.LastIndexOf("}")
-            if ($jsonStart -lt 0 -or $jsonEnd -le $jsonStart) {
-              throw "Packaged pairing utility did not generate a JSON client configuration."
-            }
-            $configObject = $configText.Substring($jsonStart, $jsonEnd - $jsonStart + 1) | ConvertFrom-Json
-            $entry = $configObject.mcpServers.oposite
-            $serverExe = (Resolve-Path -LiteralPath $serverExePath).Path
-            if ($null -eq $entry -or $entry.command -ne $serverExe) {
-              throw "Generated Cursor configuration does not point to the packaged local MCP server."
-            }
-            $token = [string]$entry.env.OPOSITE_MCP_TOKEN
-            if (-not $token.StartsWith("opm_") -or [regex]::Matches($configText, [regex]::Escape($token)).Count -ne 1) {
-              throw "Generated Cursor configuration did not contain exactly one private client token."
-            }
-          }
-          finally {
-            $env:USERPROFILE = $originalUserProfile
-          }
-
-      - name: Smoke-test local terminal and desktop startup with network unavailable
+          if ($LASTEXITCODE -ne 0) { throw "Local MCP stdio handshake failed." }
+          & "dist\OPOSITE\OPOSITE-MCP-Pair.exe" --help
+          if ($LASTEXITCODE -ne 0) { throw "MCP pairing utility did not start." }
+      - name: Smoke-test offline desktop startup
         shell: pwsh
         env:
           HTTP_PROXY: http://127.0.0.1:9
@@ -333,220 +122,100 @@ jobs:
           NO_PROXY: ""
         run: |
           @'
-          import contextlib
-          import io
-          from cli import handle_input
-
-          captured = io.StringIO()
-          with contextlib.redirect_stdout(captured):
-              handle_input("help")
-          output = captured.getvalue()
-          print(output, end="")
-          if "Help works tool by tool" not in output:
-              raise SystemExit("Local terminal did not return its expected help output.")
-          '@ | Set-Content -Encoding utf8 offline_cli_smoke.py
-          python offline_cli_smoke.py
-          if ($LASTEXITCODE -ne 0) { throw "Local terminal offline help command failed." }
+          from pathlib import Path
+          from gui.legal_terms import load_terms, write_acceptance_record
+          write_acceptance_record(Path.home() / ".oposite" / "terms_acceptance.json", load_terms())
+          '@ | Set-Content -Encoding utf8 seed_terms_acceptance.py
+          python seed_terms_acceptance.py
+          if ($LASTEXITCODE -ne 0) { throw "Could not seed disposable CI terms acceptance." }
           $process = Start-Process -FilePath "dist\OPOSITE\OPOSITE.exe" -PassThru
           Start-Sleep -Seconds 10
           $process.Refresh()
-          if ($process.HasExited) { throw "OPOSITE exited when network access was unavailable." }
-          if ($process.MainWindowTitle -ne "OPOSITE") {
-            throw "OPOSITE.exe did not open its terminal window. Current title: '$($process.MainWindowTitle)'"
-          }
+          if ($process.HasExited) { throw "OPOSITE exited during offline startup." }
+          if ($process.MainWindowTitle -ne "OPOSITE") { throw "OPOSITE main window did not appear." }
           Stop-Process -Id $process.Id -Force
-
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
-
-      - name: Build the Windows installer
+      - name: Build Windows installer
         shell: pwsh
         env:
           APP_VERSION_TAG: ${{ steps.version.outputs.tag }}
         run: |
           $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $compiler)) { throw "Inno Setup compiler not found at $compiler" }
           & $compiler "/DMyAppVersion=$env:APP_VERSION_TAG" installer\oposite.iss
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup installer build failed." }
+          if ($LASTEXITCODE -ne 0) { throw "Windows installer build failed." }
           if (-not (Test-Path "dist\OPOSITE-Setup.exe")) { throw "OPOSITE-Setup.exe was not produced." }
-
-      - name: Verify installer payload and bundled MCP utilities
+      - name: Verify installer payload and create optional portable archive
         shell: pwsh
         run: |
           foreach ($required in @("OPOSITE.exe", "OPOSITE-MCP.exe", "OPOSITE-MCP-Pair.exe")) {
-            if (-not (Test-Path -LiteralPath (Join-Path "dist\\OPOSITE" $required) -PathType Leaf)) {
-              throw "Required packaged executable is missing: $required"
-            }
+            if (-not (Test-Path -LiteralPath (Join-Path "dist\OPOSITE" $required) -PathType Leaf)) { throw "Missing packaged file: $required" }
           }
-          if (Test-Path -LiteralPath "dist\\OPOSITE.zip") {
-            throw "Portable ZIP output is forbidden; customer releases are installer-only."
-          }
-          if (-not (Test-Path -LiteralPath "dist\\OPOSITE-Setup.exe" -PathType Leaf)) {
-            throw "Windows installer is missing."
-          }
-
-      - name: Build and verify portable ZIP
+          Compress-Archive -Path "dist\OPOSITE" -DestinationPath "dist\OPOSITE-Portable.zip" -CompressionLevel Optimal -Force
+      - name: Install, launch and uninstall the built Windows installer
         shell: pwsh
         run: |
-          $portableArchive = Join-Path "dist" "OPOSITE-Portable.zip"
-          $portableSource = Join-Path "dist" "OPOSITE"
-          Compress-Archive -Path $portableSource -DestinationPath $portableArchive -CompressionLevel Optimal -Force
-          if (-not (Test-Path -LiteralPath $portableArchive -PathType Leaf)) {
-            throw "Portable ZIP was not produced."
+          $ErrorActionPreference = "Stop"
+          $installer = (Resolve-Path "dist\\OPOSITE-Setup.exe").Path
+          $installDir = Join-Path $env:TEMP "OPOSITE-installer-smoke"
+          if (Test-Path $installDir) {
+            Remove-Item -LiteralPath $installDir -Recurse -Force
           }
-          $portableRoot = Join-Path $env:RUNNER_TEMP "OPOSITE Portable Smoke"
-          Expand-Archive -LiteralPath $portableArchive -DestinationPath $portableRoot -Force
-          $portableAppRoot = Join-Path $portableRoot "OPOSITE"
+
+          $install = Start-Process -FilePath $installer -ArgumentList @(
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-",
+            "/NOICONS", "/DIR=$installDir"
+          ) -PassThru -Wait
+          if ($install.ExitCode -ne 0) {
+            throw "OPOSITE installer exited with code $($install.ExitCode)."
+          }
+
           foreach ($required in @("OPOSITE.exe", "OPOSITE-MCP.exe", "OPOSITE-MCP-Pair.exe")) {
-            if (-not (Test-Path -LiteralPath (Join-Path $portableAppRoot $required) -PathType Leaf)) {
-              throw "Portable ZIP is missing $required."
+            $installedFile = Join-Path $installDir $required
+            if (-not (Test-Path -LiteralPath $installedFile -PathType Leaf)) {
+              throw "Installer did not install required file: $required"
             }
           }
 
-      - name: Install, launch, and uninstall the Windows installer
-        shell: pwsh
-        run: |
-          $installDir = Join-Path $env:RUNNER_TEMP "OPOSITE Installer Smoke"
-          $installerArgs = @(
-            "/VERYSILENT",
-            "/SUPPRESSMSGBOXES",
-            "/NORESTART",
-            "/SP-",
-            ('/DIR="{0}"' -f $installDir)
-          )
-          $installerProcess = Start-Process -FilePath "dist\OPOSITE-Setup.exe" -ArgumentList $installerArgs -PassThru -Wait
-          if ($installerProcess.ExitCode -ne 0) {
-            throw "The Windows installer returned exit code $($installerProcess.ExitCode)."
-          }
-
-          $installedExe = Join-Path $installDir "OPOSITE.exe"
-          if (-not (Test-Path -LiteralPath $installedExe -PathType Leaf)) {
-            throw "The installer did not create OPOSITE.exe in the selected folder."
-          }
-          foreach ($mcpUtility in @("OPOSITE-MCP.exe", "OPOSITE-MCP-Pair.exe")) {
-            if (-not (Test-Path -LiteralPath (Join-Path $installDir $mcpUtility) -PathType Leaf)) {
-              throw "The installer did not include $mcpUtility."
-            }
-          }
-          $app = Start-Process -FilePath $installedExe -PassThru
+          $installedApp = Join-Path $installDir "OPOSITE.exe"
+          $app = Start-Process -FilePath $installedApp -PassThru
           Start-Sleep -Seconds 10
           $app.Refresh()
-          if ($app.HasExited) { throw "The installed OPOSITE application exited during startup." }
-          if ($app.MainWindowTitle -ne "OPOSITE") {
-            throw "The installed OPOSITE application did not open its expected window."
+          if ($app.HasExited -or $app.MainWindowTitle -ne "OPOSITE" -or $app.MainWindowHandle -eq 0) {
+            if (-not $app.HasExited) {
+              Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+            }
+            throw "The installed OPOSITE app did not open its main window."
           }
-
-          # Exercise the real installer-based in-app update.
-          $stageRoot = Join-Path $env:RUNNER_TEMP "OPOSITE Update Stage"
-          $backupDir = Join-Path $env:RUNNER_TEMP "OPOSITE Update Backup"
-          $updateScript = Join-Path $env:RUNNER_TEMP "oposite-update-smoke.ps1"
-          $updateInstaller = (Resolve-Path "dist\OPOSITE-Setup.exe").Path
-          New-Item -ItemType Directory -Path $stageRoot -Force | Out-Null
-
-          $env:OPOSITE_INSTALL_DIR = $installDir
-          $env:OPOSITE_INSTALLER_PATH = $updateInstaller
-          $env:OPOSITE_BACKUP_DIR = $backupDir
-          $env:OPOSITE_STAGE_ROOT = $stageRoot
-          $env:OPOSITE_SCRIPT_PATH = $updateScript
-          $env:OPOSITE_OLD_PID = [string]$app.Id
-          @'
-          import os
-          from pathlib import Path
-          from gui.update_manager import build_update_script
-
-          script = build_update_script(
-              os.environ["OPOSITE_INSTALL_DIR"],
-              os.environ["OPOSITE_INSTALLER_PATH"],
-              os.environ["OPOSITE_BACKUP_DIR"],
-              int(os.environ["OPOSITE_OLD_PID"]),
-              staging_parent=os.environ["OPOSITE_STAGE_ROOT"],
-          )
-          Path(os.environ["OPOSITE_SCRIPT_PATH"]).write_text(script, encoding="utf-8-sig")
-          '@ | Set-Content -Encoding utf8 update_handoff_smoke.py
-          python update_handoff_smoke.py
-          if ($LASTEXITCODE -ne 0) { throw "Could not generate the installer update handoff script." }
-
-          $handoff = Start-Process -FilePath "powershell.exe" -ArgumentList @(
-            "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-            "-WindowStyle", "Hidden", "-File", $updateScript
-          ) -PassThru -WindowStyle Hidden
           Stop-Process -Id $app.Id -Force
-
-          $deadline = [DateTime]::UtcNow.AddSeconds(90)
-          $updatedApp = $null
-          while ([DateTime]::UtcNow -lt $deadline) {
-            $updatedApp = Get-Process -Name "OPOSITE" -ErrorAction SilentlyContinue |
-              Where-Object { $_.MainWindowTitle -eq "OPOSITE" } |
-              Select-Object -First 1
-            if ($null -ne $updatedApp) { break }
-            $handoff.Refresh()
-            if ($handoff.HasExited -and $handoff.ExitCode -ne 0) {
-              throw "The installer update handoff returned exit code $($handoff.ExitCode)."
-            }
-            Start-Sleep -Milliseconds 500
-          }
-          if ($null -eq $updatedApp) {
-            throw "The installer update did not reopen OPOSITE."
-          }
-
-          $handoff.Refresh()
-          if (-not $handoff.HasExited -and -not $handoff.WaitForExit(45000)) {
-            throw "The installer update handoff did not finish within 45 seconds."
-          }
-          $handoff.Refresh()
-          if (-not $handoff.HasExited -or $handoff.ExitCode -ne 0) {
-            throw "The installer update handoff did not finish successfully."
-          }
-          if (-not (Test-Path -LiteralPath (Join-Path $installDir "unins000.exe") -PathType Leaf)) {
-            throw "The updater removed or failed to preserve the Inno Setup uninstaller."
-          }
-          if (-not (Test-Path -LiteralPath (Join-Path $installDir "unins000.dat") -PathType Leaf)) {
-            throw "The updater removed or failed to preserve Inno Setup uninstall metadata."
-          }
-          foreach ($mcpUtility in @("OPOSITE-MCP.exe", "OPOSITE-MCP-Pair.exe")) {
-            if (-not (Test-Path -LiteralPath (Join-Path $installDir $mcpUtility) -PathType Leaf)) {
-              throw "The updater removed or failed to preserve $mcpUtility."
-            }
-          }
-          if (Test-Path -LiteralPath $backupDir) {
-            throw "The updater left its rollback backup after successful startup."
-          }
-          if (Test-Path -LiteralPath $stageRoot) {
-            throw "The updater left its temporary installer directory after success."
-          }
-          Stop-Process -Id $updatedApp.Id -Force
 
           $uninstaller = Join-Path $installDir "unins000.exe"
           if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) {
             throw "The installer did not create its uninstaller."
           }
-          $uninstallProcess = Start-Process -FilePath $uninstaller -ArgumentList @(
+          $uninstall = Start-Process -FilePath $uninstaller -ArgumentList @(
             "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"
           ) -PassThru -Wait
-          if ($uninstallProcess.ExitCode -ne 0) {
-            throw "The OPOSITE uninstaller returned exit code $($uninstallProcess.ExitCode)."
+          if ($uninstall.ExitCode -ne 0) {
+            throw "OPOSITE uninstaller exited with code $($uninstall.ExitCode)."
           }
-          if (Test-Path -LiteralPath $installedExe) {
-            throw "OPOSITE.exe remained after uninstall."
+          if (Test-Path -LiteralPath $installDir) {
+            throw "OPOSITE installation directory remains after uninstall."
           }
+          Write-Host "Installer install, installed-app launch, and uninstall all passed."
 
-
-
-
-      - name: Save Windows installer as a build artifact
+      - name: Save installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: OPOSITE-Setup.exe
           path: dist/OPOSITE-Setup.exe
-
-      - name: Save portable ZIP as a build artifact
+      - name: Save optional portable archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: OPOSITE-Portable.zip
           path: dist/OPOSITE-Portable.zip
-
-      - name: Publish the GitHub Release
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') || (github.ref == 'refs/heads/feat/150-red-team-catalogue-2026-12-26' && github.event.head_commit.message == 'Release OPOSITE v1.385')
+      - name: Publish release assets
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3.0.2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
@@ -555,29 +224,3 @@ jobs:
           files: |
             dist/OPOSITE-Setup.exe
             dist/OPOSITE-Portable.zip
-
-      - name: Remove historical portable ZIP release assets
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const releases = await github.paginate(github.rest.repos.listReleases, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              per_page: 100,
-            });
-            const stale = releases
-              .filter((release) => !release.draft)
-              .flatMap((release) => (release.assets || [])
-                .filter((asset) => asset.name === "OPOSITE.zip")
-                .map((asset) => ({ tag: release.tag_name, asset })));
-            core.info(`Found ${stale.length} historical OPOSITE.zip assets.`);
-            for (const item of stale) {
-              await github.rest.repos.deleteReleaseAsset({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                asset_id: item.asset.id,
-              });
-              core.info(`Deleted ${item.asset.name} from ${item.tag} (asset ${item.asset.id}).`);
-            }
-            core.info(`Removed ${stale.length} historical portable ZIP assets.`);

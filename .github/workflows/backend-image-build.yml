@@ -1,0 +1,60 @@
+name: OPOSITE backend image build
+
+on:
+  push:
+    branches: ['**']
+    paths: ['Dockerfile','backend/**','site/**','.dockerignore']
+  pull_request:
+    branches: [main]
+    paths: ['Dockerfile','backend/**','site/**','.dockerignore']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oposite-backend-image-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-image-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build website and licence API image without publishing
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: Dockerfile
+          push: false
+          load: true
+          tags: oposite-website-api:ci
+          cache-from: type=gha,scope=oposite-website-api
+          cache-to: type=gha,mode=max,scope=oposite-website-api
+      - name: Smoke-test backend as non-root
+        run: |
+          docker run -d --name oposite-backend-ci -p 18081:8080 oposite-website-api:ci
+          trap 'docker rm -f oposite-backend-ci >/dev/null 2>&1 || true' EXIT
+          healthy=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18081/api/health >/dev/null; then healthy=1; break; fi
+            sleep 2
+          done
+          test "$healthy" = "1"
+          test "$(docker exec oposite-backend-ci id -u)" != "0"
+          ! docker exec oposite-backend-ci command -v nmap
+      - name: Download pinned Trivy for backend image audit
+        run: |
+          curl -fsSL "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz" -o "$RUNNER_TEMP/trivy.tar.gz"
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  $RUNNER_TEMP/trivy.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP" trivy
+          chmod 0755 "$RUNNER_TEMP/trivy"
+      - name: Scan backend image for operating-system and library vulnerabilities
+        run: |
+          TRIVY_CACHE_DIR="$RUNNER_TEMP/trivy-cache" "$RUNNER_TEMP/trivy" image --scanners vuln --ignore-unfixed --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 --no-progress oposite-website-api:ci

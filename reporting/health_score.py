@@ -1,8 +1,7 @@
 """
-A simple, honest health score (0-100, with an A-F grade) built from the
-findings OPOSITE has actually collected in a session - not a guess, not
-a made-up number. It only scores what's really there in history, and
-says plainly when there isn't enough data yet to score fairly.
+A historical health summary calculated only from locally saved scan records.
+OPOSITE no longer executes or records scanner runs. These values are retained
+for viewing old history and must not be presented as a current live assessment.
 """
 
 from dataclasses import dataclass
@@ -68,8 +67,10 @@ def compute_for_target(target: str) -> HealthScore:
     if not completed:
         return HealthScore(
             score=0, grade="N/A", total_findings=0, scans_run=0,
-            note=f"No completed scans for {target} yet - run a few checks first, "
-                 f"then ask for the health score.",
+            note=(
+                f"No historical OPOSITE scan records exist for {target}. "
+                "OPOSITE does not execute scanners or collect new scan results."
+            ),
         )
 
     score = 100
@@ -95,7 +96,10 @@ def compute_for_target(target: str) -> HealthScore:
         grade=_grade_for(score),
         total_findings=total_findings,
         scans_run=len(completed),
-        note=f"Based on {len(completed)} completed scan(s) against {target} this session.",
+        note=(
+            f"Historical view only: {len(completed)} completed scan record(s) "
+            f"saved for {target}. OPOSITE does not collect new scan results."
+        ),
     )
 
 
@@ -108,9 +112,8 @@ def format_health_score(result: HealthScore, target: str) -> str:
     if result.scans_run:
         lines.append(f"  Total findings across those scans: {result.total_findings}")
         lines.append(
-            "  This score is only as complete as the scans you've run so "
-            "far - it's not a full audit until you've covered the checks "
-            "that matter for this target."
+            "  This score reflects only the old records saved in OPOSITE. "
+            "It is not a live assessment or a complete security audit."
         )
     lines.append("-" * 50)
     return "\n".join(lines)

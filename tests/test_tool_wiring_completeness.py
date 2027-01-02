@@ -1,108 +1,79 @@
-"""End-to-end catalogue wiring checks for every advertised OPOSITE tool."""
+"""Regression checks for the Kali-backed package catalogue UI."""
 
 import unittest
-from contextlib import redirect_stdout
-from io import StringIO
-
-from engine import installer, registry
-from gui.tool_operations import (
-    SINGLE_MODE_OPERATION_LABELS,
-    TOOL_OPERATION_COMMANDS,
-    operation_labels,
-)
-from parser.dictionary import parse
-from parser.explanations import EXPLANATIONS, format_help
-from parser.topics import TOPIC_TO_TOOL, resolve_topic
-from cli import handle_input
 from pathlib import Path
+
+from engine.kali_catalog import KaliTool, _has_offensive_purpose
+from gui.kali_catalog_window import KaliCatalogWindow
+
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class ToolWiringCompletenessTests(unittest.TestCase):
-    def test_every_registered_tool_has_complete_help_and_a_working_example(self):
-        self.assertEqual(set(EXPLANATIONS), set(registry._REGISTRY))
-        for tool, explanation in EXPLANATIONS.items():
-            with self.subTest(tool=tool):
-                for field in (
-                    "name",
-                    "plain_summary",
-                    "why_it_matters",
-                    "example_phrase",
-                    "good_to_know",
-                ):
-                    self.assertTrue(
-                        getattr(explanation, field).strip(),
-                        f"{tool} is missing help field: {field}",
-                    )
-
-                rendered = format_help(tool)
-                self.assertIn(explanation.plain_summary, rendered)
-                self.assertIn(explanation.why_it_matters, rendered)
-                self.assertIn(explanation.example_phrase, rendered)
-                self.assertIn(explanation.good_to_know, rendered)
-
-                intent = parse(explanation.example_phrase)
-                self.assertIsNotNone(
-                    intent,
-                    f"{tool} help example does not parse: {explanation.example_phrase}",
-                )
-                self.assertEqual(intent.tool, tool)
-                aliases = [
-                    topic for topic, mapped_tool in TOPIC_TO_TOOL.items()
-                    if mapped_tool == tool
-                ]
-                self.assertTrue(aliases, f"{tool} has no help-topic alias")
-                self.assertEqual(resolve_topic(aliases[0]), tool)
-                output = StringIO()
-                with redirect_stdout(output):
-                    handle_input(f"help {aliases[0]}")
-                self.assertIn(explanation.plain_summary, output.getvalue())
-                if intent.target is not None:
-                    self.assertTrue(intent.target.strip())
-
-    def test_desktop_help_dialog_renders_each_tools_example_command(self):
-        source = (
-            Path(__file__).resolve().parents[1] / "gui" / "tools_panel.py"
-        ).read_text(encoding="utf-8")
-        self.assertIn('text=explanation.example_phrase', source)
-        self.assertIn('text="Example command"', source)
-
-    def test_every_registered_tool_has_a_desktop_operation(self):
-        configured = set(TOOL_OPERATION_COMMANDS) | set(SINGLE_MODE_OPERATION_LABELS)
-        self.assertEqual(configured, set(registry._REGISTRY))
-        for tool in registry._REGISTRY:
-            with self.subTest(tool=tool):
-                self.assertTrue(operation_labels(tool))
-
-    def test_every_pro_executable_has_an_install_or_prerequisite_path(self):
-        supported_paths = (
-            set(installer._INSTALL_COMMANDS)
-            | set(installer._MANUAL_DOWNLOAD_URLS)
-            | set(installer._GIT_SCRIPT_TOOLS)
-            | set(installer._DOCKER_IMAGE_TOOLS)
-            | set(installer._UNSUPPORTED_RUNTIME_TOOLS)
+    def test_kali_tool_model_exposes_the_metadata_needed_by_the_catalogue(self):
+        tool = KaliTool(
+            package="nmap",
+            name="Nmap",
+            description="Network exploration and security auditing.",
+            category="Reconnaissance",
+            tier="standard",
+            version="7.95",
+            homepage="https://nmap.org",
         )
-        for tool in registry._REGISTRY:
-            if registry.tier_for(tool) != "pro":
-                continue
-            binary = registry.binary_for(tool)
-            with self.subTest(tool=tool, binary=binary):
-                self.assertIsNotNone(binary)
-                self.assertIn(
-                    binary,
-                    supported_paths,
-                    f"{tool} has no install path or explicit prerequisite",
-                )
+        data = tool.to_dict()
+        for field in ("package", "name", "description", "category", "tier", "version", "homepage"):
+            with self.subTest(field=field):
+                self.assertTrue(data[field])
 
-    def test_pro_catalogue_has_exactly_fifty_fully_documented_tools(self):
-        pro_tools = {
-            tool for tool in registry._REGISTRY
-            if registry.tier_for(tool) == "pro"
-        }
-        self.assertEqual(len(pro_tools), 50)
-        for tool in pro_tools:
-            with self.subTest(tool=tool):
-                self.assertTrue(EXPLANATIONS[tool].name.strip())
+    def test_main_tools_page_is_the_embedded_kali_catalogue(self):
+        panel = (ROOT / "gui" / "tools_panel.py").read_text(encoding="utf-8")
+        self.assertIn("KaliCatalogWindow(", panel)
+        self.assertIn("embedded=True", panel)
+        self.assertIn("on_setup=on_setup", panel)
+        self.assertNotIn("from engine import registry", panel)
+        self.assertNotIn("registry.run(", panel)
 
+    def test_catalogue_displays_package_source_and_install_guidance(self):
+        source = (ROOT / "gui" / "kali_catalog_window.py").read_text(encoding="utf-8")
+        for expected in (
+            "Kali package",
+            "Kali version:",
+            "verify_package",
+            "kali-tool-verification.json",
+            "Upstream:",
+            "Install command",
+            "sudo apt-get install --no-install-recommends",
+            "man {tool.package}",
+            "Open tool guide",
+            "Download selected",
+            "Install / update selected",
+            "Verify selected",
+        ):
+            with self.subTest(expected=expected):
+                self.assertIn(expected, source)
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_catalogue_requires_explicit_selection_and_has_no_bulk_download(self):
+        source = (ROOT / "gui" / "kali_catalog_window.py").read_text(encoding="utf-8")
+        self.assertNotIn("Download all catalogue tools", source)
+        self.assertNotIn("def _download_all", source)
+
+    def test_kali_setup_uses_single_switch_and_cyber_activity_panel(self):
+        source = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
+        self.assertIn("POWER  /  ON", source)
+        self.assertIn("SYSTEM INITIALIZATION  /  LIVE", source)
+        self.assertIn("def set_activity(active):", source)
+        self.assertNotIn('text="Set up Kali Linux"', source)
+        self.assertNotIn('text="Open Kali Linux"', source)
+
+    def test_help_center_can_search_and_open_individual_tool_guides(self):
+        source = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
+        self.assertIn("FIND A TOOL GUIDE", source)
+        self.assertIn("guide_search.trace_add", source)
+        self.assertIn("catalogue._show_guide(tools[package], page)", source)
+        self.assertIn("Open selected guide", source)
+
+    def test_catalogue_uses_offensive_kali_importer(self):
+        self.assertEqual(KaliCatalogWindow.__name__, "KaliCatalogWindow")
+        self.assertTrue(_has_offensive_purpose("nmap", "Network mapper"))
+        self.assertFalse(_has_offensive_purpose("clamav", "Antivirus"))

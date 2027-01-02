@@ -1,78 +1,125 @@
 # OPOSITE
 
-A plain-English interface for security testing and bug bounty work.
+OPOSITE is a **Windows desktop application for discovering and managing offensive-security tools through a local Kali Linux environment**. It helps you prepare Kali on WSL2, browse a reviewed tool catalogue, and download, install, update, and check selected Kali packages from one Windows interface.
 
-Describe what you want to check, in ordinary English, and OPOSITE
-translates it into a real, structured operation using proven,
-widely-used security tools — then shows you exactly what it's about
-to do before anything runs.
+OPOSITE is **local-first, not a web-based scanner**. The desktop app manages packages in your own Kali environment. You run installed security tools yourself from the Kali terminal and remain responsible for selecting and assessing every target.
+
+## What OPOSITE does
+
+- Checks whether Windows Subsystem for Linux (WSL2) and Kali Linux are ready.
+- Guides you through setting up the local Kali environment, including Windows approval or a restart when required.
+- Reads package information from Kali's local APT metadata and displays packages admitted by OPOSITE's reviewed offensive-tool catalogue.
+- Lets you search the catalogue and filter it by **Standard**, **Pro**, and **Pro Max**.
+- Downloads selected packages to Kali's APT cache and installs or updates selected packages through Kali APT.
+- Shows package installation status and provides package-specific descriptions, official project links, and usage guidance where available.
+- Offers a limited **Verify selected** check. It checks package metadata, simulates installation, inspects installed versions, and uses fixed help/version probes where available. It does not prove that a tool works against a target.
+
+Catalogue contents depend on the Kali package metadata available on your PC and OPOSITE's reviewed package allowlist. The app does not promise fixed package counts or automatically approve every package in Kali.
+
+## What OPOSITE does not do
+
+- It does not run vulnerability scans, exploitation, or other security-tool operations against targets.
+- It does not provide a browser-based terminal or remote scanner service.
+- It does not silently install the entire catalogue. Package downloads and installations are selected by the user and confirmed in the app.
+- A successful package installation or help/version check is not proof that every feature of that tool works.
+
+After installation, open the Kali terminal from the catalogue or your own terminal and use the tool's official help and documentation. Package names and executable names are not always identical.
 
 ## Supported platform
 
-OPOSITE's application is the **Windows 10/11 desktop app**. The website is a download page, not the terminal. There is no Android, iOS, or mobile-browser app.
+- Windows 10 or Windows 11
+- Windows Subsystem for Linux 2 (WSL2)
+- Kali Linux installed as a WSL distribution
 
-## Getting Started (Windows)
+OPOSITE is currently a Windows desktop product. The website is for product information, downloads, and the authorized-use policy. It is not a web app for running tools.
 
-1. Open the [OPOSITE download page](https://oposite-production-390b0051.up.railway.app/download/).
-2. Download and run `OPOSITE-Setup.exe`. The installer adds OPOSITE to your user profile and creates a Start Menu shortcut. The portable alternative is `OPOSITE-Portable.zip`; extract its complete folder and run `OPOSITE.exe`.
-3. OPOSITE opens as a local Windows desktop terminal. It does not need the website to remain open.
+## Install and get started
 
-The desktop app keeps its local settings, authorized scope, and history on your PC. Local commands and local-file checks can work offline. Scans, DNS/online lookups, downloading missing tools, and update checks require an internet connection. OPOSITE indicates when connectivity is unavailable.
+1. Open the [OPOSITE download page](https://oposite-production-390b0051.up.railway.app/download/) and download **OPOSITE-Setup.exe**.
+2. Run the installer and open OPOSITE from Windows.
+3. Review and accept the in-app authorized-use terms before using the application.
+4. Open **Kali Linux Setup**. Follow the setup prompts. Windows may ask for administrator approval and may require a restart to enable WSL2. Reopen OPOSITE and continue setup after restarting. Complete Kali's first-run Linux account setup if prompted.
+5. Open **Tools catalogue**. Choose **Update package lists**, then **Sync catalogue** to load the available reviewed packages from Kali.
+6. Search for packages and filter by Standard, Pro, or Pro Max. Access to locked tiers depends on the current app entitlement.
+7. Select packages and choose **Download selected** or **Install / update selected**. Downloads and package operations run in a visible Kali console. Kali may request your Linux password for installation.
+8. Use **Verify selected** for the limited package checks described above. Use **Open Kali terminal** and each tool's own documentation when you are ready to work with an installed tool.
 
-## Building for Windows
+The Windows installer is the recommended distribution. A portable ZIP may also be provided on the download page.
 
-Run `powershell -ExecutionPolicy Bypass -File build_exe.ps1` from the repository root on Windows with Python 3.11 or newer. The script creates `dist\\OPOSITE\\OPOSITE.exe` and its bundled runtime. The Windows Actions workflow also packages the app and creates the per-user `OPOSITE-Setup.exe` installer using Inno Setup.
+## Internet access and local data
 
-## Why this exists
+The desktop interface and its local configuration are on your PC, but OPOSITE is not fully offline:
 
-Most security tooling assumes you've already memorized dozens of
-tools' individual flags and syntax before you can even start learning
-the actual skill: how to think about vulnerabilities, risk, and
-systems. OPOSITE removes that syntax barrier without removing you
-from the loop — every action is previewed and confirmed, every result
-comes with a plain-English explanation of what it means and why it
-matters.
+- WSL/Kali setup, Kali package-list updates, and package downloads require an internet connection.
+- OPOSITE checks for desktop updates and checks connectivity while running.
+- Optional desktop licence verification uses the OPOSITE website service.
+- Some installed tools need internet access for their own updates, templates, or online functions.
 
-## Core principles
+The website provides downloads and product information, plus health and desktop licence-verification endpoints. Server-side scanner endpoints have been retired. Your Kali package catalogue and tool installations are managed locally, not by the website.
 
-- **No arbitrary AI decision-making.** Commands are matched against a
-  deterministic phrase dictionary — not an LLM guessing intent. If a
-  command isn't recognized, OPOSITE says so and suggests what it does
-  understand, rather than improvising.
-- **Guardian: scope is a hard gate.** No operation runs against a
-  target that isn't explicitly in your authorized scope. No override,
-  no exceptions.
-- **Confirm before anything risky runs.** Active and intrusive
-  operations are always previewed in full before execution.
-- **You stay in control.** OPOSITE never decides something is a
-  confirmed vulnerability on your behalf — it runs real, trusted
-  tools and shows you their real output, clearly explained.
-- **Local-first desktop execution.** The Windows desktop app uses the local parser, Guardian, adapters, settings, scope, and history. Online scanners and lookups require internet access.
+## Authorized use and saved scope
+
+Use security tools only on systems you own or have explicit permission to assess.
+
+OPOSITE can keep a local record of intended authorized targets and protects OPOSITE infrastructure from being added to that list. **A saved target is not proof of permission.** The current desktop app does not launch scanners or mediate commands typed directly into Kali, so its saved scope list does not technically prevent a user from entering an out-of-scope command in the Kali terminal. You are responsible for checking authorization before running any tool.
+
+Read the [authorized-use policy](https://oposite-production-390b0051.up.railway.app/legal) before use.
+
+## Optional local MCP
+
+OPOSITE includes an optional local Model Context Protocol (MCP) server that communicates over standard input/output on your PC. After a client is explicitly paired and granted read permissions, it can inspect:
+
+- WSL2 and Kali readiness
+- The locally discovered Kali package catalogue and installation status
+- Saved authorized-scope records
+
+The MCP server is read-only. It cannot install packages, change saved scope, execute shell commands, or launch security tools. It does not require a separate hosted scanner or remote MCP service.
+
+See [local MCP documentation](docs/local-mcp.md) and [MCP setup](docs/mcp-setup.md).
+
+## Build on Windows
+
+Requirements:
+
+- Windows 10 or Windows 11
+- Python 3.11 or newer
+- PowerShell
+- Inno Setup 6, if you are building the Windows installer
+
+From the repository root, build the desktop executable and optional local MCP utilities:
+
+~~~powershell
+powershell -ExecutionPolicy Bypass -File build_exe.ps1
+~~~
+
+Compile `installer/oposite.iss` with Inno Setup 6 to create the Windows installer.
+
+Run the Python regression suite:
+
+~~~powershell
+python -m unittest discover -s tests -v
+~~~
+
+For more detail, see [build instructions](build.md), the [Kali catalogue guide](docs/kali-catalogue.md), and the [package verification notes](docs/kali-tool-verification.md).
 
 ## Project structure
 
-```
+~~~text
 oposite/
-├── parser/          # English phrase -> structured intent
-│   ├── dictionary.py
-│   └── explanations.py
-├── guardian/         # Scope enforcement, confirmation gate, audit log
-│   └── guardian.py
-├── engine/
-│   └── adapters/     # One thin wrapper per real tool (nmap, nuclei, etc.)
-└── reporting/
-    └── history.py    # Command history, per-tool and general
-```
+├── backend/          # Website API: health and desktop licence verification
+├── docs/             # Product, catalogue, verification, and MCP documentation
+├── engine/           # WSL2/Kali environment, APT catalogue, and tool guides
+├── guardian/         # Local scope records and protected-asset checks
+├── gui/              # Windows desktop interface
+├── installer/        # Windows installer definition
+├── oposite_mcp/      # Optional local read-only MCP server and pairing
+├── reporting/        # Local history and reporting helpers
+├── site/             # Product website and Windows download page
+└── tests/            # Catalogue, setup, MCP, scope, UI, and backend tests
+~~~
 
-## Status
+## Project links
 
-The supported application is the Windows 10/11 desktop app. The public
-website is a download and product-information page; the browser terminal
-has been retired. The website and FastAPI API are built into the same
-Railway container. GitHub Actions builds and smoke-tests the Windows
-installer, but individual security tools can still require installation
-and tool-specific runtime prerequisites.
-
-## Windows desktop MCP
-
-The Windows installer includes the local MCP stdio server and pairing utility. Setup, per-client permissions, revocation, and one-time approvals for active tools are documented in [the local MCP setup guide](docs/mcp-setup.md).
+- [Download OPOSITE for Windows](https://oposite-production-390b0051.up.railway.app/download/)
+- [Authorized-use policy](https://oposite-production-390b0051.up.railway.app/legal)
+- [GitHub repository](https://github.com/zyronclipstudio-blip/OPOSITE)

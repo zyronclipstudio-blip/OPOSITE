@@ -14,3 +14,18 @@ dist/
 *.key
 *.p12
 *.pfx
+
+# Test, type-checker, and coverage caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local frontend and package-manager output
+node_modules/
+.next/
+out/

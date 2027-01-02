@@ -1,5 +1,6 @@
 import Head from "next/head";
 import Link from "next/link";
+import terms from "../data/authorized-use-terms.json";
 
 export default function Legal() {
   return (
@@ -8,12 +9,6 @@ export default function Legal() {
         <title>Authorized use only — OPOSITE</title>
         <meta name="description" content="OPOSITE is for testing systems you own or have explicit written permission to test. Read this before you scan anything." />
         <link rel="icon" type="image/png" href="/favicon.png" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500;1,600&family=Work+Sans:wght@400;500;600&display=swap"
-          rel="stylesheet"
-        />
       </Head>
 
       <div className="noise" aria-hidden="true" />
@@ -23,66 +18,28 @@ export default function Legal() {
           ← Back
         </Link>
 
-        <h1>Authorized use only</h1>
-        <p className="lede">
-          OPOSITE runs real security tools — real port scans, real injection tests, real
-          credential checks. That is exactly why this page exists. Read it before your first
-          scan, not after.
-        </p>
+        <h1>{terms.title}</h1>
+        <p className="lede">{terms.summary}</p>
+        <p className="version">Terms version {terms.version}</p>
 
-        <section>
-          <h2>The one rule</h2>
-          <p>
-            Only point OPOSITE at a system you own, or one you have explicit written
-            permission to test — a signed scope document, a bug bounty program's published
-            rules, or your own employer's infrastructure with sign-off. &ldquo;I think it's
-            probably fine&rdquo; is not permission.
-          </p>
-        </section>
+        {terms.sections.map((section) => (
+          <section key={section.heading}>
+            <h2>{section.heading}</h2>
+            {section.paragraphs?.map((paragraph, index) => (
+              <p key={index}>{paragraph}</p>
+            ))}
+            {section.bullets?.length > 0 && (
+              <ul>
+                {section.bullets.map((bullet, index) => <li key={index}>{bullet}</li>)}
+              </ul>
+            )}
+          </section>
+        ))}
 
-        <section>
-          <h2>Why this matters</h2>
-          <p>
-            Scanning or attacking a system without authorization is illegal in most countries,
-            even when no damage is done and even when you&apos;re &ldquo;just testing.&rdquo;
-            This applies whether you meant harm or not — intent doesn&apos;t change the law,
-            and it won&apos;t change what happens to your account on the platform you used to
-            get access either.
-          </p>
-        </section>
-
-        <section>
-          <h2>What OPOSITE does to help</h2>
-          <ul>
-            <li>Active or intrusive checks in the Windows app require a separate confirmation before each run. Target-based checks must also pass Guardian's authorized-scope gate.</li>
-            <li>OPOSITE does not independently verify bug-bounty scope or permission to test third-party systems. You must check the program's written rules yourself.</li>
-            <li>The hosted website provides the tool catalogue and Windows downloads; it does not execute security scans. Desktop activity is recorded in the local audit log.</li>
-          </ul>
-          <p>
-            None of that is a substitute for actually having permission. It&apos;s there to stop
-            mistakes, not to make unauthorized testing acceptable.
-          </p>
-        </section>
-
-        <section>
-          <h2>If you're doing bug bounty work</h2>
-          <p>
-            Stick to the exact scope published in the program&apos;s rules — subdomains,
-            IP ranges, and the specific testing types allowed (some programs exclude things
-            like automated scanners, DoS-style tests, or social engineering even if the rest
-            of the domain is in scope). When in doubt, the program's scope page is the only
-            source of truth, not this page and not your own judgment.
-          </p>
-        </section>
-
-        <p className="closing">
-          By using OPOSITE, you&apos;re confirming you have the right to test whatever you
-          point it at. We built the safeguards above to help you stay inside that line — using
-          them responsibly is on you.
-        </p>
+        <p className="closing">{terms.agreement}</p>
 
         <footer>
-          <span>Proudly built by Zyron</span>
+          <span>Built for responsible security work</span>
           <a href="https://github.com/zyronclipstudio-blip/OPOSITE" target="_blank" rel="noopener noreferrer">
             github.com/zyronclipstudio-blip/OPOSITE
           </a>
@@ -91,13 +48,13 @@ export default function Legal() {
 
       <style jsx global>{`
         :root {
-          --bg: #0a0906;
-          --panel: #15120c;
-          --panel-border: #2b2419;
-          --text: #ece4d3;
-          --muted: #948a71;
-          --gold: #c7a033;
-          --gold-bright: #e9c96c;
+          --bg: #090c10;
+          --panel: #151a20;
+          --panel-border: #293340;
+          --text: #edf1f6;
+          --muted: #a3a3a3;
+          --gold: #d4af37;
+          --gold-bright: #ead18c;
         }
         * {
           box-sizing: border-box;
@@ -109,13 +66,13 @@ export default function Legal() {
           color: var(--text);
         }
         body {
-          font-family: "Work Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+          font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
           -webkit-font-smoothing: antialiased;
         }
         h1,
         h2 {
-          font-family: "Fraunces", Georgia, serif;
-          font-weight: 600;
+          font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+          font-weight: 700;
           margin: 0;
         }
         .noise {
@@ -124,7 +81,7 @@ export default function Legal() {
           pointer-events: none;
           z-index: 0;
           background:
-            radial-gradient(ellipse 900px 500px at 50% -10%, rgba(199, 160, 51, 0.1), transparent 60%),
+            radial-gradient(ellipse 900px 500px at 50% -10%, rgba(212, 175, 55, 0.1), transparent 60%),
             repeating-linear-gradient(transparent 0, transparent 27px, rgba(255, 255, 255, 0.014) 28px);
         }
         main {
@@ -183,6 +140,11 @@ export default function Legal() {
           padding: 18px 20px;
           color: var(--text);
           margin-top: 36px;
+        }
+        .version {
+          color: var(--gold-bright);
+          font-size: 0.82rem;
+          margin: -24px 0 28px;
         }
         footer {
           display: flex;
