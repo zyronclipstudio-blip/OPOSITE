@@ -107,6 +107,26 @@ class WorkspaceFilePreviewTests(unittest.TestCase):
         self.assertIn("highlightbackground=theme.CARD_BORDER", catalog_source)
         self.assertIn("fg=theme.GOLD_SOFT", catalog_source)
 
+    def test_shared_compact_rounded_visual_system_is_used(self):
+        theme_source = (ROOT / "gui" / "theme.py").read_text(encoding="utf-8")
+        workspace_source = (ROOT / "gui" / "workspace.py").read_text(encoding="utf-8")
+        catalog_source = (ROOT / "gui" / "kali_catalog_window.py").read_text(encoding="utf-8")
+        app_source = (ROOT / "gui" / "oposite_gui.py").read_text(encoding="utf-8")
+
+        for token in (
+            "SPACE_XS = 4",
+            "RADIUS_CONTROL = 6",
+            "RADIUS_CARD = 9",
+            "class RoundedFrame(tk.Frame)",
+            "def configure_widget_styles(root)",
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, theme_source)
+
+        self.assertIn("theme.RoundedFrame(", workspace_source)
+        self.assertIn("theme.RoundedFrame(", catalog_source)
+        self.assertGreaterEqual(app_source.count("theme.RoundedFrame("), 10)
+
     def test_gui_smoke_automation_verifies_real_workspace_sections(self):
         workspace = (ROOT / "gui" / "workspace.py").read_text(encoding="utf-8")
         self.assertIn("def _record_smoke_section", workspace)
