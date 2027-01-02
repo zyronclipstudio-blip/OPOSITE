@@ -432,10 +432,19 @@ class DesktopInteractionSmokeTests(unittest.TestCase):
         catalogue = self.app._tools_panel.catalogue
         self.root.update()
 
-        self.assertTrue(self._pump_until(
-            lambda: catalogue.empty_title.cget("text") == "KALI SETUP REQUIRED",
-            timeout=8,
-        ))
+        with mock.patch(
+            "gui.kali_catalog_window.inspect_environment",
+            return_value=SimpleNamespace(
+                kali_installed=False, kali_wsl_version=None,
+                summary="Kali Linux is not installed",
+                detail="WSL is available, but the Kali distribution is missing.",
+            ),
+        ):
+            catalogue._auto_sync_if_ready()
+            self.assertTrue(self._pump_until(
+                lambda: catalogue.empty_title.cget("text") == "KALI SETUP REQUIRED",
+                timeout=8,
+            ))
         self.assertTrue(catalogue.empty_state.winfo_ismapped())
         self.assertIn("Open Kali Linux Setup", catalogue.empty_message.cget("text"))
         self.assertTrue(catalogue.setup_button.cget("command"))
